@@ -135,6 +135,12 @@ function IsKnownHost(const Fp: string): Boolean;
 procedure RememberHost(const Fp, Name, Addr: string; const DevId: string = '');
 procedure ForgetHost(const Fp: string);
 
+{ ghép dữ liệu NHỊ PHÂN theo byte thô. Không dùng "+" cho dữ liệu nhị phân: trên Windows FPC có thể chuyển mã chuỗi giữa
+  code page 1252 và UTF-8 khi hai chuỗi mang nhãn code page khác nhau → byte ≥ 0x80 của khoá bị đổi thành 2–3 byte. }
+function BCat(const P: array of RawByteString): string;
+{ chuỗi byte UTF-8 nhận từ mạng → gắn nhãn UTF-8 (không chuyển mã) trước khi đọc JSON / hiển thị }
+function AsUtf8(const S: RawByteString): UTF8String;
+
 { số nguyên ↔ byte (little-endian) }
 function U16(V: Integer): string;
 function GetU16(const S: string; P: Integer): Integer;
@@ -158,6 +164,32 @@ uses
 
 const
   MAGIC = 'TDK1';
+
+function BCat(const P: array of RawByteString): string;
+var
+  i, n, k: Integer;
+begin
+  n := 0;
+  for i := 0 to High(P) do
+    Inc(n, Length(P[i]));
+  Result := '';
+  SetLength(Result, n);
+  k := 1;
+  for i := 0 to High(P) do
+    if Length(P[i]) > 0 then
+    begin
+      Move(P[i][1], Result[k], Length(P[i]));
+      Inc(k, Length(P[i]));
+    end;
+end;
+
+function AsUtf8(const S: RawByteString): UTF8String;
+begin
+  Result := '';
+  SetLength(Result, Length(S));
+  if S <> '' then
+    Move(S[1], Result[1], Length(S));
+end;
 
 function U16(V: Integer): string;
 begin
@@ -335,9 +367,9 @@ begin
   FLock.Enter;
   try
     hdr := U32(Length(Payload) + 1 + 16);
-    sealed := AeadSeal(FSendKey, Nonce(FSendCtr), Chr(T) + Payload, hdr);
+    sealed := AeadSeal(FSendKey, Nonce(FSendCtr), BCat([Chr(T), Payload]), hdr);
     Inc(FSendCtr);
-    Result := WriteAll(hdr + sealed);
+    Result := WriteAll(BCat([hdr, sealed]));
   finally
     FLock.Leave;
   end;
@@ -392,7 +424,7 @@ begin
   Result := (Ee <> '') and (Es <> '');
   if not Result then
     Exit;
-  k := HmacSha256(Ee + Es, 'tdk1 keys' + Th);
+  k := HmacSha256(BCat([Ee, Es]), BCat(['tdk1 keys', Th]));
   c2h := HmacSha256(k, 'c2h');
   h2c := HmacSha256(k, 'h2c');
   if IsClient then
@@ -429,7 +461,9 @@ begin
   esk := RandomBytes(32);
   epk := X25519Public(esk);
   nm := CleanName(MyName);
-  hello := MAGIC + Chr(TDK_PROTO_VER) + epk + Chr(Length(nm)) + nm;
+  hello := BCat([MAGIC, Chr(TDK_PROTO_VER), epk, Chr(Length(nm)), nm]);
+  Dbg(Format('client: cp default=%d epk=%d nm=%d hello=%d', [DefaultSystemCodePage, StringCodePage(epk), StringCodePage(nm),
+    StringCodePage(hello)]));   {noi18n}
   Dbg('client: send hello ' + IntToStr(Length(hello)) + ' B, handle ' + IntToStr(Conn.Sock.Handle));   {noi18n}
   if not Conn.WriteAll(hello) then
   begin
@@ -466,8 +500,8 @@ begin
     Exit;
   end;
   Info.PeerName := nm;
-  r := r + nm;
-  Info.Transcript := Sha256Raw(hello + r);
+  r := BCat([r, nm]);
+  Info.Transcript := Sha256Raw(BCat([hello, r]));
   ee := X25519Shared(esk, he);
   es := X25519Shared(esk, Info.HostPk);
   if not DeriveKeys(ee, es, Info.Transcript, True, sk, rk) then
@@ -509,11 +543,11 @@ begin
     Exit;
   end;
   Info.PeerName := nm;
-  r := r + nm;
+  r := BCat([r, nm]);
   esk := RandomBytes(32);
   epk := X25519Public(esk);
   nm := CleanName(MyName);
-  reply := MAGIC + Chr(TDK_PROTO_VER) + epk + Id.Pk + Id.Salt + Chr(Length(nm)) + nm;
+  reply := BCat([MAGIC, Chr(TDK_PROTO_VER), epk, Id.Pk, Id.Salt, Chr(Length(nm)), nm]);
   if not Conn.WriteAll(reply) then
   begin
     Err := 'send';   {noi18n}
@@ -521,7 +555,7 @@ begin
   end;
   Info.HostPk := Id.Pk;
   Info.Salt := Id.Salt;
-  Info.Transcript := Sha256Raw(r + reply);
+  Info.Transcript := Sha256Raw(BCat([r, reply]));
   ee := X25519Shared(esk, ce);
   es := X25519Shared(Id.Sk, ce);
   if not DeriveKeys(ee, es, Info.Transcript, False, sk, rk) then
@@ -535,12 +569,12 @@ end;
 
 function PassKey(const Pass, Salt: string): string;
 begin
-  Result := Pbkdf2Sha256(Pass, 'tdk1 pass' + Salt, PASS_ITER, 32);
+  Result := Pbkdf2Sha256(BCat([Pass]), BCat(['tdk1 pass', Salt]), PASS_ITER, 32);
 end;
 
 function AuthProof(const PKey, Transcript: string): string;
 begin
-  Result := HmacSha256(PKey, 'tdk1 auth' + Transcript);
+  Result := HmacSha256(PKey, BCat(['tdk1 auth', Transcript]));
 end;
 
 const
@@ -552,7 +586,7 @@ var
   bits, nb, i, k: Integer;
   acc: QWord;
 begin
-  h := Sha256Raw('tdk1 id' + Pk);
+  h := Sha256Raw(BCat(['tdk1 id', Pk]));
   Result := '';
   acc := 0;
   nb := 0;
@@ -592,7 +626,7 @@ var
   v: QWord;
   i: Integer;
 begin
-  h := Sha256Raw('tdk1 id9' + Pk);
+  h := Sha256Raw(BCat(['tdk1 id9', Pk]));
   v := 0;
   for i := 1 to 8 do
     v := (v shl 8) or Ord(h[i]);
@@ -655,7 +689,7 @@ end;
 { băm mã máy – chỉ so trên máy này }
 function MachineTag: string;
 begin
-  Result := Sha256Raw('tdk1 machine' + LowerCase(KitRawMachineId));
+  Result := Sha256Raw(BCat(['tdk1 machine', LowerCase(KitRawMachineId)]));
 end;
 
 function ReadIdFile: string;

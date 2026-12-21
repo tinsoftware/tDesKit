@@ -307,7 +307,7 @@ var
 begin
   Result := '';
   if LoadOrCreateIdentity(id, e) then
-    Result := Sha256Raw('tdk1 store' + id.Sk);
+    Result := Sha256Raw(BCat(['tdk1 store', id.Sk]));
 end;
 
 function LoadFixedKey: string;
@@ -345,7 +345,7 @@ begin
     j := TJSONObject.Create;
   try
     n := RandomBytes(12);
-    j.Strings['fixedPass'] := BinToHexStr(n + AeadSeal(StoreKey, n, PassKey(Pass, id.Salt), 'tdk1 fixed'));
+    j.Strings['fixedPass'] := BinToHexStr(BCat([n, AeadSeal(StoreKey, n, PassKey(Pass, id.Salt), 'tdk1 fixed')]));
     WriteJsonFile(OptsFile, j);
   finally
     j.Free;
@@ -673,7 +673,7 @@ var
   sc, fps, q, mw: Integer;
 begin
   try
-    d := GetJSON(P);
+    d := GetJSON(AsUtf8(P));
   except
     Exit;
   end;

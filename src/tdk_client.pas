@@ -616,7 +616,7 @@ end;
 procedure TRemoteClient.SendText(const S: string);
 begin
   if CanControl and (S <> '') then
-    Push(M_INPUT, Chr(IN_TEXT) + S);
+    Push(M_INPUT, BCat([Chr(IN_TEXT), S]));
 end;
 
 procedure TRemoteClient.SendReleaseAll;
@@ -671,7 +671,7 @@ var
   i: Integer;
 begin
   try
-    d := GetJSON(P);
+    d := GetJSON(AsUtf8(P));
   except
     Exit;
   end;
@@ -720,7 +720,7 @@ var
   d: TJSONData;
 begin
   try
-    d := GetJSON(P);
+    d := GetJSON(AsUtf8(P));
   except
     Exit;
   end;
@@ -747,7 +747,7 @@ begin
   w := 0;
   h := 0;
   try
-    d := GetJSON(P);
+    d := GetJSON(AsUtf8(P));
     try
       if d is TJSONObject then
       begin
@@ -917,11 +917,11 @@ begin
     // mật khẩu: mật khẩu một lần không phân biệt hoa thường, mật khẩu cố định giữ nguyên
     SetState(csAuth);
     k1 := PassKey(Password, info.Salt);
-    proof := AuthProof(k1, info.Transcript) + Chr(Ord(ViewOnly));
+    proof := BCat([AuthProof(k1, info.Transcript), Chr(Ord(ViewOnly))]);
     if LowerCase(Trim(Password)) <> Password then
     begin
       k2 := PassKey(LowerCase(Trim(Password)), info.Salt);
-      proof := proof + AuthProof(k2, info.Transcript);
+      proof := BCat([proof, AuthProof(k2, info.Transcript)]);
     end;
     if not FConn.Send(M_AUTH, proof) then
     begin
@@ -938,7 +938,7 @@ begin
     retry := 0;
     err := '';
     try
-      d := GetJSON(p);
+      d := GetJSON(AsUtf8(p));
       try
         if d is TJSONObject then
         begin
@@ -1111,7 +1111,7 @@ begin
       buf[n] := #0;
       ip := NetAddrToStr(from.sin_addr);
       try
-        d := GetJSON(Copy(string(buf), 1, n));
+        d := GetJSON(AsUtf8(Copy(string(buf), 1, n)));
       except
         Continue;
       end;
