@@ -292,6 +292,7 @@ begin
         end;
       end;
       t := GetTickCount64;
+      FStarted := t;   // đồng hồ quay tính từ lúc ffmpeg chạy, không phải sau lúc chờ kiểm tra
       while FProc.Running and not FStop and (GetTickCount64 - t < 2500) do
         Sleep(50);
       if FProc.Running or FStop then
@@ -304,7 +305,6 @@ begin
         log := Copy(log + Copy(string(buf), 1, n), 1, 8000);
       end;
     end;
-    FStarted := GetTickCount64;
     if GetEnvironmentVariable('TDK_DEBUG') = '1' then
       WriteLn(StdErr, '[tdk] ffmpeg ', FProc.Parameters.DelimitedText);   {noi18n}
     while FProc.Running and not FStop do
