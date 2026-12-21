@@ -18,7 +18,7 @@ jobs:
           with-cache: true
       - name: Build CLI
         run: |
-          New-Item -ItemType Directory -Force lib/cli | Out-Null
+          New-Item -ItemType Directory -Force lib/cli, bin | Out-Null
           fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr *> cli.log
           if ($LASTEXITCODE -ne 0) { Get-Content cli.log | Select-String 'Error|Fatal'; throw 'fpc' }
           Move-Item -Force bin/tdkcli.exe bin/tDesKit-cli.exe
