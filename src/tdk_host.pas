@@ -723,7 +723,7 @@ begin
     FConn := TSecConn.Create(TSocketStream.Create(FSock), FInfo.Addr);
     if not HostHandshake(FConn, FServer.FId, FServer.FOpts.Name, info, err) then
     begin
-      FServer.AddLog(Format(_('%s: bắt tay thất bại (%s)'), [FInfo.Addr, err]));
+      FServer.AddLog(Format(_('%s: bắt tay thất bại (%s)'), [FInfo.Addr, err + ' / ' + IntToStr(FConn.LastErr)]));
       Exit;
     end;
     FServer.FLock.Enter;

@@ -879,7 +879,7 @@ begin
     FConn := TSecConn.Create(sock, Host);
     if not ClientHandshake(FConn, MyName, info, err) then
     begin
-      SetState(csClosed, Friendly(err));
+      SetState(csClosed, Friendly(err) + Format(' (%s / %d)', [err, FConn.LastErr]));   {noi18n}
       Exit;
     end;
     FHostFp := Fingerprint(info.HostPk);

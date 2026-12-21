@@ -58,6 +58,8 @@ type
     FLock: TCriticalSection;
     FClosed: Boolean;
     FPeer: string;
+    FLastErr: Integer;
+    FWaitMs: Integer;   // chờ tối đa khi socket báo "chưa sẵn sàng" (non-blocking) – đọc theo hẹn giờ SO_RCVTIMEO
     FBytesIn, FBytesOut: Int64;
     function Nonce(Ctr: QWord): string;
   public
@@ -72,6 +74,9 @@ type
     function Recv(out T: Byte; out Payload: string): Boolean;
     procedure Close;
     property Peer: string read FPeer;
+    { mã lỗi socket lần đọc / ghi hỏng cuối (0 = đóng bình thường) – ghi vào nhật ký để dò }
+    property LastErr: Integer read FLastErr;
+    property WaitMs: Integer read FWaitMs write FWaitMs;
     property Closed: Boolean read FClosed;
     property BytesIn: Int64 read FBytesIn;
     property BytesOut: Int64 read FBytesOut;
@@ -191,6 +196,7 @@ constructor TSecConn.Create(ASock: TSocketStream; const APeer: string);
 begin
   FSock := ASock;
   FPeer := APeer;
+  FWaitMs := 20000;
   FLock := TCriticalSection.Create;
 end;
 
@@ -222,9 +228,20 @@ begin
     Result[5 + i] := Chr((Ctr shr (8 * i)) and $FF);
 end;
 
+{ socket báo "chưa có dữ liệu / chưa gửi được" (non-blocking) – chờ rồi thử lại, không coi là đứt }
+function WouldBlock(E: Integer): Boolean;
+begin
+  {$IFDEF WINDOWS}
+  Result := E = 10035;   // WSAEWOULDBLOCK
+  {$ELSE}
+  Result := (E = 11) or (E = 35);   // EAGAIN (Linux) / EWOULDBLOCK (BSD, macOS)
+  {$ENDIF}
+end;
+
 function TSecConn.ReadExact(out S: string; N: Integer): Boolean;
 var
-  got, r: Integer;
+  got, r, e: Integer;
+  t0: QWord;
 begin
   S := '';
   Result := False;
@@ -232,15 +249,26 @@ begin
     Exit;
   SetLength(S, N);
   got := 0;
+  t0 := GetTickCount64;
   while got < N do
   begin
+    e := 0;
     try
       r := FSock.Read(S[got + 1], N - got);
+      if r < 0 then
+        e := SocketError;
     except
       r := -1;
+      e := -1;
+    end;
+    if (r < 0) and WouldBlock(e) and not FClosed and (GetTickCount64 - t0 < QWord(FWaitMs)) then
+    begin
+      Sleep(2);
+      Continue;
     end;
     if r <= 0 then
     begin
+      FLastErr := e;
       S := '';
       Exit;
     end;
@@ -252,21 +280,35 @@ end;
 
 function TSecConn.WriteAll(const S: string): Boolean;
 var
-  sent, r: Integer;
+  sent, r, e: Integer;
+  t0: QWord;
 begin
   Result := False;
   if FClosed then
     Exit;
   sent := 0;
+  t0 := GetTickCount64;
   while sent < Length(S) do
   begin
+    e := 0;
     try
       r := FSock.Write(S[sent + 1], Length(S) - sent);
+      if r < 0 then
+        e := SocketError;
     except
       r := -1;
+      e := -1;
+    end;
+    if (r < 0) and WouldBlock(e) and not FClosed and (GetTickCount64 - t0 < 20000) then
+    begin
+      Sleep(2);
+      Continue;
     end;
     if r <= 0 then
+    begin
+      FLastErr := e;
       Exit;
+    end;
     Inc(sent, r);
   end;
   Inc(FBytesOut, Length(S));
@@ -878,7 +920,9 @@ begin
   Result := nil;
   Err := '';
   try
-    Result := TInetSocket.Create(Host, Port, TimeoutMs);
+    // kết nối kiểu chờ thường (không dùng nhánh kết nối có hẹn giờ của ssockets – trên Windows nhánh đó có thể để socket
+    // ở chế độ non-blocking); máy không có thật thì Windows tự bỏ sau ~20 giây
+    Result := TInetSocket.Create(Host, Port);
     // FPC 3.2.2 ssockets (Windows): sau khi kết nối có hẹn giờ, ioctlsocket(FIONBIO) đọc 4 byte từ biến enum 1 byte →
     // socket có thể vẫn ở chế độ non-blocking, lần đọc đầu thất bại ngay ("máy kia không trả lời đúng"). Đặt lại cho chắc.
     SockSetBlocking(Result.Handle);
