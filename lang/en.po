@@ -1081,7 +1081,7 @@ msgstr "Recording failed."
 msgid "Không quay được màn hình:"
 msgstr "Could not record the screen:"
 
-#: src/tdk_recorder.pas:320
+#: src/tdk_recorder.pas:333
 msgid "ffmpeg không ghi được tệp."
 msgstr "ffmpeg could not write the file."
 
