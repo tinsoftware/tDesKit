@@ -42,7 +42,6 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 
 ## Câu hỏi còn mở
 
-- Logo chính thức (đang dùng logo tạm `assets/brand/tdk-logo.svg`).
 - Máy chủ bản quyền thêm sản phẩm **TDK**; danh sách tính năng Pro (đề xuất: nhiều phiên cùng lúc, quay không giới hạn, đặt lịch).
 - Thêm `tdk` vào `KIT_APPS` (bản gốc tFolderAudit) để app tKit khác tìm / cài được tDesKit.
 - Ký số bản Windows (Azure Trusted Signing / EV) – SmartScreen sẽ cảnh báo app điều khiển từ xa chưa ký mạnh hơn app thường.

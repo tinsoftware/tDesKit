@@ -169,11 +169,15 @@ jobs:
           xdotool getmouselocation | grep -q 'x:320 y:400'
           grep -q "$FP" out/c/known_hosts.txt
           # gõ chữ tiếng Việt (đã qua bộ gõ máy điều khiển) → XTest gõ đúng vào ô nhập GTK ở máy kia (zenity), Enter = phím ảo 13
-          (LANG=C.UTF-8 zenity --entry --text=thu > out-zen.txt 2>/dev/null &)
-          sleep 3
-          xdotool mousemove 150 128
-          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 3 --type 'Việt ạ – đẹp' --key 13 > /dev/null
+          (LANG=C.UTF-8 zenity --entry --title=tdk-thu --text=thu > out-zen.txt 2>/dev/null; echo done > out-zen.done) &
+          W=$(timeout 30 xdotool search --sync --onlyvisible --name tdk-thu | head -1)
+          test -n "$W"
           sleep 1
+          eval $(xdotool getwindowgeometry --shell $W)
+          xdotool mousemove $((X + WIDTH / 2)) $((Y + HEIGHT / 2))
+          xdotool windowfocus $W || true
+          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 3 --type 'Việt ạ – đẹp' --key 13 > /dev/null
+          for i in $(seq 1 20); do test -f out-zen.done && break; sleep 0.5; done
           test "$(cat out-zen.txt)" = 'Việt ạ – đẹp' || { echo "::error::gõ ra: $(cat out-zen.txt)"; exit 1; }
           cat out-host.log
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng

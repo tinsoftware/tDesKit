@@ -73,7 +73,7 @@ Một app, các chế độ đã chạy được (`tdk_modes` – không có th�
 
 - Giao diện dựng bằng code (không .lfm); DPI: `S()`, cỡ chữ `FS()` – không viết số pixel trần.
 - Màu / phông / biểu tượng: `src/tdk_ui.pas`; hằng thương hiệu `src/tdk_brand.pas`. Không dùng màu logo cho chữ / nút.
-- Biểu tượng Lucide + logo (`assets/brand/tdk-logo.svg` – **logo tạm**, thay khi có logo chính thức) + phông đóng gói trong
+- Biểu tượng Lucide + logo (`assets/brand/tdk-logo.svg`, từ `tdeskit-light-ok.svg` đã bỏ lớp ẩn) + phông đóng gói trong
   `assets/tdk_assets.res` – **dùng biểu tượng mới phải thêm tên vào `ICONS` trong `scripts/gen_assets.py`** (W / D / B) rồi
   `bash scripts/build-assets.sh`.
 - **Phát hành:** Actions › Run workflow › tích *Phát hành bản mới* (số tự tăng `VERSION` + `.n`) hoặc đẩy thẻ `v<VERSION>.N` → Release ở kho
