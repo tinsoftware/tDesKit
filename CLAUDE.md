@@ -1,0 +1,99 @@
+# tDesKit – quy ước khi phát triển
+
+> Gọi tắt khi trao đổi với AI: **tDK**. Giao diện, tài liệu, commit luôn ghi tên thật **tDesKit** (TinSoftware + Desk + Kit).
+> Tiền tố mã: unit `tdk_*`, dự án `tdk.lpi`, khoá tKit Link `tdk`, mã bản quyền `TDK-…`, biến môi trường `TDK_*`.
+> Thương hiệu & quy tắc chung hệ sinh thái tinsoftware: skill **TS-SKILL** (`.claude/skills/ts-skill/SKILL.md`, bản gốc ở repo
+> `tinsoftware/tVietCalendar` – sửa bên đó trước rồi chép sang), tóm tắt `docs/BRAND.md`, `docs/DESIGN.md`.
+> **Giao diện app PC theo tGKIT** – `docs/tGKIT.md` (bản gốc ở tFolderAudit, sửa ở đó rồi chép y nguyên sang).
+> Liên kết giữa các app tKit: skill **tkit-link** (bản gốc ở tFolderAudit). Khuôn mã: **tCamKit** (`tinsoftware/tCamKit`, gốc tMediaKit) –
+> unit `tdk_ui`, `tdk_sys`, `tdk_i18n`, `tdk_assets`, `tdk_field`, `tdk_combo`, `tdk_menu`, `tdk_view`, `tdk_update`, `tdk_license`,
+> `tdk_settings`, `tdk_crypto`… chép từ `tcc_*` tương ứng (chỉ đổi tên); sửa lỗi chung thì sửa cả bên kia.
+
+## Ghi nhớ – vai trò của Claude
+
+- Ý tưởng là của người dùng; Claude **tư vấn** để làm đúng chuẩn, đúng thuật ngữ, đề xuất cách tốt hơn khi thấy chưa ổn.
+  Tham chiếu tool cùng loại về quy trình: AnyDesk, TeamViewer, UltraViewer, RustDesk, Parsec (điều khiển từ xa) · OBS, Bandicam,
+  ShareX, ScreenToGif (quay màn hình) – không ghi tên sản phẩm tham khảo trong giao diện, không chép giao diện / mã của họ.
+  **RustDesk là AGPL-3.0** – chỉ học ý tưởng, không chép mã.
+- Mục tiêu **ra thị trường quốc tế**: mọi chữ hiển thị dịch được (Tiếng Việt + English trước), thuật ngữ theo `docs/thuat-ngu.md`.
+- Trang giới thiệu: `https://tinsoftware.net/app/tdeskit` (`AppPageUrl`). Bản phát hành: kho `tinsoftware/tDesKit-releases`.
+- Bản đặc tả đầy đủ (tầm nhìn 16 module) do chủ dự án giữ – **không** đưa vào kho công khai; `docs/prd.md` ghi phạm vi từng giai đoạn
+  và các quyết định kỹ thuật.
+- **Bảo mật & quyền riêng tư (đã chốt):**
+  - Kết nối thẳng hai máy trong LAN / VPN, **mã hóa đầu cuối kể cả trong LAN**; không máy chủ trung gian, không tài khoản, không telemetry.
+  - Mặc định **không nhận kết nối**; chủ máy bật. Mật khẩu một lần (8 ký tự, ~40 bit) + **Chấp nhận / Từ chối** (tự từ chối sau
+    55 giây). Truy cập không người trực chỉ khi chủ máy đặt **mật khẩu cố định** (≥ 10 ký tự, chỉ lưu khoá PBKDF2 đã mã hóa) và tích bật.
+  - Đang bị điều khiển → **dải báo luôn nổi trên cùng màn hình** có nút Ngắt (`TSessionBadge`); không có chế độ ẩn / chạy lén.
+  - Quyền (điều khiển, clipboard) **kiểm ở máy được điều khiển với từng tin**, thu hồi được giữa phiên; mất kết nối → nhả mọi phím.
+  - Sai mật khẩu 5 lần → khoá địa chỉ đó 1 phút, tăng gấp đôi tới ~1 giờ; mỗi lần sai trả lời chậm ~1 giây.
+  - Không log mật khẩu, khoá, nội dung clipboard / màn hình. Không vượt cơ chế cấp quyền của hệ điều hành (UAC, Ctrl+Alt+Del,
+    quyền Ghi màn hình / Trợ năng của macOS).
+- **Giấy phép:** ffmpeg / ffprobe chạy như **chương trình riêng**, app tự tải về `tools/` (Linux: gói hệ thống) – không đóng gói, không
+  liên kết vào exe. Mã hóa (X25519, ChaCha20-Poly1305, SHA-256, PBKDF2) viết thuần Pascal theo RFC, có kiểm thử vector chuẩn.
+
+## Sản phẩm
+
+Một app, các chế độ đã chạy được (`tdk_modes` – không có thẻ / nút giả): **tRemote** điều khiển từ xa · **tRecord** quay màn hình
+(bản sơ bộ). Lộ trình và phạm vi: `docs/prd.md`.
+
+## Kiến trúc (src/)
+
+| Unit | Vai trò | LCL? |
+|---|---|---|
+| `tdk_brand` | tên, phiên bản, màu, link, `PrivacyNote`, `RightsNote` | không |
+| `tdk_modes` | chế độ: tên, mô tả, biểu tượng (`screen-share circle-dot`), `ModeOfFile` (video → tRecord) | không |
+| `tdk_x25519` | X25519 (RFC 7748) thuần Pascal + `X25519SelfTest` (vector RFC) | không |
+| `tdk_crypto` | ChaCha20-Poly1305 (RFC 8439), HMAC / PBKDF2-SHA256, `RandomBytes`, `SelfTest` – chép từ `tcc_crypto` | không |
+| `tdk_proto` | **giao thức tDK1**: `TSecConn` (khung `[độ dài 4][AEAD(loại + nội dung)]`, nonce = bộ đếm theo chiều, độ dài làm AAD), `ClientHandshake` / `HostHandshake` (khoá tạm X25519 ‖ khoá định danh máy được điều khiển → khoá 2 chiều HMAC), `PassKey` (PBKDF2 30 000 vòng + muối của máy) / `AuthProof` (HMAC trên bản ghi bắt tay), `Fingerprint` (base32 80 bit: XXXX-XXXX-XXXX-XXXX), `NewSessionPassword`, `LoadOrCreateIdentity` (`DataDir/host.key`, quyền 600), máy đã tin `known_hosts.txt`, hằng loại tin `M_*` / sự kiện nhập `IN_*`, `TcpConnect`, `SockSetTimeout`, `TuneSocket` (TCP_NODELAY, bộ đệm gửi nhỏ) | không |
+| `tdk_capture` | **Capture Engine**: `ListMonitors` (Windows EnumDisplayMonitors – nhận biết DPI per-monitor; Linux `xrandr --listmonitors`, dự phòng `xdpyinfo`), `VirtualDesktop`, `CaptureInputArgs` (gdigrab / x11grab / avfoundation theo vùng toạ độ desktop ảo, có thể âm), `CaptureSupported` (Wayland → báo chưa hỗ trợ), `EnableDpiAwareness` | không |
+| `tdk_input` | **Input Engine**: Windows `SendInput` (toạ độ tuyệt đối desktop ảo, `KEYEVENTF_UNICODE` cho chữ, phím mở rộng); Linux XTest nạp động (`libX11.so.6`, `libXtst.so.6`) – phím ảo → keysym, chữ ngoài bàn phím gán tạm vào **các mã phím trống xoay vòng** (+ làm nóng một lần lúc nạp); macOS: chưa có. Nhớ phím / nút đang giữ → `InjectReleaseAll` | không |
+| `tdk_host` | **máy được điều khiển**: `THostServer` (nghe TCP 47590, `TListenThread`, `TDiscoveryThread` trả lời `TDK?1` ở UDP 47591, khoá dò mật khẩu `RecordFail` / `IsBlocked`), `TSessionThread` (bắt tay → mật khẩu một lần / cố định → chờ `Decide` hoặc vào thẳng → `M_ACCEPT` → nhận `M_INPUT` / `M_CONFIG` / `M_CLIP` / `M_PING`), `TVideoPump` (ffmpeg quay vùng → H.264 `ultrafast` + `zerolatency`, CRF có trần bitrate theo chất lượng, `repeat-headers`, `-flush_packets 1` → `M_VIDEO`), `HostVideoArgs`, `remote.json` (`LoadHostOpts` / `SaveHostOpts`, mật khẩu cố định = khoá PBKDF2 mã hóa bằng khoá máy), `LocalAddresses` | không |
+| `tdk_client` | **máy điều khiển**: `TRemoteClient` (luồng nhận: bắt tay → so mã nhận diện với máy đã tin / `ExpectFp` / chờ `AnswerTrust` → 1–2 bằng chứng mật khẩu (như gõ / chữ thường) → chờ chấp nhận → `M_VIDEO` vào `TDecoder`), `TClientSender` (hàng đợi gửi riêng, gộp rê chuột, ping 2 giây → RTT), `TDecoder` (ffmpeg H.264 stdin → BGRA stdout, giữ khung mới nhất), `DiscoverHosts` | không |
+| `tdk_recorder` | **Screen Recorder** (lõi): `RecordArgs` (vùng quay → `CanvasFilter` Vừa khung / Lấp đầy / Kéo giãn, chiều chẵn, libx264, MP4 phân mảnh / MKV, micro mặc định), `RATIO_PRESETS`, `TScreenRecorder` (dừng bằng phím `q`) | không |
+| `tdk_cli` | bản dòng lệnh: `--host --connect --discover --screens --record-screen --install-ffmpeg --selftest-crypto --capabilities --find-app` | không |
+| `tdk_sys`, `tdk_i18n`, `tdk_assets`, `tdk_tools` (tải ffmpeg), `tdk_media`, `tdk_recent`, `tdk_update`, `tdk_license`, `tkit_*` | khung chung (chép từ tCamKit) | không |
+| `tkit_link`, `tkit_license`, `tkit_ed25519`, `tkit_sha256` | lõi chung tKit – **chép y nguyên** từ tFolderAudit (bản gốc), không sửa ở đây | không |
+| `tdk_kitlink` | tKit Link: `KitRegisterSelf('tdk', …, TDK_CAPS)`; **`tdk` chưa có trong `KIT_APPS`** (bản gốc tFolderAudit) → app tKit khác chưa tìm được tDesKit cho tới khi thêm dòng ở bản gốc rồi chép `tkit_link.pas` + skill sang mọi app | không |
+| `tdk_view` | `TModeView` – khung chung mỗi chế độ (thanh nút, dòng trạng thái, việc nền `RunWork`, `NeedFF`) | có |
+| `tdk_remote` | tRemote: trái *Cho phép điều khiển máy này* (nhận kết nối, địa chỉ, mã nhận diện, mật khẩu một lần, quyền mặc định, không người trực, phiên đang kết nối, nhật ký), phải *Điều khiển máy khác* (địa chỉ, mật khẩu, chất lượng, chỉ xem, tìm máy, máy đã tin). `TAcceptForm` (Chấp nhận / Từ chối), `TSessionBadge`; đồng bộ clipboard khi phiên cho phép (không gửi nội dung có từ trước phiên) | có |
+| `tdk_rdform` | cửa sổ một phiên: `TRemoteCanvas` vẽ khung BGRA (`LoadFromRawImage`), vừa cửa sổ / 1:1, toàn màn hình (Ctrl+Alt+Enter), đổi màn hình / chất lượng, gửi clipboard, kết nối lại; phím ký tự (không Ctrl / Alt / Win) gửi dạng **chữ** qua `UTF8KeyPress` (bộ gõ tiếng Việt máy điều khiển), phím khác gửi mã phím ảo; mất tiêu điểm → nhả phím | có |
+| `tdk_record` | tRecord: nguồn (màn hình / vùng X, Y, W, H), khung xuất + cách lắp, FPS, chất lượng, MP4 / MKV, con trỏ, micro, thư mục; `TRecBadge` (● REC · Dừng) đặt ngoài vùng quay; F9 bắt đầu / dừng; `record.json` | có |
+| `tdk_region` | chọn vùng trên màn hình: ảnh chụp desktop ảo (ffmpeg) làm tối ngoài vùng, kéo / di chuyển / 8 điểm neo, mũi tên 1 px, khoá tỉ lệ | có |
+| `tdk_float` | hiện cửa sổ nổi không lấy tiêu điểm (Windows `SWP_NOACTIVATE`, GTK2 `accept_focus = FALSE`) | có |
+| `tdk_main` | cửa sổ chính (khuôn tCamKit): thanh đầu + `TModeSwitch` (Ctrl+1, Ctrl+2), thẻ chế độ, Mở gần đây | có |
+| `tdk_ui`, `tdk_field`, `tdk_combo`, `tdk_menu`, `tdk_settings`, `tdk_guide`, `tdk_guideform`, `tdk_proform`, `tdk_upddlg` | bộ giao diện tGKIT, Cài đặt, Hướng dẫn (F1) | có |
+
+- Luồng nền (máy chủ, phiên, bơm hình, giải mã, quay) **không gọi ngược** vào giao diện: giao diện hỏi trạng thái theo bộ đếm giờ
+  (15 ms khung hình, 250 – 300 ms trạng thái). Không giữ khóa trong lúc chờ mạng / tiến trình con.
+- Lõi không phụ thuộc LCL để `tDesKit-cli` build bằng `fpc` thường.
+- **Windows:** unit `Windows` che `GetEnvironmentVariable`, `TCriticalSection` – viết `SysUtils.…` / `SyncObjs.…` khi unit có cả hai;
+  không thêm `WinSock2` (đổi kiểu `TSocket`). Kiểm bằng `bash scripts/cross-win64.sh` trước khi đẩy.
+
+## Quy ước mã
+
+- Giao diện dựng bằng code (không .lfm); DPI: `S()`, cỡ chữ `FS()` – không viết số pixel trần.
+- Màu / phông / biểu tượng: `src/tdk_ui.pas`; hằng thương hiệu `src/tdk_brand.pas`. Không dùng màu logo cho chữ / nút.
+- Biểu tượng Lucide + logo (`assets/brand/tdk-logo.svg` – **logo tạm**, thay khi có logo chính thức) + phông đóng gói trong
+  `assets/tdk_assets.res` – **dùng biểu tượng mới phải thêm tên vào `ICONS` trong `scripts/gen_assets.py`** (W / D / B) rồi
+  `bash scripts/build-assets.sh`.
+- **Phát hành:** Actions › Run workflow › tích *Phát hành bản mới* (số tự tăng `VERSION` + `.n`) hoặc đẩy thẻ `v<VERSION>.N` → Release ở kho
+  này + `tinsoftware/tDesKit-releases` (secret `RELEASES_TOKEN`), kèm `tDesKit-update.json`, README và hướng dẫn. Sửa tính năng thì sửa
+  cả hai file hướng dẫn (`docs/huong-dan-su-dung.md`, `docs/user-guide.md`, cùng số mục) rồi `bash scripts/build-guide.sh`.
+- **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')` (≤ 255 byte); sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
+  `lang/en.po`** theo `docs/thuat-ngu.md`. Chuỗi kỹ thuật: `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
+- **Tên trùng:** Pascal không phân biệt hoa thường – biến cục bộ không trùng thuộc tính / phương thức (`Start` của TThread, `Top`, `Name`…).
+- Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán.
+
+## Kiểm tra
+
+- Linux: `lazbuild --ws=gtk2 tdk.lpi`; dòng lệnh `fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr` (đổi tên `bin/tdkcli` → `tDesKit-cli`).
+- Windows (biên dịch chéo, kiểm lỗi mã chỉ-Windows): `bash scripts/cross-win64.sh` (cần `fpc-source-3.2.2`).
+- Đầu-cuối không cần hai máy: `Xvfb :99 &`, `DISPLAY=:99 TDK_DATA=/tmp/h tDesKit-cli --host --password X &` rồi
+  `TDK_DATA=/tmp/c tDesKit-cli --connect 127.0.0.1 --password X --fp <mã> --save rx.h264 --click 0.25,0.5 --type 'Việt'` (mỗi máy một `TDK_DATA`).
+  Kiểm chữ gõ bằng ô nhập GTK (`zenity --entry`) – `xev` bỏ sót lần đổi bảng phím đầu tiên nó thấy, không phải lỗi của tDesKit.
+- Ảnh giao diện: `TDK_DATA=<thư mục tạm> TDK_LANG=vi TDK_OPEN=tremote|trecord xvfb-run ./bin/tDesKit`.
+- Giao diện: thử ở **1400×1000** và **1280×620**, cỡ 90–175% (tGKIT mục 1).
+- CI: `.github/workflows/build.yml` – assets, Linux (build + kiểm thử đầu-cuối Xvfb: mã hóa, sai mật khẩu, sai mã nhận diện, H.264,
+  click đúng toạ độ, gõ tiếng Việt vào ô GTK, quay vùng 9:16 / 1:1), ARM64 (dòng lệnh), Windows (build, chạy thử, quay + Remote Desktop
+  thử nghiệm – chỉ cảnh báo, ảnh 3 màn hình, zip, Release).
+- **Chưa kiểm được trong CI:** Windows ↔ máy thật (DPI hỗn hợp, nhiều màn hình, bộ gõ Unikey / EVKey, tường lửa), mạng Wi-Fi, iMac Boot Camp.

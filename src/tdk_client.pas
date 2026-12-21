@@ -1,0 +1,1070 @@
+{ tDesKit – máy điều khiển (Client) của Remote Desktop. Không phụ thuộc LCL (giao diện và tDesKit-cli --connect dùng chung).
+  - Luồng nhận: bắt tay → so mã nhận diện máy kia với máy đã tin (lần đầu: chờ người dùng so với mã trên máy kia) → mật khẩu →
+    chờ chấp nhận → nhận H.264 → đưa vào ffmpeg giải mã ra khung BGRA (TDecoder) – giao diện lấy khung mới nhất theo bộ đếm giờ.
+  - Luồng gửi riêng (hàng đợi): chuột / phím / clipboard / ping 2 giây – giao diện không bao giờ chờ mạng; nhiều lần rê chuột
+    liền nhau chỉ gửi vị trí cuối.
+  - Tìm máy tDesKit trong mạng nội bộ: UDP 47591 (DiscoverHosts). }
+unit tdk_client;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture;
+
+type
+  TClientState = (csConnecting, csVerify, csAuth, csWaiting, csActive, csClosed);
+
+  { ffmpeg: H.264 (stdin) → khung BGRA (stdout) }
+  TDecoder = class
+  private
+    FProc: TProcess;
+    FReader: TThread;
+    FLock: TCriticalSection;
+    FW, FH: Integer;
+    FFrame: TBytes;
+    FSeq: Integer;
+    FFrames: Integer;
+    FErr: string;
+    FDead: Boolean;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function Start(W, H: Integer; out Err: string): Boolean;
+    procedure Stop;
+    function Feed(const Data: string): Boolean;
+    { chép khung mới nhất nếu khác Seq đang có; False nếu chưa có khung mới }
+    function Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
+    function TakeFrameCount: Integer;
+    property Dead: Boolean read FDead;
+    property W: Integer read FW;
+    property H: Integer read FH;
+  end;
+
+  TOutMsg = record
+    T: Byte;
+    P: string;
+  end;
+
+  TRemoteClient = class;
+
+  TClientSender = class(TThread)
+  private
+    FClient: TRemoteClient;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AClient: TRemoteClient);
+  end;
+
+  TRemoteClient = class(TThread)
+  private
+    FLock: TCriticalSection;
+    FWake: TEvent;
+    FConn: TSecConn;
+    FSender: TClientSender;
+    FQueue: array of TOutMsg;
+    FMove: string;            // vị trí chuột cuối chưa gửi
+    FState: TClientState;
+    FErr, FHostErr: string;
+    FTrust: Integer;          // 0 chưa trả lời · 1 tin · 2 không
+    FHostFp, FHostName, FHostOS, FHostVer: string;
+    FScreens: TMonitorList;
+    FScreen: Integer;
+    FCanControl, FCanClip: Boolean;
+    FDecoder: TDecoder;
+    FSave: TFileStream;
+    FClipIn: string;
+    FHasClip: Boolean;
+    FRtt: Integer;
+    FKbps, FFps: Integer;
+    FStatTick: QWord;
+    FStatBytes: Int64;
+    FPermsChanged: Boolean;
+    FUserStop: Boolean;
+    procedure SetState(S: TClientState; const E: string = '');
+    procedure Push(T: Byte; const P: string);
+    function PopOut(out M: TOutMsg): Boolean;
+    procedure ParseAccept(const P: string);
+    procedure ParsePerms(const P: string);
+    procedure StartVideo(const P: string);
+    procedure UpdateStats;
+  protected
+    procedure Execute; override;
+  public
+    Host: string;
+    Port: Integer;
+    Password: string;
+    MyName: string;
+    ViewOnly: Boolean;
+    Fps, Quality, MaxW: Integer;
+    TrustNew: Boolean;        // (dòng lệnh) tin luôn máy mới
+    ExpectFp: string;         // (dòng lệnh) mã nhận diện phải khớp
+    SaveFile: string;         // (dòng lệnh / thử) ghi luồng H.264 nhận được
+    NoDecode: Boolean;
+    constructor Create;
+    destructor Destroy; override;
+    procedure Go;
+    procedure Disconnect;
+    { trả lời bước so mã nhận diện (csVerify) }
+    procedure AnswerTrust(Ok: Boolean);
+    { toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
+    procedure SendMove(NX, NY: Integer);
+    procedure SendButton(Btn: Integer; Down: Boolean; NX, NY: Integer);
+    procedure SendWheel(DY, DX: Integer);
+    procedure SendKey(Vk: Integer; Down: Boolean);
+    procedure SendText(const S: string);
+    procedure SendReleaseAll;
+    procedure SendClip(const S: string);
+    procedure SetScreen(I: Integer);
+    procedure SetQuality(Q: Integer);
+    procedure SetMaxW(W: Integer);
+    procedure SendConfig;
+    function State: TClientState;
+    function ErrText: string;
+    function HostErr: string;
+    function Screens: TMonitorList;
+    function ScreenIdx: Integer;
+    function CanControl: Boolean;
+    function CanClip: Boolean;
+    function PopClip(out S: string): Boolean;
+    function PermsChanged: Boolean;
+    function Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
+    property HostFp: string read FHostFp;
+    property HostName: string read FHostName;
+    property HostOS: string read FHostOS;
+    property RttMs: Integer read FRtt;
+    property Kbps: Integer read FKbps;
+    property FpsNow: Integer read FFps;
+    property UserStopped: Boolean read FUserStop;
+  end;
+
+  TFoundHost = record
+    Addr, Name, Fp, OS, Ver: string;
+    Port: Integer;
+  end;
+  TFoundHosts = array of TFoundHost;
+
+{ tìm máy tDesKit đang bật nhận kết nối trong mạng nội bộ (gửi quảng bá UDP, chờ TimeoutMs) }
+function DiscoverHosts(TimeoutMs: Integer): TFoundHosts;
+{ tham số ffmpeg giải mã H.264 → BGRA W×H }
+function DecoderArgs(W, H: Integer): TStringArray;
+
+implementation
+
+uses
+  {$IFDEF UNIX}Unix,{$ENDIF}
+  fpjson, jsonparser, tdk_sys, tdk_tools, tdk_crypto, tdk_i18n;
+
+function LocalMachineName: string;
+begin
+  {$IFDEF WINDOWS}
+  Result := GetEnvironmentVariable('COMPUTERNAME');
+  {$ELSE}
+  Result := GetHostName;
+  {$ENDIF}
+end;
+
+function DecoderArgs(W, H: Integer): TStringArray;
+begin
+  Result := ['-hide_banner', '-nostdin', '-loglevel', 'error', '-fflags', 'nobuffer', '-flags', 'low_delay',
+    '-probesize', '32', '-analyzeduration', '0', '-threads', '1', '-f', 'h264', '-i', 'pipe:0',
+    '-vf', 'scale=' + IntToStr(W) + ':' + IntToStr(H), '-pix_fmt', 'bgra', '-f', 'rawvideo', 'pipe:1'];   {noi18n}
+end;
+
+{ ---------------- TDecoder ---------------- }
+
+type
+  TDecodeReader = class(TThread)
+  private
+    FDec: TDecoder;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(ADec: TDecoder);
+  end;
+
+constructor TDecodeReader.Create(ADec: TDecoder);
+begin
+  FDec := ADec;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TDecodeReader.Execute;
+var
+  need, got, n: Integer;
+  cur: TBytes;
+begin
+  need := FDec.FW * FDec.FH * 4;
+  SetLength(cur, need);
+  got := 0;
+  while not Terminated do
+  begin
+    try
+      n := FDec.FProc.Output.Read(cur[got], need - got);
+    except
+      n := 0;
+    end;
+    if n <= 0 then
+      Break;
+    Inc(got, n);
+    if got = need then
+    begin
+      FDec.FLock.Enter;
+      try
+        if Length(FDec.FFrame) <> need then
+          SetLength(FDec.FFrame, need);
+        Move(cur[0], FDec.FFrame[0], need);
+        Inc(FDec.FSeq);
+        Inc(FDec.FFrames);
+      finally
+        FDec.FLock.Leave;
+      end;
+      got := 0;
+    end;
+  end;
+  FDec.FDead := True;
+end;
+
+constructor TDecoder.Create;
+begin
+  FLock := TCriticalSection.Create;
+end;
+
+destructor TDecoder.Destroy;
+begin
+  Stop;
+  FLock.Free;
+  inherited Destroy;
+end;
+
+function TDecoder.Start(W, H: Integer; out Err: string): Boolean;
+var
+  a: TStringArray;
+  i: Integer;
+begin
+  Stop;
+  Result := False;
+  Err := '';
+  FDead := False;
+  if (W < 2) or (H < 2) or (W > 8192) or (H > 8192) then
+  begin
+    Err := 'size';   {noi18n}
+    Exit;
+  end;
+  if FFmpegExe = '' then
+  begin
+    Err := _('Chưa có ffmpeg trên máy này.');
+    Exit;
+  end;
+  FW := W;
+  FH := H;
+  a := DecoderArgs(W, H);
+  FProc := TProcess.Create(nil);
+  FProc.Executable := FFmpegExe;
+  for i := 0 to High(a) do
+    FProc.Parameters.Add(a[i]);
+  FProc.Options := [poUsePipes, poNoConsole];
+  FProc.ShowWindow := swoHIDE;
+  try
+    FProc.Execute;
+  except
+    on E: Exception do
+    begin
+      Err := E.Message;
+      FreeAndNil(FProc);
+      Exit;
+    end;
+  end;
+  FReader := TDecodeReader.Create(Self);
+  Result := True;
+end;
+
+procedure TDecoder.Stop;
+begin
+  if FProc = nil then
+    Exit;
+  try
+    FProc.CloseInput;
+  except
+  end;
+  try
+    if FProc.Running then
+      FProc.Terminate(0);
+  except
+  end;
+  if FReader <> nil then
+  begin
+    FReader.Terminate;
+    FReader.WaitFor;
+    FreeAndNil(FReader);
+  end;
+  FreeAndNil(FProc);
+  FDead := True;
+end;
+
+function TDecoder.Feed(const Data: string): Boolean;
+var
+  sent, n: Integer;
+begin
+  Result := False;
+  if (FProc = nil) or FDead or (Data = '') then
+    Exit;
+  sent := 0;
+  try
+    while sent < Length(Data) do
+    begin
+      n := FProc.Input.Write(Data[sent + 1], Length(Data) - sent);
+      if n <= 0 then
+        Exit;
+      Inc(sent, n);
+    end;
+    Result := True;
+  except
+    FDead := True;
+  end;
+end;
+
+function TDecoder.Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
+begin
+  Result := False;
+  W := FW;
+  H := FH;
+  FLock.Enter;
+  try
+    if (FSeq = Seq) or (Length(FFrame) = 0) then
+      Exit;
+    if Length(Buf) <> Length(FFrame) then
+      SetLength(Buf, Length(FFrame));
+    Move(FFrame[0], Buf[0], Length(FFrame));
+    Seq := FSeq;
+    Result := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TDecoder.TakeFrameCount: Integer;
+begin
+  FLock.Enter;
+  Result := FFrames;
+  FFrames := 0;
+  FLock.Leave;
+end;
+
+{ ---------------- TClientSender ---------------- }
+
+constructor TClientSender.Create(AClient: TRemoteClient);
+begin
+  FClient := AClient;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TClientSender.Execute;
+var
+  m: TOutMsg;
+  lastPing: QWord;
+  ts: QWord;
+  s: string;
+  i: Integer;
+begin
+  lastPing := 0;
+  while not Terminated do
+  begin
+    FClient.FWake.WaitFor(200);
+    FClient.FWake.ResetEvent;
+    if Terminated or (FClient.FConn = nil) or FClient.FConn.Closed then
+      Break;
+    while FClient.PopOut(m) do
+      if not FClient.FConn.Send(m.T, m.P) then
+        Exit;
+    if (FClient.FState = csActive) and (GetTickCount64 - lastPing >= 2000) then
+    begin
+      lastPing := GetTickCount64;
+      ts := lastPing;
+      SetLength(s, 8);
+      for i := 0 to 7 do
+        s[i + 1] := Chr((ts shr (8 * i)) and $FF);
+      FClient.FConn.Send(M_PING, s);
+    end;
+  end;
+end;
+
+{ ---------------- TRemoteClient ---------------- }
+
+constructor TRemoteClient.Create;
+begin
+  inherited Create(True);
+  FreeOnTerminate := False;
+  FLock := TCriticalSection.Create;
+  FWake := TEvent.Create(nil, True, False, '');
+  Port := TDK_PORT;
+  Fps := 30;
+  Quality := 1;
+  MaxW := 1920;
+  MyName := LocalMachineName;
+  FCanControl := False;
+  FRtt := -1;
+end;
+
+destructor TRemoteClient.Destroy;
+begin
+  Disconnect;
+  if not Finished and not Suspended then
+    WaitFor;
+  FreeAndNil(FDecoder);
+  FreeAndNil(FSave);
+  FreeAndNil(FConn);
+  FWake.Free;
+  FLock.Free;
+  inherited Destroy;
+end;
+
+procedure TRemoteClient.Go;
+begin
+  Start;
+end;
+
+procedure TRemoteClient.Disconnect;
+begin
+  FUserStop := True;
+  FLock.Enter;
+  try
+    if FTrust = 0 then
+      FTrust := 2;
+  finally
+    FLock.Leave;
+  end;
+  if (FConn <> nil) and not FConn.Closed and (FState = csActive) then
+    FConn.Send(M_BYE, 'bye');   {noi18n}
+  if FConn <> nil then
+    FConn.Close;
+  FWake.SetEvent;
+end;
+
+procedure TRemoteClient.AnswerTrust(Ok: Boolean);
+begin
+  FLock.Enter;
+  if Ok then
+    FTrust := 1
+  else
+    FTrust := 2;
+  FLock.Leave;
+end;
+
+procedure TRemoteClient.SetState(S: TClientState; const E: string);
+begin
+  FLock.Enter;
+  try
+    FState := S;
+    if E <> '' then
+      FErr := E;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TRemoteClient.State: TClientState;
+begin
+  FLock.Enter;
+  Result := FState;
+  FLock.Leave;
+end;
+
+function TRemoteClient.ErrText: string;
+begin
+  FLock.Enter;
+  Result := FErr;
+  FLock.Leave;
+end;
+
+function TRemoteClient.HostErr: string;
+begin
+  FLock.Enter;
+  Result := FHostErr;
+  FHostErr := '';
+  FLock.Leave;
+end;
+
+function TRemoteClient.Screens: TMonitorList;
+begin
+  FLock.Enter;
+  Result := Copy(FScreens);
+  FLock.Leave;
+end;
+
+function TRemoteClient.ScreenIdx: Integer;
+begin
+  FLock.Enter;
+  Result := FScreen;
+  FLock.Leave;
+end;
+
+function TRemoteClient.CanControl: Boolean;
+begin
+  FLock.Enter;
+  Result := FCanControl and not ViewOnly;
+  FLock.Leave;
+end;
+
+function TRemoteClient.CanClip: Boolean;
+begin
+  FLock.Enter;
+  Result := FCanClip;
+  FLock.Leave;
+end;
+
+function TRemoteClient.PermsChanged: Boolean;
+begin
+  FLock.Enter;
+  Result := FPermsChanged;
+  FPermsChanged := False;
+  FLock.Leave;
+end;
+
+function TRemoteClient.PopClip(out S: string): Boolean;
+begin
+  FLock.Enter;
+  Result := FHasClip;
+  S := FClipIn;
+  FHasClip := False;
+  FLock.Leave;
+end;
+
+function TRemoteClient.Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
+begin
+  W := 0;
+  H := 0;
+  Result := (FDecoder <> nil) and FDecoder.Grab(Buf, Seq, W, H);
+end;
+
+procedure TRemoteClient.Push(T: Byte; const P: string);
+begin
+  FLock.Enter;
+  try
+    if Length(FQueue) > 2000 then
+      Exit;   // mạng đứng – bỏ bớt
+    SetLength(FQueue, Length(FQueue) + 1);
+    FQueue[High(FQueue)].T := T;
+    FQueue[High(FQueue)].P := P;
+  finally
+    FLock.Leave;
+  end;
+  FWake.SetEvent;
+end;
+
+function TRemoteClient.PopOut(out M: TOutMsg): Boolean;
+begin
+  FLock.Enter;
+  try
+    if FMove <> '' then
+    begin
+      M.T := M_INPUT;
+      M.P := FMove;
+      FMove := '';
+      Exit(True);
+    end;
+    Result := Length(FQueue) > 0;
+    if Result then
+    begin
+      M := FQueue[0];
+      Delete(FQueue, 0, 1);
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TRemoteClient.SendMove(NX, NY: Integer);
+begin
+  if not CanControl then
+    Exit;
+  FLock.Enter;
+  FMove := Chr(IN_MOVE) + U16(NX) + U16(NY);
+  FLock.Leave;
+  FWake.SetEvent;
+end;
+
+procedure TRemoteClient.SendButton(Btn: Integer; Down: Boolean; NX, NY: Integer);
+begin
+  if not CanControl then
+    Exit;
+  FLock.Enter;
+  FMove := '';   // nút mang vị trí riêng – bỏ rê chuột chưa gửi để giữ thứ tự
+  FLock.Leave;
+  Push(M_INPUT, Chr(IN_BUTTON) + Chr(Btn) + Chr(Ord(Down)) + U16(NX) + U16(NY));
+end;
+
+procedure TRemoteClient.SendWheel(DY, DX: Integer);
+begin
+  if CanControl then
+    Push(M_INPUT, Chr(IN_WHEEL) + I16(DY) + I16(DX));
+end;
+
+procedure TRemoteClient.SendKey(Vk: Integer; Down: Boolean);
+begin
+  if CanControl then
+    Push(M_INPUT, Chr(IN_KEY) + U16(Vk) + Chr(Ord(Down)));
+end;
+
+procedure TRemoteClient.SendText(const S: string);
+begin
+  if CanControl and (S <> '') then
+    Push(M_INPUT, Chr(IN_TEXT) + S);
+end;
+
+procedure TRemoteClient.SendReleaseAll;
+begin
+  if CanControl then
+    Push(M_INPUT, Chr(IN_RELEASE));
+end;
+
+procedure TRemoteClient.SendClip(const S: string);
+begin
+  if CanClip and (S <> '') and (Length(S) <= 1024 * 1024) then
+    Push(M_CLIP, S);
+end;
+
+procedure TRemoteClient.SendConfig;
+begin
+  Push(M_CONFIG, Format('{"screen":%d,"fps":%d,"quality":%d,"maxw":%d}', [ScreenIdx, Fps, Quality, MaxW]));   {noi18n}
+end;
+
+procedure TRemoteClient.SetScreen(I: Integer);
+begin
+  FLock.Enter;
+  FScreen := I;
+  FLock.Leave;
+  if State = csActive then
+    SendConfig;
+end;
+
+procedure TRemoteClient.SetQuality(Q: Integer);
+begin
+  Quality := Q;
+  if State = csActive then
+    SendConfig;
+end;
+
+procedure TRemoteClient.SetMaxW(W: Integer);
+begin
+  if W < 640 then
+    W := 640;
+  if W = MaxW then
+    Exit;
+  MaxW := W;
+  if State = csActive then
+    SendConfig;
+end;
+
+procedure TRemoteClient.ParseAccept(const P: string);
+var
+  d: TJSONData;
+  o, so: TJSONObject;
+  a: TJSONArray;
+  i: Integer;
+begin
+  try
+    d := GetJSON(P);
+  except
+    Exit;
+  end;
+  try
+    if not (d is TJSONObject) then
+      Exit;
+    o := TJSONObject(d);
+    FLock.Enter;
+    try
+      FHostName := o.Get('name', FHostName);
+      FHostOS := o.Get('os', '');
+      FHostVer := o.Get('ver', '');
+      FCanControl := o.Get('control', False);
+      FCanClip := o.Get('clipboard', False);
+      FScreens := nil;
+      a := o.Get('screens', TJSONArray(nil));
+      if a <> nil then
+        for i := 0 to a.Count - 1 do
+          if a.Items[i] is TJSONObject then
+          begin
+            so := TJSONObject(a.Items[i]);
+            SetLength(FScreens, Length(FScreens) + 1);
+            with FScreens[High(FScreens)] do
+            begin
+              X := so.Get('x', 0);
+              Y := so.Get('y', 0);
+              W := so.Get('w', 0);
+              H := so.Get('h', 0);
+              Primary := so.Get('primary', False);
+              Name := '';
+            end;
+          end;
+      if (FScreen < 0) or (FScreen >= Length(FScreens)) then
+        FScreen := 0;
+      FPermsChanged := True;
+    finally
+      FLock.Leave;
+    end;
+  finally
+    d.Free;
+  end;
+end;
+
+procedure TRemoteClient.ParsePerms(const P: string);
+var
+  d: TJSONData;
+begin
+  try
+    d := GetJSON(P);
+  except
+    Exit;
+  end;
+  try
+    if d is TJSONObject then
+    begin
+      FLock.Enter;
+      FCanControl := TJSONObject(d).Get('control', False);
+      FCanClip := TJSONObject(d).Get('clipboard', False);
+      FPermsChanged := True;
+      FLock.Leave;
+    end;
+  finally
+    d.Free;
+  end;
+end;
+
+procedure TRemoteClient.StartVideo(const P: string);
+var
+  d: TJSONData;
+  w, h: Integer;
+  e: string;
+begin
+  w := 0;
+  h := 0;
+  try
+    d := GetJSON(P);
+    try
+      if d is TJSONObject then
+      begin
+        w := TJSONObject(d).Get('w', 0);
+        h := TJSONObject(d).Get('h', 0);
+      end;
+    finally
+      d.Free;
+    end;
+  except
+  end;
+  if NoDecode then
+    Exit;
+  if FDecoder = nil then
+    FDecoder := TDecoder.Create;
+  if not FDecoder.Start(w, h, e) then
+  begin
+    FLock.Enter;
+    FHostErr := e;
+    FLock.Leave;
+  end;
+end;
+
+procedure TRemoteClient.UpdateStats;
+var
+  dt: QWord;
+begin
+  dt := GetTickCount64 - FStatTick;
+  if dt < 1000 then
+    Exit;
+  FKbps := Round((FConn.BytesIn - FStatBytes) * 8 / dt);
+  if FDecoder <> nil then
+    FFps := Round(FDecoder.TakeFrameCount * 1000 / dt)
+  else
+    FFps := 0;
+  FStatBytes := FConn.BytesIn;
+  FStatTick := GetTickCount64;
+end;
+
+function Friendly(const Code: string): string;
+begin
+  if Code = 'no-reply' then
+    Result := _('Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn.')
+  else if Code = 'not-tdeskit' then
+    Result := _('Địa chỉ này không phải máy tDesKit đang nhận kết nối.')
+  else if Code = 'version' then
+    Result := _('Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy.')
+  else
+    Result := Code;
+end;
+
+procedure TRemoteClient.Execute;
+var
+  sock: TSocketStream;
+  info: THandshakeInfo;
+  err, p, k1, k2, proof: string;
+  t: Byte;
+  d: TJSONData;
+  ok, wait: Boolean;
+  retry: Integer;
+  ts: QWord;
+  i: Integer;
+begin
+  try
+    SetState(csConnecting);
+    sock := TcpConnect(Host, Port, 6000, err);
+    if sock = nil then
+    begin
+      SetState(csClosed, _('Không kết nối được tới máy kia') + ' (' + Host + ':' + IntToStr(Port) + '). ' +
+        _('Kiểm tra máy kia đã tích "Nhận kết nối" trong tRemote, cùng mạng và tường lửa cho phép tDesKit.'));
+      Exit;
+    end;
+    SockSetTimeout(sock.Handle, 15000);
+    FConn := TSecConn.Create(sock, Host);
+    if not ClientHandshake(FConn, MyName, info, err) then
+    begin
+      SetState(csClosed, Friendly(err));
+      Exit;
+    end;
+    FHostFp := Fingerprint(info.HostPk);
+    FHostName := info.PeerName;
+    // so mã nhận diện
+    if (ExpectFp <> '') and not SameText(StringReplace(ExpectFp, '-', '', [rfReplaceAll]),
+      StringReplace(FHostFp, '-', '', [rfReplaceAll])) then
+    begin
+      SetState(csClosed, _('Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt.') + ' ' + FHostFp);
+      Exit;
+    end;
+    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '')) then
+    begin
+      SetState(csVerify);
+      while (FTrust = 0) and not FUserStop do
+        Sleep(100);
+      if FTrust <> 1 then
+      begin
+        SetState(csClosed, _('Đã huỷ kết nối.'));
+        Exit;
+      end;
+    end;
+    // mật khẩu: mật khẩu một lần không phân biệt hoa thường, mật khẩu cố định giữ nguyên
+    SetState(csAuth);
+    k1 := PassKey(Password, info.Salt);
+    proof := AuthProof(k1, info.Transcript) + Chr(Ord(ViewOnly));
+    if LowerCase(Trim(Password)) <> Password then
+    begin
+      k2 := PassKey(LowerCase(Trim(Password)), info.Salt);
+      proof := proof + AuthProof(k2, info.Transcript);
+    end;
+    if not FConn.Send(M_AUTH, proof) then
+    begin
+      SetState(csClosed, _('Mất kết nối.'));
+      Exit;
+    end;
+    if not FConn.Recv(t, p) or (t <> M_AUTH_RESULT) then
+    begin
+      SetState(csClosed, _('Mất kết nối.'));
+      Exit;
+    end;
+    ok := False;
+    wait := False;
+    retry := 0;
+    err := '';
+    try
+      d := GetJSON(p);
+      try
+        if d is TJSONObject then
+        begin
+          ok := TJSONObject(d).Get('ok', False);
+          wait := TJSONObject(d).Get('wait', False);
+          err := TJSONObject(d).Get('err', '');
+          retry := TJSONObject(d).Get('retry', 0);
+        end;
+      finally
+        d.Free;
+      end;
+    except
+    end;
+    if not ok then
+    begin
+      if err = 'blocked' then
+        SetState(csClosed, Format(_('Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây.'), [retry]))
+      else
+        SetState(csClosed, _('Sai mật khẩu.'));
+      Exit;
+    end;
+    RememberHost(FHostFp, FHostName, Host + ':' + IntToStr(Port));   // chỉ nhớ máy khi đã vào được (mật khẩu đúng)
+    FSender := TClientSender.Create(Self);
+    if wait then
+    begin
+      SetState(csWaiting);
+      SockSetTimeout(sock.Handle, 70000);
+    end;
+    if not FConn.Recv(t, p) then
+    begin
+      SetState(csClosed, _('Mất kết nối.'));
+      Exit;
+    end;
+    if t = M_BYE then
+    begin
+      if p = 'denied' then
+        SetState(csClosed, _('Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây).'))
+      else
+        SetState(csClosed, _('Máy kia đã ngắt kết nối.'));
+      Exit;
+    end;
+    if t <> M_ACCEPT then
+    begin
+      SetState(csClosed, _('Máy kia trả lời không đúng.'));
+      Exit;
+    end;
+    ParseAccept(p);
+    if SaveFile <> '' then
+      FSave := TFileStream.Create(SaveFile, fmCreate);
+    SetState(csActive);
+    SendConfig;
+    SockSetTimeout(sock.Handle, 20000);
+    FStatTick := GetTickCount64;
+    while not FUserStop and not Terminated do
+    begin
+      if not FConn.Recv(t, p) then
+      begin
+        if not FUserStop then
+          SetState(csClosed, _('Mất kết nối với máy kia.'));
+        Break;
+      end;
+      case t of
+        M_VIDEO_START: StartVideo(p);
+        M_VIDEO:
+          begin
+            if FSave <> nil then
+              FSave.WriteBuffer(p[1], Length(p));
+            if (FDecoder <> nil) and not NoDecode then
+              FDecoder.Feed(p);
+          end;
+        M_PONG:
+          if Length(p) = 8 then
+          begin
+            ts := 0;
+            for i := 7 downto 0 do
+              ts := (ts shl 8) or Ord(p[i + 1]);
+            FRtt := GetTickCount64 - ts;
+          end;
+        M_CLIP:
+          begin
+            FLock.Enter;
+            FClipIn := p;
+            FHasClip := True;
+            FLock.Leave;
+          end;
+        M_PERMS: ParsePerms(p);
+        M_ERROR:
+          begin
+            FLock.Enter;
+            FHostErr := p;
+            FLock.Leave;
+          end;
+        M_BYE:
+          begin
+            if p = 'kicked' then
+              SetState(csClosed, _('Người dùng máy kia đã ngắt phiên.'))
+            else
+              SetState(csClosed, _('Máy kia đã ngắt kết nối.'));
+            Break;
+          end;
+      end;
+      UpdateStats;
+    end;
+  finally
+    if FConn <> nil then
+      FConn.Close;
+    if FSender <> nil then
+    begin
+      FSender.Terminate;
+      FWake.SetEvent;
+      FSender.WaitFor;
+      FreeAndNil(FSender);
+    end;
+    if FDecoder <> nil then
+      FDecoder.Stop;
+    FreeAndNil(FSave);
+    if State <> csClosed then
+      SetState(csClosed);
+  end;
+end;
+
+{ ---------------- tìm máy ---------------- }
+
+function DiscoverHosts(TimeoutMs: Integer): TFoundHosts;
+var
+  s: TSocket;
+  addr, from: TInetSockAddr;
+  len: TSockLen;
+  one: LongInt;
+  buf: array[0..1023] of Char;
+  n, i: Integer;
+  t0: QWord;
+  probe, ip: string;
+  d: TJSONData;
+  o: TJSONObject;
+  dup: Boolean;
+begin
+  Result := nil;
+  s := fpsocket(AF_INET, SOCK_DGRAM, 0);
+  if s < 0 then
+    Exit;
+  try
+    one := 1;
+    fpsetsockopt(s, SOL_SOCKET, SO_BROADCAST, @one, SizeOf(one));
+    SockSetTimeout(s, 250);
+    probe := 'TDK?1';   {noi18n}
+    FillChar(addr, SizeOf(addr), 0);
+    addr.sin_family := AF_INET;
+    addr.sin_port := htons(TDK_DISCOVERY_PORT);
+    addr.sin_addr := StrToNetAddr('255.255.255.255');
+    fpsendto(s, @probe[1], Length(probe), 0, @addr, SizeOf(addr));
+    addr.sin_addr := StrToNetAddr('127.0.0.1');   // máy này (thử nhanh)
+    fpsendto(s, @probe[1], Length(probe), 0, @addr, SizeOf(addr));
+    t0 := GetTickCount64;
+    while GetTickCount64 - t0 < QWord(TimeoutMs) do
+    begin
+      len := SizeOf(from);
+      n := fprecvfrom(s, @buf, SizeOf(buf) - 1, 0, @from, @len);
+      if n <= 0 then
+        Continue;
+      buf[n] := #0;
+      ip := NetAddrToStr(from.sin_addr);
+      try
+        d := GetJSON(Copy(string(buf), 1, n));
+      except
+        Continue;
+      end;
+      try
+        if not (d is TJSONObject) then
+          Continue;
+        o := TJSONObject(d);
+        if o.Get('app', '') <> 'tDesKit' then
+          Continue;
+        dup := False;
+        for i := 0 to High(Result) do
+          if Result[i].Fp = o.Get('fp', '') then
+            dup := True;
+        if dup then
+          Continue;
+        SetLength(Result, Length(Result) + 1);
+        with Result[High(Result)] do
+        begin
+          Addr := ip;
+          Name := o.Get('name', '');
+          Fp := o.Get('fp', '');
+          OS := o.Get('os', '');
+          Ver := o.Get('ver', '');
+          Port := o.Get('port', TDK_PORT);
+        end;
+      finally
+        d.Free;
+      end;
+    end;
+  finally
+    CloseSocket(s);
+  end;
+end;
+
+end.

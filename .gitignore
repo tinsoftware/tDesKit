@@ -1,0 +1,17 @@
+bin/
+lib/
+out/
+shots/
+pkg/
+assets/gen/
+*.res
+!assets/tdk_assets.res
+!assets/tdk_guide.res
+*.lps
+*.o
+*.ppu
+*.compiled
+backup/
+*.zip
+__pycache__/
+*.bundle

@@ -1,0 +1,569 @@
+{ tDesKit – bản dòng lệnh (dùng chung cho tDesKit --… và tDesKit-cli). Không phụ thuộc LCL.
+  Remote Desktop: --host (máy được điều khiển, chạy nền), --connect (máy điều khiển – thử / tự động hoá), --discover, --screens.
+  Quay màn hình: --record-screen. Kiểm thử: --selftest-crypto. tKit Link: --capabilities, --find-app. }
+unit tdk_cli;
+
+{$mode objfpc}{$H+}
+
+interface
+
+function IsCliMode: Boolean;
+{ chạy lệnh, trả về mã thoát }
+function RunCli: Integer;
+
+implementation
+
+uses
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
+  Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input;
+
+const
+  CMDS: array[0..11] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+    '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg');
+
+var
+  StopFlag: Boolean = False;
+
+function IsCliMode: Boolean;
+var
+  a: string;
+  i: Integer;
+begin
+  Result := False;
+  if ArgCount < 1 then
+    Exit;
+  a := Arg(1);
+  for i := 0 to High(CMDS) do
+    if a = CMDS[i] then
+      Exit(True);
+end;
+
+function Opt(const Name, Def: string): string;
+var
+  i: Integer;
+begin
+  Result := Def;
+  for i := 2 to ArgCount - 1 do
+    if Arg(i) = Name then
+      Exit(Arg(i + 1));
+end;
+
+function Flag(const Name: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  for i := 2 to ArgCount do
+    if Arg(i) = Name then
+      Exit(True);
+end;
+
+{ tham số vị trí thứ N sau lệnh (bỏ qua --tên giá trị) }
+function Pos1(N: Integer): string;
+const
+  FLAGS = ' --trust --view-only --json --mic --no-cursor --unattended ';
+var
+  i, k: Integer;
+begin
+  Result := '';
+  k := 0;
+  i := 2;
+  while i <= ArgCount do
+  begin
+    if StartsStr('--', Arg(i)) then
+    begin
+      if Pos(' ' + Arg(i) + ' ', FLAGS) = 0 then
+        Inc(i);
+    end
+    else
+    begin
+      Inc(k);
+      if k = N then
+        Exit(Arg(i));
+    end;
+    Inc(i);
+  end;
+end;
+
+{$IFDEF UNIX}
+procedure OnSignal(Sig: cint); cdecl;
+begin
+  StopFlag := True;
+end;
+{$ENDIF}
+{$IFDEF WINDOWS}
+function OnCtrl(CtrlType: DWORD): BOOL; stdcall;
+begin
+  StopFlag := True;
+  Result := True;
+end;
+{$ENDIF}
+
+procedure CatchStop;
+begin
+  {$IFDEF UNIX}
+  FpSignal(SIGINT, @OnSignal);
+  FpSignal(SIGTERM, @OnSignal);
+  {$ENDIF}
+  {$IFDEF WINDOWS}
+  SetConsoleCtrlHandler(@OnCtrl, True);
+  {$ENDIF}
+end;
+
+procedure Usage;
+begin
+  WriteLn(AppName, ' ', AppVersion, ' – ', _('bản dòng lệnh'));
+  WriteLn;
+  WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--seconds N]');   {noi18n}
+  WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
+  WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
+  WriteLn('  --connect <máy[:cổng]> [--password <mk>] [--fp <mã nhận diện> | --trust] [--view-only]');   {noi18n}
+  WriteLn('            [--seconds N] [--save <tệp.h264>] [--type <chữ>] [--click X,Y] [--key <mã VK>]');   {noi18n}
+  WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
+  WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
+  WriteLn('  --screens [--json]           ', _('liệt kê màn hình của máy này'));
+  WriteLn;
+  WriteLn(_('Quay màn hình:'));
+  WriteLn('  --record-screen <tệp.mp4|.mkv> [--monitor N | --region X,Y,W,H] [--canvas WxH] [--fit fit|fill|stretch]');   {noi18n}
+  WriteLn('                  [--fps 30] [--quality 0|1|2] [--seconds N] [--mic] [--no-cursor]');   {noi18n}
+  WriteLn;
+  WriteLn(_('Khác:'));
+  WriteLn('  --install-ffmpeg   --selftest-crypto   --capabilities   --find-app <khoá>   --version   --help');   {noi18n}
+end;
+
+function NeedFFmpeg: Boolean;
+var
+  err: string;
+begin
+  Result := FFmpegExe <> '';
+  if Result then
+    Exit;
+  WriteLn(StdErr, _('Chưa có ffmpeg – đang tải…'));
+  Result := InstallFFmpeg(nil, err);
+  if not Result then
+    WriteLn(StdErr, _('Không tải được ffmpeg: '), err);
+end;
+
+function CmdScreens: Integer;
+var
+  m: TMonitorList;
+  i: Integer;
+  why: string;
+begin
+  m := ListMonitors;
+  if Length(m) = 0 then
+  begin
+    CaptureSupported(why);
+    WriteLn(StdErr, _('Không đọc được màn hình.'), ' ', why);
+    Exit(1);
+  end;
+  if Flag('--json') then
+  begin
+    Write('[');
+    for i := 0 to High(m) do
+    begin
+      if i > 0 then
+        Write(',');
+      Write(Format('{"index":%d,"x":%d,"y":%d,"w":%d,"h":%d,"primary":%s}',
+        [i, m[i].X, m[i].Y, m[i].W, m[i].H, BoolToStr(m[i].Primary, 'true', 'false')]));   {noi18n}
+    end;
+    WriteLn(']');
+  end
+  else
+    for i := 0 to High(m) do
+      WriteLn(i, #9, m[i].W, 'x', m[i].H, #9, m[i].X, ',', m[i].Y, #9, IfThen(m[i].Primary, _('chính'), ''), #9, m[i].Name);
+  Result := 0;
+end;
+
+function CmdHost: Integer;
+var
+  srv: THostServer;
+  o: THostOpts;
+  err, pass, s, why: string;
+  t0: QWord;
+  secs: Integer;
+  a: TStringArray;
+  i: Integer;
+begin
+  if not CaptureSupported(why) then
+  begin
+    WriteLn(StdErr, why);
+    Exit(1);
+  end;
+  if not NeedFFmpeg then
+    Exit(1);
+  if not InputSupported(why) then
+    WriteLn(StdErr, _('Chỉ xem được, chưa điều khiển được: '), why);
+  o := LoadHostOpts;
+  o.Port := StrToIntDef(Opt('--port', IntToStr(o.Port)), TDK_PORT);
+  o.Name := Opt('--name', o.Name);
+  o.AllowControl := not Flag('--view-only');
+  o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
+  pass := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
+  if pass = '' then
+    pass := NewSessionPassword;
+  srv := THostServer.Create;
+  try
+    if not srv.Start(o, err) then
+    begin
+      WriteLn(StdErr, err);
+      Exit(1);
+    end;
+    srv.SetSessionPassword(pass);
+    WriteLn(_('Máy này đang nhận kết nối tDesKit.'));
+    WriteLn('  ', _('Tên máy'), ':        ', o.Name);
+    a := LocalAddresses;
+    s := '';
+    for i := 0 to High(a) do
+      s := s + IfThen(s <> '', ', ', '') + a[i];
+    WriteLn('  ', _('Địa chỉ'), ':        ', IfThen(s <> '', s, '?'), '  (', _('cổng'), ' ', o.Port, ')');
+    WriteLn('  ', _('Mã nhận diện'), ':   ', Fingerprint(srv.Identity.Pk));
+    if Opt('--password', '') = '' then
+      WriteLn('  ', _('Mật khẩu'), ':       ', pass);
+    WriteLn(_('Ctrl+C để dừng.'));
+    Flush(Output);   // chạy nền / ghi ra tệp: in ngay, không đợi đầy bộ đệm
+    CatchStop;
+    secs := StrToIntDef(Opt('--seconds', '0'), 0);
+    t0 := GetTickCount64;
+    while not StopFlag do
+    begin
+      while srv.PopLog(s) do
+      begin
+        WriteLn(s);
+        Flush(Output);
+      end;
+      if (secs > 0) and (GetTickCount64 - t0 >= QWord(secs) * 1000) then
+        Break;
+      Sleep(200);
+    end;
+    srv.Stop;
+    while srv.PopLog(s) do
+      WriteLn(s);
+  finally
+    srv.Free;
+  end;
+  Result := 0;
+end;
+
+function StateName(S: TClientState): string;
+begin
+  case S of
+    csConnecting: Result := 'connecting';   {noi18n}
+    csVerify: Result := 'verify';   {noi18n}
+    csAuth: Result := 'auth';   {noi18n}
+    csWaiting: Result := 'waiting';   {noi18n}
+    csActive: Result := 'active';   {noi18n}
+  else
+    Result := 'closed';   {noi18n}
+  end;
+end;
+
+function CmdConnect: Integer;
+var
+  c: TRemoteClient;
+  host, he: string;
+  port, secs, cx, cy: Integer;
+  last: TClientState;
+  t0, tAct: QWord;
+  gotVideo, acted: Boolean;
+  buf: TBytes;
+  seq, w, h: Integer;
+  frames: Integer;
+  p: TStringArray;
+begin
+  if Pos1(1) = '' then
+  begin
+    WriteLn(StdErr, _('Thiếu địa chỉ máy sau --connect.'));
+    Exit(2);
+  end;
+  SplitHostPort(Pos1(1), host, port);
+  if Opt('--port', '') <> '' then
+    port := StrToIntDef(Opt('--port', ''), port);
+  c := TRemoteClient.Create;
+  try
+    c.Host := host;
+    c.Port := port;
+    c.Password := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
+    c.ViewOnly := Flag('--view-only');
+    c.TrustNew := Flag('--trust');
+    c.ExpectFp := Opt('--fp', '');
+    c.SaveFile := Opt('--save', '');
+    c.MaxW := StrToIntDef(Opt('--maxw', '1920'), 1920);
+    c.Quality := StrToIntDef(Opt('--quality', '1'), 1);
+    c.NoDecode := FFmpegExe = '';
+    c.Go;
+    secs := StrToIntDef(Opt('--seconds', '10'), 10);
+    CatchStop;
+    last := csClosed;
+    t0 := GetTickCount64;
+    tAct := 0;
+    gotVideo := False;
+    acted := False;
+    seq := 0;
+    frames := 0;
+    while not StopFlag do
+    begin
+      if c.State <> last then
+      begin
+        last := c.State;
+        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  fp=' + c.HostFp, ''));   {noi18n}
+        if last = csVerify then
+        begin
+          WriteLn(StdErr, _('Máy mới – mã nhận diện: '), c.HostFp);
+          WriteLn(StdErr, _('So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust).'));
+          c.AnswerTrust(False);
+        end;
+        if last = csActive then
+          tAct := GetTickCount64;
+      end;
+      if last = csClosed then
+        Break;
+      if last = csActive then
+      begin
+        if c.Grab(buf, seq, w, h) then
+        begin
+          Inc(frames);
+          if not gotVideo then
+            WriteLn('video ', w, 'x', h);   {noi18n}
+          gotVideo := True;
+        end;
+        if (c.NoDecode or (c.SaveFile <> '')) and (c.Kbps > 0) then
+          gotVideo := True;
+        he := c.HostErr;
+        if he <> '' then
+          WriteLn(StdErr, he);
+        // thao tác thử sau 1,5 giây
+        if not acted and (GetTickCount64 - tAct > 1500) then
+        begin
+          acted := True;
+          if Opt('--click', '') <> '' then
+          begin
+            p := Opt('--click', '').Split([',']);
+            if Length(p) = 2 then
+            begin
+              cx := Round(EnsureRange(StrToFloatDef(p[0], 0.5, DotFmt), 0, 1) * 65535);
+              cy := Round(EnsureRange(StrToFloatDef(p[1], 0.5, DotFmt), 0, 1) * 65535);
+              c.SendMove(cx, cy);
+              Sleep(50);
+              c.SendButton(1, True, cx, cy);
+              c.SendButton(1, False, cx, cy);
+            end;
+          end;
+          if Opt('--type', '') <> '' then
+            c.SendText(Opt('--type', ''));
+          if Opt('--key', '') <> '' then
+          begin
+            c.SendKey(StrToIntDef(Opt('--key', ''), 0), True);
+            c.SendKey(StrToIntDef(Opt('--key', ''), 0), False);
+          end;
+        end;
+        if GetTickCount64 - tAct >= QWord(secs) * 1000 then
+          Break;
+      end;
+      if (last <> csActive) and (GetTickCount64 - t0 > 90000) then
+        Break;
+      Sleep(20);
+    end;
+    if last = csActive then
+      WriteLn(Format('stats rtt=%dms kbps=%d fps=%d frames=%d control=%s',
+        [c.RttMs, c.Kbps, c.FpsNow, frames, BoolToStr(c.CanControl, 'yes', 'no')]));   {noi18n}
+    c.Disconnect;
+    c.WaitFor;
+    if (last <> csActive) and (c.ErrText <> '') then
+      WriteLn(StdErr, c.ErrText);
+    if (tAct > 0) and gotVideo then
+      Result := 0
+    else
+      Result := 1;
+  finally
+    c.Free;
+  end;
+end;
+
+function CmdDiscover: Integer;
+var
+  a: TFoundHosts;
+  i: Integer;
+begin
+  a := DiscoverHosts(StrToIntDef(Opt('--ms', '1500'), 1500));
+  if Flag('--json') then
+  begin
+    Write('[');
+    for i := 0 to High(a) do
+    begin
+      if i > 0 then
+        Write(',');
+      Write(Format('{"addr":"%s","port":%d,"name":"%s","fp":"%s","os":"%s","ver":"%s"}',
+        [a[i].Addr, a[i].Port, StringReplace(a[i].Name, '"', '''', [rfReplaceAll]), a[i].Fp, a[i].OS, a[i].Ver]));   {noi18n}
+    end;
+    WriteLn(']');
+  end
+  else
+  begin
+    for i := 0 to High(a) do
+      WriteLn(a[i].Addr, ':', a[i].Port, #9, a[i].Name, #9, a[i].Fp, #9, a[i].OS, ' ', a[i].Ver);
+    if Length(a) = 0 then
+      WriteLn(StdErr, _('Không thấy máy tDesKit nào đang nhận kết nối.'));
+  end;
+  Result := IfThen(Length(a) > 0, 0, 1);
+end;
+
+function CmdRecordScreen: Integer;
+var
+  o: TRecordOpts;
+  m: TMonitorList;
+  idx, secs, w, h: Integer;
+  r: TStringArray;
+  rec: TScreenRecorder;
+  why, f: string;
+begin
+  o := Default(TRecordOpts);
+  o.OutFile := Pos1(1);
+  if o.OutFile = '' then
+    o.OutFile := DefaultRecordFile(DefaultOutputDir, '.mp4');
+  o.OutFile := ExpandFileName(o.OutFile);
+  if not CaptureSupported(why) then
+  begin
+    WriteLn(StdErr, why);
+    Exit(1);
+  end;
+  if not NeedFFmpeg then
+    Exit(1);
+  if Opt('--region', '') <> '' then
+  begin
+    r := Opt('--region', '').Split([',']);
+    if Length(r) <> 4 then
+    begin
+      WriteLn(StdErr, _('--region cần dạng X,Y,W,H'));
+      Exit(2);
+    end;
+    o.Region := CapRect(StrToIntDef(r[0], 0), StrToIntDef(r[1], 0), StrToIntDef(r[2], 0), StrToIntDef(r[3], 0));
+  end
+  else
+  begin
+    m := ListMonitors;
+    idx := StrToIntDef(Opt('--monitor', '0'), 0);
+    if (idx < 0) or (idx > High(m)) then
+    begin
+      WriteLn(StdErr, _('Không có màn hình này – xem --screens.'));
+      Exit(2);
+    end;
+    o.Region := MonitorRect(m[idx]);
+  end;
+  if (o.Region.W < 16) or (o.Region.H < 16) then
+  begin
+    WriteLn(StdErr, _('Vùng quay quá nhỏ.'));
+    Exit(2);
+  end;
+  if (Opt('--canvas', '') <> '') and ParseSize(Opt('--canvas', ''), w, h) then
+  begin
+    o.CanvasW := w;
+    o.CanvasH := h;
+  end;
+  f := LowerCase(Opt('--fit', 'fit'));
+  if f = 'fill' then
+    o.Fit := rfFill
+  else if f = 'stretch' then
+    o.Fit := rfStretch
+  else
+    o.Fit := rfFit;
+  o.Fps := StrToIntDef(Opt('--fps', '30'), 30);
+  o.Quality := StrToIntDef(Opt('--quality', '1'), 1);
+  o.Cursor := not Flag('--no-cursor');
+  o.Mic := Flag('--mic');
+  secs := StrToIntDef(Opt('--seconds', '0'), 0);
+  WriteLn(_('Đang quay'), ' ', o.Region.W, 'x', o.Region.H, ' @ ', o.Region.X, ',', o.Region.Y, ' → ', o.OutFile);
+  if secs = 0 then
+    WriteLn(_('Ctrl+C để dừng.'));
+  CatchStop;
+  rec := TScreenRecorder.Create(o);
+  try
+    while rec.IsRecording and not StopFlag do
+    begin
+      if (secs > 0) and (rec.ElapsedSec >= secs) then
+        Break;
+      Sleep(100);
+    end;
+    rec.StopRec;
+    rec.WaitFor;
+    if rec.Ok then
+    begin
+      WriteLn(_('Đã lưu'), ': ', o.OutFile, ' (', HumanBytes(FileSizeOf(o.OutFile)), ')');
+      Result := 0;
+    end
+    else
+    begin
+      WriteLn(StdErr, rec.Err);
+      Result := 1;
+    end;
+  finally
+    rec.Free;
+  end;
+end;
+
+function RunCli: Integer;
+var
+  a, e1, e2: string;
+  err: string;
+begin
+  I18nInit('auto');
+  KitLinkInit;   // ghi danh tDesKit (bản dòng lệnh cũng ghi – skill tkit-link mục 3)
+  EnableDpiAwareness;
+  Result := 0;
+  a := '';
+  if ArgCount >= 1 then
+    a := Arg(1);
+  if a = '--version' then
+    WriteLn(AppName, ' ', AppVersion)
+  else if a = '--capabilities' then
+    WriteLn(KitCapabilitiesJson('tdk', AppVersion, TDK_CAPS))   {noi18n}
+  else if a = '--find-app' then
+  begin
+    if ArgCount < 2 then
+    begin
+      WriteLn(StdErr, _('Thiếu khoá app sau --find-app.'));
+      Exit(2);
+    end;
+    WriteLn(KitFindAppText(Arg(2), Result));
+  end
+  else if (a = '--help') or (a = '-h') or (a = '') then
+    Usage
+  else if a = '--host' then Result := CmdHost
+  else if a = '--connect' then Result := CmdConnect
+  else if a = '--discover' then Result := CmdDiscover
+  else if a = '--screens' then Result := CmdScreens
+  else if a = '--record-screen' then Result := CmdRecordScreen
+  else if a = '--install-ffmpeg' then
+  begin
+    if FFmpegExe <> '' then
+      WriteLn(FFmpegExe)
+    else if InstallFFmpeg(nil, err) then
+      WriteLn(FFmpegExe)
+    else
+    begin
+      WriteLn(StdErr, err);
+      Result := 1;
+    end;
+  end
+  else if a = '--selftest-crypto' then
+  begin
+    e1 := SelfTest;
+    e2 := X25519SelfTest;
+    if (e1 = '') and (e2 = '') then
+      WriteLn('crypto OK (ChaCha20-Poly1305, PBKDF2-SHA256, X25519)')   {noi18n}
+    else
+    begin
+      WriteLn(StdErr, 'crypto FAIL: ', e1, ' ', e2);   {noi18n}
+      Result := 1;
+    end;
+  end
+  else
+  begin
+    WriteLn(StdErr, _('Tham số không hợp lệ – xem --help.'));
+    Result := 2;
+  end;
+end;
+
+end.

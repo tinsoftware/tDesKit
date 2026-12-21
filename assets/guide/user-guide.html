@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tDesKit user guide</title><style>
+@font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
+@font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-Bold.ttf');font-weight:700}
+:root{--ink:#0F172A;--text:#1E293B;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#2563EB;--blue:#3d9bff;--red:#F87171;--yel:#FDE047;--live:#E11D48}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;padding-top:60px;font:15px/1.6 'Exo 2','Segoe UI',system-ui,sans-serif;color:var(--text);background:#fff}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;background:var(--ink);color:#fff}
+header svg{width:36px;height:36px;flex:none}
+.brand{font:700 22px 'Chakra Petch',sans-serif;color:var(--blue);white-space:nowrap}.brand b{color:var(--yel)}
+.sub{color:#94A3B8;font-size:13px;margin-top:2px}
+header .sp{flex:1}
+header input{width:240px;max-width:32vw;padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit;font-size:14px}
+header a.lang{color:#fff;text-decoration:none;border:1px solid #334155;border-radius:8px;padding:6px 12px;font:600 14px 'Chakra Petch',sans-serif;white-space:nowrap}
+header a.lang:hover{background:#1E293B}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:60px;flex:none;width:280px;height:calc(100vh - 60px);overflow:auto;padding:16px 10px 24px;border-right:1px solid var(--line);background:var(--soft)}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+nav a:hover{background:#E2E8F0}
+nav a.on{background:var(--pri);color:#fff}
+nav a.hide{display:none}
+main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
+h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
+h1+p,h1+p+p{color:var(--muted)}
+a{color:var(--pri)}a.ext::after{content:' ↗';font-size:.8em}
+code{font:13px Consolas,'Cascadia Mono',monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--ink);color:#E2E8F0;border-radius:10px;padding:14px 16px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-family:'Chakra Petch',sans-serif;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFC}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--pri);background:#EFF6FF;border-radius:0 8px 8px 0}
+blockquote.warn{border-color:#D97706;background:#FFFBEB}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+li{margin:3px 0}
+mark{background:#FEF08A;padding:0 1px}
+.top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25);display:none}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tin{color:var(--red)}.sw{color:var(--blue)}
+@media (max-width:860px){nav{display:none}main{padding:8px 18px 60px}}
+@media print{header,nav,.top{display:none}main{max-width:none;padding:0}}
+</style></head>
+<body>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850.4 850.4"><linearGradient id="tva1" gradientUnits="userSpaceOnUse" x1="237.6595" y1="749.9621" x2="612.6929" y2="100.4062" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><path fill="url(#tva1)" d="M748.3,178.7L477.1,22.1c-32.2-18.5-71.7-18.5-103.9,0L102.1,178.7c-32.1,18.6-51.9,52.9-51.9,90v313.1 c0,37.1,19.8,71.4,51.9,90l271.2,156.5c32.2,18.5,71.7,18.5,103.9,0l271.2-156.5c32.1-18.6,51.9-52.9,51.9-90V268.6 C800.2,231.5,780.4,197.3,748.3,178.7z M734.2,581.8c0,13.5-7.2,26-18.9,32.8L444.1,771.1c-11.7,6.7-26.1,6.7-37.9,0L208.4,656.9 h-0.9l0.1-0.4l-72.6-41.9c-11.7-6.8-18.9-19.3-18.9-32.8V268.6c0-13.5,7.2-26,18.9-32.8L406.3,79.3c11.7-6.7,26.1-6.7,37.9,0 l195.8,113l0.2-0.1l-0.1,0.2l75.2,43.4c11.7,6.8,18.9,19.3,18.9,32.8L734.2,581.8z"/><linearGradient id="tva2" gradientUnits="userSpaceOnUse" x1="377.3944" y1="506.4909" x2="536.4953" y2="230.9093" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><path fill="url(#tva2)" d="M587.1,339.8l53-147.4l-0.2-0.1L483.2,283c9.9,23.5,15,48.8,15,74.3c0,105.6-85.6,191.1-191.1,191.1 c-19.4,0-38.7-2.9-57.2-8.7l-42.1,116.8l0.7,0.4h263.3l72-199.6H599l114.2-117.4H587.1z"/><g><path fill="#FF6666" d="M257.7,430.4c-4.3-5.2-7.8-11-10.3-17.2c-4.6-11.2-4.7-23.7-0.1-34.9c2.5-6.1,5.9-11.9,10.1-16.9c0,0,0,0,0,0 c2.7-3.3,2.2-8.3-1.1-11c0,0,0,0,0,0c-3.4-2.7-8.3-2.2-11,1.2c-5.4,6.5-9.7,13.7-12.8,21.5c-2.8,7.2-4.3,15-4.3,22.7 c0,7.8,1.5,15.6,4.4,22.9c3.1,7.9,7.5,15.2,12.9,21.7c1.3,1.6,3.2,2.7,5.3,2.9c0,0,0.1,0,0.1,0c4.3,0.4,8.1-2.7,8.5-7 C259.6,434.1,259,432,257.7,430.4L257.7,430.4z"/><path fill="#FF6666" d="M385.8,395.8c0-7.8-1.5-15.5-4.3-22.8c-3.1-7.8-7.4-15.1-12.8-21.5c-2.7-3.3-7.6-3.8-11-1.2l-0.2,0.1 c-3.2,2.7-3.7,7.6-1.1,10.9l0.1,0.1c4.2,5.1,7.7,10.8,10.1,16.9c4.6,11.2,4.5,23.7-0.1,34.9c-2.5,6.2-6,12-10.3,17.2 c-1.3,1.6-1.9,3.7-1.7,5.8c0.2,2.1,1.2,4,2.9,5.3c3.4,2.7,8.3,2.2,11-1.2h0.1c5.4-6.5,9.8-13.8,12.9-21.7 C384.3,411.3,385.8,403.6,385.8,395.8z"/><path fill="#FF6666" d="M231.9,459c-8.5-9.4-15.5-20-20.7-31.6c-4.4-10-6.7-20.9-6.6-31.9c0.3-11,2.9-21.7,7.6-31.6 c5.6-11.4,12.9-21.9,21.8-31c2.7-3.1,2.5-7.7-0.3-10.7c-3-3.1-8-3.1-11.1-0.1c-10.1,10.5-18.5,22.5-24.8,35.7 c-5.5,11.7-8.5,24.5-8.8,37.4c-0.2,12.9,2.4,25.8,7.5,37.6c5.8,13.4,13.8,25.7,23.6,36.5c1.4,1.6,3.3,2.5,5.4,2.6c0,0,0.1,0,0.1,0 c4.3,0.3,8.1-3,8.3-7.4C234,462.6,233.2,460.6,231.9,459L231.9,459z"/><path fill="#FF6666" d="M307,166.2c-105.6,0-191.1,85.6-191.1,191.1S201.5,548.4,307,548.4s191.1-85.6,191.1-191.1 S412.6,166.2,307,166.2z M228.6,238.5c0-7.3,5.9-13.2,13.2-13.2h130.4c7.3,0,13.2,5.9,13.2,13.2v13.7H228.6V238.5z M203.4,278.3 c0-7.3,5.9-13.2,13.2-13.2h180.8c7.3,0,13.2,5.9,13.2,13.2v14.2H203.4V278.3z M435.8,461.5c0,13.1-10.7,23.8-23.8,23.8H202 c-13.1,0-23.8-10.7-23.8-23.8V330.3c0-13.1,10.7-23.8,23.8-23.8H412c13.1,0,23.8,10.7,23.8,23.8V461.5z"/><path fill="#FF6666" d="M391.5,322.2C391.5,322.2,391.5,322.2,391.5,322.2c-3-3.2-7.9-3.3-11.1-0.3c-3.2,3-3.3,7.9-0.3,11.1 c8.8,9.1,16.2,19.6,21.7,31c4.8,9.9,7.4,20.7,7.7,31.7c0.1,11-2.2,21.8-6.6,31.9c-5.1,11.6-12.1,22.3-20.7,31.6 c-2.9,3.2-2.6,8.1,0.6,11c0,0,0,0,0,0c3.2,2.9,8.2,2.6,11-0.7v0c9.8-10.8,17.8-23.1,23.6-36.5c5.1-11.9,7.7-24.7,7.6-37.7 c-0.3-13-3.3-25.7-8.8-37.4C410,344.7,401.6,332.6,391.5,322.2z"/><path fill="#FF6666" d="M347.7,371.9c-1.4-0.9-2.9-1.4-4.4-1.4v0h-72.6c-4.3,0-7.8,3.5-7.8,7.8c0,1.9,0.6,3.6,1.8,4.9l35.8,51.7 c2.4,3.5,7.3,4.4,10.8,2c0.9-0.6,1.6-1.4,2.2-2.2l36.2-52C352.1,379.2,351.3,374.3,347.7,371.9z"/></g></svg><div><div class="brand"><b>t</b>VideoAuto</div><div class="sub">User guide</div></div>
+<span class="sp"></span><input id="q" type="search" placeholder="Search the guide…" aria-label="Search the guide…"><a class="lang" href="huong-dan-su-dung.html">Tiếng Việt</a></header>
+<div class="wrap"><nav aria-label="Contents"><a href="#1-installation">1. Installation</a>
+<a href="#2-home-screen">2. Home screen</a>
+<a href="#3-tremote--remote-desktop">3. tRemote – Remote desktop</a>
+<a href="#4-trecord--screen-recorder-preview">4. tRecord – Screen recorder (preview)</a>
+<a href="#5-command-line">5. Command line</a>
+<a href="#6-faq">6. FAQ</a></nav>
+<main><h1 id="tdeskit-user-guide">tDesKit user guide</h1>
+<p>tDesKit is a desktop toolkit from tinsoftware: <strong>control another computer on your local network</strong> and <strong>record the screen</strong> with pixel-exact regions. One window, 2 modes that work today: <strong>tRemote</strong> remote desktop, <strong>tRecord</strong> screen recorder. Other parts (screenshot, audio recorder, file transfer, remote terminal…) only appear once they are finished.</p>
+<blockquote><p>Preview 0.1. Bugs or feature requests: tinsoftware89@gmail.com</p></blockquote>
+<h2 id="1-installation">1. Installation</h2>
+<ul>
+<li><strong>Windows 10 / 11 (64-bit):</strong> download <code>tDesKit-win64.zip</code> from <a href="https://github.com/tinsoftware/tDesKit-releases/releases/latest" class="ext" target="_blank">Releases</a>, extract, run <code>tDesKit.exe</code>. No installer. SmartScreen may warn because the file is not signed yet: <em>More info</em> → <em>Run anyway</em>.</li>
+<li><strong>Linux (x86_64, X11 session):</strong> download <code>tDesKit-linux-x86_64.tar.gz</code>, extract, install <code>libgtk2.0-0 ffmpeg libxtst6</code> (<code>sudo apt install libgtk2.0-0 ffmpeg libxtst6</code>), run <code>./tDesKit</code>. <strong>Wayland</strong> sessions are not supported yet – log in with "Ubuntu on Xorg".</li>
+<li><strong>macOS:</strong> in development (a Mac being controlled needs the Screen Recording and Accessibility permissions).</li>
+<li><strong>First use:</strong> the app offers to download <strong>ffmpeg</strong> (about 130 MB, once) – the open-source tool that captures, encodes and decodes video.</li>
+<li><strong>Portable on USB:</strong> create an empty <code>portable.txt</code> next to <code>tDesKit.exe</code> → data is stored in the <code>data\</code> folder next to it.</li>
+</ul>
+<h2 id="2-home-screen">2. Home screen</h2>
+<p>Click a card to open a mode; <strong>Home</strong> (or Esc) goes back, each mode keeps its work. Inside a mode the <strong>header</strong> has buttons to jump to the other mode – or <strong>Ctrl+1</strong> (tRemote), <strong>Ctrl+2</strong> (tRecord).</p>
+<p><strong>Header</strong> (right): <strong>Language</strong> (VI / EN) · <strong>Text size</strong> (90 – 175 %) · <strong>Guide</strong> (F1) · <strong>About</strong> · <strong>Settings</strong> (Ctrl+,).</p>
+<h2 id="3-tremote--remote-desktop">3. tRemote – Remote desktop</h2>
+<p>Both computers must be <strong>on the same local network</strong> (same router, or the same VPN). The connection is direct between the two machines – no server, no account, no Internet needed. Everything (screen, mouse, keys, clipboard, password) is <strong>end-to-end encrypted</strong> (X25519 + ChaCha20-Poly1305).</p>
+<h3 id="on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine">On the computer to be controlled (e.g. a Windows / Linux build machine)</h3>
+<ol>
+<li>Open tDesKit › <strong>tRemote</strong>, tick <strong>Accept connections</strong>. The first time, Windows may ask about the firewall – allow it on <strong>Private</strong> networks.</li>
+<li>Give the other person the <strong>Address</strong> (e.g. <code>192.168.1.20</code>) and the <strong>One-time password</strong> (8 characters, <strong>Change</strong> makes a new one). Also read out the <strong>Device ID</strong> (like <code>ABCD-EFGH-JKLM-NPQR</code>) so they can verify it on the first connection.</li>
+<li>When someone asks to connect, a dialog shows the <strong>computer name and address</strong> – click <strong>Accept</strong> (choose whether to allow mouse / keyboard control and clipboard) or <strong>Decline</strong>. No answer within 55 seconds = declined.</li>
+<li>While someone is connected, a <strong>bar always on top of the screen</strong> shows who is connected, with a <strong>Disconnect</strong> button. The list <em>Connected to this computer</em> lets you <strong>Disconnect</strong> a session or <strong>Toggle control</strong> at any time.</li>
+<li><strong>Unattended access</strong> (always-on machine, nobody to click Accept): click <strong>Set fixed password…</strong> (at least 10 characters), then tick <strong>Unattended access</strong>. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret. The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.</li>
+<li>After 5 wrong passwords that address is locked for 1 minute (longer on repeat).</li>
+</ol>
+<h3 id="on-the-controlling-computer">On the controlling computer</h3>
+<ol>
+<li>Open tDesKit › <strong>tRemote</strong>, in <strong>IP address / computer name</strong> type the other computer's address (for a port other than 47590 write <code>address:port</code>), or click <strong>Find computers on the network</strong> and pick one from the list.</li>
+<li>Type the <strong>Password</strong>, choose the <strong>Picture quality</strong> (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code), tick <strong>View only</strong> if you only need to watch. Click <strong>Connect</strong>.</li>
+<li>First time to a computer: the app shows its <strong>Device ID</strong> – compare it with the ID on the other screen and click <strong>Yes</strong> if it matches. It will not ask again; if the ID changes (possible impersonation) the app asks again.</li>
+<li>Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's <strong>screen</strong> (multi-monitor), <strong>Quality</strong>, <strong>1:1 / Fit window</strong>, <strong>Full screen</strong> (Ctrl+Alt+Enter to leave), <strong>Send clipboard</strong>, <strong>Disconnect</strong>. If the connection drops → <strong>Reconnect</strong>.</li>
+<li><strong>Typing Vietnamese / accented text:</strong> use the input method (Unikey, EVKey…) <strong>on the controlling computer</strong> – composed text is sent as is. Shortcuts (Ctrl+C, F5…) are sent as keys.</li>
+<li>You can control several computers at once – one window each.</li>
+<li>Windows does not allow simulating <strong>Ctrl+Alt+Del</strong> or the admin prompt (UAC) – a Windows security limit.</li>
+</ol>
+<h2 id="4-trecord--screen-recorder-preview">4. tRecord – Screen recorder (preview)</h2>
+<ol>
+<li><strong>Source:</strong> a monitor, or <strong>Region (X, Y, width, height)</strong> then type <strong>X, Y, Width, Height</strong> (physical pixels; monitors left of / above the main one have negative coordinates), or click <strong>Select on screen</strong>: drag to draw, drag inside to move, drag the 8 handles to resize, arrow keys move 1 px (Shift 10 px, Ctrl resizes), <strong>Enter</strong> done, <strong>Esc</strong> cancel.</li>
+<li><strong>Output frame:</strong> <em>Keep the region size</em>, or presets 16:9 (1280×720, 1920×1080, 2560×1440, 3840×2160), 9:16 (1080×1920 – Shorts, TikTok, Reels), 1:1, 4:5, 4:3, 21:9. When the region's ratio differs: <strong>Fit</strong> (black bars), <strong>Fill</strong> (crop edges) or <strong>Stretch</strong> (distorted). Tick <strong>Lock the selection ratio…</strong> so drawing a region always matches the output ratio.</li>
+<li><strong>Quality:</strong> frames per second (15 – 60), Light / Balanced / Sharp, <strong>MP4</strong> or <strong>MKV</strong>, mouse cursor, default microphone.</li>
+<li>Click <strong>Start recording</strong> (F9). A floating <strong>● REC</strong> box appears outside the region with a <strong>Stop</strong> button. <strong>Stop</strong> (F9) saves.</li>
+<li>The <strong>Recorded</strong> list on the right – double-click to open; <strong>Open folder</strong> shows all.</li>
+<li>MP4 files are fragmented: if the computer shuts down suddenly, what was recorded still opens.</li>
+<li>Not in this preview yet: pause / resume, system audio, webcam, live annotation, global hotkeys.</li>
+</ol>
+<h2 id="5-command-line">5. Command line</h2>
+<p><code>tDesKit-cli</code> (or <code>tDesKit</code> with arguments) runs without a window:</p>
+<pre><code>tDesKit-cli --host [--password &lt;pw&gt;] [--port 47590] [--name &lt;name&gt;]
+tDesKit-cli --connect 192.168.1.20 --password &lt;pw&gt; --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+tDesKit-cli --discover
+tDesKit-cli --screens
+tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+tDesKit-cli --selftest-crypto</code></pre>
+<p><code>--host</code> is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow access; the password comes from <code>--password</code> or the <code>TDK_PASSWORD</code> environment variable (otherwise a one-time password is generated and printed).</p>
+<h2 id="6-faq">6. FAQ</h2>
+<ul>
+<li><strong>Cannot connect?</strong> Both computers must be on the same network; the other one has <em>Accept connections</em> ticked; the firewall allows tDesKit (TCP port 47590, discovery uses UDP 47591). Try <code>ping</code> to the other address.</li>
+<li><strong>Do I need Internet / an account?</strong> No. This version connects directly on the local network / VPN. Internet connections (P2P, relay servers) are on the roadmap.</li>
+<li><strong>Choppy picture?</strong> Choose <em>Fast</em> quality, use a cable instead of Wi-Fi, or make the session window smaller.</li>
+<li><strong>Privacy:</strong> screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control / record computers you own or whose user agrees.</li>
+</ul>
+<footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
+<a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
+</main></div><button class="top" title="↑">↑</button>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  function spy(){var y=window.scrollY+90,k=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].offsetTop<=y)k=i;}
+    links.forEach(function(a,i){a.classList.toggle('on',i===k);});
+    document.querySelector('.top').style.display=window.scrollY>600?'block':'none';}
+  window.addEventListener('scroll',spy);spy();
+  document.querySelector('.top').onclick=function(){window.scrollTo(0,0);};
+  // tìm trong hướng dẫn: ẩn mục lục không khớp, tô vàng chữ khớp, nhảy tới chỗ đầu tiên
+  var box=document.getElementById('q'),main=document.querySelector('main');
+  function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+  function clear(){[].slice.call(main.querySelectorAll('mark')).forEach(function(m){m.replaceWith(document.createTextNode(m.textContent));});main.normalize();}
+  var timer;
+  box.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,200);});
+  box.addEventListener('keydown',function(e){if(e.key==='Escape'){box.value='';run();}});
+  function run(){
+    clear();var q=norm(box.value.trim());
+    if(!q){links.forEach(function(a){a.classList.remove('hide');});return;}
+    var first=null;
+    var walk=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=walk.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){var s=norm(t.data),i=s.indexOf(q);if(i<0)return;
+      var r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);var m=document.createElement('mark');
+      try{r.surroundContents(m);if(!first)first=m;}catch(e){}});
+    links.forEach(function(a,i){var h=heads[i],ok=false,e=h;
+      while(e){if(e!==h&&e.tagName==='H2')break;if(e.querySelector&&e.querySelector('mark')||e.tagName==='MARK')ok=true;e=e.nextElementSibling;}
+      a.classList.toggle('hide',!ok);});
+    if(first)first.scrollIntoView({block:'center'});
+  }
+})();
+</script></body></html>

@@ -1,0 +1,885 @@
+{ tDesKit – tRemote (Remote Desktop, spec mục 5 · Phase 1 – LAN trực tiếp).
+  Trái – Cho phép điều khiển máy này: bật / tắt nhận kết nối, địa chỉ, mã nhận diện, mật khẩu một lần (đổi / sao chép),
+    quyền mặc định (điều khiển, clipboard), truy cập không người trực bằng mật khẩu cố định, các phiên đang kết nối (ngắt / đổi quyền),
+    nhật ký. Có người xin vào → hộp thoại Chấp nhận / Từ chối (tự từ chối sau 60 giây). Đang bị điều khiển → dải báo luôn nổi
+    trên cùng màn hình (TSessionBadge) có nút Ngắt – người dùng máy này luôn thấy và dừng được.
+  Phải – Điều khiển máy khác: địa chỉ, mật khẩu, chỉ xem, chất lượng → cửa sổ phiên (tdk_rdform); máy tDesKit tìm thấy trong mạng
+    nội bộ và máy đã tin (bấm đúp để điền).
+  Máy chủ (tdk_host) chạy trong luồng nền; giao diện hỏi trạng thái theo bộ đếm giờ. }
+unit tdk_remote;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Math, Controls, Graphics, ExtCtrls, StdCtrls, Forms, Dialogs, LCLType, Clipbrd,
+  tdk_ui, tdk_field, tdk_combo, tdk_modes, tdk_view, tdk_host, tdk_client;
+
+type
+  { dải báo nổi trên cùng màn hình khi máy này đang bị điều khiển }
+  TSessionBadge = class(TForm)
+  private
+    Lbl: TLabel;
+    Btn: TTdkButton;
+    FOnStop: TNotifyEvent;
+    procedure StopClick(Sender: TObject);
+  public
+    constructor CreateBadge(AOwner: TComponent);
+    procedure SetText(const T: string);
+    property OnStop: TNotifyEvent read FOnStop write FOnStop;
+  end;
+
+  TRemoteView = class(TModeView)
+  private
+    PL, PR: TPanel;
+    FServer: THostServer;
+    FOpts: THostOpts;
+    FPass: string;
+    XListen, XControl, XClip, XUnattended: TCheckBox;
+    LAddr, LFp, LPass, LState, LNote, LSess, LFixed: TLabel;
+    BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm: TTdkButton;
+    LstSess: TListBox;
+    MemoLog: TMemo;
+    EAddr, EPass: TEdit;
+    XViewOnly: TCheckBox;
+    CQuality: TTdkCombo;
+    BtnConnect, BtnFind: TTdkButton;
+    LstHosts: TListBox;
+    FHosts: TFoundHosts;
+    FHostAddrs: TStringList;
+    FTick: TTimer;
+    FAsking: Boolean;
+    FBadge: TSessionBadge;
+    FLastClip: string;
+    FSessIds: array of Integer;
+    FFound: TFoundHosts;
+    FInputWhy: string;
+    FPrevAct: Integer;
+    function Lbl(P: TWinControl; const T: string; X, Y, W: Integer; Clr: TColor): TLabel;
+    function Btn(P: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
+    procedure WorkResize(Sender: TObject);
+    procedure ListenChange(Sender: TObject);
+    procedure OptsChange(Sender: TObject);
+    procedure UnattendedChange(Sender: TObject);
+    procedure NewPassClick(Sender: TObject);
+    procedure CopyClick(Sender: TObject);
+    procedure FixedClick(Sender: TObject);
+    procedure KickClick(Sender: TObject);
+    procedure PermClick(Sender: TObject);
+    procedure ConnectClick(Sender: TObject);
+    procedure ConnectGo(Sender: TObject);
+    procedure FindClick(Sender: TObject);
+    procedure HostPick(Sender: TObject);
+    procedure WorkFind;
+    procedure FindDone(Ok: Boolean; const Err: string);
+    procedure AddrKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure Poll(Sender: TObject);
+    procedure AskAccept(AId: Integer);
+    procedure ShowInfo;
+    procedure FillHosts;
+    procedure BadgeStop(Sender: TObject);
+    procedure StartListen;
+    procedure StopListen;
+  public
+    constructor Create(AOwner: TComponent; AMode: TMode); override;
+    destructor Destroy; override;
+    function CanLeave: Boolean; override;
+  end;
+
+implementation
+
+uses
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float;
+
+function Sec(AOwner: TComponent; P: TWinControl; const T: string; Y: Integer): TLabel;
+begin
+  Result := TLabel.Create(AOwner);
+  Result.Parent := P;
+  Result.ShowAccelChar := False;
+  Result.Caption := T;
+  Result.Font.Name := UIFontHead;
+  Result.Font.Style := [fsBold];
+  Result.Font.Size := FS(12);
+  Result.Font.Color := ClrPrimary;
+  Result.SetBounds(S(20), Y, S(460), S(26));
+end;
+
+{ ---------------- TSessionBadge ---------------- }
+
+constructor TSessionBadge.CreateBadge(AOwner: TComponent);
+begin
+  inherited CreateNew(AOwner);
+  BorderStyle := bsNone;
+  FormStyle := fsStayOnTop;
+  ShowInTaskBar := stNever;
+  Color := ClrNavy;
+  Width := S(560);
+  Height := S(40);
+  Left := (Screen.Width - Width) div 2;
+  Top := 0;
+  Lbl := TLabel.Create(Self);
+  Lbl.Parent := Self;
+  Lbl.ShowAccelChar := False;
+  Lbl.Font.Color := clWhite;
+  Lbl.Font.Name := UIFontBody;
+  Lbl.Font.Size := FS(9);
+  Lbl.AutoSize := False;
+  Lbl.Layout := tlCenter;
+  Btn := TTdkButton.Create(Self);
+  Btn.Parent := Self;
+  Btn.Kind := bkWarn;
+  Btn.Icon := 'unplug';
+  Btn.Caption := _('Ngắt');
+  Btn.FitWidth;
+  Btn.OnClick := @StopClick;
+  Btn.SetBounds(Width - Btn.Width - S(6), (Height - Btn.Height) div 2, Btn.Width, Btn.Height);
+  Lbl.SetBounds(S(14), 0, Btn.Left - S(20), Height);
+end;
+
+procedure TSessionBadge.SetText(const T: string);
+begin
+  if Lbl.Caption <> T then
+    Lbl.Caption := T;
+end;
+
+procedure TSessionBadge.StopClick(Sender: TObject);
+begin
+  if Assigned(FOnStop) then
+    FOnStop(Self);
+end;
+
+{ ---------------- hộp thoại chấp nhận ---------------- }
+
+type
+  TAcceptForm = class(TForm)
+  private
+    XCtl, XClp: TCheckBox;
+    LblCount: TLabel;
+    FLeft: Integer;
+    FTimer: TTimer;
+    procedure TickDown(Sender: TObject);
+    procedure OkClick(Sender: TObject);
+    procedure NoClick(Sender: TObject);
+  public
+    constructor CreateAsk(AOwner: TComponent; const Who, Addr: string; ViewOnly, Ctl, Clp: Boolean);
+  end;
+
+constructor TAcceptForm.CreateAsk(AOwner: TComponent; const Who, Addr: string; ViewOnly, Ctl, Clp: Boolean);
+var
+  l: TLabel;
+  b: TTdkButton;
+  y: Integer;
+begin
+  inherited CreateNew(AOwner);
+  Caption := AppName + ' – ' + _('Yêu cầu điều khiển máy này');
+  BorderStyle := bsDialog;
+  FormStyle := fsStayOnTop;
+  Position := poScreenCenter;
+  Width := S(520);
+  Height := S(300);
+  Color := clWhite;
+  Font.Name := UIFontBody;
+  Font.Size := FS(9);
+  l := TLabel.Create(Self);
+  l.Parent := Self;
+  l.ShowAccelChar := False;
+  l.Font.Name := UIFontHead;
+  l.Font.Style := [fsBold];
+  l.Font.Size := FS(12);
+  l.Font.Color := ClrInk;
+  l.Caption := Format(_('%s muốn %s máy này'), [IfThen(Who <> '', Who, Addr),
+    IfThen(ViewOnly, _('xem màn hình'), _('xem và điều khiển'))]);
+  l.SetBounds(S(20), S(18), S(480), S(26));
+  l := TLabel.Create(Self);
+  l.Parent := Self;
+  l.ShowAccelChar := False;
+  l.Font.Color := ClrText;
+  l.WordWrap := True;
+  l.AutoSize := False;
+  l.Caption := _('Địa chỉ:') + ' ' + Addr + LineEnding +
+    _('Người này đã nhập đúng mật khẩu một lần của máy này. Chỉ chấp nhận khi bạn biết họ là ai.');
+  l.SetBounds(S(20), S(52), S(480), S(56));
+  y := S(116);
+  XCtl := TCheckBox.Create(Self);
+  XCtl.Parent := Self;
+  XCtl.Caption := _('Cho phép điều khiển chuột và bàn phím');
+  XCtl.Checked := Ctl and not ViewOnly;
+  XCtl.Enabled := not ViewOnly;
+  XCtl.SetBounds(S(20), y, S(460), S(24));
+  XClp := TCheckBox.Create(Self);
+  XClp.Parent := Self;
+  XClp.Caption := _('Cho phép đồng bộ clipboard (chữ)');
+  XClp.Checked := Clp;
+  XClp.SetBounds(S(20), y + S(30), S(460), S(24));
+  LblCount := TLabel.Create(Self);
+  LblCount.Parent := Self;
+  LblCount.ShowAccelChar := False;
+  LblCount.Font.Color := ClrMuted;
+  LblCount.SetBounds(S(20), S(236), S(220), S(22));
+  b := TTdkButton.Create(Self);
+  b.Parent := Self;
+  b.Kind := bkLight;
+  b.Icon := 'x';
+  b.Caption := _('Từ chối');
+  b.FitWidth;
+  b.OnClick := @NoClick;
+  b.SetBounds(Width - b.Width - S(20), S(228), b.Width, b.Height);
+  y := b.Left;
+  b := TTdkButton.Create(Self);
+  b.Parent := Self;
+  b.Kind := bkPrimary;
+  b.Icon := 'check';
+  b.Caption := _('Chấp nhận');
+  b.FitWidth;
+  b.OnClick := @OkClick;
+  b.SetBounds(y - b.Width - S(10), S(228), b.Width, b.Height);
+  FLeft := 55;
+  FTimer := TTimer.Create(Self);
+  FTimer.Interval := 1000;
+  FTimer.OnTimer := @TickDown;
+  TickDown(nil);
+end;
+
+procedure TAcceptForm.TickDown(Sender: TObject);
+begin
+  Dec(FLeft);
+  LblCount.Caption := Format(_('Tự từ chối sau %d giây'), [Max(0, FLeft)]);
+  if FLeft <= 0 then
+    ModalResult := mrNo;
+end;
+
+procedure TAcceptForm.OkClick(Sender: TObject);
+begin
+  ModalResult := mrYes;
+end;
+
+procedure TAcceptForm.NoClick(Sender: TObject);
+begin
+  ModalResult := mrNo;
+end;
+
+{ ---------------- TRemoteView ---------------- }
+
+function TRemoteView.Lbl(P: TWinControl; const T: string; X, Y, W: Integer; Clr: TColor): TLabel;
+begin
+  Result := TLabel.Create(Self);
+  Result.Parent := P;
+  Result.ShowAccelChar := False;
+  Result.AutoSize := False;
+  Result.WordWrap := True;
+  Result.Caption := T;
+  Result.Font.Color := Clr;
+  Result.SetBounds(X, Y, W, S(20));
+end;
+
+function TRemoteView.Btn(P: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
+begin
+  Result := TTdkButton.Create(Self);
+  Result.Parent := P;
+  Result.Kind := K;
+  Result.Icon := AIcon;
+  Result.Caption := Cap;
+  Result.OnClick := Ev;
+  Result.FitWidth;
+end;
+
+constructor TRemoteView.Create(AOwner: TComponent; AMode: TMode);
+var
+  y, x: Integer;
+  l: TLabel;
+begin
+  inherited Create(AOwner, AMode);
+  FHostAddrs := TStringList.Create;
+  FServer := THostServer.Create;
+  FOpts := LoadHostOpts;
+  FPass := NewSessionPassword;
+  InputSupported(FInputWhy);
+  AddBtn(_('Kết nối'), 'plug', bkPrimary, @ConnectClick);
+  AddBtn(_('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
+
+  PL := TPanel.Create(Self);
+  PL.Parent := Work;
+  PL.Align := alLeft;
+  PL.BevelOuter := bvNone;
+  PL.Color := clWhite;
+  PL.BorderSpacing.Around := S(12);
+  PL.Width := S(560);
+  PR := TPanel.Create(Self);
+  PR.Parent := Work;
+  PR.Align := alClient;
+  PR.BevelOuter := bvNone;
+  PR.Color := clWhite;
+  PR.BorderSpacing.Around := S(12);
+  Work.OnResize := @WorkResize;
+
+  // ── trái: cho phép điều khiển máy này
+  Sec(Self, PL, _('Cho phép điều khiển máy này'), S(16));
+  y := S(50);
+  XListen := TCheckBox.Create(Self);
+  XListen.Parent := PL;
+  XListen.Caption := _('Nhận kết nối từ máy khác trong mạng nội bộ');
+  XListen.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(32);
+  l := Lbl(PL, _('Địa chỉ'), S(20), y, S(130), ClrMuted);
+  LAddr := Lbl(PL, '', S(150), y, S(380), ClrInk);
+  y := y + S(26);
+  l := Lbl(PL, _('Mã nhận diện'), S(20), y + S(4), S(130), ClrMuted);
+  LFp := Lbl(PL, '', S(150), y, S(380), ClrInk);
+  LFp.Font.Name := UIFontHead;
+  LFp.Font.Size := FS(14);
+  LFp.Font.Style := [fsBold];
+  LFp.Height := S(30);
+  y := y + S(34);
+  l := Lbl(PL, _('Mật khẩu một lần'), S(20), y + S(4), S(130), ClrMuted);
+  LPass := Lbl(PL, '', S(150), y, S(160), ClrInk);
+  LPass.Font.Name := UIFontHead;
+  LPass.Font.Size := FS(14);
+  LPass.Font.Style := [fsBold];
+  LPass.Height := S(30);
+  BtnNewPass := Btn(PL, _('Đổi'), 'refresh-cw', bkLight, @NewPassClick);
+  BtnNewPass.SetBounds(S(320), y, BtnNewPass.Width, BtnNewPass.Height);
+  BtnCopy := Btn(PL, _('Sao chép'), 'copy', bkLight, @CopyClick);
+  BtnCopy.SetBounds(BtnNewPass.Left + BtnNewPass.Width + S(6), y, BtnCopy.Width, BtnCopy.Height);
+  y := y + S(42);
+  LState := Lbl(PL, '', S(20), y, S(520), ClrMuted);
+  LState.Height := S(40);
+  y := y + S(44);
+  XControl := TCheckBox.Create(Self);
+  XControl.Parent := PL;
+  XControl.Caption := _('Mặc định cho điều khiển chuột & bàn phím (bỏ tích: chỉ xem)');
+  XControl.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(28);
+  XClip := TCheckBox.Create(Self);
+  XClip.Parent := PL;
+  XClip.Caption := _('Mặc định cho đồng bộ clipboard (chữ)');
+  XClip.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(28);
+  XUnattended := TCheckBox.Create(Self);
+  XUnattended.Parent := PL;
+  XUnattended.Caption := _('Truy cập không người trực (mật khẩu cố định)');
+  XUnattended.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(30);
+  BtnFixed := Btn(PL, _('Đặt mật khẩu cố định…'), 'key-round', bkLight, @FixedClick);
+  BtnFixed.SetBounds(S(44), y, BtnFixed.Width, BtnFixed.Height);
+  LFixed := Lbl(PL, '', BtnFixed.Left + BtnFixed.Width + S(10), y + S(6), S(300), ClrMuted);
+  y := y + S(44);
+  LSess := Lbl(PL, _('Đang kết nối tới máy này'), S(20), y, S(300), ClrText);
+  LSess.Font.Style := [fsBold];
+  y := y + S(24);
+  LstSess := TListBox.Create(Self);
+  LstSess.Parent := PL;
+  LstSess.SetBounds(S(20), y, S(520), S(70));
+  y := y + S(76);
+  BtnKick := Btn(PL, _('Ngắt phiên'), 'unplug', bkWarn, @KickClick);
+  BtnKick.SetBounds(S(20), y, BtnKick.Width, BtnKick.Height);
+  BtnPerm := Btn(PL, _('Bật / tắt quyền điều khiển'), 'mouse-pointer-2', bkLight, @PermClick);
+  BtnPerm.SetBounds(BtnKick.Left + BtnKick.Width + S(6), y, BtnPerm.Width, BtnPerm.Height);
+  y := y + S(42);
+  MemoLog := TMemo.Create(Self);
+  MemoLog.Parent := PL;
+  MemoLog.ReadOnly := True;
+  MemoLog.ScrollBars := ssAutoVertical;
+  MemoLog.SetBounds(S(20), y, S(520), S(80));
+  MemoLog.Tag := y;
+  LNote := Lbl(PL, '', S(20), y, S(520), ClrWarn);
+  LNote.Visible := False;
+
+  // ── phải: điều khiển máy khác
+  Sec(Self, PR, _('Điều khiển máy khác'), S(16));
+  y := S(52);
+  x := S(20);
+  Lbl(PR, _('Địa chỉ IP / tên máy (cổng mặc định 47590)'), x, y, S(300), ClrText);
+  EAddr := TEdit.Create(Self);
+  EAddr.Parent := PR;
+  EAddr.SetBounds(x + S(8), y + S(28), S(260), S(22));
+  EAddr.OnKeyDown := @AddrKey;
+  Lbl(PR, _('Mật khẩu'), x + S(300), y, S(160), ClrText);
+  EPass := TEdit.Create(Self);
+  EPass.Parent := PR;
+  EPass.PasswordChar := '*';
+  EPass.SetBounds(x + S(308), y + S(28), S(170), S(22));
+  EPass.OnKeyDown := @AddrKey;
+  y := y + S(70);
+  Lbl(PR, _('Chất lượng hình'), x, y, S(200), ClrText);
+  CQuality := TTdkCombo.Create(Self);
+  CQuality.Parent := PR;
+  CQuality.SetBounds(x, y + S(22), S(200), S(34));
+  CQuality.Items.Add(_('Nhanh (mạng yếu, Wi-Fi)'));
+  CQuality.Items.Add(_('Cân bằng'));
+  CQuality.Items.Add(_('Nét chữ (LAN có dây)'));
+  CQuality.ItemIndex := 1;
+  XViewOnly := TCheckBox.Create(Self);
+  XViewOnly.Parent := PR;
+  XViewOnly.Caption := _('Chỉ xem (không điều khiển)');
+  XViewOnly.SetBounds(x + S(220), y + S(28), S(260), S(24));
+  y := y + S(70);
+  BtnConnect := Btn(PR, _('Kết nối'), 'plug', bkPrimary, @ConnectClick);
+  BtnConnect.SetBounds(x, y, BtnConnect.Width, BtnConnect.Height);
+  BtnFind := Btn(PR, _('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
+  BtnFind.SetBounds(x + BtnConnect.Width + S(8), y, BtnFind.Width, BtnFind.Height);
+  y := y + S(48);
+  Lbl(PR, _('Máy tDesKit trong mạng và máy đã tin – bấm đúp để chọn'), x, y, S(460), ClrText).Font.Style := [fsBold];
+  y := y + S(26);
+  LstHosts := TListBox.Create(Self);
+  LstHosts.Parent := PR;
+  LstHosts.SetBounds(x, y, S(460), S(180));
+  LstHosts.OnDblClick := @HostPick;
+  LstHosts.OnClick := @HostPick;
+  LstHosts.Tag := y;
+
+  XListen.Checked := FOpts.Listen;
+  XControl.Checked := FOpts.AllowControl;
+  XClip.Checked := FOpts.AllowClipboard;
+  XUnattended.Checked := FOpts.Unattended;
+  XListen.OnChange := @ListenChange;
+  XControl.OnChange := @OptsChange;
+  XClip.OnChange := @OptsChange;
+  XUnattended.OnChange := @UnattendedChange;
+  FillHosts;
+  ShowInfo;
+  if FOpts.Listen then
+    StartListen;
+
+  FTick := TTimer.Create(Self);
+  FTick.Interval := 300;
+  FTick.OnTimer := @Poll;
+  FTick.Enabled := True;
+end;
+
+destructor TRemoteView.Destroy;
+begin
+  if FTick <> nil then
+    FTick.Enabled := False;
+  FServer.Free;
+  FHostAddrs.Free;
+  inherited Destroy;
+end;
+
+function TRemoteView.CanLeave: Boolean;
+begin
+  Result := True;
+end;
+
+procedure TRemoteView.WorkResize(Sender: TObject);
+var
+  h: Integer;
+begin
+  PL.Width := Max(S(560), (Work.ClientWidth - S(36)) div 2);
+  h := PL.ClientHeight - MemoLog.Tag - S(16);
+  MemoLog.Height := Max(S(40), h);
+  MemoLog.Width := PL.ClientWidth - S(40);
+  LstHosts.Height := Max(S(60), PR.ClientHeight - LstHosts.Tag - S(16));
+  LstHosts.Width := Max(S(300), PR.ClientWidth - S(40));
+  LstSess.Width := PL.ClientWidth - S(40);
+end;
+
+procedure TRemoteView.ShowInfo;
+var
+  a: TStringArray;
+  t: string;
+  i: Integer;
+  id: THostIdentity;
+  e, why: string;
+begin
+  if LoadOrCreateIdentity(id, e) then
+    LFp.Caption := Fingerprint(id.Pk)
+  else
+    LFp.Caption := e;
+  LPass.Caption := FPass;
+  if XListen.Checked then
+  begin
+    a := LocalAddresses;
+    t := '';
+    for i := 0 to High(a) do
+      t := t + IfThen(t <> '', ', ', '') + a[i];
+    if t = '' then
+      t := FOpts.Name;
+    LAddr.Caption := t + '  · ' + _('cổng') + ' ' + IntToStr(FOpts.Port);
+  end
+  else
+    LAddr.Caption := _('(chưa bật nhận kết nối)');
+  if HasFixedPassword then
+    LFixed.Caption := _('Đã đặt mật khẩu cố định.')
+  else
+    LFixed.Caption := _('Chưa đặt.');
+  t := '';
+  if not CaptureSupported(why) then
+    t := why
+  else if FInputWhy <> '' then
+    t := _('Máy này chỉ cho xem, chưa nhận điều khiển được: ') + FInputWhy;
+  {$IFDEF WINDOWS}
+  if XListen.Checked and (t = '') then
+    t := _('Lần đầu bật, Windows có thể hỏi tường lửa – chọn cho phép trong mạng Riêng (Private).');
+  {$ENDIF}
+  LState.Caption := t;
+  LState.Font.Color := IfThen(t <> '', ClrWarn, ClrMuted);
+end;
+
+procedure TRemoteView.StartListen;
+var
+  err: string;
+begin
+  if FServer.Running then
+    Exit;
+  FOpts.AllowControl := XControl.Checked;
+  FOpts.AllowClipboard := XClip.Checked;
+  FOpts.Unattended := XUnattended.Checked;
+  if not FServer.Start(FOpts, err) then
+  begin
+    XListen.OnChange := nil;
+    XListen.Checked := False;
+    XListen.OnChange := @ListenChange;
+    Fail(err);
+    Exit;
+  end;
+  FServer.SetSessionPassword(FPass);
+  SetStatus(_('Đang nhận kết nối – đưa địa chỉ và mật khẩu một lần cho người cần điều khiển máy này.'));
+end;
+
+procedure TRemoteView.StopListen;
+begin
+  if FServer.Running then
+    FServer.Stop;
+  SetStatus(_('Đã tắt nhận kết nối.'));
+end;
+
+procedure TRemoteView.ListenChange(Sender: TObject);
+begin
+  FOpts.Listen := XListen.Checked;
+  SaveHostOpts(FOpts);
+  if XListen.Checked then
+    StartListen
+  else
+    StopListen;
+  ShowInfo;
+end;
+
+procedure TRemoteView.OptsChange(Sender: TObject);
+begin
+  FOpts.AllowControl := XControl.Checked;
+  FOpts.AllowClipboard := XClip.Checked;
+  FOpts.Unattended := XUnattended.Checked;
+  SaveHostOpts(FOpts);
+  FServer.SetOpts(FOpts);
+end;
+
+procedure TRemoteView.UnattendedChange(Sender: TObject);
+begin
+  if XUnattended.Checked and not HasFixedPassword then
+  begin
+    FixedClick(nil);
+    if not HasFixedPassword then
+    begin
+      XUnattended.OnChange := nil;
+      XUnattended.Checked := False;
+      XUnattended.OnChange := @UnattendedChange;
+    end;
+  end;
+  OptsChange(nil);
+end;
+
+procedure TRemoteView.NewPassClick(Sender: TObject);
+begin
+  FPass := NewSessionPassword;
+  FServer.SetSessionPassword(FPass);
+  ShowInfo;
+end;
+
+procedure TRemoteView.CopyClick(Sender: TObject);
+begin
+  Clipboard.AsText := FPass;
+  SetStatus(_('Đã sao chép mật khẩu một lần.'));
+end;
+
+procedure TRemoteView.FixedClick(Sender: TObject);
+var
+  p1, p2: string;
+begin
+  p1 := PasswordBox(AppName, _('Mật khẩu cố định (ít nhất 10 ký tự) – để trống để xoá:'));
+  if p1 = '' then
+  begin
+    if HasFixedPassword and (MessageDlg(AppName, _('Xoá mật khẩu cố định? Truy cập không người trực sẽ tắt.'),
+      mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
+    begin
+      ClearFixedPassword;
+      FServer.SetFixedKey('');
+      XUnattended.Checked := False;
+    end;
+    ShowInfo;
+    Exit;
+  end;
+  if Length(p1) < 10 then
+  begin
+    Fail(_('Mật khẩu cố định cần ít nhất 10 ký tự.'));
+    Exit;
+  end;
+  p2 := PasswordBox(AppName, _('Nhập lại mật khẩu cố định:'));
+  if p1 <> p2 then
+  begin
+    Fail(_('Hai lần nhập không giống nhau.'));
+    Exit;
+  end;
+  SaveFixedPassword(p1);
+  FServer.SetFixedKey(LoadFixedKey);
+  ShowInfo;
+  SetStatus(_('Đã đặt mật khẩu cố định – chỉ lưu dạng đã băm và mã hóa trên máy này.'));
+end;
+
+procedure TRemoteView.KickClick(Sender: TObject);
+begin
+  if (LstSess.ItemIndex >= 0) and (LstSess.ItemIndex <= High(FSessIds)) then
+    FServer.Kick(FSessIds[LstSess.ItemIndex])
+  else
+    FServer.KickAll;
+end;
+
+procedure TRemoteView.PermClick(Sender: TObject);
+var
+  a: TSessionInfos;
+  i, k: Integer;
+begin
+  if (LstSess.ItemIndex < 0) or (LstSess.ItemIndex > High(FSessIds)) then
+    Exit;
+  k := FSessIds[LstSess.ItemIndex];
+  a := FServer.Sessions;
+  for i := 0 to High(a) do
+    if a[i].Id = k then
+      FServer.SetPerms(k, not a[i].Control, a[i].Clipboard);
+end;
+
+procedure TRemoteView.ConnectClick(Sender: TObject);
+begin
+  if Trim(EAddr.Text) = '' then
+  begin
+    Fail(_('Nhập địa chỉ IP hoặc tên máy cần điều khiển.'));
+    EAddr.SetFocus;
+    Exit;
+  end;
+  if EPass.Text = '' then
+  begin
+    Fail(_('Nhập mật khẩu hiện trên máy kia.'));
+    EPass.SetFocus;
+    Exit;
+  end;
+  NeedFF(@ConnectGo);
+end;
+
+procedure TRemoteView.ConnectGo(Sender: TObject);
+var
+  f: TRemoteForm;
+begin
+  f := TRemoteForm.CreateSession(Application, Trim(EAddr.Text), EPass.Text, XViewOnly.Checked, CQuality.ItemIndex);
+  f.Show;
+  EPass.Text := '';
+end;
+
+procedure TRemoteView.AddrKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    if Sender = EAddr then
+      EPass.SetFocus
+    else
+      ConnectClick(nil);
+  end;
+end;
+
+procedure TRemoteView.FillHosts;
+var
+  L: TStringList;
+  i: Integer;
+  p: TStringArray;
+  seen: string;
+begin
+  LstHosts.Items.BeginUpdate;
+  try
+    LstHosts.Items.Clear;
+    FHostAddrs.Clear;
+    seen := '';
+    for i := 0 to High(FFound) do
+    begin
+      LstHosts.Items.Add(FFound[i].Name + '   ' + FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT,
+        ':' + IntToStr(FFound[i].Port), '') + '   · ' + FFound[i].Fp + IfThen(IsKnownHost(FFound[i].Fp), '  ✓', ''));
+      FHostAddrs.Add(FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT, ':' + IntToStr(FFound[i].Port), ''));
+      seen := seen + FFound[i].Fp + ';';
+    end;
+    L := TStringList.Create;
+    try
+      if FileExists(IncludeTrailingPathDelimiter(DataDir) + 'known_hosts.txt') then
+        L.LoadFromFile(IncludeTrailingPathDelimiter(DataDir) + 'known_hosts.txt');
+      for i := 0 to L.Count - 1 do
+      begin
+        p := L[i].Split([#9]);
+        if (Length(p) < 3) or (Pos(p[0] + ';', seen) > 0) then
+          Continue;
+        LstHosts.Items.Add(p[1] + '   ' + p[2] + '   · ' + p[0] + '  ✓');
+        FHostAddrs.Add(p[2]);
+      end;
+    finally
+      L.Free;
+    end;
+  finally
+    LstHosts.Items.EndUpdate;
+  end;
+end;
+
+procedure TRemoteView.HostPick(Sender: TObject);
+var
+  a: string;
+begin
+  if (LstHosts.ItemIndex < 0) or (LstHosts.ItemIndex >= FHostAddrs.Count) then
+    Exit;
+  a := FHostAddrs[LstHosts.ItemIndex];
+  if EndsStr(':' + IntToStr(TDK_PORT), a) then
+    a := Copy(a, 1, Length(a) - Length(IntToStr(TDK_PORT)) - 1);
+  EAddr.Text := a;
+  if EPass.CanFocus then
+    EPass.SetFocus;
+end;
+
+procedure TRemoteView.WorkFind;
+begin
+  FFound := DiscoverHosts(1500);
+end;
+
+procedure TRemoteView.FindClick(Sender: TObject);
+begin
+  RunWork(@WorkFind, _('Đang tìm máy tDesKit trong mạng nội bộ…'), @FindDone);
+end;
+
+procedure TRemoteView.FindDone(Ok: Boolean; const Err: string);
+begin
+  FillHosts;
+  if Length(FFound) = 0 then
+    SetStatus(_('Không thấy máy nào – máy kia cần bật "Nhận kết nối" và cùng mạng (hoặc nhập thẳng địa chỉ IP).'))
+  else
+    SetStatus(Format(_('Tìm thấy %d máy.'), [Length(FFound)]));
+end;
+
+procedure TRemoteView.AskAccept(AId: Integer);
+var
+  a: TSessionInfos;
+  i: Integer;
+  f: TAcceptForm;
+  r: Integer;
+begin
+  a := FServer.Sessions;
+  for i := 0 to High(a) do
+    if a[i].Id = AId then
+    begin
+      FAsking := True;
+      f := TAcceptForm.CreateAsk(Self, a[i].Name, a[i].Addr, a[i].ViewOnly, XControl.Checked, XClip.Checked);
+      try
+        r := f.ShowModal;
+        FServer.Decide(AId, r = mrYes, f.XCtl.Checked, f.XClp.Checked);
+      finally
+        f.Free;
+        FAsking := False;
+      end;
+      Exit;
+    end;
+end;
+
+procedure TRemoteView.BadgeStop(Sender: TObject);
+begin
+  FServer.KickAll;
+end;
+
+procedure TRemoteView.Poll(Sender: TObject);
+var
+  s, names, clip: string;
+  a: TSessionInfos;
+  i, pid, act: Integer;
+begin
+  while FServer.PopLog(s) do
+    MemoLog.Lines.Add(s);
+  if not FServer.Running then
+  begin
+    if LstSess.Items.Count > 0 then
+      LstSess.Items.Clear;
+    if FBadge <> nil then
+      FloatHide(FBadge);
+    Exit;
+  end;
+  if not FAsking then
+  begin
+    pid := FServer.PendingId;
+    if pid >= 0 then
+    begin
+      AskAccept(pid);
+      Exit;
+    end;
+  end;
+  a := FServer.Sessions;
+  SetLength(FSessIds, Length(a));
+  names := '';
+  act := 0;
+  LstSess.Items.BeginUpdate;
+  try
+    while LstSess.Items.Count > Length(a) do
+      LstSess.Items.Delete(LstSess.Items.Count - 1);
+    for i := 0 to High(a) do
+    begin
+      FSessIds[i] := a[i].Id;
+      s := a[i].Name + '  (' + a[i].Addr + ')  · ';
+      if a[i].State = ssWaiting then
+        s := s + _('chờ chấp nhận')
+      else
+      begin
+        Inc(act);
+        names := names + IfThen(names <> '', ', ', '') + a[i].Name;
+        s := s + IfThen(a[i].Control and not a[i].ViewOnly, _('đang điều khiển'), _('đang xem')) +
+          IfThen(a[i].Clipboard, ' · clipboard', '') + ' · ' + FormatDateTime('hh:nn', a[i].Started) +
+          ' · ' + Format('%.1f Mbps', [a[i].Kbps / 1000]);   {noi18n}
+      end;
+      if i < LstSess.Items.Count then
+      begin
+        if LstSess.Items[i] <> s then
+          LstSess.Items[i] := s;
+      end
+      else
+        LstSess.Items.Add(s);
+    end;
+  finally
+    LstSess.Items.EndUpdate;
+  end;
+  // dải báo luôn nổi – người dùng máy này biết đang bị điều khiển và ngắt được
+  if act > 0 then
+  begin
+    if FBadge = nil then
+    begin
+      FBadge := TSessionBadge.CreateBadge(Self);
+      FBadge.OnStop := @BadgeStop;
+    end;
+    FBadge.SetText(Format(_('tDesKit · %s đang kết nối tới máy này'), [names]));
+    if FPrevAct = 0 then
+    try
+      FLastClip := Clipboard.AsText;   // không tự gửi nội dung clipboard có từ trước khi phiên bắt đầu
+    except
+    end;
+    FloatShow(FBadge);
+    // clipboard máy này → máy kia (khi có phiên được phép)
+    clip := '';
+    try
+      clip := Clipboard.AsText;
+    except
+    end;
+    if (clip <> '') and (clip <> FLastClip) then
+    begin
+      FLastClip := clip;
+      FServer.BroadcastClip(clip);
+    end;
+  end
+  else if FBadge <> nil then
+    FloatHide(FBadge);
+  FPrevAct := act;
+  if FServer.PopClip(clip) then
+  begin
+    FLastClip := clip;
+    Clipboard.AsText := clip;
+  end;
+end;
+
+end.

@@ -1,0 +1,743 @@
+{ tDesKit – giao thức Remote Desktop (tDK1): kênh TCP mã hóa đầu cuối, không phụ thuộc LCL.
+
+  Bắt tay (chữ thường, chưa mã hóa – chỉ khoá công khai):
+    máy điều khiển → máy được điều khiển: 'TDK1' · phiên bản · khoá tạm X25519 (32) · tên máy
+    máy được điều khiển → máy điều khiển: 'TDK1' · phiên bản · khoá tạm (32) · khoá định danh lâu dài (32) · muối mật khẩu (16) · tên máy
+    bí mật chung = X25519(tạm, tạm) ‖ X25519(tạm của máy điều khiển, định danh của máy được điều khiển)
+    → khoá hai chiều riêng (HMAC-SHA256 trên bản ghi bắt tay). Máy điều khiển so mã nhận diện (băm khoá định danh) với
+    máy đã tin (lần đầu: người dùng so với mã hiện trên máy kia) – chống giả mạo máy giữa đường.
+  Xác thực: máy điều khiển gửi HMAC(PBKDF2(mật khẩu, muối), bản ghi bắt tay) – mật khẩu không đi trên mạng, mỗi phiên khác nhau.
+  Sau bắt tay mọi tin: [độ dài 4 byte][ChaCha20-Poly1305(loại 1 byte + nội dung)], nonce = bộ đếm theo chiều,
+  độ dài làm dữ liệu kèm (AAD) – sửa / phát lại / đảo thứ tự đều bị phát hiện. }
+unit tdk_proto;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, SyncObjs, ssockets, sockets;
+
+const
+  TDK_PORT = 47590;           // TCP – kết nối điều khiển
+  TDK_DISCOVERY_PORT = 47591; // UDP – tìm máy tDesKit trong mạng nội bộ
+  TDK_PROTO_VER = 1;
+  MAX_FRAME = 8 * 1024 * 1024;
+  PASS_ITER = 30000;
+
+  { loại tin sau bắt tay }
+  M_AUTH = 1;          // C→H: bằng chứng mật khẩu (32) + cờ (1: chỉ xem)
+  M_AUTH_RESULT = 2;   // H→C: JSON {ok, wait, err, retry}
+  M_ACCEPT = 3;        // H→C: JSON {name, os, ver, screens[], screen, perms{control, clipboard}}
+  M_VIDEO_START = 4;   // H→C: JSON {w, h, fps, enc, screen}
+  M_VIDEO = 5;         // H→C: luồng H.264 Annex B
+  M_INPUT = 6;         // C→H: sự kiện chuột / phím (nhị phân, xem TInputKind)
+  M_CONFIG = 7;        // C→H: JSON {screen, fps, quality, maxw}
+  M_CLIP = 8;          // hai chiều: chữ UTF-8
+  M_PING = 9;          // C→H: 8 byte thời điểm
+  M_PONG = 10;         // H→C: trả lại 8 byte
+  M_BYE = 11;          // hai chiều: lý do
+  M_PERMS = 12;        // H→C: JSON {control, clipboard} – máy được điều khiển đổi / thu hồi quyền
+  M_ERROR = 13;        // H→C: lỗi (VD không quay được màn hình)
+
+  { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
+  IN_MOVE = 1;         // x u16, y u16
+  IN_BUTTON = 2;       // nút u8 (1 trái, 2 phải, 3 giữa), nhấn u8, x u16, y u16
+  IN_WHEEL = 3;        // dy i16, dx i16 (120 = một nấc)
+  IN_KEY = 4;          // mã phím ảo (kiểu Windows / LCL VK_*) u16, nhấn u8
+  IN_TEXT = 5;         // chữ UTF-8 (đã qua bộ gõ của máy điều khiển, VD tiếng Việt)
+  IN_RELEASE = 6;      // nhả mọi phím / nút đang giữ
+
+type
+  { kênh TCP; sau bắt tay mọi tin mã hóa }
+  TSecConn = class
+  private
+    FSock: TSocketStream;
+    FSendKey, FRecvKey: string;
+    FSendCtr, FRecvCtr: QWord;
+    FLock: TCriticalSection;
+    FClosed: Boolean;
+    FPeer: string;
+    FBytesIn, FBytesOut: Int64;
+    function Nonce(Ctr: QWord): string;
+  public
+    constructor Create(ASock: TSocketStream; const APeer: string);
+    destructor Destroy; override;
+    function ReadExact(out S: string; N: Integer): Boolean;
+    function WriteAll(const S: string): Boolean;
+    procedure SetKeys(const ASend, ARecv: string);
+    { gửi một tin (an toàn khi nhiều luồng cùng gửi) }
+    function Send(T: Byte; const Payload: string): Boolean;
+    { nhận một tin; False = đứt kết nối / hết giờ / dữ liệu bị sửa }
+    function Recv(out T: Byte; out Payload: string): Boolean;
+    procedure Close;
+    property Peer: string read FPeer;
+    property Closed: Boolean read FClosed;
+    property BytesIn: Int64 read FBytesIn;
+    property BytesOut: Int64 read FBytesOut;
+    property Sock: TSocketStream read FSock;
+  end;
+
+  { định danh của máy nhận kết nối: khoá X25519 lâu dài + muối mật khẩu (DataDir/host.key, quyền 600) }
+  THostIdentity = record
+    Sk, Pk, Salt: string;
+  end;
+
+  THandshakeInfo = record
+    PeerName: string;
+    HostPk: string;        // khoá định danh của máy được điều khiển
+    Salt: string;
+    Transcript: string;    // SHA-256 bản ghi bắt tay – dùng cho bằng chứng mật khẩu
+  end;
+
+{ máy điều khiển: bắt tay, đặt khoá cho Conn }
+function ClientHandshake(Conn: TSecConn; const MyName: string; out Info: THandshakeInfo; out Err: string): Boolean;
+{ máy được điều khiển }
+function HostHandshake(Conn: TSecConn; const Id: THostIdentity; const MyName: string; out Info: THandshakeInfo;
+  out Err: string): Boolean;
+
+{ khoá mật khẩu (PBKDF2) – tốn ~0,1–0,5 giây, tính một lần mỗi mật khẩu }
+function PassKey(const Pass, Salt: string): string;
+function AuthProof(const PKey, Transcript: string): string;
+{ mã nhận diện máy dễ đọc: XXXX-XXXX-XXXX-XXXX (80 bit đầu SHA-256 của khoá định danh, base32) }
+function Fingerprint(const Pk: string): string;
+{ mật khẩu phiên ngẫu nhiên: 8 ký tự chữ thường + số, bỏ ký tự dễ nhầm (0 o 1 l i) – ~40 bit }
+function NewSessionPassword: string;
+
+function LoadOrCreateIdentity(out Id: THostIdentity; out Err: string): Boolean;
+
+{ máy đã tin (DataDir/known_hosts.txt: mã nhận diện<TAB>tên<TAB>địa chỉ cuối) }
+function KnownHostName(const Fp: string): string;
+function IsKnownHost(const Fp: string): Boolean;
+procedure RememberHost(const Fp, Name, Addr: string);
+procedure ForgetHost(const Fp: string);
+
+{ số nguyên ↔ byte (little-endian) }
+function U16(V: Integer): string;
+function GetU16(const S: string; P: Integer): Integer;
+function I16(V: Integer): string;
+function GetI16(const S: string; P: Integer): Integer;
+
+{ TCP: kết nối tới máy kia (tên miền / IP, chờ tối đa TimeoutMs); nil nếu lỗi }
+function TcpConnect(const Host: string; Port: Integer; TimeoutMs: Integer; out Err: string): TSocketStream;
+{ tách "máy:cổng" (IPv4 / tên miền; [IPv6]:cổng) }
+procedure SplitHostPort(const S: string; out Host: string; out Port: Integer);
+procedure TuneSocket(H: TSocket; SndBuf: Integer);
+function SockSetTimeout(H: TSocket; Ms: Integer): Boolean;
+
+implementation
+
+uses
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  tdk_crypto, tdk_x25519, tdk_sys;
+
+const
+  MAGIC = 'TDK1';
+
+function U16(V: Integer): string;
+begin
+  Result := Chr(V and $FF) + Chr((V shr 8) and $FF);
+end;
+
+function GetU16(const S: string; P: Integer): Integer;
+begin
+  if P + 1 > Length(S) then
+    Exit(0);
+  Result := Ord(S[P]) or (Ord(S[P + 1]) shl 8);
+end;
+
+function I16(V: Integer): string;
+begin
+  Result := U16(Word(SmallInt(V)));
+end;
+
+function GetI16(const S: string; P: Integer): Integer;
+begin
+  Result := SmallInt(Word(GetU16(S, P)));
+end;
+
+function U32(V: LongWord): string;
+begin
+  Result := Chr(V and $FF) + Chr((V shr 8) and $FF) + Chr((V shr 16) and $FF) + Chr((V shr 24) and $FF);
+end;
+
+function GetU32(const S: string; P: Integer): LongWord;
+begin
+  Result := LongWord(Ord(S[P])) or (LongWord(Ord(S[P + 1])) shl 8) or (LongWord(Ord(S[P + 2])) shl 16) or
+    (LongWord(Ord(S[P + 3])) shl 24);
+end;
+
+{ ---------------- TSecConn ---------------- }
+
+constructor TSecConn.Create(ASock: TSocketStream; const APeer: string);
+begin
+  FSock := ASock;
+  FPeer := APeer;
+  FLock := TCriticalSection.Create;
+end;
+
+destructor TSecConn.Destroy;
+begin
+  Close;
+  FreeAndNil(FSock);
+  FLock.Free;
+  inherited Destroy;
+end;
+
+procedure TSecConn.Close;
+begin
+  if FClosed then
+    Exit;
+  FClosed := True;
+  if FSock <> nil then
+    fpshutdown(FSock.Handle, 2);   // gỡ luồng đang chờ đọc / ghi
+end;
+
+function TSecConn.Nonce(Ctr: QWord): string;
+var
+  i: Integer;
+begin
+  SetLength(Result, 12);
+  for i := 1 to 4 do
+    Result[i] := #0;
+  for i := 0 to 7 do
+    Result[5 + i] := Chr((Ctr shr (8 * i)) and $FF);
+end;
+
+function TSecConn.ReadExact(out S: string; N: Integer): Boolean;
+var
+  got, r: Integer;
+begin
+  S := '';
+  Result := False;
+  if FClosed or (N < 0) then
+    Exit;
+  SetLength(S, N);
+  got := 0;
+  while got < N do
+  begin
+    try
+      r := FSock.Read(S[got + 1], N - got);
+    except
+      r := -1;
+    end;
+    if r <= 0 then
+    begin
+      S := '';
+      Exit;
+    end;
+    Inc(got, r);
+  end;
+  Inc(FBytesIn, N);
+  Result := True;
+end;
+
+function TSecConn.WriteAll(const S: string): Boolean;
+var
+  sent, r: Integer;
+begin
+  Result := False;
+  if FClosed then
+    Exit;
+  sent := 0;
+  while sent < Length(S) do
+  begin
+    try
+      r := FSock.Write(S[sent + 1], Length(S) - sent);
+    except
+      r := -1;
+    end;
+    if r <= 0 then
+      Exit;
+    Inc(sent, r);
+  end;
+  Inc(FBytesOut, Length(S));
+  Result := True;
+end;
+
+procedure TSecConn.SetKeys(const ASend, ARecv: string);
+begin
+  FSendKey := ASend;
+  FRecvKey := ARecv;
+  FSendCtr := 0;
+  FRecvCtr := 0;
+end;
+
+function TSecConn.Send(T: Byte; const Payload: string): Boolean;
+var
+  hdr, sealed: string;
+begin
+  Result := False;
+  if FClosed or (FSendKey = '') then
+    Exit;
+  FLock.Enter;
+  try
+    hdr := U32(Length(Payload) + 1 + 16);
+    sealed := AeadSeal(FSendKey, Nonce(FSendCtr), Chr(T) + Payload, hdr);
+    Inc(FSendCtr);
+    Result := WriteAll(hdr + sealed);
+  finally
+    FLock.Leave;
+  end;
+  if not Result then
+    Close;
+end;
+
+function TSecConn.Recv(out T: Byte; out Payload: string): Boolean;
+var
+  hdr, body, plain: string;
+  n: LongWord;
+begin
+  Result := False;
+  T := 0;
+  Payload := '';
+  if FRecvKey = '' then
+    Exit;
+  if not ReadExact(hdr, 4) then
+    Exit;
+  n := GetU32(hdr, 1);
+  if (n < 17) or (n > MAX_FRAME) then
+  begin
+    Close;
+    Exit;
+  end;
+  if not ReadExact(body, n) then
+    Exit;
+  if not AeadOpen(FRecvKey, Nonce(FRecvCtr), body, hdr, plain) then
+  begin
+    Close;   // dữ liệu bị sửa / sai khoá → cắt ngay
+    Exit;
+  end;
+  Inc(FRecvCtr);
+  T := Ord(plain[1]);
+  Payload := Copy(plain, 2, MaxInt);
+  Result := True;
+end;
+
+{ ---------------- bắt tay ---------------- }
+
+function CleanName(const S: string): string;
+begin
+  Result := Trim(S);
+  if Length(Result) > 64 then
+    Result := Copy(Result, 1, 64);
+end;
+
+function DeriveKeys(const Ee, Es, Th: string; IsClient: Boolean; out SendK, RecvK: string): Boolean;
+var
+  k, c2h, h2c: string;
+begin
+  Result := (Ee <> '') and (Es <> '');
+  if not Result then
+    Exit;
+  k := HmacSha256(Ee + Es, 'tdk1 keys' + Th);
+  c2h := HmacSha256(k, 'c2h');
+  h2c := HmacSha256(k, 'h2c');
+  if IsClient then
+  begin
+    SendK := c2h;
+    RecvK := h2c;
+  end
+  else
+  begin
+    SendK := h2c;
+    RecvK := c2h;
+  end;
+end;
+
+function ClientHandshake(Conn: TSecConn; const MyName: string; out Info: THandshakeInfo; out Err: string): Boolean;
+var
+  esk, epk, hello, r, he, nm, ee, es, sk, rk: string;
+  n: Integer;
+begin
+  Result := False;
+  Err := '';
+  Info := Default(THandshakeInfo);
+  esk := RandomBytes(32);
+  epk := X25519Public(esk);
+  nm := CleanName(MyName);
+  hello := MAGIC + Chr(TDK_PROTO_VER) + epk + Chr(Length(nm)) + nm;
+  if not Conn.WriteAll(hello) then
+  begin
+    Err := 'send';   {noi18n}
+    Exit;
+  end;
+  // 'TDK1' ver he(32) hs(32) salt(16) len name
+  if not Conn.ReadExact(r, 4 + 1 + 32 + 32 + 16 + 1) then
+  begin
+    Err := 'no-reply';   {noi18n}
+    Exit;
+  end;
+  if Copy(r, 1, 4) <> MAGIC then
+  begin
+    Err := 'not-tdeskit';   {noi18n}
+    Exit;
+  end;
+  if Ord(r[5]) <> TDK_PROTO_VER then
+  begin
+    Err := 'version';   {noi18n}
+    Exit;
+  end;
+  he := Copy(r, 6, 32);
+  Info.HostPk := Copy(r, 38, 32);
+  Info.Salt := Copy(r, 70, 16);
+  n := Ord(r[86]);
+  nm := '';
+  if (n > 0) and not Conn.ReadExact(nm, n) then
+  begin
+    Err := 'no-reply';   {noi18n}
+    Exit;
+  end;
+  Info.PeerName := nm;
+  r := r + nm;
+  Info.Transcript := Sha256Raw(hello + r);
+  ee := X25519Shared(esk, he);
+  es := X25519Shared(esk, Info.HostPk);
+  if not DeriveKeys(ee, es, Info.Transcript, True, sk, rk) then
+  begin
+    Err := 'bad-key';   {noi18n}
+    Exit;
+  end;
+  Conn.SetKeys(sk, rk);
+  Result := True;
+end;
+
+function HostHandshake(Conn: TSecConn; const Id: THostIdentity; const MyName: string; out Info: THandshakeInfo;
+  out Err: string): Boolean;
+var
+  r, ce, nm, esk, epk, reply, ee, es, sk, rk: string;
+  n: Integer;
+begin
+  Result := False;
+  Err := '';
+  Info := Default(THandshakeInfo);
+  if not Conn.ReadExact(r, 4 + 1 + 32 + 1) then
+  begin
+    Err := 'no-hello';   {noi18n}
+    Exit;
+  end;
+  if (Copy(r, 1, 4) <> MAGIC) or (Ord(r[5]) <> TDK_PROTO_VER) then
+  begin
+    Err := 'not-tdeskit';   {noi18n}
+    Exit;
+  end;
+  ce := Copy(r, 6, 32);
+  n := Ord(r[38]);
+  nm := '';
+  if (n > 0) and not Conn.ReadExact(nm, n) then
+  begin
+    Err := 'no-hello';   {noi18n}
+    Exit;
+  end;
+  Info.PeerName := nm;
+  r := r + nm;
+  esk := RandomBytes(32);
+  epk := X25519Public(esk);
+  nm := CleanName(MyName);
+  reply := MAGIC + Chr(TDK_PROTO_VER) + epk + Id.Pk + Id.Salt + Chr(Length(nm)) + nm;
+  if not Conn.WriteAll(reply) then
+  begin
+    Err := 'send';   {noi18n}
+    Exit;
+  end;
+  Info.HostPk := Id.Pk;
+  Info.Salt := Id.Salt;
+  Info.Transcript := Sha256Raw(r + reply);
+  ee := X25519Shared(esk, ce);
+  es := X25519Shared(Id.Sk, ce);
+  if not DeriveKeys(ee, es, Info.Transcript, False, sk, rk) then
+  begin
+    Err := 'bad-key';   {noi18n}
+    Exit;
+  end;
+  Conn.SetKeys(sk, rk);
+  Result := True;
+end;
+
+function PassKey(const Pass, Salt: string): string;
+begin
+  Result := Pbkdf2Sha256(Pass, 'tdk1 pass' + Salt, PASS_ITER, 32);
+end;
+
+function AuthProof(const PKey, Transcript: string): string;
+begin
+  Result := HmacSha256(PKey, 'tdk1 auth' + Transcript);
+end;
+
+const
+  B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 32 ký tự, bỏ I O 0 1
+
+function Fingerprint(const Pk: string): string;
+var
+  h: string;
+  bits, nb, i, k: Integer;
+  acc: QWord;
+begin
+  h := Sha256Raw('tdk1 id' + Pk);
+  Result := '';
+  acc := 0;
+  nb := 0;
+  k := 0;
+  for i := 1 to 10 do
+  begin
+    acc := (acc shl 8) or Ord(h[i]);
+    Inc(nb, 8);
+    while nb >= 5 do
+    begin
+      bits := (acc shr (nb - 5)) and 31;
+      Dec(nb, 5);
+      Result := Result + B32[bits + 1];
+      Inc(k);
+      if (k mod 4 = 0) and (k < 16) then
+        Result := Result + '-';
+    end;
+  end;
+end;
+
+function NewSessionPassword: string;
+const
+  A = 'abcdefghjkmnpqrstuvwxyz23456789';
+var
+  r: string;
+  i: Integer;
+begin
+  r := RandomBytes(8);
+  Result := '';
+  for i := 1 to 8 do
+    Result := Result + A[(Ord(r[i]) mod Length(A)) + 1];
+end;
+
+function IdFile: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'host.key';
+end;
+
+function LoadOrCreateIdentity(out Id: THostIdentity; out Err: string): Boolean;
+var
+  fs: TFileStream;
+  raw: string;
+begin
+  Result := False;
+  Err := '';
+  Id := Default(THostIdentity);
+  raw := '';
+  if FileExists(IdFile) then
+  try
+    fs := TFileStream.Create(IdFile, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(raw, fs.Size);
+      if fs.Size > 0 then
+        fs.ReadBuffer(raw[1], fs.Size);
+    finally
+      fs.Free;
+    end;
+  except
+    on E: Exception do
+      raw := '';
+  end;
+  if Length(raw) <> 48 then
+  begin
+    raw := RandomBytes(32) + RandomBytes(16);
+    try
+      ForceDirectories(DataDir);
+      fs := TFileStream.Create(IdFile, fmCreate);
+      try
+        fs.WriteBuffer(raw[1], Length(raw));
+      finally
+        fs.Free;
+      end;
+      {$IFDEF UNIX}
+      FpChmod(IdFile, &600);
+      {$ENDIF}
+    except
+      on E: Exception do
+      begin
+        Err := E.Message;
+        Exit;
+      end;
+    end;
+  end;
+  Id.Sk := Copy(raw, 1, 32);
+  Id.Salt := Copy(raw, 33, 16);
+  Id.Pk := X25519Public(Id.Sk);
+  Result := True;
+end;
+
+{ ---------------- máy đã tin ---------------- }
+
+function KnownFile: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'known_hosts.txt';
+end;
+
+function LoadKnown: TStringList;
+begin
+  Result := TStringList.Create;
+  if FileExists(KnownFile) then
+  try
+    Result.LoadFromFile(KnownFile);
+  except
+    Result.Clear;
+  end;
+end;
+
+function KnownIndex(L: TStringList; const Fp: string): Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to L.Count - 1 do
+    if Copy(L[i], 1, Length(Fp) + 1) = Fp + #9 then
+      Exit(i);
+  Result := -1;
+end;
+
+function KnownHostName(const Fp: string): string;
+var
+  L: TStringList;
+  i: Integer;
+  p: TStringArray;
+begin
+  Result := '';
+  L := LoadKnown;
+  try
+    i := KnownIndex(L, Fp);
+    if i >= 0 then
+    begin
+      p := L[i].Split([#9]);
+      if Length(p) > 1 then
+        Result := p[1];
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+function IsKnownHost(const Fp: string): Boolean;
+var
+  L: TStringList;
+begin
+  L := LoadKnown;
+  try
+    Result := KnownIndex(L, Fp) >= 0;
+  finally
+    L.Free;
+  end;
+end;
+
+procedure RememberHost(const Fp, Name, Addr: string);
+var
+  L: TStringList;
+  i: Integer;
+  ln: string;
+begin
+  L := LoadKnown;
+  try
+    ln := Fp + #9 + StringReplace(Name, #9, ' ', [rfReplaceAll]) + #9 + Addr;
+    i := KnownIndex(L, Fp);
+    if i >= 0 then
+      L[i] := ln
+    else
+      L.Add(ln);
+    try
+      ForceDirectories(DataDir);
+      L.SaveToFile(KnownFile);
+    except
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+procedure ForgetHost(const Fp: string);
+var
+  L: TStringList;
+  i: Integer;
+begin
+  L := LoadKnown;
+  try
+    i := KnownIndex(L, Fp);
+    if i >= 0 then
+    begin
+      L.Delete(i);
+      try
+        L.SaveToFile(KnownFile);
+      except
+      end;
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+{ ---------------- socket ---------------- }
+
+procedure TuneSocket(H: TSocket; SndBuf: Integer);
+var
+  one: LongInt;
+begin
+  one := 1;
+  fpsetsockopt(H, 6 {IPPROTO_TCP}, 1 {TCP_NODELAY}, @one, SizeOf(one));
+  if SndBuf > 0 then
+    fpsetsockopt(H, SOL_SOCKET, SO_SNDBUF, @SndBuf, SizeOf(SndBuf));
+end;
+
+function SockSetTimeout(H: TSocket; Ms: Integer): Boolean;
+{$IFDEF WINDOWS}
+var
+  v: LongWord;
+begin
+  v := Ms;
+  Result := fpsetsockopt(H, SOL_SOCKET, SO_RCVTIMEO, @v, SizeOf(v)) = 0;
+end;
+{$ELSE}
+var
+  tv: TTimeVal;
+begin
+  tv.tv_sec := Ms div 1000;
+  tv.tv_usec := (Ms mod 1000) * 1000;
+  Result := fpsetsockopt(H, SOL_SOCKET, SO_RCVTIMEO, @tv, SizeOf(tv)) = 0;
+end;
+{$ENDIF}
+
+procedure SplitHostPort(const S: string; out Host: string; out Port: Integer);
+var
+  t: string;
+  p: Integer;
+begin
+  t := Trim(S);
+  Port := TDK_PORT;
+  if (t <> '') and (t[1] = '[') then
+  begin
+    p := Pos(']', t);
+    Host := Copy(t, 2, p - 2);
+    if (p > 0) and (Copy(t, p + 1, 1) = ':') then
+      Port := StrToIntDef(Copy(t, p + 2, 10), TDK_PORT);
+    Exit;
+  end;
+  p := Pos(':', t);
+  if (p > 0) and (Pos(':', Copy(t, p + 1, MaxInt)) = 0) then
+  begin
+    Host := Copy(t, 1, p - 1);
+    Port := StrToIntDef(Copy(t, p + 1, 10), TDK_PORT);
+  end
+  else
+    Host := t;
+end;
+
+function TcpConnect(const Host: string; Port: Integer; TimeoutMs: Integer; out Err: string): TSocketStream;
+begin
+  Result := nil;
+  Err := '';
+  try
+    Result := TInetSocket.Create(Host, Port, TimeoutMs);
+    TuneSocket(Result.Handle, 0);
+  except
+    on E: Exception do
+    begin
+      Err := E.Message;
+      FreeAndNil(Result);
+    end;
+  end;
+end;
+
+end.

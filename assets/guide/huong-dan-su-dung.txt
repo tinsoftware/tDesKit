@@ -1,0 +1,52 @@
+H1	Hướng dẫn sử dụng tDesKit
+P	tDesKit là bộ công cụ máy tính của tinsoftware: **điều khiển máy tính khác trong mạng nội bộ** và **quay màn hình** chính xác từng pixel. Một cửa sổ, 2 chế độ đã chạy được: **tRemote** điều khiển từ xa, **tRecord** quay màn hình. Các phần khác (chụp màn hình, ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.
+Q	i	Bản thử nghiệm 0.1. Gặp lỗi hoặc cần thêm tính năng: tinsoftware89@gmail.com
+H2	1-cài-đặt	1. Cài đặt
+LI	**Windows 10 / 11 (64-bit):** tải `tDesKit-win64.zip` ở trang [Releases](https://github.com/tinsoftware/tDesKit-releases/releases/latest), giải nén, chạy `tDesKit.exe`. Không cần cài. SmartScreen có thể hỏi vì file chưa ký số: *More info* → *Run anyway*.
+LI	**Linux (x86_64, phiên X11):** tải `tDesKit-linux-x86_64.tar.gz`, giải nén, cài `libgtk2.0-0 ffmpeg libxtst6` (`sudo apt install libgtk2.0-0 ffmpeg libxtst6`), chạy `./tDesKit`. Phiên **Wayland** chưa hỗ trợ – đăng nhập bằng "Ubuntu on Xorg".
+LI	**macOS:** đang phát triển (máy Mac làm máy được điều khiển cần quyền Ghi màn hình và Trợ năng).
+LI	**Lần đầu dùng** app hỏi tải **ffmpeg** (khoảng 130 MB, một lần) – công cụ mã nguồn mở để quay màn hình, nén và giải mã hình.
+LI	**Mang theo USB:** tạo file trống `portable.txt` cạnh `tDesKit.exe` → dữ liệu lưu ở thư mục `data\` bên cạnh.
+H2	2-màn-hình-chính	2. Màn hình chính
+P	Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
+P	**Thanh đầu** (bên phải): **Ngôn ngữ** (VI / EN) · **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
+H2	3-tremote--điều-khiển-từ-xa	3. tRemote – Điều khiển từ xa
+P	Hai máy **cùng mạng nội bộ** (cùng router, hoặc cùng VPN). Kết nối thẳng giữa hai máy, không qua máy chủ nào, không cần tài khoản, không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mật khẩu) được **mã hóa đầu cuối** (X25519 + ChaCha20-Poly1305).
+H3	trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build	Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)
+OL	1.	Mở tDesKit › **tRemote**, tích **Nhận kết nối**. Lần đầu Windows có thể hỏi tường lửa – chọn cho phép trong mạng **Riêng (Private)**.
+OL	2.	Đưa cho người điều khiển: **Địa chỉ** (VD `192.168.1.20`) và **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**). Đọc thêm **Mã nhận diện** (dạng `ABCD-EFGH-JKLM-NPQR`) để người kia so khớp ở lần kết nối đầu.
+OL	3.	Khi có người xin vào, hộp thoại hiện **tên máy, địa chỉ** – bấm **Chấp nhận** (chọn có cho điều khiển chuột / bàn phím, clipboard không) hoặc **Từ chối**. Không trả lời trong 55 giây thì tự từ chối.
+OL	4.	Khi đang có người kết nối, **dải báo luôn nổi trên cùng màn hình** ghi ai đang kết nối, có nút **Ngắt**. Danh sách *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc **Bật / tắt quyền điều khiển** bất cứ lúc nào.
+LI	**Truy cập không người trực** (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm **Đặt mật khẩu cố định…** (ít nhất 10 ký tự), rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu. Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.
+LI	Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).
+H3	trên-máy-điều-khiển	Trên máy điều khiển
+OL	1.	Mở tDesKit › **tRemote**, ô **Địa chỉ IP / tên máy**: nhập địa chỉ máy kia (cổng khác 47590 thì ghi `địa chỉ:cổng`), hoặc bấm **Tìm máy trong mạng** rồi chọn trong danh sách.
+OL	2.	Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn), tích **Chỉ xem** nếu chỉ cần xem. Bấm **Kết nối**.
+OL	3.	Lần đầu tới một máy: app hiện **Mã nhận diện** của máy kia – so với mã trên màn hình máy kia, khớp thì bấm **Có**. Lần sau không hỏi lại; nếu mã đổi (có thể bị giả mạo) app sẽ hỏi lại.
+OL	4.	Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có nhiều màn hình), **Chất lượng**, **1:1 / Vừa cửa sổ**, **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Ngắt**. Mất kết nối → nút **Kết nối lại**.
+LI	**Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn. Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.
+LI	Điều khiển được nhiều máy cùng lúc – mỗi máy một cửa sổ.
+LI	Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
+H2	4-trecord--quay-màn-hình-bản-sơ-bộ	4. tRecord – Quay màn hình (bản sơ bộ)
+OL	1.	**Nguồn:** chọn một màn hình, hoặc **Vùng chọn** rồi nhập **X, Y, Rộng, Cao** (pixel thật của màn hình, màn hình bên trái / trên màn hình chính có toạ độ âm), hoặc bấm **Chọn trên màn hình**: kéo để vẽ vùng, kéo bên trong để di chuyển, kéo 8 điểm neo để đổi cỡ, phím mũi tên dịch 1 px (Shift 10 px, Ctrl đổi cỡ), **Enter** xong, **Esc** huỷ.
+OL	2.	**Khung xuất:** *Giữ kích thước vùng quay*, hoặc chọn sẵn 16:9 (1280×720, 1920×1080, 2560×1440, 3840×2160), 9:16 (1080×1920 – Shorts, TikTok, Reels), 1:1, 4:5, 4:3, 21:9. Khi tỉ lệ vùng khác tỉ lệ khung: **Vừa khung** (thêm viền đen), **Lấp đầy** (cắt mép) hoặc **Kéo giãn** (méo hình). Tích **Khoá tỉ lệ…** để khi kéo chọn vùng luôn đúng tỉ lệ khung xuất.
+OL	3.	**Chất lượng:** khung hình / giây (15 – 60), Nhẹ / Cân bằng / Nét, **MP4** hoặc **MKV**, con trỏ chuột, micro mặc định.
+OL	4.	Bấm **Bắt đầu quay** (F9). Ô nổi **● REC** hiện bên ngoài vùng quay, có nút **Dừng**. Bấm **Dừng** (F9) để lưu.
+OL	5.	Danh sách **Đã quay** ở bên phải – bấm đúp để mở; **Mở thư mục** để xem tất cả.
+LI	Tệp MP4 ghi theo kiểu phân mảnh: máy tắt đột ngột vẫn mở được phần đã quay.
+LI	Chưa có ở bản sơ bộ: tạm dừng / tiếp tục, âm thanh hệ thống, webcam, vẽ chú thích, phím tắt toàn hệ thống.
+H2	5-dòng-lệnh	5. Dòng lệnh
+P	`tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
+C	tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>]
+C	tDesKit-cli --connect 192.168.1.20 --password <mk> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+C	tDesKit-cli --discover
+C	tDesKit-cli --screens
+C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+C	tDesKit-cli --selftest-crypto
+/C
+P	`--host` dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD` (không có thì app tạo mật khẩu một lần và in ra).
+H2	6-hỏi-đáp	6. Hỏi đáp
+LI	**Không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối*; tường lửa cho phép tDesKit (cổng TCP 47590, tìm máy dùng UDP 47591). Thử `ping` địa chỉ máy kia.
+LI	**Có cần Internet / tài khoản không?** Không. Bản này chỉ kết nối trực tiếp trong mạng nội bộ / VPN. Kết nối qua Internet (P2P, máy chủ chuyển tiếp) nằm trong lộ trình.
+LI	**Hình bị giật?** Chọn chất lượng *Nhanh*, dùng dây mạng thay Wi-Fi, hoặc thu nhỏ cửa sổ phiên.
+LI	**Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.

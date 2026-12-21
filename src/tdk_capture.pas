@@ -1,0 +1,345 @@
+{ tDesKit – Capture Engine (lõi dùng chung, không phụ thuộc LCL): liệt kê màn hình và dựng tham số ffmpeg để lấy hình
+  màn hình / một vùng – Remote Desktop (tdk_host) và Quay màn hình (tdk_recorder) dùng chung.
+  Toạ độ theo pixel vật lý của màn hình ảo (desktop ảo – màn hình bên trái / trên có thể âm).
+  - Windows: gdigrab (GDI) – mọi bản Windows 10/11; ffmpeg là chương trình riêng.
+  - Linux: x11grab (X11). Wayland chưa hỗ trợ (cần xdg-desktop-portal + PipeWire) – báo rõ.
+  - macOS: avfoundation ("Capture screen N") – chưa có gói macOS, giữ sẵn để thử. }
+unit tdk_capture;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils;
+
+type
+  TMonitorInfo = record
+    X, Y, W, H: Integer;
+    Primary: Boolean;
+    Name: string;
+  end;
+  TMonitorList = array of TMonitorInfo;
+
+  TCapRect = record
+    X, Y, W, H: Integer;
+  end;
+
+{ danh sách màn hình (màn hình chính đứng đầu); rỗng nếu không đọc được }
+function ListMonitors: TMonitorList;
+{ khung bao mọi màn hình (desktop ảo) }
+function VirtualDesktop(const L: TMonitorList): TCapRect;
+function CapRect(X, Y, W, H: Integer): TCapRect;
+function MonitorRect(const M: TMonitorInfo): TCapRect;
+{ máy này quay màn hình được không; Why = lý do (đã dịch) }
+function CaptureSupported(out Why: string): Boolean;
+{ tham số ffmpeg phần nguồn hình (trước -i … ) cho vùng R; Filter = bộ lọc cần thêm đầu chuỗi -vf (macOS cắt vùng), '' nếu không }
+function CaptureInputArgs(const R: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
+{ Windows: bật nhận biết DPI cho tiến trình (toạ độ pixel vật lý) – gọi sớm lúc khởi động }
+procedure EnableDpiAwareness;
+{ "1920×1080 tại (0, 0)" }
+function MonitorLabel(const M: TMonitorInfo; Idx: Integer): string;
+{ làm chẵn (bộ mã hóa yuv420p cần chiều chẵn) }
+function EvenDown(V: Integer): Integer;
+
+implementation
+
+uses
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
+  tdk_sys, tdk_i18n;
+
+function CapRect(X, Y, W, H: Integer): TCapRect;
+begin
+  Result.X := X;
+  Result.Y := Y;
+  Result.W := W;
+  Result.H := H;
+end;
+
+function MonitorRect(const M: TMonitorInfo): TCapRect;
+begin
+  Result := CapRect(M.X, M.Y, M.W, M.H);
+end;
+
+function EvenDown(V: Integer): Integer;
+begin
+  Result := V and not 1;
+  if Result < 2 then
+    Result := 2;
+end;
+
+function MonitorLabel(const M: TMonitorInfo; Idx: Integer): string;
+begin
+  Result := Format(_('Màn hình %d'), [Idx + 1]) + ' · ' + IntToStr(M.W) + '×' + IntToStr(M.H);
+  if M.Primary then
+    Result := Result + ' · ' + _('chính');
+end;
+
+function VirtualDesktop(const L: TMonitorList): TCapRect;
+var
+  i, x2, y2: Integer;
+begin
+  if Length(L) = 0 then
+    Exit(CapRect(0, 0, 0, 0));
+  Result := CapRect(L[0].X, L[0].Y, 0, 0);
+  x2 := L[0].X + L[0].W;
+  y2 := L[0].Y + L[0].H;
+  for i := 1 to High(L) do
+  begin
+    if L[i].X < Result.X then
+      Result.X := L[i].X;
+    if L[i].Y < Result.Y then
+      Result.Y := L[i].Y;
+    if L[i].X + L[i].W > x2 then
+      x2 := L[i].X + L[i].W;
+    if L[i].Y + L[i].H > y2 then
+      y2 := L[i].Y + L[i].H;
+  end;
+  Result.W := x2 - Result.X;
+  Result.H := y2 - Result.Y;
+end;
+
+procedure PrimaryFirst(var L: TMonitorList);
+var
+  i: Integer;
+  t: TMonitorInfo;
+begin
+  for i := 1 to High(L) do
+    if L[i].Primary then
+    begin
+      t := L[0];
+      L[0] := L[i];
+      L[i] := t;
+      Break;
+    end;
+end;
+
+{$IFDEF WINDOWS}
+type
+  TMonitorInfoExW = record
+    cbSize: DWORD;
+    rcMonitor, rcWork: TRect;
+    dwFlags: DWORD;
+    szDevice: array[0..31] of WideChar;
+  end;
+  PMonitorInfoExW = ^TMonitorInfoExW;
+
+function GetMonitorInfoW_(hMon: THandle; lpmi: PMonitorInfoExW): BOOL; stdcall; external 'user32.dll' name 'GetMonitorInfoW';
+function EnumDisplayMonitors_(hdc: HDC; lprcClip: PRect; lpfnEnum: Pointer; dwData: LPARAM): BOOL; stdcall;
+  external 'user32.dll' name 'EnumDisplayMonitors';
+
+var
+  GMons: TMonitorList;
+
+function MonEnumProc(hMon: THandle; hdcMon: HDC; lprc: PRect; dwData: LPARAM): BOOL; stdcall;
+var
+  mi: TMonitorInfoExW;
+  m: TMonitorInfo;
+begin
+  FillChar(mi, SizeOf(mi), 0);
+  mi.cbSize := SizeOf(mi);
+  if GetMonitorInfoW_(hMon, @mi) then
+  begin
+    m.X := mi.rcMonitor.Left;
+    m.Y := mi.rcMonitor.Top;
+    m.W := mi.rcMonitor.Right - mi.rcMonitor.Left;
+    m.H := mi.rcMonitor.Bottom - mi.rcMonitor.Top;
+    m.Primary := (mi.dwFlags and 1) <> 0;
+    m.Name := UTF8Encode(WideString(PWideChar(@mi.szDevice[0])));
+    SetLength(GMons, Length(GMons) + 1);
+    GMons[High(GMons)] := m;
+  end;
+  Result := True;
+end;
+
+function ListMonitors: TMonitorList;
+begin
+  EnableDpiAwareness;
+  GMons := nil;
+  EnumDisplayMonitors_(0, nil, @MonEnumProc, 0);
+  Result := GMons;
+  GMons := nil;
+  PrimaryFirst(Result);
+end;
+
+var
+  DpiDone: Boolean = False;
+
+procedure EnableDpiAwareness;
+type
+  TSetCtx = function(v: PtrInt): BOOL; stdcall;
+  TSetAware = function: BOOL; stdcall;
+var
+  h: THandle;
+  f1: TSetCtx;
+  f2: TSetAware;
+begin
+  if DpiDone then
+    Exit;
+  DpiDone := True;
+  h := GetModuleHandle('user32.dll');
+  if h = 0 then
+    Exit;
+  Pointer(f1) := GetProcAddress(h, 'SetProcessDpiAwarenessContext');
+  if Assigned(f1) and f1(-4) then   // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+    Exit;
+  Pointer(f2) := GetProcAddress(h, 'SetProcessDPIAware');
+  if Assigned(f2) then
+    f2();
+end;
+{$ELSE}
+procedure EnableDpiAwareness;
+begin
+end;
+
+function DisplayName: string;
+begin
+  Result := GetEnvironmentVariable('DISPLAY');
+  if Result = '' then
+    Result := ':0';
+end;
+
+{ " 0: +*DP-1 1920/527x1080/296+0+0  DP-1" }
+function ParseXrandr(const Txt: string): TMonitorList;
+var
+  L: TStringList;
+  i, p, q: Integer;
+  ln, geo, nm: string;
+  m: TMonitorInfo;
+  parts: TStringArray;
+begin
+  Result := nil;
+  L := TStringList.Create;
+  try
+    L.Text := Txt;
+    for i := 0 to L.Count - 1 do
+    begin
+      ln := Trim(L[i]);
+      p := Pos(':', ln);
+      if (p < 2) or not (ln[1] in ['0'..'9']) then
+        Continue;
+      parts := Trim(Copy(ln, p + 1, MaxInt)).Split([' '], TStringSplitOptions.ExcludeEmpty);
+      if Length(parts) < 2 then
+        Continue;
+      nm := parts[0];
+      geo := parts[1];   // 1920/527x1080/296+0+0
+      m := Default(TMonitorInfo);
+      m.Primary := Pos('*', nm) > 0;
+      m.Name := StringReplace(StringReplace(nm, '+', '', []), '*', '', []);
+      q := Pos('x', geo);
+      if q = 0 then
+        Continue;
+      m.W := StrToIntDef(Copy(geo, 1, Pos('/', geo + '/') - 1), 0);
+      geo := Copy(geo, q + 1, MaxInt);    // 1080/296+0+0
+      m.H := StrToIntDef(Copy(geo, 1, Pos('/', geo + '/') - 1), 0);
+      p := Pos('+', geo);
+      if p = 0 then
+        Continue;
+      geo := Copy(geo, p + 1, MaxInt);    // 0+0
+      q := Pos('+', geo);
+      m.X := StrToIntDef(Copy(geo, 1, q - 1), 0);
+      m.Y := StrToIntDef(Copy(geo, q + 1, MaxInt), 0);
+      if (m.W > 0) and (m.H > 0) then
+      begin
+        SetLength(Result, Length(Result) + 1);
+        Result[High(Result)] := m;
+      end;
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+{ xdpyinfo: "  dimensions:    1280x800 pixels (338x211 millimeters)" }
+function ParseXdpyinfo(const Txt: string): TMonitorList;
+var
+  p, q: Integer;
+  t: string;
+begin
+  Result := nil;
+  p := Pos('dimensions:', Txt);
+  if p = 0 then
+    Exit;
+  t := Trim(Copy(Txt, p + 11, 40));
+  q := Pos('x', t);
+  if q = 0 then
+    Exit;
+  SetLength(Result, 1);
+  Result[0] := Default(TMonitorInfo);
+  Result[0].W := StrToIntDef(Copy(t, 1, q - 1), 0);
+  t := Copy(t, q + 1, MaxInt);
+  Result[0].H := StrToIntDef(Copy(t, 1, Pos(' ', t + ' ') - 1), 0);
+  Result[0].Primary := True;
+  Result[0].Name := 'screen';   {noi18n}
+  if (Result[0].W <= 0) or (Result[0].H <= 0) then
+    Result := nil;
+end;
+
+function ListMonitors: TMonitorList;
+var
+  outp: string;
+begin
+  Result := nil;
+  {$IFDEF DARWIN}
+  // macOS: chưa đọc toạ độ từng màn hình – ffmpeg avfoundation lấy theo số thứ tự; dùng system_profiler sau
+  SetLength(Result, 1);
+  Result[0] := Default(TMonitorInfo);
+  Result[0].W := 1920;
+  Result[0].H := 1080;
+  Result[0].Primary := True;
+  Result[0].Name := 'Capture screen 0';   {noi18n}
+  Exit;
+  {$ENDIF}
+  if RunCapture('xrandr', ['--listmonitors'], outp, 5000) = 0 then
+    Result := ParseXrandr(outp);
+  if (Length(Result) = 0) and (RunCapture('xdpyinfo', [], outp, 5000) = 0) then
+    Result := ParseXdpyinfo(outp);
+  PrimaryFirst(Result);
+end;
+{$ENDIF}
+
+function CaptureSupported(out Why: string): Boolean;
+begin
+  Why := '';
+  Result := True;
+  {$IFDEF LINUX}
+  if SameText(GetEnvironmentVariable('XDG_SESSION_TYPE'), 'wayland') and (GetEnvironmentVariable('DISPLAY') = '') then
+  begin
+    Why := _('Phiên Wayland chưa được hỗ trợ: đăng nhập bằng phiên "Ubuntu on Xorg" / X11 để quay và điều khiển màn hình.');
+    Exit(False);
+  end;
+  if GetEnvironmentVariable('DISPLAY') = '' then
+  begin
+    Why := _('Không thấy màn hình X11 (biến DISPLAY trống).');
+    Exit(False);
+  end;
+  {$ENDIF}
+end;
+
+function CaptureInputArgs(const R: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
+var
+  cur: string;
+begin
+  Filter := '';
+  if Fps < 1 then
+    Fps := 30;
+  if Cursor then
+    cur := '1'
+  else
+    cur := '0';
+  {$IFDEF WINDOWS}
+  Result := ['-f', 'gdigrab', '-framerate', IntToStr(Fps), '-draw_mouse', cur, '-offset_x', IntToStr(R.X),
+    '-offset_y', IntToStr(R.Y), '-video_size', IntToStr(R.W) + 'x' + IntToStr(R.H), '-i', 'desktop'];   {noi18n}
+  {$ELSE}
+  {$IFDEF DARWIN}
+  Result := ['-f', 'avfoundation', '-framerate', IntToStr(Fps), '-capture_cursor', cur, '-pixel_format', 'nv12',
+    '-i', 'Capture screen 0:none'];   {noi18n}
+  Filter := 'crop=' + IntToStr(R.W) + ':' + IntToStr(R.H) + ':' + IntToStr(R.X) + ':' + IntToStr(R.Y);
+  {$ELSE}
+  Result := ['-f', 'x11grab', '-framerate', IntToStr(Fps), '-draw_mouse', cur, '-video_size',
+    IntToStr(R.W) + 'x' + IntToStr(R.H), '-i', DisplayName + '+' + IntToStr(R.X) + ',' + IntToStr(R.Y)];   {noi18n}
+  {$ENDIF}
+  {$ENDIF}
+end;
+
+end.

@@ -1,0 +1,463 @@
+# tDesKit (Lazarus / Free Pascal) – bản máy tính Windows + Linux, theo khuôn build.yml của tVideoAuto.
+#  - Tự chạy mỗi lần push / Pull Request, hoặc bấm "Run workflow" (tab Actions › tDesKit).
+#  - Phát hành: đẩy thẻ v* (VD v0.2.0) hoặc Run workflow + tích "Phát hành" (số tự tăng VERSION + .n).
+#    Release tạo ở kho mã nguồn và kho công khai tinsoftware/tDesKit-releases (cần secret RELEASES_TOKEN – fine-grained,
+#    Contents: Read and write chỉ cho kho đó), kèm tDesKit-update.json (tự cập nhật) và hướng dẫn sử dụng.
+#  - assets: dựng tài nguyên (biểu tượng Lucide, logo assets/brand/tdk-logo.svg, phông) → .res + tdk.ico cho 2 job build;
+#    trên nhánh main thì commit lại vào kho khi có thay đổi.
+#  - linux: build GTK2 + kiểm thử đầu-cuối trên màn hình ảo Xvfb: mã hóa (vector RFC), host + client Remote Desktop qua
+#    127.0.0.1 (sai mật khẩu bị từ chối, nhận H.264, click chuột tới đúng toạ độ, gõ tiếng Việt qua XTest), quay vùng ra khung
+#    9:16 / 1:1 đúng kích thước; đóng gói .tar.gz.
+#  - windows: build exe portable, chạy thử, chụp ảnh giao diện, đóng gói zip, tạo Release.
+name: tDesKit
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Phát hành bản mới (số tự tăng: VERSION + .n → v0.2.0, v0.2.1…)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tdk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # số phiên bản: VERSION giữ phần chính (VD 0.2); số cuối tự tăng mỗi lần phát hành theo các thẻ v0.2.* đã có.
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      ver: ${{ steps.v.outputs.ver }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          base=$(tr -d ' \r\n' < VERSION)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ver="${GITHUB_REF_NAME#v}"; rel=true
+          elif [ "${{ inputs.release }}" = "true" ]; then
+            git fetch --tags -q
+            last=$(git tag -l "v$base.*" | sed "s/^v$base\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+            if [ -z "$last" ]; then n=0; else n=$((last + 1)); fi
+            ver="$base.$n"; rel=true
+          else
+            ver=$(sed -n "s/.*AppVersion *= *'\([^']*\)'.*/\1/p" src/tdk_brand.pas); rel=false
+          fi
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          echo "release=$rel" >> "$GITHUB_OUTPUT"
+          echo "### Phiên bản: $ver · phát hành: $rel" >> "$GITHUB_STEP_SUMMARY"
+
+  assets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dựng tài nguyên (biểu tượng, logo, phông)
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends python3-cairosvg python3-pil
+          bash scripts/build-assets.sh
+          bash scripts/build-guide.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets
+          path: |
+            assets/tdk_assets.res
+            assets/tdk_guide.res
+            assets/brand/tdk.ico
+            assets/brand/tdk.icns
+            tdk.ico
+      - name: Commit tài nguyên mới vào main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git add assets/tdk_assets.res assets/tdk_guide.res assets/guide assets/brand/tdk.ico assets/brand/tdk.icns tdk.ico
+          if git diff --cached --quiet; then echo "Tài nguyên không đổi"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'Dựng lại tài nguyên (logo, biểu tượng)'   # GITHUB_TOKEN không kích hoạt CI – không cần [skip ci] (thẻ đặt lên commit có [skip ci] sẽ không chạy CI)
+          git push origin HEAD:main || echo "::warning::Không đẩy được tài nguyên lên main (main đã đổi) – lần chạy sau sẽ thử lại"
+
+  # kiểm tra secret RELEASES_TOKEN (không in giá trị): loại, độ dài, khoảng trắng thừa, mã HTTP khi gọi GitHub
+  token-check:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Kiểm tra RELEASES_TOKEN
+        env:
+          T: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then echo "::warning::Chưa có secret RELEASES_TOKEN trong kho ${{ github.repository }}"; exit 0; fi
+          t=$(printf '%s' "$T" | tr -d ' \r\n\t')
+          if [ "$t" != "$T" ]; then ws='có khoảng trắng / xuống dòng thừa (CI tự bỏ)'; else ws='không có khoảng trắng thừa'; fi
+          case "$t" in github_pat_*) kind='fine-grained';; ghp_*) kind='classic';; *) kind='không rõ loại (không phải github_pat_ / ghp_)';; esac
+          u=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $t" https://api.github.com/user)
+          r=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $t" https://api.github.com/repos/tinsoftware/tDesKit-releases)
+          w=$(curl -s -H "Authorization: Bearer $t" https://api.github.com/repos/tinsoftware/tDesKit-releases | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('permissions',{}).get('push','?'))" 2>/dev/null || echo '?')
+          # thử tạo Release với thẻ rỗng (không tạo gì): 422 = token được tạo Release; 403 = thiếu quyền Contents: Read and write
+          c=$(curl -s -o /tmp/rel.json -w '%{http_code}' -X POST -H "Authorization: Bearer $t" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/tinsoftware/tDesKit-releases/releases -d '{"tag_name":""}')
+          case "$c" in
+            422) rel='được tạo Release ✓';;
+            403) rel='KHÔNG được tạo Release (403) – sửa token: Resource owner = tinsoftware, Repository access gồm tDesKit-releases, Permissions → Contents: Read and write; nếu tổ chức bắt duyệt token thì duyệt trong tinsoftware → Settings → Personal access tokens → Pending requests';;
+            *) rel="tạo Release → HTTP $c";;
+          esac
+          msg="RELEASES_TOKEN: $kind, dài ${#t} ký tự, $ws · /user → HTTP $u · kho tDesKit-releases → HTTP $r · tài khoản có quyền ghi: $w · token $rel"
+          if [ "$c" = "422" ]; then echo "::notice::$msg"; else echo "::warning::$msg"; fi
+
+  linux:
+    needs: [version, assets]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: assets
+          path: .
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tdk_brand.pas && grep AppVersion src/tdk_brand.pas | head -1
+      - name: Cài Lazarus / FPC
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc ffmpeg xvfb xdotool x11-utils libxtst6 zenity
+      # lỗi biên dịch → ::error:: (annotation đọc được không cần quyền quản trị kho)
+      - name: Build tDesKit (giao diện, GTK2)
+        run: |
+          lazbuild --ws=gtk2 tdk.lpi > build.log 2>&1 || { grep -E "Error:|Fatal:" build.log | head -40 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
+          test -x bin/tDesKit
+      - name: Build tDesKit-cli
+        run: |
+          mkdir -p lib/cli
+          fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr > cli.log 2>&1 || { grep -E "Error:|Fatal:" cli.log | head -40 | sed 's/^/::error::/'; exit 1; }
+          mv bin/tdkcli bin/tDesKit-cli
+      - name: Kiểm thử đầu-cuối (Xvfb)
+        run: |
+          set -x
+          export TDK_LANG=vi
+          ./bin/tDesKit-cli --version
+          ./bin/tDesKit-cli --help > /dev/null
+          ./bin/tDesKit-cli --selftest-crypto
+          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:99
+          ./bin/tDesKit-cli --screens | grep -q $'^0\t1280x800'
+          # Remote Desktop: máy được điều khiển (dòng lệnh) + máy điều khiển qua 127.0.0.1
+          TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --host --password 'Mat-Khau-1' --seconds 60 > out-host.log 2>&1 &
+          sleep 2
+          FP=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' out-host.log | head -1)
+          test -n "$FP"
+          ./bin/tDesKit-cli --discover | grep -q "$FP"
+          # sai mật khẩu → bị từ chối, không nhớ máy
+          set +e; TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password sai --fp "$FP" --seconds 2; rc=$?; set -e
+          test "$rc" = 1
+          test ! -s out/c/known_hosts.txt   # mật khẩu sai thì không nhớ máy
+          # mã nhận diện sai → ngắt trước khi gửi mật khẩu
+          set +e; TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --fp AAAA-BBBB-CCCC-DDDD --seconds 2 2> out-fp.txt; rc=$?; set -e
+          test "$rc" = 1 && grep -q 'không khớp' out-fp.txt
+          # đúng: nhận H.264, click giữa màn hình trái (0.25, 0.5) → chuột ở (320, 400)
+          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'mat-khau-1' --fp "$FP" --seconds 4 --save out/rx.h264 --click 0.25,0.5 | tee out-c.log
+          grep -q '^state active' out-c.log
+          grep -q 'control=yes' out-c.log
+          test "$(ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 out/rx.h264)" = 'h264,1280,800'
+          xdotool getmouselocation | grep -q 'x:320 y:400'
+          grep -q "$FP" out/c/known_hosts.txt
+          # gõ chữ tiếng Việt (đã qua bộ gõ máy điều khiển) → XTest gõ đúng vào ô nhập GTK ở máy kia (zenity), Enter = phím ảo 13
+          (LANG=C.UTF-8 zenity --entry --text=thu > out-zen.txt 2>/dev/null &)
+          sleep 3
+          xdotool mousemove 150 128
+          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 3 --type 'Việt ạ – đẹp' --key 13 > /dev/null
+          sleep 1
+          test "$(cat out-zen.txt)" = 'Việt ạ – đẹp' || { echo "::error::gõ ra: $(cat out-zen.txt)"; exit 1; }
+          cat out-host.log
+          # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
+          ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
+          test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/r1.mp4); awk -v d="$d" 'BEGIN{exit !(d>2.5 && d<3.6)}'
+          ./bin/tDesKit-cli --record-screen out/r2.mkv --region 101,51,641,361 --canvas 1080x1080 --fit fill --seconds 2
+          test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r2.mkv)" = '1080,1080'
+          ./bin/tDesKit-cli --record-screen out/r3.mp4 --monitor 0 --seconds 2
+          test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r3.mp4)" = '1280,800'
+          set +e; ./bin/tDesKit-cli --record-screen out/x.mp4 --region 0,0,8,8 --seconds 1; rc=$?; set -e; test "$rc" = 2
+          # tKit Link
+          TKIT_APPS_INI=$PWD/out/apps.ini ./bin/tDesKit-cli --capabilities | grep -q '"key" : "tdk"'
+          # giao diện mở được 3 màn hình (không lỗi)
+          for m in '' tremote trecord; do
+            set +e; TDK_DATA=$PWD/out/g TDK_OPEN=$m timeout 8 ./bin/tDesKit; rc=$?; set -e; test "$rc" = 124 || { echo "::error::giao diện thoát khi mở '$m' (mã $rc)"; exit 1; }
+          done
+          test ! -s out/g/crash.log
+      - name: Bản dịch
+        run: python3 scripts/i18n.py --check
+      - name: Đóng gói Linux (x86_64, GTK2)
+        run: |
+          D=tDesKit-linux-x86_64
+          mkdir -p $D
+          strip -s bin/tDesKit -o $D/tDesKit
+          strip -s bin/tDesKit-cli -o $D/tDesKit-cli
+          cp README.md docs/huong-dan-su-dung.md docs/user-guide.md $D/
+          cp assets/fonts/OFL-*.txt $D/
+          cp assets/brand/tdk-logo.svg $D/tDesKit.svg
+          printf '%s\n' 'tDesKit cho Linux (x86_64, giao diện GTK2) – bản thử nghiệm.' '' \
+            'Cần: libgtk2.0-0, ffmpeg, libxtst6 (Ubuntu / Debian: sudo apt install libgtk2.0-0 ffmpeg libxtst6), glibc 2.39+ (Ubuntu 24.04, Debian 13 trở lên), phiên X11 (chưa hỗ trợ Wayland).' \
+            'Chạy: ./tDesKit  (dòng lệnh: ./tDesKit-cli --help).' \
+            > $D/DOC-TRUOC.txt
+          tar czf $D.tar.gz $D
+          sha256sum $D.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tDesKit-linux-x86_64
+          path: tDesKit-linux-x86_64.tar.gz
+      - name: GitHub Release (Linux)
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          export RELEASES_TOKEN=$(printf '%s' "$RELEASES_TOKEN" | tr -d ' \r\n\t')
+          bash scripts/release-add.sh 'v${{ needs.version.outputs.ver }}' tDesKit-linux-x86_64.tar.gz 'Bản Linux x86_64 (GTK2)'
+
+  # tDesKit-cli cho Linux ARM64 (Raspberry Pi 4/5, mini PC ARM) – máy được điều khiển không giao diện (--host) / quay màn hình
+  cli-arm64:
+    needs: [version]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tdk_brand.pas
+      - name: Cài FPC
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends fpc
+      - name: Build tDesKit-cli (ARM64)
+        run: |
+          mkdir -p lib/cli bin
+          fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr > cli.log 2>&1 || { grep -E "Error:|Fatal:" cli.log | head -40 | sed 's/^/::error::/'; exit 1; }
+          mv bin/tdkcli bin/tDesKit-cli
+          file bin/tDesKit-cli
+          ./bin/tDesKit-cli --version
+          ./bin/tDesKit-cli --selftest-crypto
+          TDK_DATA=$PWD/out ./bin/tDesKit-cli --screens || true   # máy CI không có màn hình – chỉ cần không treo
+      - name: Đóng gói
+        run: |
+          D=tDesKit-cli-linux-arm64
+          mkdir -p $D
+          strip -s bin/tDesKit-cli -o $D/tDesKit-cli
+          cp docs/huong-dan-su-dung.md docs/user-guide.md $D/
+          printf '%s\n' 'tDesKit-cli cho Linux ARM64 (Raspberry Pi 4/5, mini PC ARM) – bản dòng lệnh: --host (cho điều khiển máy này), --record-screen.' '' \
+            'Cần: ffmpeg, curl (Raspberry Pi OS / Ubuntu / Debian: sudo apt install ffmpeg curl).' \
+            'Bắt đầu: ./tDesKit-cli --help' \
+            > $D/DOC-TRUOC.txt
+          tar czf $D.tar.gz $D
+          sha256sum $D.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tDesKit-cli-linux-arm64
+          path: tDesKit-cli-linux-arm64.tar.gz
+      - name: GitHub Release (ARM64)
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          export RELEASES_TOKEN=$(printf '%s' "$RELEASES_TOKEN" | tr -d ' \r\n\t')
+          bash scripts/release-add.sh 'v${{ needs.version.outputs.ver }}' tDesKit-cli-linux-arm64.tar.gz 'Bản dòng lệnh Linux ARM64'
+
+  windows:
+    needs: [version, assets]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # lấy cả thẻ v* để ghi chú "Có gì mới" (scripts/release-notes.sh)
+      - uses: actions/download-artifact@v4
+        with:
+          name: assets
+          path: .
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        shell: bash
+        run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tdk_brand.pas && grep AppVersion src/tdk_brand.pas | head -1
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - name: Build tDesKit.exe (giao diện)
+        run: |
+          lazbuild --build-all tdk.lpi *> build.log
+          if (($LASTEXITCODE -ne 0) -or -not (Test-Path bin/tDesKit.exe)) {
+            Select-String -Path build.log -Pattern 'Error:|Fatal:' | Select-Object -First 40 | ForEach-Object { Write-Output "::error::$($_.Line)" }
+            throw 'lazbuild lỗi'
+          }
+      - name: Build tDesKit-cli.exe (dòng lệnh)
+        run: |
+          New-Item -ItemType Directory -Force lib/cli | Out-Null
+          fpc -O2 -Xs -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr *> cli.log
+          if ($LASTEXITCODE -ne 0) {
+            Select-String -Path cli.log -Pattern 'Error:|Fatal:' | Select-Object -First 40 | ForEach-Object { Write-Output "::error::$($_.Line)" }
+            throw 'fpc lỗi'
+          }
+          Move-Item -Force bin/tdkcli.exe bin/tDesKit-cli.exe
+      - name: Chạy thử dòng lệnh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          ./bin/tDesKit-cli.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "--version mã thoát $LASTEXITCODE" }
+          ./bin/tDesKit-cli.exe --selftest-crypto
+          if ($LASTEXITCODE -ne 0) { throw 'tự kiểm mã hóa lỗi' }
+          ./bin/tDesKit-cli.exe --screens
+          $env:TDK_DATA = ''
+      # máy CI Windows có phiên desktop (như bước chụp ảnh) – thử quay màn hình + Remote Desktop qua 127.0.0.1; chưa ổn định thì chỉ cảnh báo
+      - name: Kiểm thử Remote Desktop + quay màn hình (thử nghiệm)
+        continue-on-error: true
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host '::warning::Máy CI không có ffmpeg – bỏ qua'; exit 0 }
+          ./bin/tDesKit-cli.exe --record-screen out/r1.mp4 --region 0,0,640,360 --canvas 1080x1920 --seconds 3
+          if ($LASTEXITCODE -ne 0) { Write-Host '::warning::--record-screen lỗi trên Windows'; exit 1 }
+          $env:TDK_DATA = "$PWD\out\h"
+          $h = Start-Process ./bin/tDesKit-cli.exe -ArgumentList '--host','--password','Mat-Khau-1','--seconds','40' -PassThru -RedirectStandardOutput out/host.txt -NoNewWindow
+          Start-Sleep -Seconds 4
+          $fp = (Select-String -Path out/host.txt -Pattern '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}').Matches[0].Value
+          $env:TDK_DATA = "$PWD\out\c"
+          ./bin/tDesKit-cli.exe --connect 127.0.0.1 --password 'Mat-Khau-1' --fp $fp --seconds 4 --save out/rx.h264 --click 0.5,0.5
+          if ($LASTEXITCODE -ne 0) { Write-Host '::warning::--connect lỗi trên Windows'; Get-Content out/host.txt; exit 1 }
+          Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
+          Get-Content out/host.txt
+      - name: Chụp ảnh giao diện (màn hình chính + 2 chế độ – lỗi thì ghi crash.log và CI báo đỏ)
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:TDK_DATA = "$PWD\out\data"
+          foreach ($m in @('', 'tremote', 'trecord')) {
+            $env:TDK_OPEN = $m
+            $p = Start-Process ./bin/tDesKit.exe -PassThru
+            Start-Sleep -Seconds 7
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $name = if ($m) { $m } else { 'home' }
+            $bmp.Save("shots/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            if ($p.HasExited) { Write-Host "::error::tDesKit thoát khi mở '$name' (mã $($p.ExitCode))" }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+          }
+          $env:TDK_OPEN = ''
+          if (Test-Path out/data/crash.log) {
+            $c = (Get-Content out/data/crash.log -Raw) -replace "`r?`n", ' | '
+            Write-Host "::error::crash.log: $c"
+            exit 1
+          }
+      - name: Đóng gói portable
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item bin/tDesKit.exe, bin/tDesKit-cli.exe, README.md, docs/huong-dan-su-dung.md, docs/user-guide.md pkg/
+          Copy-Item assets/fonts/OFL-*.txt pkg/
+          Compress-Archive -Path pkg/* -DestinationPath tDesKit-win64.zip -Force
+      - name: GitHub Release
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          # số đã ghi vào exe ở bước "Ghi số phiên bản" – thẻ luôn khớp, app so 2 số này để biết có bản mới
+          $env:RELEASES_TOKEN = "$env:RELEASES_TOKEN".Trim()   # secret dán kèm xuống dòng → 401 Bad credentials
+          $ver = '${{ needs.version.outputs.ver }}'
+          $tag = "v$ver"
+          $zip = 'tDesKit-win64.zip'
+          # "Có gì mới" = tiêu đề commit từ bản cuối đã lên kho công khai tDesKit-releases
+          $prev = ''
+          if ($env:RELEASES_TOKEN) {
+            $env:GH_TOKEN = $env:RELEASES_TOKEN
+            $prev = (gh api repos/tinsoftware/tDesKit-releases/releases/latest --jq .tag_name 2>$null)
+            $env:GH_TOKEN = '${{ github.token }}'
+            if ($LASTEXITCODE -ne 0) { $prev = '' }
+          }
+          Write-Host "Ghi chú phát hành: từ '$prev' tới $tag"
+          bash -c "bash scripts/release-notes.sh $tag '$prev' > notes.md"   # bash ghi thẳng file – giữ nguyên UTF-8
+          if ($LASTEXITCODE -ne 0) { throw 'Không tạo được ghi chú phát hành' }
+          $notes = (Get-Content -Raw -Encoding utf8 notes.md).Trim()
+          Write-Host $notes
+          $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $zip).Length
+          # tệp cập nhật dạng tinsoftware.net (nguồn 3 của app – trang tinsoftware.net/tDesKit-update.json đọc lại tệp này)
+          function Write-Manifest($repo) {
+            @{ app = 'tDesKit'; version = $ver; page = "https://github.com/$repo/releases/tag/$tag"; notes = $notes;
+               assets = @(@{ name = $zip; url = "https://github.com/$repo/releases/download/$tag/$zip"; size = $size; sha256 = $sha }) } |
+              ConvertTo-Json -Depth 5 | Out-File -Encoding utf8NoBOM tDesKit-update.json
+          }
+          # 1. kho mã nguồn
+          Write-Manifest '${{ github.repository }}'
+          gh release create $tag $zip tDesKit-update.json --title "tDesKit $tag" --notes-file notes.md --latest --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tDesKit-update.json --clobber }
+          # 2. kho chỉ chứa bản phát hành, luôn công khai (nguồn 1 của tự cập nhật)
+          if (-not $env:RELEASES_TOKEN) {
+            Write-Output '::warning::Chưa có secret RELEASES_TOKEN – bỏ qua kho tinsoftware/tDesKit-releases'
+            exit 0
+          }
+          $env:GH_TOKEN = $env:RELEASES_TOKEN
+          $rel = 'tinsoftware/tDesKit-releases'
+          Write-Manifest $rel
+          # Release bằng REST cho rõ lỗi: tìm bản cũ (cả bản nháp do lần trước hỏng giữa chừng) → tạo / công bố → tải file
+          function Fail-Rel($step, $o) { Write-Output "::error::$rel – $step thất bại: $($o -join ' ')"; throw "Không đăng được lên $rel ($step)" }
+          $branch = gh api "repos/$rel" --jq .default_branch 2>&1
+          if ($LASTEXITCODE -ne 0) { Fail-Rel 'đọc kho' $branch }
+          $jq = '.[] | select(.tag_name == "' + $tag + '") | .id'
+          $id = gh api "repos/$rel/releases?per_page=100" --jq $jq 2>&1
+          if ($LASTEXITCODE -ne 0) { Fail-Rel 'liệt kê Release' $id }
+          $body = @{ tag_name = $tag; target_commitish = "$branch"; name = "tDesKit $tag"; body = $notes; draft = $false; make_latest = 'true' }
+          $jf = Join-Path $env:RUNNER_TEMP 'rel.json'
+          [IO.File]::WriteAllText($jf, ($body | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+          if ("$id".Trim()) {
+            $o = gh api -X PATCH "repos/$rel/releases/$("$id".Trim().Split("`n")[0])" --input $jf 2>&1
+            if ($LASTEXITCODE -ne 0) { Fail-Rel 'cập nhật Release' $o }
+          } else {
+            $o = gh api -X POST "repos/$rel/releases" --input $jf 2>&1
+            if ($LASTEXITCODE -ne 0) { Fail-Rel 'tạo Release' $o }
+          }
+          $o = gh release upload $tag $zip tDesKit-update.json --repo $rel --clobber 2>&1
+          if ($LASTEXITCODE -ne 0) { Fail-Rel 'tải file lên Release' $o }
+          # README + hướng dẫn sử dụng trên kho công khai – chỉ ghi khi nội dung đổi
+          $readme = "# tDesKit – bản phát hành`n`nĐiều khiển máy tính khác trong mạng nội bộ (tRemote, mã hóa đầu cuối) và quay màn hình chính xác từng pixel (tRecord) – app máy tính của tinsoftware, thuộc bộ tKit.`n`n" +
+            "- **Tải bản mới nhất:** [Releases](https://github.com/$rel/releases/latest) → ``tDesKit-win64.zip`` (Windows 10/11 64-bit, portable) hoặc ``tDesKit-linux-x86_64.tar.gz``; bản dòng lệnh Linux ARM64: ``tDesKit-cli-linux-arm64.tar.gz```n" +
+            "- **Hướng dẫn sử dụng:** [Tiếng Việt](docs/huong-dan-su-dung.md) · [English](docs/user-guide.md)`n" +
+            "- Trang giới thiệu: https://tinsoftware.net/app/tdeskit · tinsoftware89@gmail.com`n`n" +
+            "Kho này chỉ chứa bản phát hành để app tự cập nhật; mã nguồn ở kho riêng.`n"
+          [IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'README.md'), $readme, (New-Object Text.UTF8Encoding $false))
+          $files = @(@{ path = 'README.md'; src = (Join-Path $env:RUNNER_TEMP 'README.md') },
+                     @{ path = 'docs/huong-dan-su-dung.md'; src = 'docs/huong-dan-su-dung.md' },
+                     @{ path = 'docs/user-guide.md'; src = 'docs/user-guide.md' })
+          foreach ($f in $files) {
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.src))
+            $raw = gh api "repos/$rel/contents/$($f.path)" 2>$null
+            $old = if ($LASTEXITCODE -eq 0) { $raw | ConvertFrom-Json } else { $null }
+            $body = @{ message = "$($f.path) $tag"; content = $b64 }
+            if ($old) {
+              if (($old.content -replace '\s', '') -eq $b64) { continue }
+              $body.sha = $old.sha
+            }
+            $jf = Join-Path $env:RUNNER_TEMP 'put.json'
+            [IO.File]::WriteAllText($jf, ($body | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+            gh api -X PUT "repos/$rel/contents/$($f.path)" --input $jf --silent
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Không đăng được $($f.path) lên $rel" }
+          }
+          $global:LASTEXITCODE = 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tDesKit-win64
+          path: tDesKit-win64.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/
+          if-no-files-found: ignore

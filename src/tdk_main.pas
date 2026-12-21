@@ -1,0 +1,1423 @@
+{ tDesKit – cửa sổ chính: thanh đầu tGKIT (Ngôn ngữ · Cỡ chữ · Hướng dẫn F1 · Giới thiệu · Cài đặt Ctrl+, · Cập nhật) +
+  thanh trạng thái (trạng thái trái · ô giới thiệu app tinsoftware phải) + màn hình chính các thẻ chế độ; bấm thẻ / kéo thả file → mở chế độ
+  (TModeView: tdk_remote, tdk_record) – mỗi chế độ tạo một lần, giữ trạng thái khi về Trang chính.
+  Kéo thả file (hoặc mở bằng "tDesKit <file>") → nhận chế độ theo đuôi file (tdk_modes).
+  Giao diện dựng bằng code, không .lfm; mọi kích thước qua S() / FS() (tGKIT mục 3). }
+unit tdk_main;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Math, Forms, Controls, Graphics, ExtCtrls, StdCtrls, Dialogs, LCLType, Types, Menus,
+  tdk_ui, tdk_menu, tdk_modes, tdk_view, tdk_update, tdk_recent;
+
+type
+  { TModeCard – thẻ chọn chế độ: biểu tượng, tên (tRemote…), tiêu đề, mô tả; rê chuột viền xanh }
+
+  TModeCard = class(TCustomControl)
+  private
+    FMode: TMode;
+    FHot: Boolean;
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+  public
+    constructor Create(AOwner: TComponent; AMode: TMode); reintroduce;
+    { chiều cao đủ hiện hết mô tả khi thẻ rộng W }
+    function NeededHeight(W: Integer): Integer;
+    property Mode: TMode read FMode;
+    property OnClick;
+  end;
+
+  TModePick = procedure(M: TMode) of object;
+
+  { TModeSwitch – thanh chuyển chế độ trên thanh đầu (chỉ hiện khi đang ở một chế độ): chế độ đang mở tô xanh, ghi rõ
+    "tRemote · Điều khiển từ xa"; các chế độ khác chỉ biểu tượng + tên ngắn – bấm để chuyển thẳng (Ctrl+1, Ctrl+2…) }
+  TModeSwitch = class(TCustomControl)
+  private
+    FActive: TMode;
+    FHot: Integer;            // -1 = không
+    FCompact: Boolean;        // chật: chế độ đang mở cũng chỉ ghi tên ngắn
+    FOnPick: TModePick;
+    function SegText(M: TMode): string;
+    function SegWidth(M: TMode): Integer;
+    function SegAt(X: Integer): Integer;
+  protected
+    procedure Paint; override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseLeave; override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function NeededWidth(Compact: Boolean): Integer;
+    procedure SetActive(M: TMode);
+    property Compact: Boolean read FCompact write FCompact;
+    property OnPick: TModePick read FOnPick write FOnPick;
+  end;
+
+  TRecentPick = procedure(Idx: Integer) of object;
+
+  { TRecentList – file / project mở gần đây ở màn hình chính: biểu tượng chế độ · tên file · thư mục · thời gian }
+  TRecentList = class(TCustomControl)
+  private
+    FItems: TRecentItems;
+    FHot: Integer;
+    FOnPick: TRecentPick;
+    function RowH: Integer;
+  protected
+    procedure Paint; override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseLeave; override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure SetItems(const A: TRecentItems);
+    property Items: TRecentItems read FItems;
+    property OnPick: TRecentPick read FOnPick write FOnPick;
+  end;
+
+  { TMainForm }
+
+  TMainForm = class(TForm)
+  private
+    Header: TTdkHeader;
+    Body: TPanel;
+    LblAsk: TLabel;
+    LblDrop: TLabel;
+    Cards: array[TMode] of TModeCard;
+    Switch: TModeSwitch;
+    LblRecent, LblRecentClear: TLabel;
+    Recent: TRecentList;
+    Views: array[TMode] of TModeView;
+    ActiveView: TModeView;
+    // tự cập nhật (quy tắc chung tKit – tdk_update)
+    HdrBar: TPanel;
+    BtnUpd, BtnCheck: TTdkButton;
+    BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings: TTdkButton;
+    LangMenu, ZoomMenu: TTdkPopup;
+    StatusBar: TPanel;
+    LblStatus: TLabel;
+    Promo: TTdkPromo;
+    UpdTimer: TTimer;
+    UpdThread: TThread;
+    UpdSilent: Boolean;
+    UpdInfo: TUpdateInfo;
+    UpdZip: string;
+    procedure BuildUI;
+    procedure GoHome(Sender: TObject);
+    procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure LayoutHeader;
+    procedure HeaderResize(Sender: TObject);
+    procedure SwitchPick(M: TMode);
+    procedure RecentPick(Idx: Integer);
+    procedure RecentClearClick(Sender: TObject);
+    procedure RefreshRecent;
+    procedure StartCheck(Silent: Boolean);
+    procedure CheckClick(Sender: TObject);
+    procedure UpdClick(Sender: TObject);
+    procedure UpdTick(Sender: TObject);
+    procedure OfferUpdate;
+    procedure ApplyDownloaded;
+    procedure BodyResize(Sender: TObject);
+    procedure CardClick(Sender: TObject);
+    procedure FormDropFiles(Sender: TObject; const FileNames: array of string);
+    procedure OpenDropped(Files: TStrings);
+    procedure FormShowFirst(Sender: TObject);
+    procedure OpenMode(AMode: TMode; const FileName: string);
+    function HdrBtn(const Cap, AIcon, AHint: string; Ev: TNotifyEvent): TTdkButton;
+    procedure LangClick(Sender: TObject);
+    procedure LangPick(Sender: TObject);
+    procedure ZoomClick(Sender: TObject);
+    procedure ZoomPick(Sender: TObject);
+    procedure HelpClick(Sender: TObject);
+    procedure AboutClick(Sender: TObject);
+    procedure SettingsClick(Sender: TObject);
+    procedure RelaunchApp(Sender: TObject);
+    procedure AskRelaunch;
+    procedure PromoHide(Sender: TObject);
+    procedure LayoutStatus(Sender: TObject);
+    procedure AppException(Sender: TObject; E: Exception);
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+var
+  MainForm: TMainForm;
+
+implementation
+
+uses
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
+  tkit_link;
+
+type
+  { hỏi máy chủ cập nhật / tải gói cập nhật trong luồng nền – giao diện hỏi Finished theo bộ đếm giờ }
+  TUpdCheckThread = class(TThread)
+  public
+    Info: TUpdateInfo;
+    Done: Boolean;
+  protected
+    procedure Execute; override;
+  end;
+
+  TUpdDownloadThread = class(TThread)
+  public
+    Info: TUpdateInfo;
+    Zip, Err: string;
+    Ok, Done: Boolean;
+  protected
+    procedure Execute; override;
+  end;
+
+procedure TUpdCheckThread.Execute;
+begin
+  try
+    Info := CheckForUpdate;
+  except
+    on E: Exception do
+      Info.Err := E.Message;
+  end;
+  Done := True;
+end;
+
+procedure TUpdDownloadThread.Execute;
+begin
+  try
+    Ok := DownloadUpdate(Info, Zip, Err);
+  except
+    on E: Exception do
+      Err := E.Message;
+  end;
+  Done := True;
+end;
+
+function ViewClassOf(M: TMode): TModeViewClass;
+begin
+  case M of
+    mdRemote: Result := TRemoteView;
+    mdRecord: Result := TRecordView;
+  else
+    Result := TRemoteView;
+  end;
+end;
+
+{ TModeCard }
+
+constructor TModeCard.Create(AOwner: TComponent; AMode: TMode);
+begin
+  inherited Create(AOwner);
+  FMode := AMode;
+  DoubleBuffered := True;
+  Cursor := crHandPoint;
+  Color := clWhite;
+end;
+
+procedure TModeCard.MouseEnter;
+begin
+  inherited MouseEnter;
+  FHot := True;
+  Invalidate;
+end;
+
+procedure TModeCard.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := False;
+  Invalidate;
+end;
+
+procedure TModeCard.Paint;
+var
+  r: TRect;
+  pad, ico, y: Integer;
+  ts: TTextStyle;
+begin
+  // nền trang (góc bo lộ ra) rồi thẻ trắng bo góc
+  Canvas.Brush.Color := ClrBg;
+  Canvas.FillRect(ClientRect);
+  Canvas.Brush.Color := clWhite;
+  if FHot then
+  begin
+    Canvas.Pen.Color := ClrPrimary;
+    Canvas.Pen.Width := Max(1, S(2));
+  end
+  else
+  begin
+    Canvas.Pen.Color := ClrLine;
+    Canvas.Pen.Width := 1;
+  end;
+  Canvas.RoundRect(0, 0, Width - 1, Height - 1, S(16), S(16));
+  Canvas.Pen.Width := 1;
+
+  pad := S(20);
+  ico := S(40);
+  if FHot then
+    DrawIcon(Canvas, MODE_ICONS[FMode], 'B', pad, pad, ico)
+  else
+    DrawIcon(Canvas, MODE_ICONS[FMode], 'D', pad, pad, ico);
+
+  Canvas.Brush.Style := bsClear;
+  // tên chế độ (tRemote…) – phông tiêu đề; màu chữ giao diện, không dùng màu logo (tGKIT mục 2)
+  y := pad + ico + S(14);
+  Canvas.Font.Name := UIFontHead;
+  Canvas.Font.Style := [fsBold];
+  Canvas.Font.Size := FS(16);
+  Canvas.Font.Color := ClrInk;
+  Canvas.TextOut(pad, y, MODE_NAMES[FMode]);
+  y := y + Canvas.TextHeight('Ag') + S(2);
+  Canvas.Font.Size := FS(11);
+  Canvas.Font.Color := ClrPrimary;
+  Canvas.TextOut(pad, y, ModeTitle(FMode));
+  y := y + Canvas.TextHeight('Ag') + S(10);
+
+  // mô tả – tự xuống dòng trong khung
+  Canvas.Font.Name := UIFontBody;
+  Canvas.Font.Style := [];
+  Canvas.Font.Size := FS(9);
+  Canvas.Font.Color := ClrMuted;
+  ts := Canvas.TextStyle;
+  ts.Wordbreak := True;
+  ts.SingleLine := False;
+  ts.Clipping := True;
+  r := Types.Rect(pad, y, Width - pad, Height - pad);
+  Canvas.TextRect(r, r.Left, r.Top, ModeDesc(FMode), ts);
+  Canvas.Brush.Style := bsSolid;
+end;
+
+function TModeCard.NeededHeight(W: Integer): Integer;
+var
+  words: TStringArray;
+  i, lines, lw, sp: Integer;
+  h1, h2, h3: Integer;
+begin
+  Canvas.Font.Name := UIFontHead;
+  Canvas.Font.Style := [fsBold];
+  Canvas.Font.Size := FS(16);
+  h1 := Canvas.TextHeight('Ag');
+  Canvas.Font.Size := FS(11);
+  h2 := Canvas.TextHeight('Ag');
+  Canvas.Font.Name := UIFontBody;
+  Canvas.Font.Style := [];
+  Canvas.Font.Size := FS(9);
+  h3 := Canvas.TextHeight('Ag');
+  // ngắt dòng như TextRect (Wordbreak) trong khung rộng W - 2 lề
+  words := ModeDesc(FMode).Split([' ']);
+  sp := Canvas.TextWidth(' ');
+  lines := 1;
+  lw := 0;
+  for i := 0 to High(words) do
+  begin
+    if (lw > 0) and (lw + sp + Canvas.TextWidth(words[i]) > W - S(40)) then
+    begin
+      Inc(lines);
+      lw := Canvas.TextWidth(words[i]);
+    end
+    else
+      lw := lw + IfThen(lw > 0, sp, 0) + Canvas.TextWidth(words[i]);
+  end;
+  Result := S(20) + S(40) + S(14) + h1 + S(2) + h2 + S(10) + lines * h3 + S(24);
+end;
+
+{ TModeSwitch }
+
+constructor TModeSwitch.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FHot := -1;
+  DoubleBuffered := True;
+  Cursor := crHandPoint;
+  Visible := False;
+end;
+
+function TModeSwitch.SegText(M: TMode): string;
+begin
+  if (M = FActive) and not FCompact then
+    Result := MODE_NAMES[M] + ' · ' + ModeTitle(M)
+  else
+    Result := MODE_NAMES[M];
+end;
+
+function TModeSwitch.SegWidth(M: TMode): Integer;
+begin
+  Canvas.Font.Name := UIFontBody;
+  Canvas.Font.Size := FS(9);
+  Canvas.Font.Style := [fsBold];
+  Result := S(12) + S(18) + S(8) + Canvas.TextWidth(SegText(M)) + S(14);
+end;
+
+function TModeSwitch.NeededWidth(Compact: Boolean): Integer;
+var
+  m: TMode;
+  old: Boolean;
+begin
+  old := FCompact;
+  FCompact := Compact;
+  Result := S(8);
+  for m := Low(TMode) to High(TMode) do
+    Result := Result + SegWidth(m) + S(4);
+  FCompact := old;
+end;
+
+function TModeSwitch.SegAt(X: Integer): Integer;
+var
+  m: TMode;
+  x0: Integer;
+begin
+  Result := -1;
+  x0 := S(4);
+  for m := Low(TMode) to High(TMode) do
+  begin
+    if (X >= x0) and (X < x0 + SegWidth(m)) then
+      Exit(Ord(m));
+    x0 := x0 + SegWidth(m) + S(4);
+  end;
+end;
+
+procedure TModeSwitch.SetActive(M: TMode);
+begin
+  FActive := M;
+  Invalidate;
+end;
+
+procedure TModeSwitch.Paint;
+var
+  m: TMode;
+  x0, w, h, y0: Integer;
+  t: string;
+begin
+  Canvas.Brush.Color := ClrNavy;
+  Canvas.FillRect(ClientRect);
+  h := Height - S(8);
+  y0 := S(4);
+  // khung chung bo góc
+  Canvas.Brush.Color := ClrNavy2;
+  Canvas.Pen.Color := HexToColor('#334155');
+  Canvas.RoundRect(0, 0, Width - 1, Height - 1, S(12), S(12));
+  x0 := S(4);
+  for m := Low(TMode) to High(TMode) do
+  begin
+    w := SegWidth(m);
+    if m = FActive then
+    begin
+      Canvas.Brush.Color := ClrPrimary;
+      Canvas.Pen.Color := ClrPrimary;
+      Canvas.RoundRect(x0, y0, x0 + w, y0 + h, S(9), S(9));
+    end
+    else if FHot = Ord(m) then
+    begin
+      Canvas.Brush.Color := HexToColor('#334155');
+      Canvas.Pen.Color := HexToColor('#334155');
+      Canvas.RoundRect(x0, y0, x0 + w, y0 + h, S(9), S(9));
+    end;
+    DrawIcon(Canvas, MODE_ICONS[m], 'W', x0 + S(12), y0 + (h - S(18)) div 2, S(18));
+    Canvas.Brush.Style := bsClear;
+    Canvas.Font.Name := UIFontBody;
+    Canvas.Font.Size := FS(9);
+    Canvas.Font.Style := [fsBold];
+    if m = FActive then
+      Canvas.Font.Color := clWhite
+    else
+      Canvas.Font.Color := HexToColor('#CBD5E1');
+    t := SegText(m);
+    Canvas.TextOut(x0 + S(12) + S(18) + S(8), y0 + (h - Canvas.TextHeight(t)) div 2, t);
+    Canvas.Brush.Style := bsSolid;
+    x0 := x0 + w + S(4);
+  end;
+end;
+
+procedure TModeSwitch.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  k := SegAt(X);
+  if k <> FHot then
+  begin
+    FHot := k;
+    if k >= 0 then
+    begin
+      Hint := MODE_NAMES[TMode(k)] + ' · ' + ModeTitle(TMode(k)) + ' (Ctrl+' + IntToStr(k + 1) + ')';   {noi18n}
+      ShowHint := True;
+    end;
+    Invalidate;
+  end;
+end;
+
+procedure TModeSwitch.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := -1;
+  Invalidate;
+end;
+
+procedure TModeSwitch.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  k := SegAt(X);
+  if (Button = mbLeft) and (k >= 0) and (TMode(k) <> FActive) and Assigned(FOnPick) then
+    FOnPick(TMode(k));
+end;
+
+{ TRecentList }
+
+constructor TRecentList.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FHot := -1;
+  DoubleBuffered := True;
+  Color := ClrBg;
+end;
+
+function TRecentList.RowH: Integer;
+begin
+  Result := S(36);
+end;
+
+procedure TRecentList.SetItems(const A: TRecentItems);
+begin
+  FItems := A;
+  FHot := -1;
+  Invalidate;
+end;
+
+procedure TRecentList.Paint;
+var
+  i, y, x, tw, n: Integer;
+  nm, dir, tm: string;
+  r: TRect;
+  ts: TTextStyle;
+begin
+  Canvas.Brush.Color := ClrBg;
+  Canvas.FillRect(ClientRect);
+  n := Min(Length(FItems), Height div RowH);
+  ts := Canvas.TextStyle;
+  ts.Clipping := True;
+  ts.EndEllipsis := True;
+  ts.SingleLine := True;
+  ts.Layout := tlCenter;
+  for i := 0 to n - 1 do
+  begin
+    y := i * RowH;
+    Canvas.Pen.Color := ClrLine;
+    if i = FHot then
+      Canvas.Brush.Color := HexToColor('#EFF6FF')
+    else
+      Canvas.Brush.Color := clWhite;
+    Canvas.RoundRect(0, y, Width - 1, y + RowH - S(4), S(8), S(8));
+    DrawIcon(Canvas, MODE_ICONS[FItems[i].Mode], 'D', S(12), y + (RowH - S(4) - S(18)) div 2, S(18));
+    Canvas.Brush.Style := bsClear;
+    Canvas.Font.Name := UIFontBody;
+    Canvas.Font.Size := FS(9);
+    // chế độ · tên file (đậm) · thư mục (mờ) · thời gian bên phải
+    x := S(40);
+    Canvas.Font.Style := [fsBold];
+    Canvas.Font.Color := ClrPrimary;
+    Canvas.TextOut(x, y + (RowH - S(4) - Canvas.TextHeight('Ag')) div 2, MODE_NAMES[FItems[i].Mode]);
+    x := x + S(46);
+    Canvas.Font.Color := ClrInk;
+    nm := ExtractFileName(FItems[i].Path);
+    dir := ExtractFileDir(FItems[i].Path);
+    tm := FormatDateTime('dd/mm/yyyy hh:nn', FItems[i].When);   {noi18n}
+    Canvas.Font.Style := [];
+    tw := Canvas.TextWidth(tm);
+    Canvas.Font.Style := [fsBold];
+    r := Types.Rect(x, y, Min(x + Canvas.TextWidth(nm), Width - tw - S(40)), y + RowH - S(4));
+    Canvas.TextRect(r, r.Left, r.Top, nm, ts);
+    Canvas.Font.Style := [];
+    Canvas.Font.Color := ClrMuted;
+    r := Types.Rect(r.Right + S(12), y, Width - tw - S(28), y + RowH - S(4));
+    if r.Right > r.Left + S(40) then
+      Canvas.TextRect(r, r.Left, r.Top, dir, ts);
+    Canvas.TextOut(Width - tw - S(14), y + (RowH - S(4) - Canvas.TextHeight('Ag')) div 2, tm);
+    Canvas.Brush.Style := bsSolid;
+  end;
+end;
+
+procedure TRecentList.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  k := Y div RowH;
+  if (k >= Length(FItems)) or (k >= Height div RowH) then
+    k := -1;
+  if k <> FHot then
+  begin
+    FHot := k;
+    if k >= 0 then
+    begin
+      Cursor := crHandPoint;
+      Hint := FItems[k].Path;
+      ShowHint := True;
+    end
+    else
+      Cursor := crDefault;
+    Invalidate;
+  end;
+end;
+
+procedure TRecentList.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := -1;
+  Invalidate;
+end;
+
+procedure TRecentList.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  k := Y div RowH;
+  if (Button = mbLeft) and (k >= 0) and (k < Length(FItems)) and Assigned(FOnPick) then
+    FOnPick(k);
+end;
+
+{ TMainForm }
+
+constructor TMainForm.Create(AOwner: TComponent);
+begin
+  inherited CreateNew(AOwner, 1);
+  BuildUI;
+end;
+
+procedure TMainForm.BuildUI;
+var
+  m: TMode;
+  i: Integer;
+  mi: TMenuItem;
+begin
+  Caption := AppName + ' – ' + _(AppTagline);
+  Width := Min(S(1180), Screen.WorkAreaWidth - 40);
+  Height := Min(S(760), Screen.WorkAreaHeight - 60);
+  Position := poScreenCenter;
+  Font.Name := UIFontBody;
+  Font.Size := FS(9);
+  Color := ClrBg;
+  AllowDropFiles := True;
+  OnDropFiles := @FormDropFiles;
+  OnShow := @FormShowFirst;
+  Application.OnException := @AppException;
+  KeyPreview := True;
+  OnKeyDown := @FormKey;
+  OnCloseQuery := @FormCloseQuery;
+
+  Header := TTdkHeader.Create(Self);
+  Header.Parent := Self;
+  Header.Align := alTop;
+  HdrBar := TPanel.Create(Self);
+  HdrBar.Parent := Header;
+  HdrBar.Align := alRight;
+  HdrBar.BevelOuter := bvNone;
+  HdrBar.Color := ClrNavy;
+  Switch := TModeSwitch.Create(Self);
+  Switch.Parent := Header;
+  Switch.OnPick := @SwitchPick;
+  Header.OnResize := @HeaderResize;
+  // tGKIT mục 5: nút nền tối chỉ có biểu tượng (rê chuột xem tên) – Ngôn ngữ · Cỡ chữ · Hướng dẫn · Giới thiệu · Cài đặt
+  BtnLang := HdrBtn(IfThen(IsVi, 'VI', 'EN'), 'languages', 'Ngôn ngữ / Language', @LangClick);   {noi18n}
+  BtnLang.IconOnly := False;
+  BtnLang.FitWidth;
+  BtnZoom := HdrBtn('', 'a-large-small', _('Cỡ chữ & giao diện') + ' (' + IntToStr(UiZoom) + '%)', @ZoomClick);
+  BtnHelp := HdrBtn('', 'book-open', _('Hướng dẫn sử dụng (F1)'), @HelpClick);
+  BtnAbout := HdrBtn('', 'info', _('Giới thiệu, kiểm tra bản mới, phím tắt'), @AboutClick);
+  BtnSettings := HdrBtn('', 'settings-2', _('Cài đặt (Ctrl+,)'), @SettingsClick);
+  BtnCheck := nil;
+  LangMenu := TTdkPopup.Create(Self);
+  for i := 0 to 2 do
+  begin
+    mi := TMenuItem.Create(LangMenu);
+    case i of
+      0: mi.Caption := 'Tiếng Việt';   {noi18n}
+      1: mi.Caption := 'English';   {noi18n}
+    else
+      mi.Caption := _('Theo hệ thống');
+    end;
+    mi.Tag := i;
+    mi.OnClick := @LangPick;
+    LangMenu.Items.Add(mi);
+  end;
+  ZoomMenu := TTdkPopup.Create(Self);
+  for i := 0 to High(UI_ZOOMS) do
+  begin
+    mi := TMenuItem.Create(ZoomMenu);
+    mi.Caption := IntToStr(UI_ZOOMS[i]) + '%';
+    mi.Tag := UI_ZOOMS[i];
+    mi.Checked := UI_ZOOMS[i] = UiZoom;
+    mi.OnClick := @ZoomPick;
+    ZoomMenu.Items.Add(mi);
+  end;
+  BtnUpd := TTdkButton.Create(Self);
+  BtnUpd.Parent := HdrBar;
+  BtnUpd.Kind := bkWarn;
+  BtnUpd.Icon := 'cloud-download';
+  BtnUpd.OnClick := @UpdClick;
+  BtnUpd.Visible := False;
+  UpdTimer := TTimer.Create(Self);
+  UpdTimer.Interval := 300;
+  UpdTimer.Enabled := False;
+  UpdTimer.OnTimer := @UpdTick;
+  LayoutHeader;
+
+  // thanh trạng thái (tGKIT mục 9): trái = trạng thái · phải = ô giới thiệu app tinsoftware (chuột phải để ẩn)
+  StatusBar := TPanel.Create(Self);
+  StatusBar.Parent := Self;
+  StatusBar.Align := alBottom;
+  StatusBar.Height := S(30);
+  StatusBar.BevelOuter := bvNone;
+  StatusBar.Color := ClrSoft;
+  StatusBar.ParentColor := False;
+  StatusBar.OnResize := @LayoutStatus;
+  LblStatus := TLabel.Create(Self);
+  LblStatus.Parent := StatusBar;
+  LblStatus.ShowAccelChar := False;
+  LblStatus.Font.Color := ClrMuted;
+  LblStatus.Caption := AppName + ' ' + AppVersion + ' · ' + _('Điều khiển máy tính khác trong mạng nội bộ, quay màn hình chính xác từng pixel');
+  Promo := TTdkPromo.Create(Self);
+  Promo.Parent := StatusBar;
+  Promo.AddApp('TVA_LOGO_64', 'tVideoAuto', _('Tải, ghi live, xử lý & đăng video tự động'), TvaUrl);
+  Promo.AddApp('TFA_LOGO_64', 'tFolderAudit', _('Dung lượng & phân quyền thư mục'), TfaUrl);
+  Promo.AddApp('TNK_LOGO_64', 'tNetKit', _('Quét mạng & kiểm kê thiết bị cho IT'), TnkUrl);
+  Promo.AddApp('TCK_LOGO_64', 'tCleanKit', _('Dọn rác máy tính, rác AI & ứng dụng an toàn'), TckUrl);
+  Promo.AddApp('TMK_LOGO_64', 'tMediaKit', _('Dựng video, karaoke, audio, ảnh'), TmkUrl);
+  Promo.OnHideRequest := @PromoHide;
+  Promo.OnChange := @LayoutStatus;
+  Promo.Visible := not CfgPromoHidden;
+
+  Body := TPanel.Create(Self);
+  Body.Parent := Self;
+  Body.Align := alClient;
+  Body.BevelOuter := bvNone;
+  Body.Color := ClrBg;
+  Body.OnResize := @BodyResize;
+
+  LblAsk := TLabel.Create(Self);
+
+  LblAsk.ShowAccelChar := False;
+  LblAsk.Parent := Body;
+  LblAsk.Caption := _('Bạn muốn làm gì?');
+  LblAsk.Font.Name := UIFontHead;
+  LblAsk.Font.Style := [fsBold];
+  LblAsk.Font.Size := FS(15);
+  LblAsk.Font.Color := ClrInk;
+
+  for m := Low(TMode) to High(TMode) do
+  begin
+    Cards[m] := TModeCard.Create(Self, m);
+    Cards[m].Parent := Body;
+    Cards[m].OnClick := @CardClick;
+  end;
+
+  LblDrop := TLabel.Create(Self);
+
+  LblDrop.ShowAccelChar := False;
+  LblDrop.Parent := Body;
+  LblDrop.Caption := _('Đang phát triển: chụp màn hình, ghi âm, truyền file, đồng bộ clipboard, dòng lệnh từ xa – mỗi phần chỉ hiện khi đã chạy được.');
+  LblDrop.Font.Color := ClrMuted;
+  LblDrop.Font.Size := FS(9);
+
+  LblRecent := TLabel.Create(Self);
+  LblRecent.ShowAccelChar := False;
+  LblRecent.Parent := Body;
+  LblRecent.Caption := _('Mở gần đây');
+  LblRecent.Font.Name := UIFontHead;
+  LblRecent.Font.Style := [fsBold];
+  LblRecent.Font.Size := FS(11);
+  LblRecent.Font.Color := ClrInk;
+  LblRecentClear := TLabel.Create(Self);
+  LblRecentClear.ShowAccelChar := False;
+  LblRecentClear.Parent := Body;
+  LblRecentClear.Caption := _('Xóa danh sách');
+  LblRecentClear.Font.Color := ClrPrimary;
+  LblRecentClear.Font.Size := FS(9);
+  LblRecentClear.Cursor := crHandPoint;
+  LblRecentClear.OnClick := @RecentClearClick;
+  Recent := TRecentList.Create(Self);
+  Recent.Parent := Body;
+  Recent.OnPick := @RecentPick;
+  RefreshRecent;
+end;
+
+procedure TMainForm.RefreshRecent;
+var
+  a: TRecentItems;
+begin
+  if Recent = nil then
+    Exit;
+  a := RecentList;
+  Recent.SetItems(a);
+  LblRecent.Visible := Length(a) > 0;
+  LblRecentClear.Visible := Length(a) > 0;
+  Recent.Visible := Length(a) > 0;
+  BodyResize(nil);
+end;
+
+procedure TMainForm.RecentPick(Idx: Integer);
+var
+  it: TRecentItem;
+begin
+  if (Idx < 0) or (Idx > High(Recent.Items)) then
+    Exit;
+  it := Recent.Items[Idx];
+  if not (FileExists(it.Path) or DirectoryExists(it.Path)) then
+  begin
+    RefreshRecent;
+    Exit;
+  end;
+  OpenMode(it.Mode, it.Path);
+end;
+
+procedure TMainForm.RecentClearClick(Sender: TObject);
+begin
+  RecentClear;
+  RefreshRecent;
+end;
+
+procedure TMainForm.SwitchPick(M: TMode);
+begin
+  OpenMode(M, '');
+end;
+
+procedure TMainForm.HeaderResize(Sender: TObject);
+begin
+  LayoutHeader;
+end;
+
+{ 4 thẻ một hàng (thẻ hẹp tới S(190) vẫn 4 cột), không thì 2 × 2; nội dung canh giữa, rộng tối đa S(1120);
+  bên dưới: Mở gần đây (file / project) tới hết chiều cao }
+procedure TMainForm.BodyResize(Sender: TObject);
+var
+  cols, gap, cw, ch, x0, y0, wide, i, rows, need, minH, nm: Integer;
+  m: TMode;
+begin
+  if (LblDrop = nil) or (Recent = nil) then   // BuildUI chưa xong
+    Exit;
+  gap := S(16);
+  wide := Min(Body.ClientWidth - S(48), S(1120));
+  x0 := (Body.ClientWidth - wide) div 2;
+  nm := Ord(High(TMode)) + 1;
+  if (nm >= 4) and ((wide - 3 * gap) div 4 >= S(190)) then
+    cols := 4
+  else
+    cols := Min(nm, 2);
+  cw := (wide - (cols - 1) * gap) div cols;
+  ch := S(150);
+  for m := Low(TMode) to High(TMode) do
+    ch := Max(ch, Cards[m].NeededHeight(cw));
+  y0 := S(24);
+  LblAsk.SetBounds(x0, y0, wide, LblAsk.Height);
+  y0 := y0 + LblAsk.Height + S(16);
+  // cửa sổ thấp: thẻ thấp lại (mô tả bị cắt bớt) để Mở gần đây còn ít nhất 3 dòng
+  rows := (nm + cols - 1) div cols;
+  minH := S(150);
+  need := LblDrop.Height + S(24);
+  if Recent.Visible then
+    need := need + S(22) + LblRecent.Height + S(8) + Min(3, Length(Recent.Items)) * S(36) + S(12);
+  if y0 + rows * (ch + gap) + need > Body.ClientHeight then
+    ch := Max(minH, (Body.ClientHeight - y0 - need) div rows - gap);
+  i := 0;
+  for m := Low(TMode) to High(TMode) do
+  begin
+    Cards[m].SetBounds(x0 + (i mod cols) * (cw + gap), y0 + (i div cols) * (ch + gap), cw, ch);
+    Inc(i);
+  end;
+  y0 := y0 + rows * (ch + gap) + S(2);
+  LblDrop.SetBounds(x0, y0, wide, LblDrop.Height);
+  y0 := y0 + LblDrop.Height + S(22);
+  LblRecent.SetBounds(x0, y0, LblRecent.Width, LblRecent.Height);
+  LblRecentClear.SetBounds(x0 + wide - LblRecentClear.Width, y0 + (LblRecent.Height - LblRecentClear.Height) div 2,
+    LblRecentClear.Width, LblRecentClear.Height);
+  y0 := y0 + LblRecent.Height + S(8);
+  Recent.SetBounds(x0, y0, wide, Max(0, Body.ClientHeight - y0 - S(12)));
+end;
+
+procedure TMainForm.CardClick(Sender: TObject);
+begin
+  OpenMode((Sender as TModeCard).Mode, '');
+end;
+
+{ kéo thả (cả thư mục, nhiều file): đang ở một chế độ dùng được hết các file → đưa vào chế độ đó; không thì chọn chế độ
+  hợp với đa số file (video → tRecord) }
+procedure TMainForm.FormDropFiles(Sender: TObject; const FileNames: array of string);
+var
+  L: TStringList;
+  i: Integer;
+begin
+  L := TStringList.Create;
+  try
+    for i := 0 to High(FileNames) do
+      L.Add(FileNames[i]);
+    OpenDropped(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TMainForm.OpenDropped(Files: TStrings);
+var
+  L, use: TStringList;
+  i, best: Integer;
+  m, pick: TMode;
+  score: array[TMode] of Integer;
+  sr: TSearchRec;
+  d, skipped: string;
+  all: Boolean;
+  v: TModeView;
+  minf: TMediaInfo;
+
+  function GuessMode(const FN: string; out AMode: TMode): Boolean;
+  begin
+    Result := ModeOfFile(FN, AMode);
+    if Result or not FFmpegReady then
+      Exit;
+    minf := Probe(FN);
+    if minf.HasVideo then
+    begin
+      AMode := mdRecord;
+      Result := True;
+    end;
+  end;
+
+begin
+  L := TStringList.Create;
+  use := TStringList.Create;
+  try
+    // thư mục → các file trong đó (không đi sâu), theo tên
+    for i := 0 to Files.Count - 1 do
+      if DirectoryExists(Files[i]) then
+      begin
+        d := IncludeTrailingPathDelimiter(Files[i]);
+        if FindFirst(d + '*', faAnyFile, sr) = 0 then
+        try
+          repeat
+            if (sr.Attr and faDirectory) = 0 then
+              L.Add(d + sr.Name);
+          until FindNext(sr) <> 0;
+        finally
+          FindClose(sr);
+        end;
+      end
+      else if FileExists(Files[i]) then
+        L.Add(Files[i]);
+    if L.Count = 0 then
+      Exit;
+    L.Sort;
+    // 1. chế độ đang mở dùng được hết → không chuyển chế độ
+    if ActiveView <> nil then
+    begin
+      all := True;
+      for i := 0 to L.Count - 1 do
+        if not ActiveView.Accepts(L[i]) then
+          all := False;
+      if all then
+      begin
+        ActiveView.OpenFiles(L);
+        Exit;
+      end;
+    end;
+    // 2. chế độ hợp với đa số file; project quyết định luôn
+    for m := Low(TMode) to High(TMode) do
+      score[m] := 0;
+    for i := 0 to L.Count - 1 do
+      if GuessMode(L[i], m) then
+      begin
+        if FileKindOf(L[i]) = fkCamList then
+          Inc(score[m], 1000)
+        else
+          Inc(score[m]);
+      end;
+    best := 0;
+    pick := mdRecord;
+    for m := Low(TMode) to High(TMode) do
+      if score[m] > best then
+      begin
+        best := score[m];
+        pick := m;
+      end;
+    if best = 0 then
+    begin
+      MessageDlg(AppName, Format(_('Chưa nhận ra loại file: %s'), [ExtractFileName(L[0])]), mtWarning, [mbOK], 0);
+      Exit;
+    end;
+    OpenMode(pick, '');
+    v := ActiveView;
+    if v = nil then
+      Exit;
+    skipped := '';
+    for i := 0 to L.Count - 1 do
+      if v.Accepts(L[i]) or (GuessMode(L[i], m) and (m = pick)) then
+        use.Add(L[i])
+      else
+        skipped := skipped + ExtractFileName(L[i]) + LineEnding;
+    if use.Count > 0 then
+      v.OpenFiles(use);
+    if skipped <> '' then
+      MessageDlg(AppName, Format(_('Đã mở bằng %s. Các file không hợp chế độ này được bỏ qua:'), [MODE_NAMES[pick]]) +
+        LineEnding + skipped, mtInformation, [mbOK], 0);
+  finally
+    use.Free;
+    L.Free;
+  end;
+end;
+
+{ mở bằng "tDesKit <file>" (Explorer › Mở bằng) → vào đúng chế độ sau khi cửa sổ hiện }
+procedure TMainForm.FormShowFirst(Sender: TObject);
+var
+  L: TStringList;
+  i: Integer;
+  m: TMode;
+begin
+  OnShow := nil;
+  CleanTemp;
+  // tự kiểm tra bản mới khi mở app – tối đa 1 lần / ngày, im lặng nếu lỗi mạng
+  if UpdateCheckDue and (GetEnvironmentVariable('TDK_OPEN') = '') and (GetEnvironmentVariable('TDK_DLG') = '') then
+    StartCheck(True);
+  // kiểm thử / ảnh chụp: TDK_OPEN=tremote|trecord mở sẵn chế độ đó
+  if ModeOfKey(GetEnvironmentVariable('TDK_OPEN'), m) then
+    OpenMode(m, '');
+  // tKit Link: "tDesKit --mode tremote|trecord" mở thẳng chế độ (cap "mode")
+  for i := 1 to ArgCount - 1 do
+    if (Arg(i) = '--mode') and ModeOfKey(Arg(i + 1), m) then
+      OpenMode(m, '');
+  if ArgCount >= 1 then
+  begin
+    L := TStringList.Create;
+    try
+      for i := 1 to ArgCount do
+        if FileExists(Arg(i)) or DirectoryExists(Arg(i)) then
+          L.Add(Arg(i));
+      if L.Count > 0 then
+        OpenDropped(L);
+    finally
+      L.Free;
+    end;
+  end;
+end;
+
+procedure TMainForm.OpenMode(AMode: TMode; const FileName: string);
+var
+  v: TModeView;
+begin
+  // chuyển chế độ không mất việc đang làm (mỗi chế độ giữ nguyên tới khi đóng app) → không hỏi lưu
+  if (ActiveView <> nil) and (ActiveView.Mode <> AMode) then
+  begin
+    StopPlay;
+    ActiveView.Visible := False;
+    ActiveView := nil;
+  end;
+  v := Views[AMode];
+  if v = nil then
+  begin
+    v := ViewClassOf(AMode).Create(Self, AMode);
+    v.Parent := Self;
+    v.Align := alClient;
+    v.OnHome := @GoHome;
+    Views[AMode] := v;
+  end;
+  Body.Visible := False;
+  v.Visible := True;
+  v.BringToFront;
+  ActiveView := v;
+  Caption := AppName + ' – ' + MODE_NAMES[AMode] + ' · ' + ModeTitle(AMode);
+  Switch.SetActive(AMode);
+  Switch.Visible := True;
+  LayoutHeader;
+  if FileName <> '' then
+    v.OpenFile(FileName);
+end;
+
+procedure TMainForm.GoHome(Sender: TObject);
+begin
+  if ActiveView = nil then
+    Exit;
+  StopPlay;
+  ActiveView.Visible := False;
+  ActiveView := nil;
+  Body.Visible := True;
+  Caption := AppName + ' – ' + _(AppTagline);
+  Switch.Visible := False;
+  RefreshRecent;
+end;
+
+{ phím tắt của chế độ – trừ khi đang gõ chữ trong ô nhập (chỉ Esc và Ctrl+… đi tiếp) }
+procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  typing: Boolean;
+begin
+  if (Key = VK_F1) and (Shift = []) then
+  begin
+    Key := 0;
+    HelpClick(nil);
+    Exit;
+  end;
+  if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
+  begin
+    Key := 0;
+    SettingsClick(nil);
+    Exit;
+  end;
+  // Ctrl+1…: chuyển thẳng sang tRemote / tRecord
+  if (Key >= VK_1) and (Key <= VK_1 + Ord(High(TMode))) and (Shift = [ssCtrl]) then
+  begin
+    OpenMode(TMode(Key - VK_1), '');
+    Key := 0;
+    Exit;
+  end;
+  if ActiveView = nil then
+    Exit;
+  typing := (ActiveControl is TCustomEdit) or (ActiveControl is TCustomComboBox);
+  // phím chức năng (F9 quay / dừng…) vẫn tới chế độ khi đang ở ô nhập
+  if typing and (Key <> VK_ESCAPE) and not (ssCtrl in Shift) and not ((Key >= VK_F2) and (Key <= VK_F12)) then
+    Exit;
+  if ActiveView.HandleKey(Key, Shift) then
+    Key := 0;
+end;
+
+{ ───────── tự cập nhật ───────── }
+
+procedure TMainForm.LayoutHeader;
+var
+  x, k: Integer;
+  b: TTdkButton;
+  bs: array[0..4] of TTdkButton;
+begin
+  x := S(12);
+  if BtnUpd.Visible then
+  begin
+    BtnUpd.FitWidth;
+    BtnUpd.SetBounds(x, (Header.Height - BtnUpd.Height) div 2, BtnUpd.Width, BtnUpd.Height);
+    x := x + BtnUpd.Width + S(8);
+  end;
+  bs[0] := BtnLang;
+  bs[1] := BtnZoom;
+  bs[2] := BtnHelp;
+  bs[3] := BtnAbout;
+  bs[4] := BtnSettings;   // Cài đặt ngoài cùng bên phải
+  for k := 0 to 4 do
+  begin
+    b := bs[k];
+    b.SetBounds(x, (Header.Height - b.Height) div 2, b.Width, b.Height);
+    x := x + b.Width + S(4);
+  end;
+  HdrBar.Width := x + S(8);
+  // thanh chuyển chế độ: giữa phần logo (tên + khẩu hiệu) và nhóm nút bên phải; chật thì chỉ ghi tên ngắn
+  if (Switch <> nil) and Switch.Visible then
+  begin
+    Header.Canvas.Font.Name := UIFontBody;
+    Header.Canvas.Font.Size := FS(8);
+    x := S(66) + Max(S(130), Header.Canvas.TextWidth(Header.SubTitle)) + S(24);
+    k := Header.ClientWidth - HdrBar.Width - S(16) - x;
+    Switch.Compact := Switch.NeededWidth(False) > k;
+    Switch.SetBounds(x + Max(0, (k - Switch.NeededWidth(Switch.Compact)) div 2), (Header.Height - S(44)) div 2,
+      Min(k, Switch.NeededWidth(Switch.Compact)), S(44));
+  end;
+end;
+
+function TMainForm.HdrBtn(const Cap, AIcon, AHint: string; Ev: TNotifyEvent): TTdkButton;
+begin
+  Result := TTdkButton.Create(Self);
+  Result.Parent := HdrBar;
+  Result.Kind := bkGhost;
+  Result.Icon := AIcon;
+  Result.Caption := Cap;
+  Result.IconOnly := Cap = '';
+  Result.Hint := AHint;
+  Result.ShowHint := True;
+  Result.OnClick := Ev;
+  Result.FitWidth;
+end;
+
+procedure TMainForm.LangClick(Sender: TObject);
+var
+  p: TPoint;
+  i: Integer;
+begin
+  for i := 0 to LangMenu.Items.Count - 1 do
+    LangMenu.Items[i].Checked := False;
+  case CfgLang of
+    'vi': LangMenu.Items[0].Checked := True;
+    'en': LangMenu.Items[1].Checked := True;
+  else
+    LangMenu.Items[2].Checked := True;
+  end;
+  p := BtnLang.ClientToScreen(Point(0, BtnLang.Height));
+  LangMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.LangPick(Sender: TObject);
+var
+  v: string;
+begin
+  case (Sender as TMenuItem).Tag of
+    0: v := 'vi';
+    1: v := 'en';
+  else
+    v := 'auto';
+  end;
+  if v = CfgLang then
+    Exit;
+  SetCfgLang(v);
+  AskRelaunch;
+end;
+
+procedure TMainForm.ZoomClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnZoom.ClientToScreen(Point(0, BtnZoom.Height));
+  ZoomMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.ZoomPick(Sender: TObject);
+var
+  z, i: Integer;
+begin
+  z := (Sender as TMenuItem).Tag;
+  for i := 0 to ZoomMenu.Items.Count - 1 do
+    ZoomMenu.Items[i].Checked := ZoomMenu.Items[i].Tag = z;
+  if z = CfgZoom then
+    Exit;
+  SetCfgZoom(z);
+  AskRelaunch;
+end;
+
+procedure TMainForm.AskRelaunch;
+begin
+  if MessageDlg(AppName, _('Mở lại tDesKit ngay để áp dụng?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+    RelaunchApp(Self);
+end;
+
+procedure TMainForm.RelaunchApp(Sender: TObject);
+begin
+  if (ActiveView <> nil) and not ActiveView.CanLeave then
+    Exit;
+  StopPlay;
+  RelaunchSelf;
+  Application.Terminate;
+end;
+
+procedure TMainForm.HelpClick(Sender: TObject);
+begin
+  ShowGuide(gkUser);
+end;
+
+procedure TMainForm.AboutClick(Sender: TObject);
+begin
+  ShowAbout(Self, @CheckClick, @HelpClick);
+end;
+
+procedure TMainForm.SettingsClick(Sender: TObject);
+begin
+  ShowSettings(Self, SP_GENERAL, @CheckClick, @RelaunchApp);
+  Promo.Visible := not CfgPromoHidden;
+  LayoutStatus(nil);
+end;
+
+{ lỗi chưa bắt: ghi DataDir/crash.log (lớp lỗi, nội dung, vị trí – có số dòng) rồi báo người dùng; không thoát app }
+procedure TMainForm.AppException(Sender: TObject; E: Exception);
+var
+  sl: TStringList;
+  fn, txt: string;
+  i: Integer;
+  fr: PCodePointer;
+begin
+  txt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' ' + AppName + ' ' + AppVersion + LineEnding +
+    E.ClassName + ': ' + E.Message + LineEnding + BackTraceStrFunc(ExceptAddr) + LineEnding;
+  fr := ExceptFrames;
+  for i := 0 to ExceptFrameCount - 1 do
+    txt := txt + BackTraceStrFunc(fr[i]) + LineEnding;
+  fn := IncludeTrailingPathDelimiter(DataDir) + 'crash.log';
+  sl := TStringList.Create;
+  try
+    try
+      ForceDirectories(DataDir);
+      if FileExists(fn) then
+        sl.LoadFromFile(fn);
+      sl.Add(txt);
+      while sl.Count > 400 do
+        sl.Delete(0);
+      sl.SaveToFile(fn);
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+  MessageDlg(AppName, _('Có lỗi xảy ra: ') + E.Message + LineEnding + LineEnding +
+    _('Chi tiết đã ghi vào: ') + fn + LineEnding + _('Gửi file này cho tinsoftware để sửa nhanh.'), mtError, [mbOK], 0);
+end;
+
+procedure TMainForm.PromoHide(Sender: TObject);
+begin
+  SetCfgPromoHidden(True);
+  Promo.Visible := False;
+  LayoutStatus(nil);
+end;
+
+procedure TMainForm.LayoutStatus(Sender: TObject);
+var
+  pw: Integer;
+begin
+  if (StatusBar = nil) or (LblStatus = nil) or (Promo = nil) then
+    Exit;
+  pw := 0;
+  if Promo.Visible then
+  begin
+    pw := Promo.PreferredWidth(StatusBar.ClientWidth div 2);
+    Promo.SetBounds(StatusBar.ClientWidth - pw, 0, pw, StatusBar.ClientHeight);
+  end;
+  LblStatus.SetBounds(S(12), (StatusBar.ClientHeight - LblStatus.Height) div 2, StatusBar.ClientWidth - pw - S(24),
+    LblStatus.Height);
+end;
+
+procedure TMainForm.StartCheck(Silent: Boolean);
+begin
+  if UpdThread <> nil then
+    Exit;
+  UpdSilent := Silent;
+  UpdThread := TUpdCheckThread.Create(False);
+  UpdTimer.Enabled := True;
+  if not Silent then
+    Screen.Cursor := crAppStart;
+end;
+
+procedure TMainForm.CheckClick(Sender: TObject);
+begin
+  StartCheck(False);
+end;
+
+procedure TMainForm.UpdClick(Sender: TObject);
+begin
+  OfferUpdate;
+end;
+
+procedure TMainForm.UpdTick(Sender: TObject);
+var
+  ok: Boolean;
+begin
+  if UpdThread = nil then
+  begin
+    UpdTimer.Enabled := False;
+    Exit;
+  end;
+  if UpdThread is TUpdCheckThread then
+  begin
+    if not TUpdCheckThread(UpdThread).Done then
+      Exit;
+    UpdThread.WaitFor;
+    UpdInfo := TUpdCheckThread(UpdThread).Info;
+    FreeAndNil(UpdThread);
+    UpdTimer.Enabled := False;
+    Screen.Cursor := crDefault;
+    if UpdInfo.Ok then
+      MarkUpdateChecked;
+    if not UpdInfo.Ok then
+    begin
+      if not UpdSilent then
+        MessageDlg(AppName, _('Không kiểm tra được bản mới: ') + UpdInfo.Err, mtWarning, [mbOK], 0);
+      Exit;
+    end;
+    if not UpdInfo.Newer then
+    begin
+      if not UpdSilent then
+        MessageDlg(AppName, Format(_('Bạn đang dùng bản mới nhất (%s).'), [AppVersion]), mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    BtnUpd.Caption := Format(_('Có bản %s'), [UpdInfo.Version]);
+    BtnUpd.Visible := True;
+    LayoutHeader;
+    // tự kiểm tra: bản người dùng đã chọn "Bỏ qua" thì chỉ hiện nút, không bật hộp thoại
+    if UpdSilent and (UpdInfo.Version = UpdateSkipped) then
+      Exit;
+    OfferUpdate;
+  end
+  else if UpdThread is TUpdDownloadThread then
+  begin
+    if not TUpdDownloadThread(UpdThread).Done then
+      Exit;
+    UpdThread.WaitFor;
+    ok := TUpdDownloadThread(UpdThread).Ok;
+    UpdZip := TUpdDownloadThread(UpdThread).Zip;
+    if not ok then
+      MessageDlg(AppName, _('Không tải được bản cập nhật: ') + TUpdDownloadThread(UpdThread).Err, mtError, [mbOK], 0);
+    FreeAndNil(UpdThread);
+    UpdTimer.Enabled := False;
+    Screen.Cursor := crDefault;
+    Caption := AppName + ' – ' + _(AppTagline);
+    if ok then
+      ApplyDownloaded;
+  end;
+end;
+
+procedure TMainForm.OfferUpdate;
+var
+  c: TUpdChoice;
+  can: Boolean;
+  th: TUpdDownloadThread;
+begin
+  if (UpdThread <> nil) or not UpdInfo.Newer then
+    Exit;
+  can := CanSelfUpdate and (UpdInfo.AssetUrl <> '');
+  c := UpdateDialog(UpdInfo, can);
+  case c of
+    ucSkip:
+      begin
+        SkipUpdateVersion(UpdInfo.Version);
+        Exit;
+      end;
+    ucLater:
+      Exit;
+  end;
+  if not can then
+  begin
+    if UpdInfo.PageUrl <> '' then
+      OpenInShell(UpdInfo.PageUrl)
+    else
+      OpenInShell(ReleasesUrl);
+    Exit;
+  end;
+  th := TUpdDownloadThread.Create(True);
+  th.Info := UpdInfo;
+  UpdThread := th;
+  th.Start;
+  UpdTimer.Enabled := True;
+  Screen.Cursor := crAppStart;
+  Caption := AppName + ' – ' + Format(_('Đang tải bản %s…'), [UpdInfo.Version]);
+end;
+
+{ đã tải xong: hỏi lưu việc đang làm, thay file app, mở lại }
+procedure TMainForm.ApplyDownloaded;
+var
+  err: string;
+begin
+  if (ActiveView <> nil) and not ActiveView.CanLeave then
+  begin
+    MessageDlg(AppName, _('Đã tải bản mới – bản cập nhật sẽ được cài khi bạn bấm lại nút Có bản mới.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  StopPlay;
+  if not ApplyUpdate(UpdZip, err) then
+  begin
+    MessageDlg(AppName, _('Không cài được bản cập nhật: ') + err, mtError, [mbOK], 0);
+    Exit;
+  end;
+  RelaunchSelf;
+  Application.Terminate;
+end;
+
+procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  CanClose := (ActiveView = nil) or ActiveView.CanLeave;
+  if CanClose then
+  begin
+    StopPlay;
+    CleanTemp;
+  end;
+end;
+
+end.
