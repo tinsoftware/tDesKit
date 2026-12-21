@@ -352,9 +352,11 @@ jobs:
           $env:TDK_DEBUG = '1'
           foreach ($t in @('127.0.0.1', $ip, $id)) {
             Write-Host "--- $t"
-            $o = ./bin/tDesKit-cli.exe --connect $t --password 'Mat-Khau-1' --trust --seconds 3 2>&1
+            $o = ./bin/tDesKit-cli.exe --connect $t --password 'Mat-Khau-1' --trust --seconds 10 2>&1
             $o
             if (-not ($o -match '^state active')) { Get-Content out/host.txt; throw "Không vào được phiên qua $t" }
+            $k = [int](($o | Select-String 'kbps=(\d+)').Matches[0].Groups[1].Value)
+            if ($k -lt 200) { Get-Content out/host.txt; throw "Không nhận được hình qua $t (kbps=$k)" }
           }
           $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'sai' --trust --seconds 2 2>&1
           if ($o -match '^state active') { throw 'Sai mật khẩu mà vẫn vào được' }
