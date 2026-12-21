@@ -158,7 +158,7 @@ implementation
 
 uses
   {$IFDEF UNIX}Unix,{$ENDIF}
-  fpjson, jsonparser, tdk_sys, tdk_tools, tdk_crypto, tdk_i18n;
+  fpjson, jsonparser, tdk_netif, tdk_sys, tdk_tools, tdk_crypto, tdk_i18n;
 
 function LocalMachineName: string;
 begin
@@ -1071,6 +1071,7 @@ var
   d: TJSONData;
   o: TJSONObject;
   dup: Boolean;
+  nets: TNetIfs;
 begin
   Result := nil;
   s := fpsocket(AF_INET, SOCK_DGRAM, 0);
@@ -1084,10 +1085,18 @@ begin
     FillChar(addr, SizeOf(addr), 0);
     addr.sin_family := AF_INET;
     addr.sin_port := htons(TDK_DISCOVERY_PORT);
-    addr.sin_addr := StrToNetAddr('255.255.255.255');
-    fpsendto(s, @probe[1], Length(probe), 0, @addr, SizeOf(addr));
-    addr.sin_addr := StrToNetAddr('127.0.0.1');   // máy này (thử nhanh)
-    fpsendto(s, @probe[1], Length(probe), 0, @addr, SizeOf(addr));
+    // quảng bá chung + quảng bá riêng từng mạng con (Windows gửi 255.255.255.255 chỉ ra một card – VD card VPN / VMware)
+    nets := LocalNets;
+    for i := -2 to High(nets) do
+    begin
+      case i of
+        -2: addr.sin_addr := StrToNetAddr('255.255.255.255');
+        -1: addr.sin_addr := StrToNetAddr('127.0.0.1');   // máy này
+      else
+        addr.sin_addr := StrToNetAddr(nets[i].Bcast);
+      end;
+      fpsendto(s, @probe[1], Length(probe), 0, @addr, SizeOf(addr));
+    end;
     t0 := GetTickCount64;
     while GetTickCount64 - t0 < QWord(TimeoutMs) do
     begin

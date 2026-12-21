@@ -38,7 +38,12 @@ type
     FPass: string;
     XListen, XControl, XClip, XUnattended: TCheckBox;
     LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed: TLabel;
-    BtnName: TTdkButton;
+    BtnName, BtnFw, BtnPaste: TTdkButton;
+    FFinder: TThread;
+    FFindTick: QWord;
+    FFindManual: Boolean;
+    FMyId: string;
+    FFwOk: Integer;   // -1 chưa kiểm · 0 thiếu luật tường lửa · 1 có (Windows)
     BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm: TTdkButton;
     LstSess: TListBox;
     MemoLog: TMemo;
@@ -65,6 +70,11 @@ type
     procedure UnattendedChange(Sender: TObject);
     procedure NewPassClick(Sender: TObject);
     procedure NameClick(Sender: TObject);
+    procedure FwClick(Sender: TObject);
+    procedure PasteClick(Sender: TObject);
+    procedure StartFind(Manual: Boolean);
+    procedure FindPoll;
+    function InviteText: string;
     procedure CheckMoved;
     procedure CopyClick(Sender: TObject);
     procedure FixedClick(Sender: TObject);
@@ -93,7 +103,13 @@ type
 implementation
 
 uses
+  {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
   StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float;
+
+{$IFDEF WINDOWS}
+function FirewallRuleOk: Boolean; forward;
+function AddFirewallRule(Port: Integer): Boolean; forward;
+{$ENDIF}
 
 function Sec(AOwner: TComponent; P: TWinControl; const T: string; Y: Integer): TLabel;
 begin
@@ -358,12 +374,17 @@ begin
   LPass.Height := S(30);
   BtnNewPass := Btn(PL, _('Đổi'), 'refresh-cw', bkLight, @NewPassClick);
   BtnNewPass.SetBounds(S(320), y, BtnNewPass.Width, BtnNewPass.Height);
-  BtnCopy := Btn(PL, _('Sao chép'), 'copy', bkLight, @CopyClick);
+  BtnCopy := Btn(PL, _('Sao chép lời mời'), 'copy', bkLight, @CopyClick);
+  BtnCopy.Hint := _('Sao chép tin nhắn mời gồm tên máy, ID, mật khẩu, địa chỉ – dán vào Zalo / email gửi người cần điều khiển');
+  BtnCopy.ShowHint := True;
   BtnCopy.SetBounds(BtnNewPass.Left + BtnNewPass.Width + S(6), y, BtnCopy.Width, BtnCopy.Height);
   y := y + S(40);
-  LState := Lbl(PL, '', S(20), y, S(520), ClrMuted);
+  LState := Lbl(PL, '', S(20), y, S(360), ClrMuted);
   LState.Height := S(40);
-  y := y + S(30);
+  BtnFw := Btn(PL, _('Mở tường lửa…'), 'shield-check', bkLight, @FwClick);
+  BtnFw.SetBounds(S(390), y, BtnFw.Width, BtnFw.Height);
+  BtnFw.Visible := False;
+  y := y + S(46);
   XControl := TCheckBox.Create(Self);
   XControl.Parent := PL;
   XControl.Caption := _('Mặc định cho điều khiển chuột & bàn phím (bỏ tích: chỉ xem)');
@@ -437,6 +458,10 @@ begin
   BtnConnect.SetBounds(x, y, BtnConnect.Width, BtnConnect.Height);
   BtnFind := Btn(PR, _('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
   BtnFind.SetBounds(x + BtnConnect.Width + S(8), y, BtnFind.Width, BtnFind.Height);
+  BtnPaste := Btn(PR, _('Dán lời mời'), 'clipboard-paste', bkLight, @PasteClick);
+  BtnPaste.Hint := _('Dán tin nhắn lời mời (có ID và mật khẩu) vừa nhận được – tự điền ô ID và mật khẩu');
+  BtnPaste.ShowHint := True;
+  BtnPaste.SetBounds(BtnFind.Left + BtnFind.Width + S(8), y, BtnPaste.Width, BtnPaste.Height);
   y := y + S(48);
   Lbl(PR, _('Máy tDesKit trong mạng và máy đã tin – bấm đúp để chọn'), x, y, S(460), ClrText).Font.Style := [fsBold];
   y := y + S(26);
@@ -464,12 +489,19 @@ begin
   FTick.Interval := 300;
   FTick.OnTimer := @Poll;
   FTick.Enabled := True;
+  FFwOk := -1;
+  StartFind(False);   // tự tìm máy trong mạng ngay khi mở
 end;
 
 destructor TRemoteView.Destroy;
 begin
   if FTick <> nil then
     FTick.Enabled := False;
+  if FFinder <> nil then
+  begin
+    FFinder.WaitFor;
+    FreeAndNil(FFinder);
+  end;
   FServer.Free;
   FHostAddrs.Free;
   inherited Destroy;
@@ -503,7 +535,8 @@ var
 begin
   if LoadOrCreateIdentity(id, e) then
   begin
-    LId.Caption := FormatId(DeviceId(id.Pk));
+    FMyId := DeviceId(id.Pk);
+    LId.Caption := FormatId(FMyId);
     LFp.Caption := _('mã xác minh') + ' ' + Fingerprint(id.Pk);
   end
   else
@@ -533,7 +566,15 @@ begin
     t := _('Máy này chỉ cho xem, chưa nhận điều khiển được: ') + FInputWhy;
   {$IFDEF WINDOWS}
   if XListen.Checked and (t = '') then
-    t := _('Lần đầu bật, Windows có thể hỏi tường lửa – chọn cho phép trong mạng Riêng (Private).');
+  begin
+    if FFwOk < 0 then
+      FFwOk := Ord(FirewallRuleOk);
+    if FFwOk = 0 then
+      t := _('Tường lửa Windows có thể đang chặn máy khác kết nối và tìm thấy máy này – bấm Mở tường lửa…')
+    else
+      t := _('Tường lửa: đã cho phép tDesKit (mạng Riêng). Mạng đang là Công cộng thì đổi sang Riêng.');
+  end;
+  BtnFw.Visible := XListen.Checked and (FFwOk = 0);
   {$ENDIF}
   LState.Caption := t;
   LState.Font.Color := IfThen(t <> '', ClrWarn, ClrMuted);
@@ -658,10 +699,132 @@ begin
   ShowInfo;
 end;
 
+{ tin nhắn mời – người nhận dán nguyên tin nhắn vào tDesKit (nút Dán lời mời) hoặc gõ ID + mật khẩu }
+function TRemoteView.InviteText: string;
+var
+  a: TStringArray;
+  ad: string;
+  i: Integer;
+begin
+  a := LocalAddresses;
+  ad := '';
+  for i := 0 to High(a) do
+    ad := ad + IfThen(ad <> '', ', ', '') + a[i];
+  Result := _('Mời điều khiển máy tính qua tDesKit') + LineEnding +
+    _('Máy') + ': ' + FOpts.Name + LineEnding +
+    'ID: ' + FormatId(FMyId) + LineEnding +   {noi18n}
+    _('Mật khẩu') + ': ' + FPass + LineEnding;
+  if FOpts.Alias <> '' then
+    Result := Result + 'Alias: ' + FOpts.Alias + LineEnding;   {noi18n}
+  if ad <> '' then
+    Result := Result + _('Địa chỉ (cùng mạng nội bộ)') + ': ' + ad + LineEnding;
+  Result := Result + _('Cách vào: mở tDesKit › tRemote › Dán lời mời (hoặc gõ ID và mật khẩu) › Kết nối.') + LineEnding +
+    _('Mật khẩu chỉ dùng một lần.') + ' ' + _('Tải tDesKit') + ': ' + ReleasesUrl;
+end;
+
 procedure TRemoteView.CopyClick(Sender: TObject);
 begin
-  Clipboard.AsText := FPass;
-  SetStatus(_('Đã sao chép mật khẩu một lần.'));
+  Clipboard.AsText := InviteText;
+  SetStatus(_('Đã sao chép lời mời (tên máy, ID, mật khẩu, địa chỉ) – dán vào tin nhắn gửi người cần điều khiển máy này.'));
+end;
+
+{ đọc lời mời trong clipboard: dòng có "ID" → 9 số; dòng "Mật khẩu" / "Password" → mật khẩu }
+procedure TRemoteView.PasteClick(Sender: TObject);
+var
+  L: TStringList;
+  i, p: Integer;
+  ln, key, val, id, pass, addr: string;
+begin
+  L := TStringList.Create;
+  try
+    L.Text := Clipboard.AsText;
+    id := '';
+    pass := '';
+    addr := '';
+    for i := 0 to L.Count - 1 do
+    begin
+      ln := Trim(L[i]);
+      p := Pos(':', ln);
+      if p = 0 then
+        Continue;
+      key := LowerCase(Trim(Copy(ln, 1, p - 1)));
+      val := Trim(Copy(ln, p + 1, MaxInt));
+      if (key = 'id') or (key = 'id máy') or (key = 'computer id') then   {noi18n}
+        ParseDeviceId(val, id)
+      else if (key = 'mật khẩu') or (key = 'password') or (key = 'pass') or (key = 'mk') then   {noi18n}
+        pass := Copy(val, 1, 64)
+      else if (key = 'alias') and (id = '') then   {noi18n}
+        addr := NormAlias(val);
+    end;
+    if id <> '' then
+      EAddr.Text := FormatId(id)
+    else if addr <> '' then
+      EAddr.Text := addr;
+    if pass <> '' then
+      EPass.Text := pass;
+    if (id = '') and (addr = '') then
+      Fail(_('Clipboard không có lời mời tDesKit (cần dòng "ID: …" và "Mật khẩu: …").'))
+    else
+      SetStatus(_('Đã điền từ lời mời – bấm Kết nối.'));
+  finally
+    L.Free;
+  end;
+end;
+
+{$IFDEF WINDOWS}
+const
+  FW_RULE = 'tDesKit (tRemote)';   {noi18n}
+
+{ luật tường lửa cho đúng exe này (bản portable dời chỗ thì luật cũ không còn hiệu lực) }
+function FirewallRuleOk: Boolean;
+var
+  outp: string;
+begin
+  Result := (RunCapture('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=' + FW_RULE, 'verbose'], outp, 8000) = 0) and
+    (Pos(LowerCase(ExpandFileName(ParamStr(0))), LowerCase(outp)) > 0);
+end;
+
+{ thêm luật (cần quyền quản trị – Windows hỏi UAC): vào TCP 47590 + UDP 47591, chỉ mạng Riêng / Tên miền }
+function AddFirewallRule(Port: Integer): Boolean;
+var
+  sei: TShellExecuteInfoW;
+  cmd, exe: UnicodeString;
+  base: string;
+begin
+  exe := UnicodeString(ExpandFileName(ParamStr(0)));
+  base := 'netsh advfirewall firewall add rule name="' + FW_RULE + '" dir=in action=allow profile=private,domain program="' +
+    UTF8Encode(exe) + '" ';   {noi18n}
+  cmd := UnicodeString('/s /c "netsh advfirewall firewall delete rule name="' + FW_RULE + '" & ' + base + 'protocol=TCP localport=' +
+    IntToStr(Port) + ' & ' + base + 'protocol=UDP localport=' + IntToStr(TDK_DISCOVERY_PORT) + '"');   {noi18n}
+  FillChar(sei, SizeOf(sei), 0);
+  sei.cbSize := SizeOf(sei);
+  sei.fMask := SEE_MASK_NOCLOSEPROCESS;
+  sei.lpVerb := 'runas';
+  sei.lpFile := 'cmd.exe';
+  sei.lpParameters := PWideChar(cmd);
+  sei.nShow := SW_HIDE;
+  Result := ShellExecuteExW(@sei);
+  if Result and (sei.hProcess <> 0) then
+  begin
+    WaitForSingleObject(sei.hProcess, 20000);
+    CloseHandle(sei.hProcess);
+  end;
+end;
+{$ENDIF}
+
+procedure TRemoteView.FwClick(Sender: TObject);
+begin
+  {$IFDEF WINDOWS}
+  if not AddFirewallRule(FOpts.Port) then
+  begin
+    Fail(_('Chưa mở được tường lửa (cần bấm Có trên hộp thoại quyền quản trị).'));
+    Exit;
+  end;
+  FFwOk := Ord(FirewallRuleOk);
+  ShowInfo;
+  if FFwOk = 1 then
+    SetStatus(_('Đã cho phép tDesKit qua tường lửa Windows (mạng Riêng / Tên miền).'));
+  {$ENDIF}
 end;
 
 procedure TRemoteView.FixedClick(Sender: TObject);
@@ -820,16 +983,62 @@ begin
   FFound := DiscoverHosts(1500);
 end;
 
+type
+  TFindThread = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    Res: TFoundHosts;
+  end;
+
+procedure TFindThread.Execute;
+begin
+  Res := DiscoverHosts(1500);
+end;
+
+procedure TRemoteView.StartFind(Manual: Boolean);
+begin
+  FFindManual := FFindManual or Manual;
+  if FFinder <> nil then
+    Exit;   // đang tìm – kết quả lần này sẽ báo trên dòng trạng thái
+  FFindTick := GetTickCount64;
+  FFinder := TFindThread.Create(False);
+  if Manual then
+    SetStatus(_('Đang tìm máy tDesKit trong mạng nội bộ…'));
+end;
+
+{ gọi trong Poll: lấy kết quả tìm máy; tự tìm lại mỗi 10 giây khi đang mở tRemote }
+procedure TRemoteView.FindPoll;
+begin
+  if (FFinder <> nil) and FFinder.Finished then
+  begin
+    FFound := TFindThread(FFinder).Res;
+    FreeAndNil(FFinder);
+    FindDone(True, '');
+  end;
+  if (FFinder = nil) and IsVisible and (GetTickCount64 - FFindTick > 10000) then
+    StartFind(False);
+end;
+
 procedure TRemoteView.FindClick(Sender: TObject);
 begin
-  RunWork(@WorkFind, _('Đang tìm máy tDesKit trong mạng nội bộ…'), @FindDone);
+  StartFind(True);
 end;
 
 procedure TRemoteView.FindDone(Ok: Boolean; const Err: string);
+var
+  i: Integer;
 begin
+  // bỏ chính máy này khỏi danh sách
+  for i := High(FFound) downto 0 do
+    if (FMyId <> '') and (FFound[i].Id = FMyId) then
+      Delete(FFound, i, 1);
   FillHosts;
+  if not FFindManual then
+    Exit;
+  FFindManual := False;
   if Length(FFound) = 0 then
-    SetStatus(_('Không thấy máy nào – máy kia cần bật "Nhận kết nối" và cùng mạng (hoặc nhập thẳng địa chỉ IP).'))
+    SetStatus(_('Không thấy máy nào – máy kia cần bật "Nhận kết nối", cùng mạng và cho phép tDesKit qua tường lửa (hoặc nhập thẳng địa chỉ IP).'))
   else
     SetStatus(Format(_('Tìm thấy %d máy.'), [Length(FFound)]));
 end;
@@ -869,6 +1078,7 @@ var
   a: TSessionInfos;
   i, pid, act: Integer;
 begin
+  FindPoll;
   while FServer.PopLog(s) do
     MemoLog.Lines.Add(s);
   if not FServer.Running then

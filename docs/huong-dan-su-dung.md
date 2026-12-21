@@ -31,9 +31,11 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 
 ### Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)
 
-1. Mở tDesKit › **tRemote**, tích **Nhận kết nối**. Lần đầu Windows có thể hỏi tường lửa – chọn cho phép trong mạng **Riêng (Private)**.
-2. Đưa cho người điều khiển: **ID máy** (9 chữ số, VD `432 374 671`) – hoặc **Địa chỉ** (VD `192.168.1.20`) – và
-   **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**).
+1. Mở tDesKit › **tRemote**, tích **Nhận kết nối**. Windows: nếu app báo tường lửa có thể đang chặn, bấm **Mở tường lửa…** (Windows hỏi
+   quyền quản trị – bấm Có): app thêm luật cho phép tDesKit nhận kết nối (TCP 47590) và trả lời tìm máy (UDP 47591) trong mạng
+   **Riêng / Tên miền**. Mạng đang đặt là **Công cộng** thì đổi sang Riêng (Cài đặt Windows › Mạng › thuộc tính mạng).
+2. Bấm **Sao chép lời mời** rồi dán vào Zalo / email gửi người cần điều khiển – tin nhắn gồm tên máy, **ID máy** (9 chữ số,
+   VD `432 374 671`), **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**), địa chỉ trong mạng nội bộ và link tải tDesKit.
    - **ID máy** tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy – **không** lấy từ địa chỉ MAC, số sê-ri hay tên máy,
      không tra ngược ra thông tin máy được. Bên cạnh là **mã xác minh** đầy đủ (`ABCD-EFGH-JKLM-NPQR`) để kiểm kỹ khi cần.
    - **Tên · alias** (nút bút chì): tên hiển thị (VD "Mac mini phòng IT") và **alias** để gõ kết nối (VD `mac-mini-it` – chữ a-z,
@@ -51,9 +53,11 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 
 ### Trên máy điều khiển
 
-1. Mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là
+1. Nhận được tin nhắn lời mời: sao chép cả tin nhắn, bấm **Dán lời mời** – app tự điền ID và mật khẩu, bấm **Kết nối**.
+   Hoặc mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là
    máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm
-   **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ). ID và alias được tìm trong mạng nội bộ.
+   **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ – app cũng tự tìm lại mỗi 10 giây khi đang mở
+   tRemote). ID và alias được tìm trong mạng nội bộ (gửi riêng ra từng card mạng: LAN, Wi-Fi, VPN…).
 2. Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn),
    tích **Chỉ xem** nếu chỉ cần xem. Bấm **Kết nối**.
 3. Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia,
@@ -102,10 +106,12 @@ mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD`
 
 ## 6. Hỏi đáp
 
-- **Không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối*; tường lửa cho phép tDesKit (cổng TCP 47590,
-  tìm máy dùng UDP 47591). Thử `ping` địa chỉ máy kia.
-- **Có cần Internet / tài khoản không?** Không. Bản này chỉ kết nối trực tiếp trong mạng nội bộ / VPN. Kết nối qua Internet (P2P,
-  máy chủ chuyển tiếp) nằm trong lộ trình.
+- **Không tìm thấy / không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối* và bấm **Mở tường lửa…** (nếu app
+  báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và `ping` địa chỉ máy kia.
+- **Có cần Internet / tài khoản không?** Không. Bản này chỉ kết nối trực tiếp trong mạng nội bộ / VPN.
+- **Điều khiển máy ở nơi khác (ngoài mạng nội bộ)?** Hiện dùng một VPN đưa hai máy vào chung mạng (VPN công ty, Tailscale, ZeroTier,
+  WireGuard…) rồi nhập **địa chỉ IP VPN** của máy kia (tìm theo ID / alias chỉ chạy trong cùng mạng con). **Không mở cổng 47590 ra
+  Internet** trên router. Kết nối thẳng qua Internet bằng ID (máy chủ hẹn gặp + chuyển tiếp mã hóa đầu cuối) nằm trong lộ trình.
 - **Hình bị giật?** Chọn chất lượng *Nhanh*, dùng dây mạng thay Wi-Fi, hoặc thu nhỏ cửa sổ phiên.
 - **Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển /
   ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.

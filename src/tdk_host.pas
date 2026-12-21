@@ -177,7 +177,7 @@ implementation
 uses
   {$IFDEF UNIX}Unix, BaseUnix,{$ENDIF}
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Math, fpjson, jsonparser, tdk_sys, tdk_tools, tdk_crypto, tdk_input, tdk_i18n, tdk_brand;
+  Math, fpjson, jsonparser, tdk_netif, tdk_sys, tdk_tools, tdk_crypto, tdk_input, tdk_i18n, tdk_brand;
 
 function DefaultHostOpts: THostOpts;
 begin
@@ -374,48 +374,13 @@ end;
 
 function LocalAddresses: TStringArray;
 var
-  outp, ln, a: string;
-  L: TStringList;
-  i, p: Integer;
+  n: TNetIfs;
+  i: Integer;
 begin
-  Result := nil;
-  L := TStringList.Create;
-  try
-    {$IFDEF WINDOWS}
-    RunCapture('ipconfig', [], outp, 5000);
-    {$ELSE}
-    if RunCapture('ip', ['-4', '-o', 'addr', 'show'], outp, 5000) <> 0 then
-      RunCapture('ifconfig', [], outp, 5000);
-    {$ENDIF}
-    L.Text := outp;
-    for i := 0 to L.Count - 1 do
-    begin
-      ln := L[i];
-      a := '';
-      {$IFDEF WINDOWS}
-      if (Pos('IPv4', ln) > 0) and (Pos(':', ln) > 0) then
-        a := Trim(Copy(ln, Pos(':', ln) + 1, MaxInt));
-      a := StringReplace(a, '(Preferred)', '', []);
-      {$ELSE}
-      p := Pos('inet ', ln);
-      if p > 0 then
-      begin
-        a := Trim(Copy(ln, p + 5, 40));
-        a := Copy(a, 1, Pos(' ', a + ' ') - 1);
-        a := Copy(a, 1, Pos('/', a + '/') - 1);
-        a := StringReplace(a, 'addr:', '', []);
-      end;
-      {$ENDIF}
-      a := Trim(a);
-      if (a <> '') and (Copy(a, 1, 4) <> '127.') and (Copy(a, 1, 8) <> '169.254.') then
-      begin
-        SetLength(Result, Length(Result) + 1);
-        Result[High(Result)] := a;
-      end;
-    end;
-  finally
-    L.Free;
-  end;
+  n := LocalNets;
+  SetLength(Result, Length(n));
+  for i := 0 to High(n) do
+    Result[i] := n[i].Addr;
 end;
 
 function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer): TStringArray;

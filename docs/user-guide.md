@@ -32,9 +32,12 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 
 ### On the computer to be controlled (e.g. a Windows / Linux build machine)
 
-1. Open tDesKit › **tRemote**, tick **Accept connections**. The first time, Windows may ask about the firewall – allow it on **Private** networks.
-2. Give the other person the **Computer ID** (9 digits, e.g. `432 374 671`) – or the **Address** (e.g. `192.168.1.20`) – and the
-   **One-time password** (8 characters, **Change** makes a new one).
+1. Open tDesKit › **tRemote**, tick **Accept connections**. Windows: if the app says the firewall may be blocking, click **Open firewall…**
+   (Windows asks for administrator rights – click Yes): the app adds a rule allowing tDesKit to accept connections (TCP 47590) and answer
+   discovery (UDP 47591) on **Private / Domain** networks. If the network is set to **Public**, switch it to Private in Windows Settings.
+2. Click **Copy invitation** and paste it into a chat / email to the person who will connect – the message contains the computer name,
+   **Computer ID** (9 digits, e.g. `432 374 671`), the **One-time password** (8 characters, **Change** makes a new one), the local address
+   and the tDesKit download link.
    - The **Computer ID** is derived from this computer's own encryption key, generated randomly on first run – it is **not** based on the
      MAC address, serial number or computer name and cannot be traced back to the machine. Next to it is the full **verification code**
      (`ABCD-EFGH-JKLM-NPQR`) for a careful check when needed.
@@ -53,10 +56,11 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 
 ### On the controlling computer
 
-1. Open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks
+1. Got an invitation message? Copy the whole message, click **Paste invitation** – the ID and password are filled in, click **Connect**.
+   Or open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks
    that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590
-   write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address). IDs and aliases are looked up
-   on the local network.
+   write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address – the list also refreshes every
+   10 seconds while tRemote is open). IDs and aliases are looked up on the local network (sent on every network adapter: LAN, Wi-Fi, VPN…).
 2. Type the **Password**, choose the **Picture quality** (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code),
    tick **View only** if you only need to watch. Click **Connect**.
 3. Connecting by IP or alias to a computer for the first time: the app shows its **Computer ID** and **verification code** – compare them with
@@ -105,10 +109,12 @@ access; the password comes from `--password` or the `TDK_PASSWORD` environment v
 
 ## 6. FAQ
 
-- **Cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked; the firewall allows
-  tDesKit (TCP port 47590, discovery uses UDP 47591). Try `ping` to the other address.
-- **Do I need Internet / an account?** No. This version connects directly on the local network / VPN. Internet connections (P2P, relay
-  servers) are on the roadmap.
+- **Not found / cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked and clicked
+  **Open firewall…** (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and `ping` the other computer.
+- **Do I need Internet / an account?** No. This version connects directly on the local network / VPN.
+- **Controlling a computer elsewhere (outside the local network)?** For now, put both computers on the same network with a VPN (company VPN,
+  Tailscale, ZeroTier, WireGuard…) and type the other computer's **VPN IP address** (ID / alias lookup only works within the same subnet).
+  **Do not forward port 47590** on your router. Direct Internet connections by ID (rendezvous server + end-to-end encrypted relay) are on the roadmap.
 - **Choppy picture?** Choose *Fast* quality, use a cable instead of Wi-Fi, or make the session window smaller.
 - **Privacy:** screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control /
   record computers you own or whose user agrees.
