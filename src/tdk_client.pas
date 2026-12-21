@@ -869,6 +869,10 @@ begin
       Exit;
     end;
     sock := TcpConnect(Host, Port, 6000, err);
+    if sock <> nil then
+      Dbg('client: connected ' + Host + ':' + IntToStr(Port) + ' handle ' + IntToStr(sock.Handle))   {noi18n}
+    else
+      Dbg('client: connect failed ' + err);   {noi18n}
     if sock = nil then
     begin
       SetState(csClosed, _('Không kết nối được tới máy kia') + ' (' + Host + ':' + IntToStr(Port) + '). ' +

@@ -97,6 +97,8 @@ type
 
 { máy điều khiển: bắt tay, đặt khoá cho Conn }
 function ClientHandshake(Conn: TSecConn; const MyName: string; out Info: THandshakeInfo; out Err: string): Boolean;
+{ TDK_DEBUG=1: in từng bước kết nối ra stderr }
+procedure Dbg(const S: string);
 { máy được điều khiển }
 function HostHandshake(Conn: TSecConn; const Id: THostIdentity; const MyName: string; out Info: THandshakeInfo;
   out Err: string): Boolean;
@@ -405,6 +407,16 @@ begin
   end;
 end;
 
+procedure Dbg(const S: string);
+begin
+  if GetEnvironmentVariable('TDK_DEBUG') = '1' then
+  try
+    WriteLn(StdErr, FormatDateTime('hh:nn:ss.zzz', Now), ' [tdk] ', S);   {noi18n}
+    Flush(StdErr);
+  except
+  end;
+end;
+
 function ClientHandshake(Conn: TSecConn; const MyName: string; out Info: THandshakeInfo; out Err: string): Boolean;
 var
   esk, epk, hello, r, he, nm, ee, es, sk, rk: string;
@@ -413,18 +425,23 @@ begin
   Result := False;
   Err := '';
   Info := Default(THandshakeInfo);
+  Dbg('client: keygen');   {noi18n}
   esk := RandomBytes(32);
   epk := X25519Public(esk);
   nm := CleanName(MyName);
   hello := MAGIC + Chr(TDK_PROTO_VER) + epk + Chr(Length(nm)) + nm;
+  Dbg('client: send hello ' + IntToStr(Length(hello)) + ' B, handle ' + IntToStr(Conn.Sock.Handle));   {noi18n}
   if not Conn.WriteAll(hello) then
   begin
+    Dbg('client: send failed ' + IntToStr(Conn.LastErr));   {noi18n}
     Err := 'send';   {noi18n}
     Exit;
   end;
+  Dbg('client: hello sent, wait reply');   {noi18n}
   // 'TDK1' ver he(32) hs(32) salt(16) len name
   if not Conn.ReadExact(r, 4 + 1 + 32 + 32 + 16 + 1) then
   begin
+    Dbg('client: no reply ' + IntToStr(Conn.LastErr));   {noi18n}
     Err := 'no-reply';   {noi18n}
     Exit;
   end;
@@ -471,8 +488,10 @@ begin
   Result := False;
   Err := '';
   Info := Default(THandshakeInfo);
+  Dbg('host: wait hello, handle ' + IntToStr(Conn.Sock.Handle));   {noi18n}
   if not Conn.ReadExact(r, 4 + 1 + 32 + 1) then
   begin
+    Dbg('host: no hello ' + IntToStr(Conn.LastErr));   {noi18n}
     Err := 'no-hello';   {noi18n}
     Exit;
   end;

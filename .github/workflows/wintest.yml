@@ -1,0 +1,56 @@
+# Chẩn đoán tRemote trên Windows (nhánh claude/win-debug) – host + client dòng lệnh trên máy CI Windows
+name: wintest
+on:
+  push:
+    branches: ['claude/win-debug']
+  workflow_dispatch:
+jobs:
+  win:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - name: Build CLI
+        run: |
+          New-Item -ItemType Directory -Force lib/cli | Out-Null
+          fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr *> cli.log
+          if ($LASTEXITCODE -ne 0) { Get-Content cli.log | Select-String 'Error|Fatal'; throw 'fpc' }
+          Move-Item -Force bin/tdkcli.exe bin/tDesKit-cli.exe
+      - name: ffmpeg
+        run: |
+          $env:TDK_DATA = "$PWD\out\h"
+          ./bin/tDesKit-cli.exe --install-ffmpeg
+      - name: Host + client
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TDK_DATA = "$PWD\out\h"
+          $env:TDK_DEBUG = '1'
+          $h = Start-Process ./bin/tDesKit-cli.exe -ArgumentList '--host','--password','Mat-Khau-1','--seconds','150' -PassThru -RedirectStandardOutput out-host.txt -RedirectStandardError out-host-err.txt -NoNewWindow
+          Start-Sleep -Seconds 5
+          Get-Content out-host.txt
+          $id = (./bin/tDesKit-cli.exe --id).Split("`t")[0].Replace(' ','')
+          Write-Host "ID=$id"
+          ./bin/tDesKit-cli.exe --discover
+          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254*' } | Select-Object -First 1).IPAddress
+          Write-Host "IP=$ip"
+          $env:TDK_DATA = "$PWD\out\c"
+          Write-Host '--- 127.0.0.1'
+          ./bin/tDesKit-cli.exe --connect 127.0.0.1 --password 'Mat-Khau-1' --trust --seconds 4 --save out/rx1.h264
+          Write-Host "rc=$LASTEXITCODE"
+          Write-Host "--- $ip"
+          ./bin/tDesKit-cli.exe --connect $ip --password 'Mat-Khau-1' --trust --seconds 4
+          Write-Host "rc=$LASTEXITCODE"
+          Write-Host "--- ID $id"
+          ./bin/tDesKit-cli.exe --connect $id --password 'Mat-Khau-1' --seconds 4
+          Write-Host "rc=$LASTEXITCODE"
+          Start-Sleep -Seconds 2
+          Write-Host '--- host log'
+          Get-Content out-host.txt
+          Get-Content out-host-err.txt
+          Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
