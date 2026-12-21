@@ -33,8 +33,14 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 ### On the computer to be controlled (e.g. a Windows / Linux build machine)
 
 1. Open tDesKit › **tRemote**, tick **Accept connections**. The first time, Windows may ask about the firewall – allow it on **Private** networks.
-2. Give the other person the **Address** (e.g. `192.168.1.20`) and the **One-time password** (8 characters, **Change** makes a new one).
-   Also read out the **Device ID** (like `ABCD-EFGH-JKLM-NPQR`) so they can verify it on the first connection.
+2. Give the other person the **Computer ID** (9 digits, e.g. `432 374 671`) – or the **Address** (e.g. `192.168.1.20`) – and the
+   **One-time password** (8 characters, **Change** makes a new one).
+   - The **Computer ID** is derived from this computer's own encryption key, generated randomly on first run – it is **not** based on the
+     MAC address, serial number or computer name and cannot be traced back to the machine. Next to it is the full **verification code**
+     (`ABCD-EFGH-JKLM-NPQR`) for a careful check when needed.
+   - **Name · alias** (pencil button): a display name (e.g. "Build Mac mini") and an **alias** to type when connecting (e.g. `mac-mini-it` –
+     a-z, digits, hyphens, 3–32 characters). An alias is only a convenience and others could pick the same one – the app still verifies the key.
+   - Copying the data folder (`data\` of the portable version) to another computer gives both the same ID – the app notices and offers to **create a new ID**.
 3. When someone asks to connect, a dialog shows the **computer name and address** – click **Accept** (choose whether to allow mouse /
    keyboard control and clipboard) or **Decline**. No answer within 55 seconds = declined.
 4. While someone is connected, a **bar always on top of the screen** shows who is connected, with a **Disconnect** button. The list
@@ -47,12 +53,14 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 
 ### On the controlling computer
 
-1. Open tDesKit › **tRemote**, in **IP address / computer name** type the other computer's address (for a port other than 47590 write
-   `address:port`), or click **Find computers on the network** and pick one from the list.
+1. Open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks
+   that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590
+   write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address). IDs and aliases are looked up
+   on the local network.
 2. Type the **Password**, choose the **Picture quality** (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code),
    tick **View only** if you only need to watch. Click **Connect**.
-3. First time to a computer: the app shows its **Device ID** – compare it with the ID on the other screen and click **Yes** if it matches.
-   It will not ask again; if the ID changes (possible impersonation) the app asks again.
+3. Connecting by IP or alias to a computer for the first time: the app shows its **Computer ID** and **verification code** – compare them with
+   the other screen and click **Yes** if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.
 4. Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's **screen**
    (multi-monitor), **Quality**, **1:1 / Fit window**, **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Disconnect**.
    If the connection drops → **Reconnect**.
@@ -82,9 +90,11 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 `tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
 
 ```
-tDesKit-cli --host [--password <pw>] [--port 47590] [--name <name>]
+tDesKit-cli --host [--password <pw>] [--port 47590] [--name <name>] [--alias <alias>]
+tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID – verified automatically)
 tDesKit-cli --connect 192.168.1.20 --password <pw> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 tDesKit-cli --discover
+tDesKit-cli --id          (print this computer's ID)   ·   tDesKit-cli --new-id   (create a new ID)
 tDesKit-cli --screens
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto

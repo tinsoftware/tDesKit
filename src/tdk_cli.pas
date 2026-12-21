@@ -19,8 +19,8 @@ uses
   tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input;
 
 const
-  CMDS: array[0..11] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
-    '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg');
+  CMDS: array[0..13] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+    '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id');
 
 var
   StopFlag: Boolean = False;
@@ -116,13 +116,15 @@ begin
   WriteLn(AppName, ' ', AppVersion, ' – ', _('bản dòng lệnh'));
   WriteLn;
   WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
-  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--seconds N]');   {noi18n}
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N]');   {noi18n}
   WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
   WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
-  WriteLn('  --connect <máy[:cổng]> [--password <mk>] [--fp <mã nhận diện> | --trust] [--view-only]');   {noi18n}
+  WriteLn('  --connect <IP[:cổng] | ID 9 số | alias> [--password <mk>] [--fp <mã xác minh> | --trust] [--view-only]');   {noi18n}
   WriteLn('            [--seconds N] [--save <tệp.h264>] [--type <chữ>] [--click X,Y] [--key <mã VK>]');   {noi18n}
   WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
   WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
+  WriteLn('  --id                         ', _('in ID 9 số của máy này'));
+  WriteLn('  --new-id                     ', _('tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)'));
   WriteLn('  --screens [--json]           ', _('liệt kê màn hình của máy này'));
   WriteLn;
   WriteLn(_('Quay màn hình:'));
@@ -199,6 +201,18 @@ begin
   o := LoadHostOpts;
   o.Port := StrToIntDef(Opt('--port', IntToStr(o.Port)), TDK_PORT);
   o.Name := Opt('--name', o.Name);
+  if Opt('--alias', '') <> '' then
+  begin
+    o.Alias := NormAlias(Opt('--alias', ''));
+    if o.Alias = '' then
+    begin
+      WriteLn(StdErr, _('Alias chỉ gồm a-z, 0-9, dấu gạch ngang, 3–32 ký tự, có ít nhất một chữ cái.'));
+      Exit(2);
+    end;
+    SaveHostOpts(o);
+  end;
+  if IdentityMoved then
+    WriteLn(StdErr, _('Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này.'));
   o.AllowControl := not Flag('--view-only');
   o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
   pass := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
@@ -213,13 +227,16 @@ begin
     end;
     srv.SetSessionPassword(pass);
     WriteLn(_('Máy này đang nhận kết nối tDesKit.'));
+    WriteLn('  ', _('ID máy'), ':         ', FormatId(DeviceId(srv.Identity.Pk)));
     WriteLn('  ', _('Tên máy'), ':        ', o.Name);
+    if o.Alias <> '' then
+      WriteLn('  ', _('Alias'), ':          ', o.Alias);
     a := LocalAddresses;
     s := '';
     for i := 0 to High(a) do
       s := s + IfThen(s <> '', ', ', '') + a[i];
     WriteLn('  ', _('Địa chỉ'), ':        ', IfThen(s <> '', s, '?'), '  (', _('cổng'), ' ', o.Port, ')');
-    WriteLn('  ', _('Mã nhận diện'), ':   ', Fingerprint(srv.Identity.Pk));
+    WriteLn('  ', _('Mã xác minh'), ':    ', Fingerprint(srv.Identity.Pk));
     if Opt('--password', '') = '' then
       WriteLn('  ', _('Mật khẩu'), ':       ', pass);
     WriteLn(_('Ctrl+C để dừng.'));
@@ -308,10 +325,10 @@ begin
       if c.State <> last then
       begin
         last := c.State;
-        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  fp=' + c.HostFp, ''));   {noi18n}
+        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  id=' + c.HostId + '  fp=' + c.HostFp, ''));   {noi18n}
         if last = csVerify then
         begin
-          WriteLn(StdErr, _('Máy mới – mã nhận diện: '), c.HostFp);
+          WriteLn(StdErr, _('Máy mới – ID '), FormatId(c.HostId), ' · ', _('mã xác minh: '), c.HostFp);
           WriteLn(StdErr, _('So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust).'));
           c.AnswerTrust(False);
         end;
@@ -395,19 +412,49 @@ begin
     begin
       if i > 0 then
         Write(',');
-      Write(Format('{"addr":"%s","port":%d,"name":"%s","fp":"%s","os":"%s","ver":"%s"}',
-        [a[i].Addr, a[i].Port, StringReplace(a[i].Name, '"', '''', [rfReplaceAll]), a[i].Fp, a[i].OS, a[i].Ver]));   {noi18n}
+      Write(Format('{"addr":"%s","port":%d,"id":"%s","alias":"%s","name":"%s","fp":"%s","os":"%s","ver":"%s"}',
+        [a[i].Addr, a[i].Port, a[i].Id, a[i].Alias, StringReplace(a[i].Name, '"', '''', [rfReplaceAll]), a[i].Fp, a[i].OS, a[i].Ver]));   {noi18n}
     end;
     WriteLn(']');
   end
   else
   begin
     for i := 0 to High(a) do
-      WriteLn(a[i].Addr, ':', a[i].Port, #9, a[i].Name, #9, a[i].Fp, #9, a[i].OS, ' ', a[i].Ver);
+      WriteLn(FormatId(a[i].Id), #9, a[i].Addr, ':', a[i].Port, #9, IfThen(a[i].Alias <> '', a[i].Alias, '-'), #9, a[i].Name, #9,
+        a[i].Fp, #9, a[i].OS, ' ', a[i].Ver);
     if Length(a) = 0 then
       WriteLn(StdErr, _('Không thấy máy tDesKit nào đang nhận kết nối.'));
   end;
   Result := IfThen(Length(a) > 0, 0, 1);
+end;
+
+function CmdId: Integer;
+var
+  id: THostIdentity;
+  e: string;
+begin
+  if not LoadOrCreateIdentity(id, e) then
+  begin
+    WriteLn(StdErr, e);
+    Exit(1);
+  end;
+  WriteLn(FormatId(DeviceId(id.Pk)), #9, Fingerprint(id.Pk));
+  if IdentityMoved then
+    WriteLn(StdErr, _('Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này.'));
+  Result := 0;
+end;
+
+function CmdNewId: Integer;
+var
+  e: string;
+begin
+  if not RegenerateIdentity(e) then
+  begin
+    WriteLn(StdErr, e);
+    Exit(1);
+  end;
+  ClearFixedPassword;   // khoá lưu mật khẩu cố định gắn với khoá máy cũ
+  Result := CmdId;
 end;
 
 function CmdRecordScreen: Integer;
@@ -533,6 +580,8 @@ begin
   else if a = '--host' then Result := CmdHost
   else if a = '--connect' then Result := CmdConnect
   else if a = '--discover' then Result := CmdDiscover
+  else if a = '--id' then Result := CmdId
+  else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
   else if a = '--record-screen' then Result := CmdRecordScreen
   else if a = '--install-ffmpeg' then

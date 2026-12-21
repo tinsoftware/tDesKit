@@ -149,11 +149,26 @@ jobs:
           export DISPLAY=:99
           ./bin/tDesKit-cli --screens | grep -q $'^0\t1280x800'
           # Remote Desktop: máy được điều khiển (dòng lệnh) + máy điều khiển qua 127.0.0.1
-          TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --host --password 'Mat-Khau-1' --seconds 60 > out-host.log 2>&1 &
+          TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --host --password 'Mat-Khau-1' --alias may-thu --seconds 70 > out-host.log 2>&1 &
           sleep 2
           FP=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' out-host.log | head -1)
           test -n "$FP"
           ./bin/tDesKit-cli --discover | grep -q "$FP"
+          # ID máy 9 số (từ khoá, không từ phần cứng) + alias trong gói tìm máy
+          ID=$(TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --id | cut -f1 | tr -d ' ')
+          echo "$ID" | grep -qE '^[0-9]{9}$'
+          ./bin/tDesKit-cli --discover --json | grep -q "\"id\":\"$ID\",\"alias\":\"may-thu\""
+          # gõ ID → tự xác minh (không cần --fp / --trust); ID sai → không tìm thấy; alias → máy mới vẫn phải xác minh
+          TDK_DATA=$PWD/out/i ./bin/tDesKit-cli --connect "$ID" --password 'Mat-Khau-1' --seconds 2 | grep -q '^state active'
+          set +e; TDK_DATA=$PWD/out/j ./bin/tDesKit-cli --connect 000000001 --password 'Mat-Khau-1' --seconds 2; rc=$?; set -e; test "$rc" = 1
+          set +e; TDK_DATA=$PWD/out/k ./bin/tDesKit-cli --connect may-thu --password 'Mat-Khau-1' --seconds 2 > out-al.txt 2>&1; rc=$?; set -e
+          test "$rc" = 1 && grep -q '^state verify' out-al.txt
+          TDK_DATA=$PWD/out/k ./bin/tDesKit-cli --connect may-thu --password 'Mat-Khau-1' --fp "$FP" --seconds 2 | grep -q '^state active'
+          # thư mục dữ liệu chép từ máy khác (băm mã máy khác) → --id cảnh báo, --new-id đổi ID
+          cp -r out/h out/h2
+          python3 -c "import sys; p='out/h2/host.key'; b=bytearray(open(p,'rb').read()); b[60]^=255; open(p,'wb').write(b)"
+          TDK_DATA=$PWD/out/h2 ./bin/tDesKit-cli --id 2>&1 | grep -q -- '--new-id'
+          test "$(TDK_DATA=$PWD/out/h2 ./bin/tDesKit-cli --new-id | cut -f1 | tr -d ' ')" != "$ID"
           # sai mật khẩu → bị từ chối, không nhớ máy
           set +e; TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password sai --fp "$FP" --seconds 2; rc=$?; set -e
           test "$rc" = 1

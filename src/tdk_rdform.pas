@@ -488,8 +488,10 @@ begin
           try
             FClient.AnswerTrust(MessageDlg(AppName,
               Format(_('Lần đầu kết nối tới máy %s.'), [FClient.HostName]) + LineEnding + LineEnding +
-              _('Mã nhận diện:') + '  ' + FClient.HostFp + LineEnding + LineEnding +
-              _('So với mã nhận diện hiện trên máy kia (tDesKit › tRemote › Cho phép điều khiển máy này). Khớp thì bấm Có – lần sau không hỏi lại. Không khớp: bấm Không, có thể có người giả mạo máy kia.'),
+              _('ID máy:') + '  ' + FormatId(FClient.HostId) + LineEnding +
+              _('Mã xác minh:') + '  ' + FClient.HostFp + LineEnding + LineEnding +
+              _('So với ID / mã xác minh hiện trên máy kia (tDesKit › tRemote). Khớp thì bấm Có – lần sau không hỏi lại.') + ' ' +
+              _('Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh.'),
               mtConfirmation, [mbYes, mbNo], 0) = mrYes);
           finally
             FTimer.Enabled := True;

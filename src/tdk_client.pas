@@ -69,7 +69,7 @@ type
     FState: TClientState;
     FErr, FHostErr: string;
     FTrust: Integer;          // 0 chưa trả lời · 1 tin · 2 không
-    FHostFp, FHostName, FHostOS, FHostVer: string;
+    FHostFp, FHostId, FHostName, FHostOS, FHostVer: string;
     FScreens: TMonitorList;
     FScreen: Integer;
     FCanControl, FCanClip: Boolean;
@@ -90,6 +90,7 @@ type
     procedure ParsePerms(const P: string);
     procedure StartVideo(const P: string);
     procedure UpdateStats;
+    function ResolveTarget(out Err: string): Boolean;
   protected
     procedure Execute; override;
   public
@@ -100,7 +101,8 @@ type
     ViewOnly: Boolean;
     Fps, Quality, MaxW: Integer;
     TrustNew: Boolean;        // (dòng lệnh) tin luôn máy mới
-    ExpectFp: string;         // (dòng lệnh) mã nhận diện phải khớp
+    ExpectFp: string;         // (dòng lệnh) mã xác minh 80 bit phải khớp
+    ExpectId: string;         // ID 9 số người dùng gõ – khoá máy kia phải khớp (tự xác minh, không hỏi)
     SaveFile: string;         // (dòng lệnh / thử) ghi luồng H.264 nhận được
     NoDecode: Boolean;
     constructor Create;
@@ -132,6 +134,7 @@ type
     function PermsChanged: Boolean;
     function Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
     property HostFp: string read FHostFp;
+    property HostId: string read FHostId;
     property HostName: string read FHostName;
     property HostOS: string read FHostOS;
     property RttMs: Integer read FRtt;
@@ -141,7 +144,7 @@ type
   end;
 
   TFoundHost = record
-    Addr, Name, Fp, OS, Ver: string;
+    Addr, Name, Id, Alias, Fp, OS, Ver: string;
     Port: Integer;
   end;
   TFoundHosts = array of TFoundHost;
@@ -784,6 +787,56 @@ begin
   FStatTick := GetTickCount64;
 end;
 
+{ đích người dùng gõ: ID 9 số / alias → tìm trong LAN (UDP) ra địa chỉ; còn lại là IP / tên máy (DNS) }
+function TRemoteClient.ResolveTarget(out Err: string): Boolean;
+var
+  id, al, cands: string;
+  f: TFoundHosts;
+  i, n, k: Integer;
+begin
+  Err := '';
+  Result := True;
+  al := '';
+  if ParseDeviceId(Host, id) then
+    ExpectId := id
+  else
+  begin
+    al := NormAlias(Host);
+    if (al = '') or (Pos('.', Host) > 0) then
+      Exit;   // IP / tên miền
+  end;
+  f := DiscoverHosts(1500);
+  n := 0;
+  k := -1;
+  cands := '';
+  for i := 0 to High(f) do
+    if ((id <> '') and (f[i].Id = id)) or ((al <> '') and SameText(f[i].Alias, al)) then
+    begin
+      Inc(n);
+      k := i;
+      cands := cands + LineEnding + '  ' + f[i].Name + ' · ' + FormatId(f[i].Id) + ' · ' + f[i].Addr;
+    end;
+  if n = 1 then
+  begin
+    Host := f[k].Addr;
+    Port := f[k].Port;
+    // alias: ID trong gói trả lời tìm máy chưa được xác thực → KHÔNG dùng để bỏ qua bước xác minh máy mới
+    Exit(True);
+  end;
+  if n > 1 then
+  begin
+    Err := Format(_('Có %d máy cùng alias "%s" trong mạng – kết nối bằng ID hoặc địa chỉ IP:'), [n, al]) + cands;
+    Exit(False);
+  end;
+  if id <> '' then
+  begin
+    Err := Format(_('Không tìm thấy máy có ID %s trong mạng nội bộ.'), [FormatId(id)]) + ' ' +
+      _('Máy kia cần tích "Nhận kết nối" và cùng mạng; ngoài mạng nội bộ hãy nhập địa chỉ IP.');
+    Exit(False);
+  end;
+  // không có alias đó trong LAN → thử như tên máy (DNS / NetBIOS)
+end;
+
 function Friendly(const Code: string): string;
 begin
   if Code = 'no-reply' then
@@ -810,6 +863,11 @@ var
 begin
   try
     SetState(csConnecting);
+    if not ResolveTarget(err) then
+    begin
+      SetState(csClosed, err);
+      Exit;
+    end;
     sock := TcpConnect(Host, Port, 6000, err);
     if sock = nil then
     begin
@@ -825,7 +883,15 @@ begin
       Exit;
     end;
     FHostFp := Fingerprint(info.HostPk);
+    FHostId := DeviceId(info.HostPk);
     FHostName := info.PeerName;
+    // gõ ID 9 số: khoá máy kia phải ra đúng ID đó (không cần hỏi người dùng)
+    if (ExpectId <> '') and (ExpectId <> FHostId) then
+    begin
+      SetState(csClosed, Format(_('Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo).'),
+        [FormatId(FHostId), FormatId(ExpectId)]));
+      Exit;
+    end;
     // so mã nhận diện
     if (ExpectFp <> '') and not SameText(StringReplace(ExpectFp, '-', '', [rfReplaceAll]),
       StringReplace(FHostFp, '-', '', [rfReplaceAll])) then
@@ -833,7 +899,7 @@ begin
       SetState(csClosed, _('Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt.') + ' ' + FHostFp);
       Exit;
     end;
-    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '')) then
+    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '') or (ExpectId <> '')) then
     begin
       SetState(csVerify);
       while (FTrust = 0) and not FUserStop do
@@ -890,7 +956,7 @@ begin
         SetState(csClosed, _('Sai mật khẩu.'));
       Exit;
     end;
-    RememberHost(FHostFp, FHostName, Host + ':' + IntToStr(Port));   // chỉ nhớ máy khi đã vào được (mật khẩu đúng)
+    RememberHost(FHostFp, FHostName, Host + ':' + IntToStr(Port), FHostId);   // chỉ nhớ máy khi đã vào được (mật khẩu đúng)
     FSender := TClientSender.Create(Self);
     if wait then
     begin
@@ -1054,6 +1120,8 @@ begin
           Addr := ip;
           Name := o.Get('name', '');
           Fp := o.Get('fp', '');
+          Id := o.Get('id', '');
+          Alias := o.Get('alias', '');
           OS := o.Get('os', '');
           Ver := o.Get('ver', '');
           Port := o.Get('port', TDK_PORT);

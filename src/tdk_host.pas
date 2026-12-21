@@ -16,7 +16,8 @@ uses
 
 type
   THostOpts = record
-    Name: string;
+    Name: string;               // tên hiển thị (VD "Mac mini phòng IT")
+    Alias: string;              // alias để gõ kết nối trong LAN (NormAlias), '' = không có
     Port: Integer;
     AllowControl: Boolean;      // mặc định cho phiên mới
     AllowClipboard: Boolean;
@@ -261,6 +262,7 @@ begin
     Exit;
   try
     Result.Name := o.Get('name', Result.Name);
+    Result.Alias := NormAlias(o.Get('alias', ''));
     Result.Port := o.Get('port', Result.Port);
     Result.AllowControl := o.Get('allowControl', Result.AllowControl);
     Result.AllowClipboard := o.Get('allowClipboard', Result.AllowClipboard);
@@ -284,6 +286,7 @@ begin
     j := TJSONObject.Create;
   try
     j.Strings['name'] := O.Name;
+    j.Strings['alias'] := NormAlias(O.Alias);
     j.Integers['port'] := O.Port;
     j.Booleans['allowControl'] := O.AllowControl;
     j.Booleans['allowClipboard'] := O.AllowClipboard;
@@ -985,8 +988,9 @@ begin
     begin
       FServer.FLock.Enter;
       try
-        reply := Format('{"app":"tDesKit","name":%s,"fp":"%s","port":%d,"os":"%s","ver":"%s"}',
-          [JsonStr(FServer.FOpts.Name), Fingerprint(FServer.FId.Pk), FServer.FOpts.Port, OSName, AppVersion]);   {noi18n}
+        reply := Format('{"app":"tDesKit","name":%s,"id":"%s","alias":"%s","fp":"%s","port":%d,"os":"%s","ver":"%s"}',
+          [JsonStr(FServer.FOpts.Name), DeviceId(FServer.FId.Pk), FServer.FOpts.Alias, Fingerprint(FServer.FId.Pk),
+           FServer.FOpts.Port, OSName, AppVersion]);   {noi18n}
       finally
         FServer.FLock.Leave;
       end;
@@ -1229,6 +1233,7 @@ begin
   FLock.Enter;
   try
     FOpts.Name := AOpts.Name;
+    FOpts.Alias := NormAlias(AOpts.Alias);
     FOpts.AllowControl := AOpts.AllowControl;
     FOpts.AllowClipboard := AOpts.AllowClipboard;
     FOpts.Unattended := AOpts.Unattended;

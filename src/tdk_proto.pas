@@ -101,15 +101,31 @@ function PassKey(const Pass, Salt: string): string;
 function AuthProof(const PKey, Transcript: string): string;
 { mã nhận diện máy dễ đọc: XXXX-XXXX-XXXX-XXXX (80 bit đầu SHA-256 của khoá định danh, base32) }
 function Fingerprint(const Pk: string): string;
+{ ID máy 9 chữ số (cho người dùng đọc / gõ) – tính từ khoá định danh, không chứa thông tin phần cứng:
+  SHA-256("tdk1 id9" + khoá) → 64 bit đầu mod 10^9. Máy điều khiển gõ ID thì tự kiểm khoá máy kia khớp ID. }
+function DeviceId(const Pk: string): string;
+{ "123456789" → "123 456 789" }
+function FormatId(const Id: string): string;
+{ chuỗi người dùng gõ là ID 9 số (bỏ khoảng trắng / gạch) → Id; False nếu không phải }
+function ParseDeviceId(const S: string; out Id: string): Boolean;
+{ alias để gõ kết nối: 3–32 ký tự a-z, 0-9, '-' (có ít nhất một chữ, không đầu / cuối bằng '-'); chữ thường, '' nếu không hợp lệ }
+function NormAlias(const S: string): string;
 { mật khẩu phiên ngẫu nhiên: 8 ký tự chữ thường + số, bỏ ký tự dễ nhầm (0 o 1 l i) – ~40 bit }
 function NewSessionPassword: string;
 
 function LoadOrCreateIdentity(out Id: THostIdentity; out Err: string): Boolean;
 
-{ máy đã tin (DataDir/known_hosts.txt: mã nhận diện<TAB>tên<TAB>địa chỉ cuối) }
+{ thư mục dữ liệu (host.key) được chép từ máy khác sang (so băm mã máy, chỉ trên máy này – không gửi đi) }
+function IdentityMoved: Boolean;
+{ tạo khoá định danh mới (ID mới) cho máy này; mật khẩu cố định cũ không dùng được nữa }
+function RegenerateIdentity(out Err: string): Boolean;
+{ giữ ID cũ: đánh dấu host.key thuộc máy này }
+procedure ClaimIdentity;
+
+{ máy đã tin (DataDir/known_hosts.txt: mã xác minh<TAB>tên<TAB>địa chỉ cuối<TAB>ID 9 số) }
 function KnownHostName(const Fp: string): string;
 function IsKnownHost(const Fp: string): Boolean;
-procedure RememberHost(const Fp, Name, Addr: string);
+procedure RememberHost(const Fp, Name, Addr: string; const DevId: string = '');
 procedure ForgetHost(const Fp: string);
 
 { số nguyên ↔ byte (little-endian) }
@@ -129,7 +145,7 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  tdk_crypto, tdk_x25519, tdk_sys;
+  tdk_crypto, tdk_x25519, tdk_sys, tkit_license;
 
 const
   MAGIC = 'TDK1';
@@ -507,60 +523,169 @@ begin
     Result := Result + A[(Ord(r[i]) mod Length(A)) + 1];
 end;
 
+function DeviceId(const Pk: string): string;
+var
+  h: string;
+  v: QWord;
+  i: Integer;
+begin
+  h := Sha256Raw('tdk1 id9' + Pk);
+  v := 0;
+  for i := 1 to 8 do
+    v := (v shl 8) or Ord(h[i]);
+  Result := Format('%.9d', [v mod 1000000000]);
+end;
+
+function FormatId(const Id: string): string;
+begin
+  if Length(Id) = 9 then
+    Result := Copy(Id, 1, 3) + ' ' + Copy(Id, 4, 3) + ' ' + Copy(Id, 7, 3)
+  else
+    Result := Id;
+end;
+
+function ParseDeviceId(const S: string; out Id: string): Boolean;
+var
+  i: Integer;
+begin
+  Id := '';
+  for i := 1 to Length(S) do
+    case S[i] of
+      '0'..'9': Id := Id + S[i];
+      ' ', '-', #9: ;
+    else
+      begin
+        Id := '';
+        Exit(False);
+      end;
+    end;
+  Result := Length(Id) = 9;
+  if not Result then
+    Id := '';
+end;
+
+function NormAlias(const S: string): string;
+var
+  i: Integer;
+  letter: Boolean;
+begin
+  Result := LowerCase(Trim(S));
+  if (Length(Result) < 3) or (Length(Result) > 32) or (Result[1] = '-') or (Result[Length(Result)] = '-') then
+    Exit('');
+  letter := False;
+  for i := 1 to Length(Result) do
+  begin
+    if not (Result[i] in ['a'..'z', '0'..'9', '-']) then
+      Exit('');
+    if Result[i] in ['a'..'z'] then
+      letter := True;
+  end;
+  if not letter then
+    Result := '';   // toàn chữ số dễ nhầm với ID máy
+end;
+
 function IdFile: string;
 begin
   Result := IncludeTrailingPathDelimiter(DataDir) + 'host.key';
 end;
 
-function LoadOrCreateIdentity(out Id: THostIdentity; out Err: string): Boolean;
+{ băm mã máy – chỉ so trên máy này }
+function MachineTag: string;
+begin
+  Result := Sha256Raw('tdk1 machine' + LowerCase(KitRawMachineId));
+end;
+
+function ReadIdFile: string;
 var
   fs: TFileStream;
+begin
+  Result := '';
+  if not FileExists(IdFile) then
+    Exit;
+  try
+    fs := TFileStream.Create(IdFile, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(Result, fs.Size);
+      if fs.Size > 0 then
+        fs.ReadBuffer(Result[1], fs.Size);
+    finally
+      fs.Free;
+    end;
+  except
+    Result := '';
+  end;
+end;
+
+function WriteIdFile(const Raw: string; out Err: string): Boolean;
+var
+  fs: TFileStream;
+begin
+  Result := False;
+  Err := '';
+  try
+    ForceDirectories(DataDir);
+    fs := TFileStream.Create(IdFile, fmCreate);
+    try
+      fs.WriteBuffer(Raw[1], Length(Raw));
+    finally
+      fs.Free;
+    end;
+    {$IFDEF UNIX}
+    FpChmod(IdFile, &600);
+    {$ENDIF}
+    Result := True;
+  except
+    on E: Exception do
+      Err := E.Message;
+  end;
+end;
+
+{ host.key: khoá bí mật (32) + muối mật khẩu (16) + băm mã máy (32) }
+function LoadOrCreateIdentity(out Id: THostIdentity; out Err: string): Boolean;
+var
   raw: string;
 begin
   Result := False;
   Err := '';
   Id := Default(THostIdentity);
-  raw := '';
-  if FileExists(IdFile) then
-  try
-    fs := TFileStream.Create(IdFile, fmOpenRead or fmShareDenyNone);
-    try
-      SetLength(raw, fs.Size);
-      if fs.Size > 0 then
-        fs.ReadBuffer(raw[1], fs.Size);
-    finally
-      fs.Free;
-    end;
-  except
-    on E: Exception do
-      raw := '';
-  end;
-  if Length(raw) <> 48 then
+  raw := ReadIdFile;
+  if Length(raw) = 48 then
   begin
-    raw := RandomBytes(32) + RandomBytes(16);
-    try
-      ForceDirectories(DataDir);
-      fs := TFileStream.Create(IdFile, fmCreate);
-      try
-        fs.WriteBuffer(raw[1], Length(raw));
-      finally
-        fs.Free;
-      end;
-      {$IFDEF UNIX}
-      FpChmod(IdFile, &600);
-      {$ENDIF}
-    except
-      on E: Exception do
-      begin
-        Err := E.Message;
-        Exit;
-      end;
-    end;
+    raw := raw + MachineTag;   // tệp kiểu cũ (chưa có băm mã máy) – ghi thêm
+    WriteIdFile(raw, Err);
+  end;
+  if Length(raw) <> 80 then
+  begin
+    raw := RandomBytes(32) + RandomBytes(16) + MachineTag;
+    if not WriteIdFile(raw, Err) then
+      Exit;
   end;
   Id.Sk := Copy(raw, 1, 32);
   Id.Salt := Copy(raw, 33, 16);
   Id.Pk := X25519Public(Id.Sk);
   Result := True;
+end;
+
+function IdentityMoved: Boolean;
+var
+  raw: string;
+begin
+  raw := ReadIdFile;
+  Result := (Length(raw) = 80) and not SameBytes(Copy(raw, 49, 32), MachineTag);
+end;
+
+procedure ClaimIdentity;
+var
+  raw, e: string;
+begin
+  raw := ReadIdFile;
+  if Length(raw) >= 48 then
+    WriteIdFile(Copy(raw, 1, 48) + MachineTag, e);
+end;
+
+function RegenerateIdentity(out Err: string): Boolean;
+begin
+  Result := WriteIdFile(RandomBytes(32) + RandomBytes(16) + MachineTag, Err);
 end;
 
 { ---------------- máy đã tin ---------------- }
@@ -624,7 +749,7 @@ begin
   end;
 end;
 
-procedure RememberHost(const Fp, Name, Addr: string);
+procedure RememberHost(const Fp, Name, Addr: string; const DevId: string);
 var
   L: TStringList;
   i: Integer;
@@ -632,7 +757,7 @@ var
 begin
   L := LoadKnown;
   try
-    ln := Fp + #9 + StringReplace(Name, #9, ' ', [rfReplaceAll]) + #9 + Addr;
+    ln := Fp + #9 + StringReplace(Name, #9, ' ', [rfReplaceAll]) + #9 + Addr + #9 + DevId;
     i := KnownIndex(L, Fp);
     if i >= 0 then
       L[i] := ln

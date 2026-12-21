@@ -32,8 +32,13 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 ### Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)
 
 1. Mở tDesKit › **tRemote**, tích **Nhận kết nối**. Lần đầu Windows có thể hỏi tường lửa – chọn cho phép trong mạng **Riêng (Private)**.
-2. Đưa cho người điều khiển: **Địa chỉ** (VD `192.168.1.20`) và **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**).
-   Đọc thêm **Mã nhận diện** (dạng `ABCD-EFGH-JKLM-NPQR`) để người kia so khớp ở lần kết nối đầu.
+2. Đưa cho người điều khiển: **ID máy** (9 chữ số, VD `432 374 671`) – hoặc **Địa chỉ** (VD `192.168.1.20`) – và
+   **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**).
+   - **ID máy** tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy – **không** lấy từ địa chỉ MAC, số sê-ri hay tên máy,
+     không tra ngược ra thông tin máy được. Bên cạnh là **mã xác minh** đầy đủ (`ABCD-EFGH-JKLM-NPQR`) để kiểm kỹ khi cần.
+   - **Tên · alias** (nút bút chì): tên hiển thị (VD "Mac mini phòng IT") và **alias** để gõ kết nối (VD `mac-mini-it` – chữ a-z,
+     số, dấu gạch ngang, 3–32 ký tự). Alias chỉ để dễ nhớ, máy khác đặt trùng được – app vẫn xác minh máy bằng khoá.
+   - Chép thư mục dữ liệu (`data\` của bản portable) sang máy khác thì hai máy trùng ID – app phát hiện và hỏi **tạo ID mới**.
 3. Khi có người xin vào, hộp thoại hiện **tên máy, địa chỉ** – bấm **Chấp nhận** (chọn có cho điều khiển chuột / bàn phím, clipboard
    không) hoặc **Từ chối**. Không trả lời trong 55 giây thì tự từ chối.
 4. Khi đang có người kết nối, **dải báo luôn nổi trên cùng màn hình** ghi ai đang kết nối, có nút **Ngắt**. Danh sách
@@ -46,12 +51,13 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 
 ### Trên máy điều khiển
 
-1. Mở tDesKit › **tRemote**, ô **Địa chỉ IP / tên máy**: nhập địa chỉ máy kia (cổng khác 47590 thì ghi `địa chỉ:cổng`), hoặc bấm
-   **Tìm máy trong mạng** rồi chọn trong danh sách.
+1. Mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là
+   máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm
+   **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ). ID và alias được tìm trong mạng nội bộ.
 2. Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn),
    tích **Chỉ xem** nếu chỉ cần xem. Bấm **Kết nối**.
-3. Lần đầu tới một máy: app hiện **Mã nhận diện** của máy kia – so với mã trên màn hình máy kia, khớp thì bấm **Có**.
-   Lần sau không hỏi lại; nếu mã đổi (có thể bị giả mạo) app sẽ hỏi lại.
+3. Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia,
+   khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 4. Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có
    nhiều màn hình), **Chất lượng**, **1:1 / Vừa cửa sổ**, **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
@@ -81,9 +87,11 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 `tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
 
 ```
-tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>]
+tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>] [--alias <alias>]
+tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số – tự xác minh)
 tDesKit-cli --connect 192.168.1.20 --password <mk> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 tDesKit-cli --discover
+tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
 tDesKit-cli --screens
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto

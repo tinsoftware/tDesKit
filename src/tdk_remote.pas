@@ -37,7 +37,8 @@ type
     FOpts: THostOpts;
     FPass: string;
     XListen, XControl, XClip, XUnattended: TCheckBox;
-    LAddr, LFp, LPass, LState, LNote, LSess, LFixed: TLabel;
+    LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed: TLabel;
+    BtnName: TTdkButton;
     BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm: TTdkButton;
     LstSess: TListBox;
     MemoLog: TMemo;
@@ -63,6 +64,8 @@ type
     procedure OptsChange(Sender: TObject);
     procedure UnattendedChange(Sender: TObject);
     procedure NewPassClick(Sender: TObject);
+    procedure NameClick(Sender: TObject);
+    procedure CheckMoved;
     procedure CopyClick(Sender: TObject);
     procedure FixedClick(Sender: TObject);
     procedure KickClick(Sender: TObject);
@@ -294,6 +297,7 @@ begin
   FServer := THostServer.Create;
   FOpts := LoadHostOpts;
   FPass := NewSessionPassword;
+  CheckMoved;
   InputSupported(FInputWhy);
   AddBtn(_('Kết nối'), 'plug', bkPrimary, @ConnectClick);
   AddBtn(_('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
@@ -324,13 +328,28 @@ begin
   l := Lbl(PL, _('Địa chỉ'), S(20), y, S(130), ClrMuted);
   LAddr := Lbl(PL, '', S(150), y, S(380), ClrInk);
   y := y + S(26);
-  l := Lbl(PL, _('Mã nhận diện'), S(20), y + S(4), S(130), ClrMuted);
-  LFp := Lbl(PL, '', S(150), y, S(380), ClrInk);
-  LFp.Font.Name := UIFontHead;
-  LFp.Font.Size := FS(14);
-  LFp.Font.Style := [fsBold];
-  LFp.Height := S(30);
+  l := Lbl(PL, _('ID máy'), S(20), y + S(4), S(130), ClrMuted);
+  LId := Lbl(PL, '', S(150), y, S(150), ClrInk);
+  LId.Font.Name := UIFontHead;
+  LId.Font.Size := FS(14);
+  LId.Font.Style := [fsBold];
+  LId.Height := S(30);
+  LFp := Lbl(PL, '', S(300), y + S(6), S(250), ClrMuted);
+  LFp.WordWrap := False;
+  LFp.Font.Size := FS(8);
+  LFp.Hint := _('Mã xác minh đầy đủ (80 bit) – dùng khi cần kiểm kỹ máy này không bị giả mạo');
+  LFp.ShowHint := True;
   y := y + S(34);
+  l := Lbl(PL, _('Tên · alias'), S(20), y + S(4), S(130), ClrMuted);
+  LName := Lbl(PL, '', S(150), y + S(4), S(300), ClrMy);   // tên / alias người dùng tự đặt – dữ liệu cá nhân (xanh lá)
+  LName.WordWrap := False;
+  BtnName := Btn(PL, _('Đổi tên / alias…'), 'pencil', bkLight, @NameClick);
+  BtnName.IconOnly := True;
+  BtnName.Hint := _('Đổi tên / alias…');
+  BtnName.ShowHint := True;
+  BtnName.FitWidth;
+  BtnName.SetBounds(S(460), y - S(2), BtnName.Width, BtnName.Height);
+  y := y + S(38);
   l := Lbl(PL, _('Mật khẩu một lần'), S(20), y + S(4), S(130), ClrMuted);
   LPass := Lbl(PL, '', S(150), y, S(160), ClrInk);
   LPass.Font.Name := UIFontHead;
@@ -341,10 +360,10 @@ begin
   BtnNewPass.SetBounds(S(320), y, BtnNewPass.Width, BtnNewPass.Height);
   BtnCopy := Btn(PL, _('Sao chép'), 'copy', bkLight, @CopyClick);
   BtnCopy.SetBounds(BtnNewPass.Left + BtnNewPass.Width + S(6), y, BtnCopy.Width, BtnCopy.Height);
-  y := y + S(42);
+  y := y + S(40);
   LState := Lbl(PL, '', S(20), y, S(520), ClrMuted);
   LState.Height := S(40);
-  y := y + S(44);
+  y := y + S(30);
   XControl := TCheckBox.Create(Self);
   XControl.Parent := PL;
   XControl.Caption := _('Mặc định cho điều khiển chuột & bàn phím (bỏ tích: chỉ xem)');
@@ -389,7 +408,7 @@ begin
   Sec(Self, PR, _('Điều khiển máy khác'), S(16));
   y := S(52);
   x := S(20);
-  Lbl(PR, _('Địa chỉ IP / tên máy (cổng mặc định 47590)'), x, y, S(300), ClrText);
+  Lbl(PR, _('Địa chỉ IP, ID 9 số hoặc alias'), x, y, S(300), ClrText);
   EAddr := TEdit.Create(Self);
   EAddr.Parent := PR;
   EAddr.SetBounds(x + S(8), y + S(28), S(260), S(22));
@@ -483,9 +502,13 @@ var
   e, why: string;
 begin
   if LoadOrCreateIdentity(id, e) then
-    LFp.Caption := Fingerprint(id.Pk)
+  begin
+    LId.Caption := FormatId(DeviceId(id.Pk));
+    LFp.Caption := _('mã xác minh') + ' ' + Fingerprint(id.Pk);
+  end
   else
-    LFp.Caption := e;
+    LId.Caption := e;
+  LName.Caption := FOpts.Name + IfThen(FOpts.Alias <> '', ' · ' + FOpts.Alias, '');
   LPass.Caption := FPass;
   if XListen.Checked then
   begin
@@ -583,6 +606,55 @@ procedure TRemoteView.NewPassClick(Sender: TObject);
 begin
   FPass := NewSessionPassword;
   FServer.SetSessionPassword(FPass);
+  ShowInfo;
+end;
+
+{ thư mục dữ liệu chép từ máy khác (portable, sao lưu) → hai máy trùng ID: hỏi tạo ID mới }
+procedure TRemoteView.CheckMoved;
+var
+  e: string;
+begin
+  if not IdentityMoved then
+    Exit;
+  if MessageDlg(AppName, _('Thư mục dữ liệu của tDesKit được chép từ máy khác nên máy này đang trùng ID với máy đó.') + LineEnding +
+    _('Tạo ID mới cho máy này? (Mật khẩu cố định cần đặt lại; máy khác đã tin máy này sẽ được hỏi xác minh lại.)'),
+    mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+  begin
+    if RegenerateIdentity(e) then
+      ClearFixedPassword
+    else
+      Fail(e);
+  end
+  else
+    ClaimIdentity;
+end;
+
+procedure TRemoteView.NameClick(Sender: TObject);
+var
+  v: array of string;
+  al: string;
+begin
+  SetLength(v, 2);
+  v[0] := FOpts.Name;
+  v[1] := FOpts.Alias;
+  if not InputQuery(AppName, [_('Tên hiển thị (máy khác thấy khi tìm máy, khi xin kết nối)'),
+    _('Alias để gõ kết nối – a-z, 0-9, dấu gạch ngang, 3–32 ký tự (để trống: không dùng)')], v) then
+    Exit;
+  al := '';
+  if Trim(v[1]) <> '' then
+  begin
+    al := NormAlias(v[1]);
+    if al = '' then
+    begin
+      Fail(_('Alias chỉ gồm a-z, 0-9, dấu gạch ngang, 3–32 ký tự, có ít nhất một chữ cái.'));
+      Exit;
+    end;
+  end;
+  if Trim(v[0]) <> '' then
+    FOpts.Name := Copy(Trim(v[0]), 1, 64);
+  FOpts.Alias := al;
+  SaveHostOpts(FOpts);
+  FServer.SetOpts(FOpts);
   ShowInfo;
 end;
 
@@ -700,8 +772,9 @@ begin
     seen := '';
     for i := 0 to High(FFound) do
     begin
-      LstHosts.Items.Add(FFound[i].Name + '   ' + FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT,
-        ':' + IntToStr(FFound[i].Port), '') + '   · ' + FFound[i].Fp + IfThen(IsKnownHost(FFound[i].Fp), '  ✓', ''));
+      LstHosts.Items.Add(FFound[i].Name + '   ' + FormatId(FFound[i].Id) + IfThen(FFound[i].Alias <> '', ' · ' + FFound[i].Alias, '') +
+        '   · ' + FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT, ':' + IntToStr(FFound[i].Port), '') +
+        IfThen(IsKnownHost(FFound[i].Fp), '  ✓', ''));
       FHostAddrs.Add(FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT, ':' + IntToStr(FFound[i].Port), ''));
       seen := seen + FFound[i].Fp + ';';
     end;
@@ -714,7 +787,10 @@ begin
         p := L[i].Split([#9]);
         if (Length(p) < 3) or (Pos(p[0] + ';', seen) > 0) then
           Continue;
-        LstHosts.Items.Add(p[1] + '   ' + p[2] + '   · ' + p[0] + '  ✓');
+        if Length(p) > 3 then
+          LstHosts.Items.Add(p[1] + '   ' + FormatId(p[3]) + '   · ' + p[2] + '  ✓')
+        else
+          LstHosts.Items.Add(p[1] + '   ' + p[2] + '  ✓');
         FHostAddrs.Add(p[2]);
       end;
     finally

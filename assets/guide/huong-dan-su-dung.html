@@ -78,7 +78,11 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h3 id="trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build">Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)</h3>
 <ol>
 <li>Mở tDesKit › <strong>tRemote</strong>, tích <strong>Nhận kết nối</strong>. Lần đầu Windows có thể hỏi tường lửa – chọn cho phép trong mạng <strong>Riêng (Private)</strong>.</li>
-<li>Đưa cho người điều khiển: <strong>Địa chỉ</strong> (VD <code>192.168.1.20</code>) và <strong>Mật khẩu một lần</strong> (8 ký tự, đổi được bằng nút <strong>Đổi</strong>). Đọc thêm <strong>Mã nhận diện</strong> (dạng <code>ABCD-EFGH-JKLM-NPQR</code>) để người kia so khớp ở lần kết nối đầu.</li>
+<li>Đưa cho người điều khiển: <strong>ID máy</strong> (9 chữ số, VD <code>432 374 671</code>) – hoặc <strong>Địa chỉ</strong> (VD <code>192.168.1.20</code>) – và <strong>Mật khẩu một lần</strong> (8 ký tự, đổi được bằng nút <strong>Đổi</strong>).<ul>
+<li><strong>ID máy</strong> tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy – <strong>không</strong> lấy từ địa chỉ MAC, số sê-ri hay tên máy, không tra ngược ra thông tin máy được. Bên cạnh là <strong>mã xác minh</strong> đầy đủ (<code>ABCD-EFGH-JKLM-NPQR</code>) để kiểm kỹ khi cần.</li>
+<li><strong>Tên · alias</strong> (nút bút chì): tên hiển thị (VD "Mac mini phòng IT") và <strong>alias</strong> để gõ kết nối (VD <code>mac-mini-it</code> – chữ a-z, số, dấu gạch ngang, 3–32 ký tự). Alias chỉ để dễ nhớ, máy khác đặt trùng được – app vẫn xác minh máy bằng khoá.</li>
+<li>Chép thư mục dữ liệu (<code>data\</code> của bản portable) sang máy khác thì hai máy trùng ID – app phát hiện và hỏi <strong>tạo ID mới</strong>.</li>
+</ul></li>
 <li>Khi có người xin vào, hộp thoại hiện <strong>tên máy, địa chỉ</strong> – bấm <strong>Chấp nhận</strong> (chọn có cho điều khiển chuột / bàn phím, clipboard không) hoặc <strong>Từ chối</strong>. Không trả lời trong 55 giây thì tự từ chối.</li>
 <li>Khi đang có người kết nối, <strong>dải báo luôn nổi trên cùng màn hình</strong> ghi ai đang kết nối, có nút <strong>Ngắt</strong>. Danh sách <em>Đang kết nối tới máy này</em> cho phép <strong>Ngắt phiên</strong> hoặc <strong>Bật / tắt quyền điều khiển</strong> bất cứ lúc nào.</li>
 <li><strong>Truy cập không người trực</strong> (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm <strong>Đặt mật khẩu cố định…</strong> (ít nhất 10 ký tự), rồi tích <strong>Truy cập không người trực</strong>. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu. Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.</li>
@@ -86,9 +90,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h3 id="trên-máy-điều-khiển">Trên máy điều khiển</h3>
 <ol>
-<li>Mở tDesKit › <strong>tRemote</strong>, ô <strong>Địa chỉ IP / tên máy</strong>: nhập địa chỉ máy kia (cổng khác 47590 thì ghi <code>địa chỉ:cổng</code>), hoặc bấm <strong>Tìm máy trong mạng</strong> rồi chọn trong danh sách.</li>
+<li>Mở tDesKit › <strong>tRemote</strong>, ô <strong>Địa chỉ IP, ID 9 số hoặc alias</strong>: nhập <strong>ID máy</strong> kia (khuyên dùng – app tự kiểm máy trả lời đúng là máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi <code>địa chỉ:cổng</code>). Có thể bấm <strong>Tìm máy trong mạng</strong> rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ). ID và alias được tìm trong mạng nội bộ.</li>
 <li>Nhập <strong>Mật khẩu</strong>, chọn <strong>Chất lượng hình</strong> (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn), tích <strong>Chỉ xem</strong> nếu chỉ cần xem. Bấm <strong>Kết nối</strong>.</li>
-<li>Lần đầu tới một máy: app hiện <strong>Mã nhận diện</strong> của máy kia – so với mã trên màn hình máy kia, khớp thì bấm <strong>Có</strong>. Lần sau không hỏi lại; nếu mã đổi (có thể bị giả mạo) app sẽ hỏi lại.</li>
+<li>Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện <strong>ID máy</strong> và <strong>mã xác minh</strong> của máy kia – so với màn hình máy kia, khớp thì bấm <strong>Có</strong>. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.</li>
 <li>Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn <strong>màn hình</strong> của máy kia (khi có nhiều màn hình), <strong>Chất lượng</strong>, <strong>1:1 / Vừa cửa sổ</strong>, <strong>Toàn màn hình</strong> (Ctrl+Alt+Enter để thoát), <strong>Gửi clipboard</strong>, <strong>Ngắt</strong>. Mất kết nối → nút <strong>Kết nối lại</strong>.</li>
 <li><strong>Gõ tiếng Việt:</strong> dùng bộ gõ (Unikey, EVKey…) <strong>trên máy điều khiển</strong> – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn. Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.</li>
 <li>Điều khiển được nhiều máy cùng lúc – mỗi máy một cửa sổ.</li>
@@ -106,9 +110,11 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h2 id="5-dòng-lệnh">5. Dòng lệnh</h2>
 <p><code>tDesKit-cli</code> (hoặc <code>tDesKit</code> kèm tham số) chạy không cần cửa sổ:</p>
-<pre><code>tDesKit-cli --host [--password &lt;mk&gt;] [--port 47590] [--name &lt;tên&gt;]
+<pre><code>tDesKit-cli --host [--password &lt;mk&gt;] [--port 47590] [--name &lt;tên&gt;] [--alias &lt;alias&gt;]
+tDesKit-cli --connect 432374671 --password &lt;mk&gt; --seconds 10        (ID 9 số – tự xác minh)
 tDesKit-cli --connect 192.168.1.20 --password &lt;mk&gt; --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 tDesKit-cli --discover
+tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
 tDesKit-cli --screens
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto</code></pre>

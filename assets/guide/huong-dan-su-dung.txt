@@ -14,15 +14,18 @@ H2	3-tremote--điều-khiển-từ-xa	3. tRemote – Điều khiển từ xa
 P	Hai máy **cùng mạng nội bộ** (cùng router, hoặc cùng VPN). Kết nối thẳng giữa hai máy, không qua máy chủ nào, không cần tài khoản, không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mật khẩu) được **mã hóa đầu cuối** (X25519 + ChaCha20-Poly1305).
 H3	trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build	Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)
 OL	1.	Mở tDesKit › **tRemote**, tích **Nhận kết nối**. Lần đầu Windows có thể hỏi tường lửa – chọn cho phép trong mạng **Riêng (Private)**.
-OL	2.	Đưa cho người điều khiển: **Địa chỉ** (VD `192.168.1.20`) và **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**). Đọc thêm **Mã nhận diện** (dạng `ABCD-EFGH-JKLM-NPQR`) để người kia so khớp ở lần kết nối đầu.
+OL	2.	Đưa cho người điều khiển: **ID máy** (9 chữ số, VD `432 374 671`) – hoặc **Địa chỉ** (VD `192.168.1.20`) – và **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**).
+LI2	**ID máy** tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy – **không** lấy từ địa chỉ MAC, số sê-ri hay tên máy, không tra ngược ra thông tin máy được. Bên cạnh là **mã xác minh** đầy đủ (`ABCD-EFGH-JKLM-NPQR`) để kiểm kỹ khi cần.
+LI2	**Tên · alias** (nút bút chì): tên hiển thị (VD "Mac mini phòng IT") và **alias** để gõ kết nối (VD `mac-mini-it` – chữ a-z, số, dấu gạch ngang, 3–32 ký tự). Alias chỉ để dễ nhớ, máy khác đặt trùng được – app vẫn xác minh máy bằng khoá.
+LI2	Chép thư mục dữ liệu (`data\` của bản portable) sang máy khác thì hai máy trùng ID – app phát hiện và hỏi **tạo ID mới**.
 OL	3.	Khi có người xin vào, hộp thoại hiện **tên máy, địa chỉ** – bấm **Chấp nhận** (chọn có cho điều khiển chuột / bàn phím, clipboard không) hoặc **Từ chối**. Không trả lời trong 55 giây thì tự từ chối.
 OL	4.	Khi đang có người kết nối, **dải báo luôn nổi trên cùng màn hình** ghi ai đang kết nối, có nút **Ngắt**. Danh sách *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc **Bật / tắt quyền điều khiển** bất cứ lúc nào.
 LI	**Truy cập không người trực** (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm **Đặt mật khẩu cố định…** (ít nhất 10 ký tự), rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu. Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.
 LI	Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).
 H3	trên-máy-điều-khiển	Trên máy điều khiển
-OL	1.	Mở tDesKit › **tRemote**, ô **Địa chỉ IP / tên máy**: nhập địa chỉ máy kia (cổng khác 47590 thì ghi `địa chỉ:cổng`), hoặc bấm **Tìm máy trong mạng** rồi chọn trong danh sách.
+OL	1.	Mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ). ID và alias được tìm trong mạng nội bộ.
 OL	2.	Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn), tích **Chỉ xem** nếu chỉ cần xem. Bấm **Kết nối**.
-OL	3.	Lần đầu tới một máy: app hiện **Mã nhận diện** của máy kia – so với mã trên màn hình máy kia, khớp thì bấm **Có**. Lần sau không hỏi lại; nếu mã đổi (có thể bị giả mạo) app sẽ hỏi lại.
+OL	3.	Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia, khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 OL	4.	Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có nhiều màn hình), **Chất lượng**, **1:1 / Vừa cửa sổ**, **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Ngắt**. Mất kết nối → nút **Kết nối lại**.
 LI	**Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn. Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.
 LI	Điều khiển được nhiều máy cùng lúc – mỗi máy một cửa sổ.
@@ -37,9 +40,11 @@ LI	Tệp MP4 ghi theo kiểu phân mảnh: máy tắt đột ngột vẫn mở �
 LI	Chưa có ở bản sơ bộ: tạm dừng / tiếp tục, âm thanh hệ thống, webcam, vẽ chú thích, phím tắt toàn hệ thống.
 H2	5-dòng-lệnh	5. Dòng lệnh
 P	`tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
-C	tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>]
+C	tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>] [--alias <alias>]
+C	tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số – tự xác minh)
 C	tDesKit-cli --connect 192.168.1.20 --password <mk> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 C	tDesKit-cli --discover
+C	tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
 C	tDesKit-cli --screens
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 C	tDesKit-cli --selftest-crypto

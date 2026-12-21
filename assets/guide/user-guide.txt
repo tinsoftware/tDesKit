@@ -14,15 +14,18 @@ H2	3-tremote--remote-desktop	3. tRemote – Remote desktop
 P	Both computers must be **on the same local network** (same router, or the same VPN). The connection is direct between the two machines – no server, no account, no Internet needed. Everything (screen, mouse, keys, clipboard, password) is **end-to-end encrypted** (X25519 + ChaCha20-Poly1305).
 H3	on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine	On the computer to be controlled (e.g. a Windows / Linux build machine)
 OL	1.	Open tDesKit › **tRemote**, tick **Accept connections**. The first time, Windows may ask about the firewall – allow it on **Private** networks.
-OL	2.	Give the other person the **Address** (e.g. `192.168.1.20`) and the **One-time password** (8 characters, **Change** makes a new one). Also read out the **Device ID** (like `ABCD-EFGH-JKLM-NPQR`) so they can verify it on the first connection.
+OL	2.	Give the other person the **Computer ID** (9 digits, e.g. `432 374 671`) – or the **Address** (e.g. `192.168.1.20`) – and the **One-time password** (8 characters, **Change** makes a new one).
+LI2	The **Computer ID** is derived from this computer's own encryption key, generated randomly on first run – it is **not** based on the MAC address, serial number or computer name and cannot be traced back to the machine. Next to it is the full **verification code** (`ABCD-EFGH-JKLM-NPQR`) for a careful check when needed.
+LI2	**Name · alias** (pencil button): a display name (e.g. "Build Mac mini") and an **alias** to type when connecting (e.g. `mac-mini-it` – a-z, digits, hyphens, 3–32 characters). An alias is only a convenience and others could pick the same one – the app still verifies the key.
+LI2	Copying the data folder (`data\` of the portable version) to another computer gives both the same ID – the app notices and offers to **create a new ID**.
 OL	3.	When someone asks to connect, a dialog shows the **computer name and address** – click **Accept** (choose whether to allow mouse / keyboard control and clipboard) or **Decline**. No answer within 55 seconds = declined.
 OL	4.	While someone is connected, a **bar always on top of the screen** shows who is connected, with a **Disconnect** button. The list *Connected to this computer* lets you **Disconnect** a session or **Toggle control** at any time.
 LI	**Unattended access** (always-on machine, nobody to click Accept): click **Set fixed password…** (at least 10 characters), then tick **Unattended access**. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret. The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.
 LI	After 5 wrong passwords that address is locked for 1 minute (longer on repeat).
 H3	on-the-controlling-computer	On the controlling computer
-OL	1.	Open tDesKit › **tRemote**, in **IP address / computer name** type the other computer's address (for a port other than 47590 write `address:port`), or click **Find computers on the network** and pick one from the list.
+OL	1.	Open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590 write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address). IDs and aliases are looked up on the local network.
 OL	2.	Type the **Password**, choose the **Picture quality** (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code), tick **View only** if you only need to watch. Click **Connect**.
-OL	3.	First time to a computer: the app shows its **Device ID** – compare it with the ID on the other screen and click **Yes** if it matches. It will not ask again; if the ID changes (possible impersonation) the app asks again.
+OL	3.	Connecting by IP or alias to a computer for the first time: the app shows its **Computer ID** and **verification code** – compare them with the other screen and click **Yes** if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.
 OL	4.	Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's **screen** (multi-monitor), **Quality**, **1:1 / Fit window**, **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Disconnect**. If the connection drops → **Reconnect**.
 LI	**Typing Vietnamese / accented text:** use the input method (Unikey, EVKey…) **on the controlling computer** – composed text is sent as is. Shortcuts (Ctrl+C, F5…) are sent as keys.
 LI	You can control several computers at once – one window each.
@@ -37,9 +40,11 @@ LI	MP4 files are fragmented: if the computer shuts down suddenly, what was recor
 LI	Not in this preview yet: pause / resume, system audio, webcam, live annotation, global hotkeys.
 H2	5-command-line	5. Command line
 P	`tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
-C	tDesKit-cli --host [--password <pw>] [--port 47590] [--name <name>]
+C	tDesKit-cli --host [--password <pw>] [--port 47590] [--name <name>] [--alias <alias>]
+C	tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID – verified automatically)
 C	tDesKit-cli --connect 192.168.1.20 --password <pw> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 C	tDesKit-cli --discover
+C	tDesKit-cli --id          (print this computer's ID)   ·   tDesKit-cli --new-id   (create a new ID)
 C	tDesKit-cli --screens
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 C	tDesKit-cli --selftest-crypto

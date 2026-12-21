@@ -78,7 +78,11 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h3 id="on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine">On the computer to be controlled (e.g. a Windows / Linux build machine)</h3>
 <ol>
 <li>Open tDesKit › <strong>tRemote</strong>, tick <strong>Accept connections</strong>. The first time, Windows may ask about the firewall – allow it on <strong>Private</strong> networks.</li>
-<li>Give the other person the <strong>Address</strong> (e.g. <code>192.168.1.20</code>) and the <strong>One-time password</strong> (8 characters, <strong>Change</strong> makes a new one). Also read out the <strong>Device ID</strong> (like <code>ABCD-EFGH-JKLM-NPQR</code>) so they can verify it on the first connection.</li>
+<li>Give the other person the <strong>Computer ID</strong> (9 digits, e.g. <code>432 374 671</code>) – or the <strong>Address</strong> (e.g. <code>192.168.1.20</code>) – and the <strong>One-time password</strong> (8 characters, <strong>Change</strong> makes a new one).<ul>
+<li>The <strong>Computer ID</strong> is derived from this computer's own encryption key, generated randomly on first run – it is <strong>not</strong> based on the MAC address, serial number or computer name and cannot be traced back to the machine. Next to it is the full <strong>verification code</strong> (<code>ABCD-EFGH-JKLM-NPQR</code>) for a careful check when needed.</li>
+<li><strong>Name · alias</strong> (pencil button): a display name (e.g. "Build Mac mini") and an <strong>alias</strong> to type when connecting (e.g. <code>mac-mini-it</code> – a-z, digits, hyphens, 3–32 characters). An alias is only a convenience and others could pick the same one – the app still verifies the key.</li>
+<li>Copying the data folder (<code>data\</code> of the portable version) to another computer gives both the same ID – the app notices and offers to <strong>create a new ID</strong>.</li>
+</ul></li>
 <li>When someone asks to connect, a dialog shows the <strong>computer name and address</strong> – click <strong>Accept</strong> (choose whether to allow mouse / keyboard control and clipboard) or <strong>Decline</strong>. No answer within 55 seconds = declined.</li>
 <li>While someone is connected, a <strong>bar always on top of the screen</strong> shows who is connected, with a <strong>Disconnect</strong> button. The list <em>Connected to this computer</em> lets you <strong>Disconnect</strong> a session or <strong>Toggle control</strong> at any time.</li>
 <li><strong>Unattended access</strong> (always-on machine, nobody to click Accept): click <strong>Set fixed password…</strong> (at least 10 characters), then tick <strong>Unattended access</strong>. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret. The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.</li>
@@ -86,9 +90,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h3 id="on-the-controlling-computer">On the controlling computer</h3>
 <ol>
-<li>Open tDesKit › <strong>tRemote</strong>, in <strong>IP address / computer name</strong> type the other computer's address (for a port other than 47590 write <code>address:port</code>), or click <strong>Find computers on the network</strong> and pick one from the list.</li>
+<li>Open tDesKit › <strong>tRemote</strong>, in <strong>IP address, 9-digit ID or alias</strong> type the other computer's <strong>Computer ID</strong> (recommended – the app checks that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590 write <code>address:port</code>). Or click <strong>Find computers on the network</strong> and pick one (name, ID, alias, address). IDs and aliases are looked up on the local network.</li>
 <li>Type the <strong>Password</strong>, choose the <strong>Picture quality</strong> (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code), tick <strong>View only</strong> if you only need to watch. Click <strong>Connect</strong>.</li>
-<li>First time to a computer: the app shows its <strong>Device ID</strong> – compare it with the ID on the other screen and click <strong>Yes</strong> if it matches. It will not ask again; if the ID changes (possible impersonation) the app asks again.</li>
+<li>Connecting by IP or alias to a computer for the first time: the app shows its <strong>Computer ID</strong> and <strong>verification code</strong> – compare them with the other screen and click <strong>Yes</strong> if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.</li>
 <li>Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's <strong>screen</strong> (multi-monitor), <strong>Quality</strong>, <strong>1:1 / Fit window</strong>, <strong>Full screen</strong> (Ctrl+Alt+Enter to leave), <strong>Send clipboard</strong>, <strong>Disconnect</strong>. If the connection drops → <strong>Reconnect</strong>.</li>
 <li><strong>Typing Vietnamese / accented text:</strong> use the input method (Unikey, EVKey…) <strong>on the controlling computer</strong> – composed text is sent as is. Shortcuts (Ctrl+C, F5…) are sent as keys.</li>
 <li>You can control several computers at once – one window each.</li>
@@ -106,9 +110,11 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h2 id="5-command-line">5. Command line</h2>
 <p><code>tDesKit-cli</code> (or <code>tDesKit</code> with arguments) runs without a window:</p>
-<pre><code>tDesKit-cli --host [--password &lt;pw&gt;] [--port 47590] [--name &lt;name&gt;]
+<pre><code>tDesKit-cli --host [--password &lt;pw&gt;] [--port 47590] [--name &lt;name&gt;] [--alias &lt;alias&gt;]
+tDesKit-cli --connect 432374671 --password &lt;pw&gt; --seconds 10        (9-digit ID – verified automatically)
 tDesKit-cli --connect 192.168.1.20 --password &lt;pw&gt; --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 tDesKit-cli --discover
+tDesKit-cli --id          (print this computer&#x27;s ID)   ·   tDesKit-cli --new-id   (create a new ID)
 tDesKit-cli --screens
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto</code></pre>
