@@ -174,7 +174,7 @@ begin
   if fps < 1 then
     fps := 30;
   inp := CaptureInputArgs(O.Region, fps, O.Cursor, flt);
-  Result := ['-hide_banner', '-loglevel', 'error', '-y', '-thread_queue_size', '512'];
+  Result := ['-hide_banner', '-loglevel', 'error', '-y'];   // không dùng -thread_queue_size: ffmpeg mới (bản tải về Windows) báo lỗi với tùy chọn này
   Add(Result, inp);
   if O.Mic then
   begin
@@ -182,12 +182,12 @@ begin
     dev := O.MicDevice;
     if dev = '' then
       dev := FirstMicDevice;
-    Add(Result, ['-thread_queue_size', '512', '-f', 'dshow', '-i', 'audio=' + dev]);
+    Add(Result, ['-f', 'dshow', '-i', 'audio=' + dev]);
     {$ELSE}
     {$IFDEF DARWIN}
-    Add(Result, ['-thread_queue_size', '512', '-f', 'avfoundation', '-i', ':0']);
+    Add(Result, ['-f', 'avfoundation', '-i', ':0']);
     {$ELSE}
-    Add(Result, ['-thread_queue_size', '512', '-f', 'pulse', '-i', 'default']);
+    Add(Result, ['-f', 'pulse', '-i', 'default']);
     {$ENDIF}
     {$ENDIF}
   end;
