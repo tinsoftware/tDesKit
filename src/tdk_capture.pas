@@ -35,6 +35,14 @@ function MonitorRect(const M: TMonitorInfo): TCapRect;
 function CaptureSupported(out Why: string): Boolean;
 { tham số ffmpeg phần nguồn hình (trước -i … ) cho vùng R; Filter = bộ lọc cần thêm đầu chuỗi -vf (macOS cắt vùng), '' nếu không }
 function CaptureInputArgs(const R: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
+{ Windows – Desktop Duplication (ddagrab): chụp theo pixel thật, không phụ thuộc DPI, dùng GPU. OutIdx = màn hình thứ mấy
+  (màn hình chính = 0); Rel = vùng tính từ góc màn hình đó (W = 0: cả màn hình). Filter = bộ lọc phải đứng đầu -vf. }
+function DdaInputArgs(OutIdx: Integer; const Rel: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
+{ vùng R nằm trọn trong một màn hình → Idx (theo ListMonitors, màn hình chính = 0) + vùng tương đối }
+function MonitorOf(const R: TCapRect; const L: TMonitorList; out Idx: Integer; out Rel: TCapRect): Boolean;
+{ môi trường cho tiến trình ffmpeg: Windows thêm __COMPAT_LAYER=HighDpiAware – ffmpeg (gdigrab) dùng toạ độ pixel thật như
+  tDesKit, không bị Windows co giãn theo DPI (125 %, 150 %…) làm vùng chụp lệch / "Failed to capture image (error 5)" }
+procedure FFmpegEnv(Env: TStrings);
 { Windows: bật nhận biết DPI cho tiến trình (toạ độ pixel vật lý) – gọi sớm lúc khởi động }
 procedure EnableDpiAwareness;
 { "1920×1080 tại (0, 0)" }
@@ -297,6 +305,54 @@ begin
   PrimaryFirst(Result);
 end;
 {$ENDIF}
+
+function DdaInputArgs(OutIdx: Integer; const Rel: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
+var
+  src: string;
+begin
+  if Fps < 1 then
+    Fps := 30;
+  src := 'ddagrab=output_idx=' + IntToStr(OutIdx) + ':framerate=' + IntToStr(Fps) + ':draw_mouse=' + IntToStr(Ord(Cursor));   {noi18n}
+  if (Rel.W > 0) and (Rel.H > 0) then
+    src := src + ':video_size=' + IntToStr(Rel.W) + 'x' + IntToStr(Rel.H) + ':offset_x=' + IntToStr(Rel.X) + ':offset_y=' +
+      IntToStr(Rel.Y);   {noi18n}
+  Result := ['-f', 'lavfi', '-i', src];
+  Filter := 'hwdownload,format=bgra';   {noi18n}
+end;
+
+function MonitorOf(const R: TCapRect; const L: TMonitorList; out Idx: Integer; out Rel: TCapRect): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  Idx := -1;
+  Rel := CapRect(0, 0, 0, 0);
+  for i := 0 to High(L) do
+    if (R.X >= L[i].X) and (R.Y >= L[i].Y) and (R.X + R.W <= L[i].X + L[i].W) and (R.Y + R.H <= L[i].Y + L[i].H) then
+    begin
+      Idx := i;
+      if (R.X = L[i].X) and (R.Y = L[i].Y) and (R.W = L[i].W) and (R.H = L[i].H) then
+        Rel := CapRect(0, 0, 0, 0)   // cả màn hình
+      else
+        Rel := CapRect(R.X - L[i].X, R.Y - L[i].Y, R.W, R.H);
+      Exit(True);
+    end;
+end;
+
+procedure FFmpegEnv(Env: TStrings);
+{$IFDEF WINDOWS}
+var
+  i: Integer;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  Env.Clear;
+  for i := 1 to GetEnvironmentVariableCount do
+    if Pos('__COMPAT_LAYER=', UpperCase(GetEnvironmentString(i))) <> 1 then
+      Env.Add(GetEnvironmentString(i));
+  Env.Add('__COMPAT_LAYER=HighDpiAware');   {noi18n}
+  {$ENDIF}
+end;
 
 function CaptureSupported(out Why: string): Boolean;
 begin

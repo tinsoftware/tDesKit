@@ -170,7 +170,8 @@ function HasFixedPassword: Boolean;
 { địa chỉ IPv4 của máy này (để người kia nhập) }
 function LocalAddresses: TStringArray;
 { tham số ffmpeg: quay vùng R → H.264 độ trễ thấp ra stdout; OW / OH = kích thước gửi đi }
-function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer): TStringArray;
+function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer;
+  UseDda: Boolean = False; MonIdx: Integer = 0): TStringArray;
 
 implementation
 
@@ -383,7 +384,8 @@ begin
     Result[i] := n[i].Addr;
 end;
 
-function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer): TStringArray;
+function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer;
+  UseDda: Boolean; MonIdx: Integer): TStringArray;
 var
   inp: TStringArray;
   flt, vf, crf, maxr, bufs: string;
@@ -403,7 +405,10 @@ begin
     OW := EvenDown(R.W);
     OH := EvenDown(R.H);
   end;
-  inp := CaptureInputArgs(R, Fps, True, flt);
+  if UseDda then
+    inp := DdaInputArgs(MonIdx, CapRect(0, 0, 0, 0), Fps, True, flt)
+  else
+    inp := CaptureInputArgs(R, Fps, True, flt);
   vf := 'scale=' + IntToStr(OW) + ':' + IntToStr(OH) + ':flags=bicubic,format=yuv420p';
   if flt <> '' then
     vf := flt + ',' + vf;
@@ -457,36 +462,87 @@ end;
 procedure TVideoPump.Execute;
 var
   args: TStringArray;
-  ow, oh, n, i: Integer;
+  ow, oh, n, i, modes, attempt: Integer;
   buf: array[0..65535] of Byte;
-  s, ff, vstart: string;
-  sent: Boolean;
+  s, ff, vstart, enc: string;
+  sent, useDda: Boolean;
+  t0: QWord;
 begin
+  enc := 'x264';   {noi18n}
   ff := FFmpegExe;
   if ff = '' then
   begin
     FConn.Send(M_ERROR, _('Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về.'));
     Exit;
   end;
-  args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, ow, oh);
-  FProc := TProcess.Create(nil);
-  try
+  // Windows: thử Desktop Duplication (ddagrab – pixel thật, không lệ thuộc DPI) trước, không được thì gdigrab
+  {$IFDEF WINDOWS}
+  modes := 2;
+  {$ELSE}
+  modes := 1;
+  {$ENDIF}
+  for attempt := 1 to modes do
+  begin
+    useDda := (modes = 2) and (attempt = 1);
+    args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, ow, oh, useDda, FScreen);
+    FProc := TProcess.Create(nil);
     FProc.Executable := ff;
     for i := 0 to High(args) do
       FProc.Parameters.Add(args[i]);
     FProc.Options := [poUsePipes, poNoConsole];
     FProc.ShowWindow := swoHIDE;
+    if not useDda then
+      FFmpegEnv(FProc.Environment);
     try
       FProc.Execute;
     except
       on E: Exception do
       begin
-        FConn.Send(M_ERROR, E.Message);
-        Exit;
+        FErr := E.Message;
+        FreeAndNil(FProc);
+        Continue;
       end;
     end;
-    vstart := Format('{"w":%d,"h":%d,"fps":%d,"screen":%d,"enc":"%s"}',
-      [ow, oh, FFps, FScreen, {$IFDEF DARWIN}'videotoolbox'{$ELSE}'x264'{$ENDIF}]);   {noi18n}
+    // chờ khung hình đầu (tối đa 6 giây); ffmpeg thoát trước đó = cách chụp này không chạy trên máy này
+    t0 := GetTickCount64;
+    while not FStopFlag and FProc.Running and (FProc.Output.NumBytesAvailable = 0) and (GetTickCount64 - t0 < 6000) do
+      Sleep(20);
+    if FStopFlag then
+      Break;
+    if FProc.Output.NumBytesAvailable > 0 then
+    begin
+      if useDda then enc := 'dda' else enc := 'gdi';   {noi18n}
+      Break;
+    end;
+    while FProc.Stderr.NumBytesAvailable > 0 do
+    begin
+      n := FProc.Stderr.Read(buf, SizeOf(buf));
+      if n <= 0 then
+        Break;
+      SetLength(s, n);
+      Move(buf, s[1], n);
+      FErr := Copy(FErr + s, 1, 1500);
+    end;
+    try
+      if FProc.Running then
+        FProc.Terminate(0);
+    except
+    end;
+    FreeAndNil(FProc);
+  end;
+  if FStopFlag or (FProc = nil) then
+  begin
+    if not FStopFlag then
+      FConn.Send(M_ERROR, _('Không quay được màn hình máy này.') + ' ' + Trim(Copy(FErr, 1, 600)));
+    FreeAndNil(FProc);
+    Exit;
+  end;
+  FErr := '';
+  try
+    {$IFDEF DARWIN}
+    enc := 'videotoolbox';   {noi18n}
+    {$ENDIF}
+    vstart := Format('{"w":%d,"h":%d,"fps":%d,"screen":%d,"enc":"%s"}', [ow, oh, FFps, FScreen, enc]);   {noi18n}
     if not FConn.Send(M_VIDEO_START, vstart) then
       Exit;
     sent := False;

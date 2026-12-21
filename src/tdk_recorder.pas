@@ -69,7 +69,7 @@ const
     (Name: '21:9 · 2520×1080'; W: 2520; H: 1080));
 
 { tham số ffmpeg đầy đủ (không gồm đường dẫn ffmpeg) }
-function RecordArgs(const O: TRecordOpts): TStringArray;
+function RecordArgs(const O: TRecordOpts; UseDda: Boolean = False): TStringArray;
 { chuỗi bộ lọc khung xuất (không gồm nguồn) }
 function CanvasFilter(const O: TRecordOpts): string;
 { tên tệp mặc định: <thư mục>/tDesKit_2026-12-21_10-30-00.mp4 }
@@ -164,16 +164,21 @@ begin
   end;
 end;
 
-function RecordArgs(const O: TRecordOpts): TStringArray;
+function RecordArgs(const O: TRecordOpts; UseDda: Boolean): TStringArray;
 var
   inp: TStringArray;
   flt, vf, crf, ext{$IFDEF WINDOWS}, dev{$ENDIF}: string;
+  mi: Integer;
+  rel: TCapRect;
   fps: Integer;
 begin
   fps := O.Fps;
   if fps < 1 then
     fps := 30;
-  inp := CaptureInputArgs(O.Region, fps, O.Cursor, flt);
+  if UseDda and MonitorOf(O.Region, ListMonitors, mi, rel) then
+    inp := DdaInputArgs(mi, rel, fps, O.Cursor, flt)
+  else
+    inp := CaptureInputArgs(O.Region, fps, O.Cursor, flt);
   Result := ['-hide_banner', '-loglevel', 'error', '-y'];   // không dùng -thread_queue_size: ffmpeg mới (bản tải về Windows) báo lỗi với tùy chọn này
   Add(Result, inp);
   if O.Mic then
@@ -254,6 +259,7 @@ var
   buf: array[0..4095] of Char;
   log, q: string;
   t: QWord;
+  attempt: Integer;
 begin
   log := '';
   try
@@ -263,20 +269,39 @@ begin
       Exit;
     end;
     ForceDirectories(ExtractFileDir(FOpts.OutFile));
-    a := RecordArgs(FOpts);
-    FProc := TProcess.Create(nil);
-    FProc.Executable := FFmpegExe;
-    for i := 0 to High(a) do
-      FProc.Parameters.Add(a[i]);
-    FProc.Options := [poUsePipes, poNoConsole, poStderrToOutPut];
-    FProc.ShowWindow := swoHIDE;
-    try
-      FProc.Execute;
-    except
-      on E: Exception do
+    // Windows: gdigrab (nhận biết DPI) trước; ffmpeg thoát ngay (VD "Failed to capture image") thì thử Desktop Duplication
+    for attempt := 1 to {$IFDEF WINDOWS}2{$ELSE}1{$ENDIF} do
+    begin
+      a := RecordArgs(FOpts, attempt = 2);
+      FreeAndNil(FProc);
+      FProc := TProcess.Create(nil);
+      FProc.Executable := FFmpegExe;
+      for i := 0 to High(a) do
+        FProc.Parameters.Add(a[i]);
+      FProc.Options := [poUsePipes, poNoConsole, poStderrToOutPut];
+      FProc.ShowWindow := swoHIDE;
+      if attempt = 1 then
+        FFmpegEnv(FProc.Environment);
+      try
+        FProc.Execute;
+      except
+        on E: Exception do
+        begin
+          FErr := E.Message;
+          Exit;
+        end;
+      end;
+      t := GetTickCount64;
+      while FProc.Running and not FStop and (GetTickCount64 - t < 2500) do
+        Sleep(50);
+      if FProc.Running or FStop then
+        Break;
+      while FProc.Output.NumBytesAvailable > 0 do
       begin
-        FErr := E.Message;
-        Exit;
+        n := FProc.Output.Read(buf, SizeOf(buf));
+        if n <= 0 then
+          Break;
+        log := Copy(log + Copy(string(buf), 1, n), 1, 8000);
       end;
     end;
     FStarted := GetTickCount64;

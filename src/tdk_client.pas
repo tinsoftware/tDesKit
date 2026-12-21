@@ -69,7 +69,7 @@ type
     FState: TClientState;
     FErr, FHostErr: string;
     FTrust: Integer;          // 0 chưa trả lời · 1 tin · 2 không
-    FHostFp, FHostId, FHostName, FHostOS, FHostVer: string;
+    FHostFp, FHostId, FHostName, FHostOS, FHostVer, FEnc: string;
     FScreens: TMonitorList;
     FScreen: Integer;
     FCanControl, FCanClip: Boolean;
@@ -135,6 +135,7 @@ type
     function Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
     property HostFp: string read FHostFp;
     property HostId: string read FHostId;
+    property Encoder: string read FEnc;
     property HostName: string read FHostName;
     property HostOS: string read FHostOS;
     property RttMs: Integer read FRtt;
@@ -753,6 +754,7 @@ begin
       begin
         w := TJSONObject(d).Get('w', 0);
         h := TJSONObject(d).Get('h', 0);
+        FEnc := TJSONObject(d).Get('enc', '');
       end;
     finally
       d.Free;

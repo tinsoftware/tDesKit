@@ -384,8 +384,8 @@ begin
       Sleep(20);
     end;
     if last = csActive then
-      WriteLn(Format('stats rtt=%dms kbps=%d fps=%d frames=%d control=%s',
-        [c.RttMs, c.Kbps, c.FpsNow, frames, BoolToStr(c.CanControl, 'yes', 'no')]));   {noi18n}
+      WriteLn(Format('stats rtt=%dms kbps=%d fps=%d frames=%d control=%s capture=%s',
+        [c.RttMs, c.Kbps, c.FpsNow, frames, BoolToStr(c.CanControl, 'yes', 'no'), c.Encoder]));   {noi18n}
     c.Disconnect;
     c.WaitFor;
     if (last <> csActive) and (c.ErrText <> '') then

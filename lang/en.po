@@ -25,19 +25,19 @@ msgstr "tDesKit connects the two computers directly on the local network, end-to
 msgid "Chỉ điều khiển và ghi hình máy tính bạn sở hữu hoặc được người dùng máy đó đồng ý. Ghi lại màn hình có thông tin của người khác cần tuân thủ quy định về bảo vệ dữ liệu cá nhân."
 msgstr "Only control and record computers you own or whose user agrees. Recording a screen that shows other people's information must follow personal data protection rules."
 
-#: src/tdk_capture.pas:73
+#: src/tdk_capture.pas:81
 msgid "Màn hình %d"
 msgstr "Screen %d"
 
-#: src/tdk_capture.pas:75 src/tdk_cli.pas:178
+#: src/tdk_capture.pas:83 src/tdk_cli.pas:178
 msgid "chính"
 msgstr "main"
 
-#: src/tdk_capture.pas:308
+#: src/tdk_capture.pas:364
 msgid "Phiên Wayland chưa được hỗ trợ: đăng nhập bằng phiên \"Ubuntu on Xorg\" / X11 để quay và điều khiển màn hình."
 msgstr "Wayland sessions are not supported yet: log in with the \"Ubuntu on Xorg\" / X11 session to capture and control the screen."
 
-#: src/tdk_capture.pas:313
+#: src/tdk_capture.pas:369
 msgid "Không thấy màn hình X11 (biến DISPLAY trống)."
 msgstr "No X11 display found (DISPLAY is empty)."
 
@@ -197,83 +197,83 @@ msgstr "Missing app key after --find-app."
 msgid "Tham số không hợp lệ – xem --help."
 msgstr "Invalid arguments – see --help."
 
-#: src/tdk_client.pas:262 src/tdk_recorder.pas:262
+#: src/tdk_client.pas:263 src/tdk_recorder.pas:268
 msgid "Chưa có ffmpeg trên máy này."
 msgstr "ffmpeg is not available on this computer."
 
-#: src/tdk_client.pas:828
+#: src/tdk_client.pas:830
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr "%d computers on the network use the alias \"%s\" – connect by ID or IP address:"
 
-#: src/tdk_client.pas:833
+#: src/tdk_client.pas:835
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ."
 msgstr "No computer with ID %s was found on the local network."
 
-#: src/tdk_client.pas:834
+#: src/tdk_client.pas:836
 msgid "Máy kia cần tích \"Nhận kết nối\" và cùng mạng; ngoài mạng nội bộ hãy nhập địa chỉ IP."
 msgstr "The other computer must have \"Accept connections\" ticked and be on the same network; outside the local network, type its IP address."
 
-#: src/tdk_client.pas:843
+#: src/tdk_client.pas:845
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr "The other computer did not answer correctly – it may not be tDesKit or a firewall is blocking it."
 
-#: src/tdk_client.pas:845
+#: src/tdk_client.pas:847
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr "This address is not a tDesKit computer accepting connections."
 
-#: src/tdk_client.pas:847
+#: src/tdk_client.pas:849
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr "The two computers run different tDesKit versions – update both."
 
-#: src/tdk_client.pas:878
+#: src/tdk_client.pas:880
 msgid "Không kết nối được tới máy kia"
 msgstr "Could not connect to the other computer"
 
-#: src/tdk_client.pas:879
+#: src/tdk_client.pas:881
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr "Check that the other computer has \"Accept connections\" ticked in tRemote, is on the same network and the firewall allows tDesKit."
 
-#: src/tdk_client.pas:895
+#: src/tdk_client.pas:897
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr "The computer at this address has ID %s, not %s – disconnected (possible impersonation)."
 
-#: src/tdk_client.pas:903
+#: src/tdk_client.pas:905
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr "The other computer's device ID does not match – it may be an impersonation. Disconnected."
 
-#: src/tdk_client.pas:913
+#: src/tdk_client.pas:915
 msgid "Đã huỷ kết nối."
 msgstr "Connection cancelled."
 
-#: src/tdk_client.pas:928 src/tdk_client.pas:933 src/tdk_client.pas:972
+#: src/tdk_client.pas:930 src/tdk_client.pas:935 src/tdk_client.pas:974
 msgid "Mất kết nối."
 msgstr "Connection lost."
 
-#: src/tdk_client.pas:958
+#: src/tdk_client.pas:960
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr "Too many wrong passwords – the other computer is locked for %d seconds."
 
-#: src/tdk_client.pas:960
+#: src/tdk_client.pas:962
 msgid "Sai mật khẩu."
 msgstr "Wrong password."
 
-#: src/tdk_client.pas:978
+#: src/tdk_client.pas:980
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr "The user of the other computer declined (or did not answer within 60 seconds)."
 
-#: src/tdk_client.pas:980 src/tdk_client.pas:1039
+#: src/tdk_client.pas:982 src/tdk_client.pas:1041
 msgid "Máy kia đã ngắt kết nối."
 msgstr "The other computer disconnected."
 
-#: src/tdk_client.pas:985
+#: src/tdk_client.pas:987
 msgid "Máy kia trả lời không đúng."
 msgstr "The other computer sent an unexpected reply."
 
-#: src/tdk_client.pas:1000
+#: src/tdk_client.pas:1002
 msgid "Mất kết nối với máy kia."
 msgstr "Lost connection to the other computer."
 
-#: src/tdk_client.pas:1037
+#: src/tdk_client.pas:1039
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr "The user of the other computer ended the session."
 
@@ -317,59 +317,59 @@ msgstr "Enter / F3: next match"
 msgid "Không tìm thấy."
 msgstr "Not found."
 
-#: src/tdk_host.pas:468
+#: src/tdk_host.pas:475
 msgid "Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về."
 msgstr "The controlled computer has no ffmpeg – open tDesKit on it to download it."
 
-#: src/tdk_host.pas:539
+#: src/tdk_host.pas:536 src/tdk_host.pas:595
 msgid "Không quay được màn hình máy này."
 msgstr "Could not capture this computer's screen."
 
-#: src/tdk_host.pas:602
+#: src/tdk_host.pas:658
 msgid "Không đọc được màn hình của máy này."
 msgstr "Could not read this computer's screens."
 
-#: src/tdk_host.pas:726
+#: src/tdk_host.pas:782
 msgid "%s: bắt tay thất bại (%s)"
 msgstr "%s: handshake failed (%s)"
 
-#: src/tdk_host.pas:737
+#: src/tdk_host.pas:793
 msgid "%s: đang bị khoá vì nhập sai mật khẩu nhiều lần"
 msgstr "%s: locked after too many wrong passwords"
 
-#: src/tdk_host.pas:761
+#: src/tdk_host.pas:817
 msgid "%s (%s): sai mật khẩu"
 msgstr "%s (%s): wrong password"
 
-#: src/tdk_host.pas:774
+#: src/tdk_host.pas:830
 msgid "%s (%s) xin điều khiển máy này – chờ chấp nhận"
 msgstr "%s (%s) asks to control this computer – waiting for approval"
 
-#: src/tdk_host.pas:781
+#: src/tdk_host.pas:837
 msgid "%s (%s): không được chấp nhận"
 msgstr "%s (%s): not accepted"
 
-#: src/tdk_host.pas:808
+#: src/tdk_host.pas:864
 msgid "%s (%s) đang xem / điều khiển máy này"
 msgstr "%s (%s) is viewing / controlling this computer"
 
-#: src/tdk_host.pas:838
+#: src/tdk_host.pas:894
 msgid "%s (%s) đã ngắt kết nối"
 msgstr "%s (%s) disconnected"
 
-#: src/tdk_host.pas:1130
+#: src/tdk_host.pas:1186
 msgid "Không tạo được cổng mạng."
 msgstr "Could not open a network socket."
 
-#: src/tdk_host.pas:1143
+#: src/tdk_host.pas:1199
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr "Port %d is used by another program."
 
-#: src/tdk_host.pas:1151
+#: src/tdk_host.pas:1207
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr "Accepting connections – port %d"
 
-#: src/tdk_host.pas:1193
+#: src/tdk_host.pas:1249
 msgid "Đã dừng nhận kết nối"
 msgstr "Stopped accepting connections"
 
@@ -1081,7 +1081,7 @@ msgstr "Recording failed."
 msgid "Không quay được màn hình:"
 msgstr "Could not record the screen:"
 
-#: src/tdk_recorder.pas:333
+#: src/tdk_recorder.pas:358
 msgid "ffmpeg không ghi được tệp."
 msgstr "ffmpeg could not write the file."
 
