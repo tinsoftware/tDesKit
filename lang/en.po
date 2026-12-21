@@ -225,55 +225,55 @@ msgstr "This address is not a tDesKit computer accepting connections."
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr "The two computers run different tDesKit versions – update both."
 
-#: src/tdk_client.pas:874
+#: src/tdk_client.pas:878
 msgid "Không kết nối được tới máy kia"
 msgstr "Could not connect to the other computer"
 
-#: src/tdk_client.pas:875
+#: src/tdk_client.pas:879
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr "Check that the other computer has \"Accept connections\" ticked in tRemote, is on the same network and the firewall allows tDesKit."
 
-#: src/tdk_client.pas:891
+#: src/tdk_client.pas:895
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr "The computer at this address has ID %s, not %s – disconnected (possible impersonation)."
 
-#: src/tdk_client.pas:899
+#: src/tdk_client.pas:903
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr "The other computer's device ID does not match – it may be an impersonation. Disconnected."
 
-#: src/tdk_client.pas:909
+#: src/tdk_client.pas:913
 msgid "Đã huỷ kết nối."
 msgstr "Connection cancelled."
 
-#: src/tdk_client.pas:924 src/tdk_client.pas:929 src/tdk_client.pas:968
+#: src/tdk_client.pas:928 src/tdk_client.pas:933 src/tdk_client.pas:972
 msgid "Mất kết nối."
 msgstr "Connection lost."
 
-#: src/tdk_client.pas:954
+#: src/tdk_client.pas:958
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr "Too many wrong passwords – the other computer is locked for %d seconds."
 
-#: src/tdk_client.pas:956
+#: src/tdk_client.pas:960
 msgid "Sai mật khẩu."
 msgstr "Wrong password."
 
-#: src/tdk_client.pas:974
+#: src/tdk_client.pas:978
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr "The user of the other computer declined (or did not answer within 60 seconds)."
 
-#: src/tdk_client.pas:976 src/tdk_client.pas:1035
+#: src/tdk_client.pas:980 src/tdk_client.pas:1039
 msgid "Máy kia đã ngắt kết nối."
 msgstr "The other computer disconnected."
 
-#: src/tdk_client.pas:981
+#: src/tdk_client.pas:985
 msgid "Máy kia trả lời không đúng."
 msgstr "The other computer sent an unexpected reply."
 
-#: src/tdk_client.pas:996
+#: src/tdk_client.pas:1000
 msgid "Mất kết nối với máy kia."
 msgstr "Lost connection to the other computer."
 
-#: src/tdk_client.pas:1033
+#: src/tdk_client.pas:1037
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr "The user of the other computer ended the session."
 

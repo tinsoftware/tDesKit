@@ -226,55 +226,55 @@ msgstr ""
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr ""
 
-#: src/tdk_client.pas:874
+#: src/tdk_client.pas:878
 msgid "Không kết nối được tới máy kia"
 msgstr ""
 
-#: src/tdk_client.pas:875
+#: src/tdk_client.pas:879
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr ""
 
-#: src/tdk_client.pas:891
+#: src/tdk_client.pas:895
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr ""
 
-#: src/tdk_client.pas:899
+#: src/tdk_client.pas:903
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr ""
 
-#: src/tdk_client.pas:909
+#: src/tdk_client.pas:913
 msgid "Đã huỷ kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:924 src/tdk_client.pas:929 src/tdk_client.pas:968
+#: src/tdk_client.pas:928 src/tdk_client.pas:933 src/tdk_client.pas:972
 msgid "Mất kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:954
+#: src/tdk_client.pas:958
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr ""
 
-#: src/tdk_client.pas:956
+#: src/tdk_client.pas:960
 msgid "Sai mật khẩu."
 msgstr ""
 
-#: src/tdk_client.pas:974
+#: src/tdk_client.pas:978
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr ""
 
-#: src/tdk_client.pas:976 src/tdk_client.pas:1035
+#: src/tdk_client.pas:980 src/tdk_client.pas:1039
 msgid "Máy kia đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:981
+#: src/tdk_client.pas:985
 msgid "Máy kia trả lời không đúng."
 msgstr ""
 
-#: src/tdk_client.pas:996
+#: src/tdk_client.pas:1000
 msgid "Mất kết nối với máy kia."
 msgstr ""
 
-#: src/tdk_client.pas:1033
+#: src/tdk_client.pas:1037
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr ""
 

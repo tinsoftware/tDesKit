@@ -333,23 +333,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm mã hóa lỗi' }
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
-      # máy CI Windows có phiên desktop (như bước chụp ảnh) – thử quay màn hình + Remote Desktop qua 127.0.0.1; chưa ổn định thì chỉ cảnh báo
-      - name: Kiểm thử Remote Desktop + quay màn hình (thử nghiệm)
-        continue-on-error: true
+      # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
+      - name: Kiểm thử Remote Desktop + quay màn hình (Windows)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host '::warning::Máy CI không có ffmpeg – bỏ qua'; exit 0 }
-          ./bin/tDesKit-cli.exe --record-screen out/r1.mp4 --region 0,0,640,360 --canvas 1080x1920 --seconds 3
-          if ($LASTEXITCODE -ne 0) { Write-Host '::warning::--record-screen lỗi trên Windows'; exit 1 }
           $env:TDK_DATA = "$PWD\out\h"
-          $h = Start-Process ./bin/tDesKit-cli.exe -ArgumentList '--host','--password','Mat-Khau-1','--seconds','40' -PassThru -RedirectStandardOutput out/host.txt -NoNewWindow
-          Start-Sleep -Seconds 4
-          $fp = (Select-String -Path out/host.txt -Pattern '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}').Matches[0].Value
+          ./bin/tDesKit-cli.exe --install-ffmpeg
+          if ($LASTEXITCODE -ne 0) { throw 'Không tải được ffmpeg' }
+          ./bin/tDesKit-cli.exe --record-screen out/r1.mp4 --region 0,0,640,360 --canvas 1080x1920 --seconds 3
+          if ($LASTEXITCODE -ne 0) { throw '--record-screen lỗi' }
+          $h = Start-Process ./bin/tDesKit-cli.exe -ArgumentList '--host','--password','Mat-Khau-1','--alias','may-ci','--seconds','120' -PassThru -RedirectStandardOutput out/host.txt -NoNewWindow
+          Start-Sleep -Seconds 5
+          $id = (./bin/tDesKit-cli.exe --id).Split("`t")[0].Replace(' ', '')
+          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254*' } | Select-Object -First 1).IPAddress
           $env:TDK_DATA = "$PWD\out\c"
-          ./bin/tDesKit-cli.exe --connect 127.0.0.1 --password 'Mat-Khau-1' --fp $fp --seconds 4 --save out/rx.h264 --click 0.5,0.5
-          if ($LASTEXITCODE -ne 0) { Write-Host '::warning::--connect lỗi trên Windows'; Get-Content out/host.txt; exit 1 }
+          $env:TDK_DEBUG = '1'
+          foreach ($t in @('127.0.0.1', $ip, $id)) {
+            Write-Host "--- $t"
+            $o = ./bin/tDesKit-cli.exe --connect $t --password 'Mat-Khau-1' --trust --seconds 3 2>&1
+            $o
+            if (-not ($o -match '^state active')) { Get-Content out/host.txt; throw "Không vào được phiên qua $t" }
+          }
+          $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'sai' --trust --seconds 2 2>&1
+          if ($o -match '^state active') { throw 'Sai mật khẩu mà vẫn vào được' }
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
           Get-Content out/host.txt
+          $global:LASTEXITCODE = 0
       - name: Chụp ảnh giao diện (màn hình chính + 2 chế độ – lỗi thì ghi crash.log và CI báo đỏ)
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
