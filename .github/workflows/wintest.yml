@@ -22,6 +22,12 @@ jobs:
           fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr *> cli.log
           if ($LASTEXITCODE -ne 0) { Get-Content cli.log | Select-String 'Error|Fatal'; throw 'fpc' }
           Move-Item -Force bin/tdkcli.exe bin/tDesKit-cli.exe
+      - name: Socket test
+        run: |
+          New-Item -ItemType Directory -Force lib/t | Out-Null
+          fpc -O1 -Fusrc -FUlib/t -FEbin tests/tsock.lpr *> t.log
+          if ($LASTEXITCODE -ne 0) { Get-Content t.log | Select-String 'Error|Fatal'; throw 'fpc' }
+          ./bin/tsock.exe
       - name: ffmpeg
         run: |
           $env:TDK_DATA = "$PWD\out\h"
