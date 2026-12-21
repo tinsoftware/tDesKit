@@ -140,6 +140,8 @@ function TcpConnect(const Host: string; Port: Integer; TimeoutMs: Integer; out E
 procedure SplitHostPort(const S: string; out Host: string; out Port: Integer);
 procedure TuneSocket(H: TSocket; SndBuf: Integer);
 function SockSetTimeout(H: TSocket; Ms: Integer): Boolean;
+{ đặt socket về chế độ chặn (blocking) – xem TcpConnect }
+procedure SockSetBlocking(H: TSocket);
 
 implementation
 
@@ -849,12 +851,37 @@ begin
     Host := t;
 end;
 
+{$IFDEF WINDOWS}
+function ioctlsocket_(s: TSocket; cmd: LongInt; argp: PLongWord): LongInt; stdcall; external 'ws2_32.dll' name 'ioctlsocket';
+{$ENDIF}
+
+procedure SockSetBlocking(H: TSocket);
+{$IFDEF WINDOWS}
+var
+  v: LongWord;
+begin
+  v := 0;
+  ioctlsocket_(H, LongInt($8004667E) {FIONBIO}, @v);
+end;
+{$ELSE}
+var
+  fl: cint;
+begin
+  fl := FpFcntl(H, F_GETFL, 0);
+  if (fl >= 0) and ((fl and O_NONBLOCK) <> 0) then
+    FpFcntl(H, F_SETFL, fl and not O_NONBLOCK);
+end;
+{$ENDIF}
+
 function TcpConnect(const Host: string; Port: Integer; TimeoutMs: Integer; out Err: string): TSocketStream;
 begin
   Result := nil;
   Err := '';
   try
     Result := TInetSocket.Create(Host, Port, TimeoutMs);
+    // FPC 3.2.2 ssockets (Windows): sau khi kết nối có hẹn giờ, ioctlsocket(FIONBIO) đọc 4 byte từ biến enum 1 byte →
+    // socket có thể vẫn ở chế độ non-blocking, lần đọc đầu thất bại ngay ("máy kia không trả lời đúng"). Đặt lại cho chắc.
+    SockSetBlocking(Result.Handle);
     TuneSocket(Result.Handle, 0);
   except
     on E: Exception do

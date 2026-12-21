@@ -32,7 +32,8 @@ type
 
   TRemoteView = class(TModeView)
   private
-    PL, PR: TPanel;
+    PL: TScrollBox;   // cột trái cuộn được – màn hình thấp (1366×768, cỡ chữ lớn) không mất phần dưới
+    PR: TPanel;
     FServer: THostServer;
     FOpts: THostOpts;
     FPass: string;
@@ -318,11 +319,14 @@ begin
   AddBtn(_('Kết nối'), 'plug', bkPrimary, @ConnectClick);
   AddBtn(_('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
 
-  PL := TPanel.Create(Self);
+  PL := TScrollBox.Create(Self);
   PL.Parent := Work;
   PL.Align := alLeft;
-  PL.BevelOuter := bvNone;
+  PL.BorderStyle := bsNone;
   PL.Color := clWhite;
+  PL.HorzScrollBar.Visible := False;
+  PL.VertScrollBar.Tracking := True;
+  PL.VertScrollBar.Increment := S(24);
   PL.BorderSpacing.Around := S(12);
   PL.Width := S(560);
   PR := TPanel.Create(Self);
@@ -367,13 +371,13 @@ begin
   BtnName.SetBounds(S(460), y - S(2), BtnName.Width, BtnName.Height);
   y := y + S(38);
   l := Lbl(PL, _('Mật khẩu một lần'), S(20), y + S(4), S(130), ClrMuted);
-  LPass := Lbl(PL, '', S(150), y, S(160), ClrInk);
+  LPass := Lbl(PL, '', S(150), y, S(130), ClrInk);
   LPass.Font.Name := UIFontHead;
   LPass.Font.Size := FS(14);
   LPass.Font.Style := [fsBold];
   LPass.Height := S(30);
   BtnNewPass := Btn(PL, _('Đổi'), 'refresh-cw', bkLight, @NewPassClick);
-  BtnNewPass.SetBounds(S(320), y, BtnNewPass.Width, BtnNewPass.Height);
+  BtnNewPass.SetBounds(S(286), y, BtnNewPass.Width, BtnNewPass.Height);
   BtnCopy := Btn(PL, _('Sao chép lời mời'), 'copy', bkLight, @CopyClick);
   BtnCopy.Hint := _('Sao chép tin nhắn mời gồm tên máy, ID, mật khẩu, địa chỉ – dán vào Zalo / email gửi người cần điều khiển');
   BtnCopy.ShowHint := True;
@@ -517,8 +521,9 @@ var
   h: Integer;
 begin
   PL.Width := Max(S(560), (Work.ClientWidth - S(36)) div 2);
+  // nhật ký lấp phần còn lại khi cửa sổ cao; thấp thì giữ tối thiểu 80 px và cột trái cuộn
   h := PL.ClientHeight - MemoLog.Tag - S(16);
-  MemoLog.Height := Max(S(40), h);
+  MemoLog.Height := Max(S(80), h);
   MemoLog.Width := PL.ClientWidth - S(40);
   LstHosts.Height := Max(S(60), PR.ClientHeight - LstHosts.Tag - S(16));
   LstHosts.Width := Max(S(300), PR.ClientWidth - S(40));

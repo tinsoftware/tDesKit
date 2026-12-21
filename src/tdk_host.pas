@@ -717,6 +717,7 @@ var
   lst: TMonitorList;
 begin
   try
+    SockSetBlocking(FSock);
     SockSetTimeout(FSock, 15000);
     TuneSocket(FSock, 256 * 1024);   // bộ đệm gửi nhỏ – mạng chậm thì ffmpeg chờ, không dồn hình cũ
     FConn := TSecConn.Create(TSocketStream.Create(FSock), FInfo.Addr);
