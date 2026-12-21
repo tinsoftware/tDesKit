@@ -280,6 +280,8 @@ begin
       end;
     end;
     FStarted := GetTickCount64;
+    if GetEnvironmentVariable('TDK_DEBUG') = '1' then
+      WriteLn(StdErr, '[tdk] ffmpeg ', FProc.Parameters.DelimitedText);   {noi18n}
     while FProc.Running and not FStop do
     begin
       n := FProc.Output.NumBytesAvailable;
@@ -311,11 +313,22 @@ begin
       if FProc.Running then
         FProc.Terminate(0);
     end;
+    // ffmpeg thoát sớm (lỗi): đọc nốt thông báo còn trong ống
+    try
+      while FProc.Output.NumBytesAvailable > 0 do
+      begin
+        n := FProc.Output.Read(buf, SizeOf(buf));
+        if n <= 0 then
+          Break;
+        log := Copy(log + Copy(string(buf), 1, n), 1, 8000);
+      end;
+    except
+    end;
     FOk := FileExists(FOpts.OutFile) and (FileSizeOf(FOpts.OutFile) > 0);
     if not FOk then
     begin
       FLock.Enter;
-      FErr := Trim(log);
+      FErr := Trim(log) + ' [ffmpeg ' + IntToStr(FProc.ExitStatus) + ']';   {noi18n}
       if FErr = '' then
         FErr := _('ffmpeg không ghi được tệp.');
       FLock.Leave;

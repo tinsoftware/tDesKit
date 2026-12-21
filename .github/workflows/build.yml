@@ -340,8 +340,10 @@ jobs:
           $env:TDK_DATA = "$PWD\out\h"
           ./bin/tDesKit-cli.exe --install-ffmpeg
           if ($LASTEXITCODE -ne 0) { throw 'Không tải được ffmpeg' }
+          $env:TDK_DEBUG = '1'
           ./bin/tDesKit-cli.exe --record-screen out/r1.mp4 --region 0,0,640,360 --canvas 1080x1920 --seconds 3
           if ($LASTEXITCODE -ne 0) { throw '--record-screen lỗi' }
+          $env:TDK_DEBUG = ''
           $h = Start-Process ./bin/tDesKit-cli.exe -ArgumentList '--host','--password','Mat-Khau-1','--alias','may-ci','--seconds','120' -PassThru -RedirectStandardOutput out/host.txt -NoNewWindow
           Start-Sleep -Seconds 5
           $id = (./bin/tDesKit-cli.exe --id).Split("`t")[0].Replace(' ', '')
