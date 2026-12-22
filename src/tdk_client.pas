@@ -139,6 +139,10 @@ type
     procedure SendFiles(Paths: TStrings);
     procedure RequestList(const Path: string);
     procedure RequestFile(const Path: string);
+    { cửa sổ Tệp hai cột: tệp / thư mục (đệ quy) → thư mục RemoteDir bên kia ('' = Tải về\tDesKit bên đó) ·
+      lấy tệp / thư mục bên kia → LocalDir máy này ('' = RecvDir). Thư mục đích chỉ dùng khi máy kia báo "fdir" }
+    procedure SendItems(Paths: TStrings; const RemoteDir: string);
+    procedure RequestItems(Paths: TStrings; const LocalDir: string);
     function PopList(out Json: string): Boolean;
     function Transfers: TXferItems;
     function RecvDir: string;
@@ -682,9 +686,15 @@ begin
 end;
 
 procedure TRemoteClient.SendFiles(Paths: TStrings);
+begin
+  SendItems(Paths, '');
+end;
+
+procedure TRemoteClient.SendItems(Paths: TStrings; const RemoteDir: string);
 var
   i: Integer;
-  id: LongWord;
+  jobs: TXferJobs;
+  d: string;
 begin
   if not HasCap('file') or not CanControl then
     Exit;
@@ -697,13 +707,38 @@ begin
   finally
     FLock.Leave;
   end;
+  d := '';
+  if HasCap('fdir') then
+    d := RemoteDir;
+  jobs := nil;
   for i := 0 to Paths.Count - 1 do
-    if FileExists(Paths[i]) then
-    begin
-      id := FXfer.NewId;
-      FXfer.AddUpload(id, ExtractFileName(Paths[i]), Paths[i], FileSizeOf(Paths[i]));
-      FSenders.Add(TXferSender.Create(FXfer, @SendMsg, Paths[i], id));
-    end;
+    XferCollect(FXfer, Paths[i], d, 0, jobs);
+  if Length(jobs) > 0 then
+    FSenders.Add(TXferSender.CreateJobs(FXfer, @SendMsg, jobs));
+end;
+
+procedure TRemoteClient.RequestItems(Paths: TStrings; const LocalDir: string);
+var
+  i: Integer;
+  d: string;
+begin
+  if not HasCap('file') then
+    Exit;
+  FLock.Enter;
+  if FXfer = nil then
+    FXfer := TXferBook.Create(DefaultRecvDir(False));
+  FLock.Leave;
+  d := '';
+  if HasCap('fdir') and (LocalDir <> '') then
+  begin
+    d := ExcludeTrailingPathDelimiter(LocalDir);
+    FXfer.AllowDir(d);   // chỉ nhận vào thư mục chính máy này chọn
+  end;
+  for i := 0 to Paths.Count - 1 do
+    if d <> '' then
+      Push(M_FILE_GET, '{"path":' + JsonQ(Paths[i]) + ',"dir":' + JsonQ(d) + '}')   {noi18n}
+    else
+      Push(M_FILE_GET, '{"path":' + JsonQ(Paths[i]) + '}');   {noi18n}
 end;
 
 procedure TRemoteClient.RequestList(const Path: string);

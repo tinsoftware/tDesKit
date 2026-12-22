@@ -501,6 +501,7 @@ var
   files: TStringList;
   xferWait, xferDone, pending: Boolean;
   xferWant: Integer;
+  quiet: QWord;
   i: Integer;
   xs: TXferItems;
   js: string;
@@ -508,6 +509,7 @@ begin
   xferWait := False;
   xferDone := False;
   xferWant := 0;
+  quiet := 0;
   if Pos1(1) = '' then
   begin
     WriteLn(StdErr, _('Thiếu địa chỉ máy sau --connect.'));
@@ -614,7 +616,7 @@ begin
             begin
               if not c.HasCap('file') then
                 WriteLn(StdErr, _('Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ).'));
-              c.SendFiles(files);
+              c.SendItems(files, Opt('--to', ''));   // tệp hoặc thư mục; --to = thư mục đích bên máy kia
               xferWant := xferWant + files.Count;
               xferWait := True;
             end;
@@ -623,7 +625,13 @@ begin
           end;
           if Opt('--get', '') <> '' then
           begin
-            c.RequestFile(Opt('--get', ''));
+            files := TStringList.Create;
+            try
+              files.Add(Opt('--get', ''));
+              c.RequestItems(files, Opt('--into', ''));   // --into = thư mục máy này (mặc định Tải về\tDesKit)
+            finally
+              files.Free;
+            end;
             Inc(xferWant);
             xferWait := True;
           end;
@@ -640,6 +648,16 @@ begin
           for i := 0 to High(xs) do
             if xs[i].State = 0 then
               pending := True;
+          // lấy cả thư mục: các tệp tới lần lượt – coi là xong khi không còn lượt nào chạy trong 1,5 giây
+          if pending then
+            quiet := 0
+          else if quiet = 0 then
+          begin
+            quiet := GetTickCount64;
+            pending := True;
+          end
+          else if GetTickCount64 - quiet < 1500 then
+            pending := True;
           if not pending then
           begin
             for i := 0 to High(xs) do

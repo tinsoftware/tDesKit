@@ -25,27 +25,27 @@ msgstr "Always end-to-end encrypted (X25519 + ChaCha20-Poly1305), on the LAN and
 msgid "Chỉ điều khiển và ghi hình máy tính bạn sở hữu hoặc được người dùng máy đó đồng ý. Ghi lại màn hình có thông tin của người khác cần tuân thủ quy định về bảo vệ dữ liệu cá nhân."
 msgstr "Only control and record computers you own or whose user agrees. Recording a screen that shows other people's information must follow personal data protection rules."
 
-#: src/tdk_capture.pas:95
+#: src/tdk_capture.pas:101
 msgid "Màn hình %d"
 msgstr "Screen %d"
 
-#: src/tdk_capture.pas:97 src/tdk_cli.pas:186
+#: src/tdk_capture.pas:103 src/tdk_cli.pas:186
 msgid "chính"
 msgstr "main"
 
-#: src/tdk_capture.pas:487
-msgid "Phiên Windows của máy kia đang ngắt (cửa sổ Remote Desktop đã đóng) nên không có màn hình để chụp. Đăng nhập lại trên máy đó."
-msgstr "The other computer's Windows session is disconnected (the Remote Desktop window was closed), so there is no screen to capture. Sign in on that computer again."
+#: src/tdk_capture.pas:493
+msgid "Phiên Windows của máy kia đang ngắt (cửa sổ Remote Desktop đã đóng) nên không có màn hình để chụp. Đăng nhập lại trên máy đó, hoặc cài Chế độ dịch vụ Windows ở đó."
+msgstr "The other computer's Windows session is disconnected (the Remote Desktop window was closed), so there is no screen to capture. Sign in on that computer again, or install Windows service mode there."
 
-#: src/tdk_capture.pas:508
+#: src/tdk_capture.pas:514
 msgid "Máy kia đang khoá màn hình hoặc đang hiện hộp thoại bảo mật (UAC, Ctrl+Alt+Del) – Windows không cho chụp lúc này. Mở khoá / trả lời hộp thoại trên máy đó."
 msgstr "The other computer is locked or showing a secure dialog (UAC, Ctrl+Alt+Del) – Windows does not allow capture right now. Unlock it / answer the dialog on that computer."
 
-#: src/tdk_capture.pas:523
+#: src/tdk_capture.pas:603
 msgid "Phiên Wayland chưa được hỗ trợ: đăng nhập bằng phiên \"Ubuntu on Xorg\" / X11 để quay và điều khiển màn hình."
 msgstr "Wayland sessions are not supported yet: log in with the \"Ubuntu on Xorg\" / X11 session to capture and control the screen."
 
-#: src/tdk_capture.pas:528
+#: src/tdk_capture.pas:608
 msgid "Không thấy màn hình X11 (biến DISPLAY trống)."
 msgstr "No X11 display found (DISPLAY is empty)."
 
@@ -125,11 +125,11 @@ msgstr "The fixed password needs at least 10 characters."
 msgid "Đã cài và chạy dịch vụ tDesKit."
 msgstr "tDesKit service installed and running."
 
-#: src/tdk_cli.pas:254 src/tdk_remote.pas:1060
+#: src/tdk_cli.pas:254 src/tdk_remote.pas:1063
 msgid "Đã gỡ dịch vụ tDesKit."
 msgstr "tDesKit service removed."
 
-#: src/tdk_cli.pas:298 src/tdk_rdform.pas:334 src/tdk_remote.pas:165
+#: src/tdk_cli.pas:298 src/tdk_rdform.pas:346 src/tdk_remote.pas:165
 msgid "Ngắt"
 msgstr "Disconnect"
 
@@ -189,249 +189,281 @@ msgstr "Verification code"
 msgid "Mật khẩu"
 msgstr "Password"
 
-#: src/tdk_cli.pas:439 src/tdk_cli.pas:799
+#: src/tdk_cli.pas:439 src/tdk_cli.pas:817
 msgid "Ctrl+C để dừng."
 msgstr "Ctrl+C to stop."
 
-#: src/tdk_cli.pas:513
+#: src/tdk_cli.pas:515
 msgid "Thiếu địa chỉ máy sau --connect."
 msgstr "Missing computer address after --connect."
 
-#: src/tdk_cli.pas:529
+#: src/tdk_cli.pas:531
 msgid "Dùng mật khẩu đã lưu cho máy này."
 msgstr "Using the saved password for this computer."
 
-#: src/tdk_cli.pas:560
+#: src/tdk_cli.pas:562
 msgid "Máy mới – ID "
 msgstr "New computer – ID "
 
-#: src/tdk_cli.pas:560
+#: src/tdk_cli.pas:562
 msgid "mã xác minh: "
 msgstr "verification code: "
 
-#: src/tdk_cli.pas:561
+#: src/tdk_cli.pas:563
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr "Compare it with the ID shown on the other computer, then run again with --fp <ID> (or --trust)."
 
-#: src/tdk_cli.pas:616
+#: src/tdk_cli.pas:618
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr "The other computer does not support file transfer (older tDesKit)."
 
-#: src/tdk_cli.pas:699
+#: src/tdk_cli.pas:717
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr "No tDesKit computer accepting connections was found."
 
-#: src/tdk_cli.pas:716
+#: src/tdk_cli.pas:734
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr "This data folder was copied from another computer – run --new-id to create a new ID for this computer."
 
-#: src/tdk_cli.pas:759
+#: src/tdk_cli.pas:777
 msgid "--region cần dạng X,Y,W,H"
 msgstr "--region must be X,Y,W,H"
 
-#: src/tdk_cli.pas:770
+#: src/tdk_cli.pas:788
 msgid "Không có màn hình này – xem --screens."
 msgstr "No such screen – see --screens."
 
-#: src/tdk_cli.pas:777
+#: src/tdk_cli.pas:795
 msgid "Vùng quay quá nhỏ."
 msgstr "Recording region is too small."
 
-#: src/tdk_cli.pas:797
+#: src/tdk_cli.pas:815
 msgid "Đang quay"
 msgstr "Recording"
 
-#: src/tdk_cli.pas:813
+#: src/tdk_cli.pas:831
 msgid "Đã lưu"
 msgstr "Saved"
 
-#: src/tdk_cli.pas:845 src/tdk_tv.pas:2540
+#: src/tdk_cli.pas:863 src/tdk_tv.pas:2540
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr "The TV app is already up to date (%s)."
 
-#: src/tdk_cli.pas:876
+#: src/tdk_cli.pas:894
 msgid "Không thấy file hồ sơ."
 msgstr "Profile file not found."
 
-#: src/tdk_cli.pas:933
+#: src/tdk_cli.pas:951
 msgid "Thiếu khoá app sau --find-app."
 msgstr "Missing app key after --find-app."
 
-#: src/tdk_cli.pas:991
+#: src/tdk_cli.pas:1009
 msgid "Tham số không hợp lệ – xem --help."
 msgstr "Invalid arguments – see --help."
 
-#: src/tdk_client.pas:296 src/tdk_recorder.pas:268
+#: src/tdk_client.pas:300 src/tdk_recorder.pas:268
 msgid "Chưa có ffmpeg trên máy này."
 msgstr "ffmpeg is not available on this computer."
 
-#: src/tdk_client.pas:1009
+#: src/tdk_client.pas:1044
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr "%d computers on the network use the alias \"%s\" – connect by ID or IP address:"
 
-#: src/tdk_client.pas:1024
+#: src/tdk_client.pas:1059
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr "The other computer did not answer correctly – it may not be tDesKit or a firewall is blocking it."
 
-#: src/tdk_client.pas:1026
+#: src/tdk_client.pas:1061
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr "This address is not a tDesKit computer accepting connections."
 
-#: src/tdk_client.pas:1028
+#: src/tdk_client.pas:1063
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr "The two computers run different tDesKit versions – update both."
 
-#: src/tdk_client.pas:1065
+#: src/tdk_client.pas:1100
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
 msgstr "No computer with ID %s was found on the local network, and it is not online over the Internet."
 
-#: src/tdk_client.pas:1066
+#: src/tdk_client.pas:1101
 msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
 msgstr "The other computer needs \"Accept connections\" (same network) or \"Allow connections over the Internet\"."
 
-#: src/tdk_client.pas:1078
+#: src/tdk_client.pas:1113
 msgid "Không kết nối được tới máy kia"
 msgstr "Could not connect to the other computer"
 
-#: src/tdk_client.pas:1079
+#: src/tdk_client.pas:1114
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr "Check that the other computer has \"Accept connections\" ticked in tRemote, is on the same network and the firewall allows tDesKit."
 
-#: src/tdk_client.pas:1095
+#: src/tdk_client.pas:1130
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr "The computer at this address has ID %s, not %s – disconnected (possible impersonation)."
 
-#: src/tdk_client.pas:1103
+#: src/tdk_client.pas:1138
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr "The other computer's device ID does not match – it may be an impersonation. Disconnected."
 
-#: src/tdk_client.pas:1113
+#: src/tdk_client.pas:1148
 msgid "Đã huỷ kết nối."
 msgstr "Connection cancelled."
 
-#: src/tdk_client.pas:1128 src/tdk_client.pas:1133 src/tdk_client.pas:1181 src/tdk_xfer.pas:550
+#: src/tdk_client.pas:1163 src/tdk_client.pas:1168 src/tdk_client.pas:1216 src/tdk_xfer.pas:724
 msgid "Mất kết nối."
 msgstr "Connection lost."
 
-#: src/tdk_client.pas:1160
+#: src/tdk_client.pas:1195
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr "Too many wrong passwords – the other computer is locked for %d seconds."
 
-#: src/tdk_client.pas:1164
+#: src/tdk_client.pas:1199
 msgid "Sai mật khẩu."
 msgstr "Wrong password."
 
-#: src/tdk_client.pas:1187
+#: src/tdk_client.pas:1222
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr "The user of the other computer declined (or did not answer within 60 seconds)."
 
-#: src/tdk_client.pas:1189 src/tdk_client.pas:1249
+#: src/tdk_client.pas:1224 src/tdk_client.pas:1284
 msgid "Máy kia đã ngắt kết nối."
 msgstr "The other computer disconnected."
 
-#: src/tdk_client.pas:1194
+#: src/tdk_client.pas:1229
 msgid "Máy kia trả lời không đúng."
 msgstr "The other computer sent an unexpected reply."
 
-#: src/tdk_client.pas:1209
+#: src/tdk_client.pas:1244
 msgid "Mất kết nối với máy kia."
 msgstr "Lost connection to the other computer."
 
-#: src/tdk_client.pas:1247
+#: src/tdk_client.pas:1282
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr "The user of the other computer ended the session."
 
-#: src/tdk_filesform.pas:65
-msgid "Tệp – %s"
-msgstr "Files – %s"
-
-#: src/tdk_filesform.pas:77
+#: src/tdk_filesform.pas:101
 msgid "Lên thư mục cha"
 msgstr "Up one folder"
 
-#: src/tdk_filesform.pas:85
+#: src/tdk_filesform.pas:108
 msgid "Làm mới"
 msgstr "Refresh"
 
-#: src/tdk_filesform.pas:86
-msgid "Lấy về máy này"
-msgstr "Download to this computer"
-
-#: src/tdk_filesform.pas:99
+#: src/tdk_filesform.pas:123
 msgid "Tên"
 msgstr "Name"
 
-#: src/tdk_filesform.pas:100
+#: src/tdk_filesform.pas:124
 msgid "Dung lượng"
 msgstr "Size"
 
-#: src/tdk_filesform.pas:101
+#: src/tdk_filesform.pas:125
 msgid "Ngày sửa"
 msgstr "Modified"
 
-#: src/tdk_filesform.pas:102
-msgid "Gửi tệp sang máy kia…"
-msgstr "Send files to the other computer…"
-
-#: src/tdk_filesform.pas:103
-msgid "Mở thư mục nhận"
-msgstr "Open download folder"
-
-#: src/tdk_filesform.pas:108
-msgid "Kéo thả tệp vào đây để gửi · tệp gửi đi lưu ở Tải về\\tDesKit của máy kia"
-msgstr "Drag files here to send · they are saved in Downloads\\tDesKit on the other computer"
-
-#: src/tdk_filesform.pas:114 src/tdk_rdform.pas:304
-msgid "Tệp"
-msgstr "Files"
-
-#: src/tdk_filesform.pas:115
-msgid "Chiều"
-msgstr "Direction"
-
-#: src/tdk_filesform.pas:116
-msgid "Tiến độ"
-msgstr "Progress"
-
-#: src/tdk_filesform.pas:117
-msgid "Lưu ở"
-msgstr "Saved to"
-
-#: src/tdk_filesform.pas:131
-msgid "Phiên đã đóng."
-msgstr "The session has closed."
-
-#: src/tdk_filesform.pas:177
-msgid "gửi đi"
-msgstr "sent"
-
-#: src/tdk_filesform.pas:177
-msgid "nhận về"
-msgstr "received"
-
-#: src/tdk_filesform.pas:179 src/tdk_view.pas:405
-msgid "xong"
-msgstr "done"
-
-#: src/tdk_filesform.pas:180 src/tdk_view.pas:407
-msgid "lỗi"
-msgstr "failed"
-
-#: src/tdk_filesform.pas:217
+#: src/tdk_filesform.pas:214
 msgid "Máy kia chưa cho quyền điều khiển – không xem / lấy tệp được."
 msgstr "The other computer has not granted control – files cannot be browsed or downloaded."
 
-#: src/tdk_filesform.pas:341
-msgid "Chọn tệp (không phải thư mục) để lấy về."
-msgstr "Select files (not folders) to download."
+#: src/tdk_filesform.pas:283
+msgid "Tệp – %s"
+msgstr "Files – %s"
 
-#: src/tdk_filesform.pas:343
-msgid "Đang lấy %d tệp về %s"
-msgstr "Downloading %d file(s) to %s"
+#: src/tdk_filesform.pas:293
+msgid "Máy này"
+msgstr "This computer"
 
-#: src/tdk_filesform.pas:354
-msgid "Gửi tệp sang máy kia"
-msgstr "Send files to the other computer"
+#: src/tdk_filesform.pas:294
+msgid "Máy kia – %s"
+msgstr "Other computer – %s"
+
+#: src/tdk_filesform.pas:297
+msgid "Gửi sang máy kia"
+msgstr "Send to other computer"
+
+#: src/tdk_filesform.pas:298
+msgid "Gửi tệp / thư mục đang chọn ở cột Máy này vào thư mục đang mở ở cột Máy kia"
+msgstr "Send the selected files / folders in This computer to the folder open in Other computer"
+
+#: src/tdk_filesform.pas:300
+msgid "Lấy về máy này"
+msgstr "Download to this computer"
+
+#: src/tdk_filesform.pas:301
+msgid "Lấy tệp / thư mục đang chọn ở cột Máy kia về thư mục đang mở ở cột Máy này"
+msgstr "Download the selected files / folders in Other computer to the folder open in This computer"
+
+#: src/tdk_filesform.pas:303 src/tdk_record.pas:188 src/tdk_settings.pas:439
+msgid "Mở thư mục"
+msgstr "Open folder"
+
+#: src/tdk_filesform.pas:308
+msgid "Bấm đúp tệp để chuyển ngay · kéo thả từ Explorer để gửi"
+msgstr "Double-click a file to transfer it · drag from Explorer to send"
+
+#: src/tdk_filesform.pas:314 src/tdk_rdform.pas:305
+msgid "Tệp"
+msgstr "Files"
+
+#: src/tdk_filesform.pas:315
+msgid "Chiều"
+msgstr "Direction"
+
+#: src/tdk_filesform.pas:316
+msgid "Tiến độ"
+msgstr "Progress"
+
+#: src/tdk_filesform.pas:317
+msgid "Lưu ở"
+msgstr "Saved to"
+
+#: src/tdk_filesform.pas:334
+msgid "Phiên đã đóng."
+msgstr "The session has closed."
+
+#: src/tdk_filesform.pas:391
+msgid "Máy kia dùng tDesKit bản cũ: tệp gửi đi lưu ở Tải về\\tDesKit bên đó, chỉ lấy về được tệp lẻ."
+msgstr "The other computer runs an older tDesKit: sent files go to Downloads\\tDesKit there, and only single files can be downloaded."
+
+#: src/tdk_filesform.pas:416
+msgid "gửi đi"
+msgstr "sent"
+
+#: src/tdk_filesform.pas:416
+msgid "nhận về"
+msgstr "received"
+
+#: src/tdk_filesform.pas:418 src/tdk_view.pas:405
+msgid "xong"
+msgstr "done"
+
+#: src/tdk_filesform.pas:419 src/tdk_view.pas:407
+msgid "lỗi"
+msgstr "failed"
+
+#: src/tdk_filesform.pas:424
+msgid "đang chờ"
+msgstr "waiting"
+
+#: src/tdk_filesform.pas:446
+msgid "Chọn tệp hoặc thư mục ở cột Máy kia."
+msgstr "Select files or folders in Other computer."
+
+#: src/tdk_filesform.pas:450
+msgid "Đang lấy %d mục về %s"
+msgstr "Downloading %d items to %s"
+
+#: src/tdk_filesform.pas:466
+msgid "Chọn tệp hoặc thư mục ở cột Máy này."
+msgstr "Select files or folders in This computer."
+
+#: src/tdk_filesform.pas:470
+msgid "Đang gửi %d mục sang %s"
+msgstr "Sending %d items to %s"
+
+#: src/tdk_filesform.pas:470
+msgid "Tải về\\tDesKit của máy kia"
+msgstr "Downloads\\tDesKit on the other computer"
 
 #: src/tdk_guideform.pas:644 src/tdk_guideform.pas:988
 msgid "Sao chép"
@@ -477,7 +509,7 @@ msgstr "Not found."
 msgid "Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về."
 msgstr "The controlled computer has no ffmpeg – open tDesKit on it to download it."
 
-#: src/tdk_host.pas:735 src/tdk_host.pas:773
+#: src/tdk_host.pas:735 src/tdk_host.pas:776
 msgid "tDesKit tự thử lại…"
 msgstr "tDesKit will retry automatically…"
 
@@ -489,103 +521,111 @@ msgstr "Could not capture this computer's screen."
 msgid "Windows từ chối quyền chụp: màn hình có thể đang khoá, tắt hoặc ở chế độ ngủ, hoặc máy đang được mở qua Remote Desktop của Windows mà cửa sổ đó bị thu nhỏ / đã đóng."
 msgstr "Windows denied screen capture: the screen may be locked, off or asleep, or the computer is used through Windows Remote Desktop with that window minimized / closed."
 
-#: src/tdk_host.pas:771
-msgid "Máy này đang chạy trong phiên Remote Desktop – chỉ chụp được khi cửa sổ đó đang mở."
-msgstr "This computer is running in a Remote Desktop session – capture works only while that window is open."
+#: src/tdk_host.pas:773
+msgid "Máy này đang chạy trong phiên Remote Desktop mà cửa sổ Remote Desktop đang thu nhỏ – Windows ngừng vẽ màn hình nên không có hình."
+msgstr "This computer runs in a Remote Desktop session whose window is minimized – Windows stops drawing the screen, so there is no picture."
 
-#: src/tdk_host.pas:829 src/tdk_host.pas:1465
+#: src/tdk_host.pas:774
+msgid "Mở lại cửa sổ đó; hoặc trên máy đang mở Remote Desktop bấm \"Giữ hình RDP\" (thanh phiên tDesKit) rồi mở lại Remote Desktop; hoặc cài Chế độ dịch vụ Windows trên máy này."
+msgstr "Restore that window; or on the computer running Remote Desktop click \"Keep RDP picture\" (tDesKit session bar) and reopen Remote Desktop; or install Windows service mode on this computer."
+
+#: src/tdk_host.pas:832 src/tdk_host.pas:1482
 msgid "Không đọc được màn hình của máy này."
 msgstr "Could not read this computer's screens."
 
-#: src/tdk_host.pas:895
+#: src/tdk_host.pas:898
 msgid "%s (%s) gửi Ctrl+Alt+Del"
 msgstr "%s (%s) sent Ctrl+Alt+Del"
 
-#: src/tdk_host.pas:897
+#: src/tdk_host.pas:900
 msgid "Ctrl+Alt+Del chỉ gửi được khi máy kia chạy tDesKit ở chế độ dịch vụ Windows."
 msgstr "Ctrl+Alt+Del can only be sent when the other computer runs tDesKit as a Windows service."
 
-#: src/tdk_host.pas:960
+#: src/tdk_host.pas:963
 msgid "%s: bắt tay thất bại (%s)"
 msgstr "%s: handshake failed (%s)"
 
-#: src/tdk_host.pas:971
+#: src/tdk_host.pas:974
 msgid "%s: đang bị khoá vì nhập sai mật khẩu nhiều lần"
 msgstr "%s: locked after too many wrong passwords"
 
-#: src/tdk_host.pas:1006
+#: src/tdk_host.pas:1009
 msgid "%s (%s): sai mật khẩu"
 msgstr "%s (%s): wrong password"
 
-#: src/tdk_host.pas:1019
+#: src/tdk_host.pas:1022
 msgid "%s (%s) xin điều khiển máy này – chờ chấp nhận"
 msgstr "%s (%s) asks to control this computer – waiting for approval"
 
-#: src/tdk_host.pas:1026
+#: src/tdk_host.pas:1029
 msgid "%s (%s): không được chấp nhận"
 msgstr "%s (%s): not accepted"
 
-#: src/tdk_host.pas:1055
+#: src/tdk_host.pas:1058
 msgid "%s (%s) đang xem trình chiếu"
 msgstr "%s (%s) is watching the presentation"
 
-#: src/tdk_host.pas:1063
+#: src/tdk_host.pas:1066
 msgid "%s (%s) đang xem / điều khiển máy này"
 msgstr "%s (%s) is viewing / controlling this computer"
 
-#: src/tdk_host.pas:1095
+#: src/tdk_host.pas:1098
 msgid "%s (%s) đã ngắt kết nối"
 msgstr "%s (%s) disconnected"
 
-#: src/tdk_host.pas:1179
+#: src/tdk_host.pas:1190
 msgid "Nhận tệp từ %s (%s): %s"
 msgstr "Received a file from %s (%s): %s"
 
-#: src/tdk_host.pas:1205
+#: src/tdk_host.pas:1216
 msgid "Không lấy được tệp này."
 msgstr "This file cannot be downloaded."
 
-#: src/tdk_host.pas:1214
+#: src/tdk_host.pas:1224
+msgid "Thư mục trống."
+msgstr "The folder is empty."
+
+#: src/tdk_host.pas:1231
 msgid "%s (%s) lấy tệp: %s"
 msgstr "%s (%s) downloaded: %s"
 
-#: src/tdk_host.pas:1453
+#: src/tdk_host.pas:1470
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr "Turn on accepting connections before presenting."
 
-#: src/tdk_host.pas:1458
+#: src/tdk_host.pas:1475
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr "The join code needs at least 4 characters."
 
-#: src/tdk_host.pas:1483
+#: src/tdk_host.pas:1500
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr "Started presenting this screen."
 
-#: src/tdk_host.pas:1512 src/tdk_share.pas:476
+#: src/tdk_host.pas:1529 src/tdk_share.pas:476
 msgid "Đã dừng trình chiếu."
 msgstr "Presentation stopped."
 
-#: src/tdk_host.pas:1807
+#: src/tdk_host.pas:1824
 msgid "Không tạo được cổng mạng."
 msgstr "Could not open a network socket."
 
-#: src/tdk_host.pas:1820
+#: src/tdk_host.pas:1837
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr "Port %d is used by another program."
 
-#: src/tdk_host.pas:1828
+#: src/tdk_host.pas:1845
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr "Accepting connections – port %d"
 
-#: src/tdk_host.pas:1842
+#: src/tdk_host.pas:1859
 msgid "Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối)."
 msgstr "Internet connections on (relay server, end-to-end encrypted)."
 
-#: src/tdk_host.pas:1847
+#: src/tdk_host.pas:1864
 msgid "Tắt kết nối qua Internet."
 msgstr "Internet connections off."
 
-#: src/tdk_host.pas:1920
+#: src/tdk_host.pas:1937
 msgid "Đã dừng nhận kết nối"
 msgstr "Stopped accepting connections"
 
@@ -985,7 +1025,7 @@ msgstr "Activate Pro"
 msgid "Mua / gia hạn Pro"
 msgstr "Buy / renew Pro"
 
-#: src/tdk_proform.pas:142 src/tdk_proform.pas:376 src/tdk_remote.pas:1052 src/tdk_settings.pas:245
+#: src/tdk_proform.pas:142 src/tdk_proform.pas:376 src/tdk_remote.pas:1055 src/tdk_settings.pas:245
 msgid "Đóng"
 msgstr "Close"
 
@@ -1109,133 +1149,153 @@ msgstr "%s is a PRO feature."
 msgid "Kích hoạt Pro…"
 msgstr "Activate Pro…"
 
-#: src/tdk_rdform.pas:259
+#: src/tdk_rdform.pas:260
 msgid "Màn hình của máy kia"
 msgstr "Screen of the other computer"
 
-#: src/tdk_rdform.pas:265
+#: src/tdk_rdform.pas:266
 msgid "Nhanh"
 msgstr "Fast"
 
-#: src/tdk_rdform.pas:266 src/tdk_record.pas:262 src/tdk_remote.pas:488 src/tdk_share.pas:173
+#: src/tdk_rdform.pas:267 src/tdk_record.pas:262 src/tdk_remote.pas:488 src/tdk_share.pas:173
 msgid "Cân bằng"
 msgstr "Balanced"
 
-#: src/tdk_rdform.pas:267
+#: src/tdk_rdform.pas:268
 msgid "Nét chữ"
 msgstr "Sharp text"
 
-#: src/tdk_rdform.pas:270
+#: src/tdk_rdform.pas:271
 msgid "Chất lượng hình: Nhanh (mạng yếu) · Cân bằng · Nét chữ (mạng LAN nhanh, đọc code)"
 msgstr "Picture quality: Fast (weak network) · Balanced · Sharp text (fast LAN, reading code)"
 
-#: src/tdk_rdform.pas:276 src/tdk_rdform.pas:663
+#: src/tdk_rdform.pas:277 src/tdk_rdform.pas:691
 msgid "1:1"
 msgstr "1:1"
 
-#: src/tdk_rdform.pas:277
+#: src/tdk_rdform.pas:278
 msgid "Vừa cửa sổ / đúng kích thước 1:1"
 msgstr "Fit window / actual size 1:1"
 
-#: src/tdk_rdform.pas:285
+#: src/tdk_rdform.pas:286
 msgid "Toàn màn hình"
 msgstr "Full screen"
 
-#: src/tdk_rdform.pas:286
+#: src/tdk_rdform.pas:287
 msgid "Toàn màn hình (Ctrl+Alt+Enter)"
 msgstr "Full screen (Ctrl+Alt+Enter)"
 
-#: src/tdk_rdform.pas:294
+#: src/tdk_rdform.pas:295
 msgid "Gửi clipboard"
 msgstr "Send clipboard"
 
-#: src/tdk_rdform.pas:295
+#: src/tdk_rdform.pas:296
 msgid "Gửi chữ trong clipboard máy này sang máy kia"
 msgstr "Send the text on this computer's clipboard to the other computer"
 
-#: src/tdk_rdform.pas:305
+#: src/tdk_rdform.pas:306
 msgid "Truyền tệp: xem thư mục máy kia, lấy về, gửi đi (hoặc kéo thả tệp vào cửa sổ này)"
 msgstr "File transfer: browse the other computer, download, send (or drag files onto this window)"
 
-#: src/tdk_rdform.pas:315
+#: src/tdk_rdform.pas:316
 msgid "Gửi Ctrl+Alt+Del (máy kia chạy chế độ dịch vụ Windows) – mở khoá màn hình, Trình quản lý tác vụ, đổi mật khẩu"
 msgstr "Send Ctrl+Alt+Del (the other computer runs the Windows service) – unlock, Task Manager, change password"
 
 #: src/tdk_rdform.pas:326
+msgid "Giữ hình RDP"
+msgstr "Keep RDP picture"
+
+#: src/tdk_rdform.pas:327
+msgid "Máy này đang mở Remote Desktop tới máy kia? Bật để Windows vẫn vẽ màn hình khi cửa sổ Remote Desktop thu nhỏ (không cần quyền quản trị), rồi mở lại Remote Desktop."
+msgstr "Is this computer running Remote Desktop to the other one? Turn on so Windows keeps drawing the screen when the Remote Desktop window is minimized (no admin rights), then reopen Remote Desktop."
+
+#: src/tdk_rdform.pas:338
 msgid "Kết nối lại"
 msgstr "Reconnect"
 
-#: src/tdk_rdform.pas:399 src/tdk_rdform.pas:499
+#: src/tdk_rdform.pas:411 src/tdk_rdform.pas:516
 msgid "Đang kết nối…"
 msgstr "Connecting…"
 
-#: src/tdk_rdform.pas:500
+#: src/tdk_rdform.pas:517
 msgid "Chờ xác minh máy kia…"
 msgstr "Waiting to verify the other computer…"
 
-#: src/tdk_rdform.pas:501
+#: src/tdk_rdform.pas:518
 msgid "Đang kiểm tra mật khẩu…"
 msgstr "Checking password…"
 
-#: src/tdk_rdform.pas:502
+#: src/tdk_rdform.pas:519
 msgid "Chờ người dùng máy kia chấp nhận…"
 msgstr "Waiting for the other user to accept…"
 
-#: src/tdk_rdform.pas:506 src/tdk_rdform.pas:508 src/tdk_rdform.pas:510
+#: src/tdk_rdform.pas:523 src/tdk_rdform.pas:525 src/tdk_rdform.pas:527
 msgid "Đã kết nối"
 msgstr "Connected"
 
-#: src/tdk_rdform.pas:506
+#: src/tdk_rdform.pas:523
 msgid "trực tiếp qua Internet (P2P)"
 msgstr "direct over the Internet (P2P)"
 
-#: src/tdk_rdform.pas:508
+#: src/tdk_rdform.pas:525
 msgid "qua máy chủ chuyển tiếp"
 msgstr "via relay server"
 
-#: src/tdk_rdform.pas:510
+#: src/tdk_rdform.pas:527
 msgid "trực tiếp (LAN)"
 msgstr "direct (LAN)"
 
-#: src/tdk_rdform.pas:515
+#: src/tdk_rdform.pas:532
 msgid "chỉ xem"
 msgstr "view only"
 
-#: src/tdk_rdform.pas:518
+#: src/tdk_rdform.pas:535
 msgid "Đã ngắt"
 msgstr "Disconnected"
 
-#: src/tdk_rdform.pas:549
+#: src/tdk_rdform.pas:566
 msgid "Lần đầu kết nối tới máy %s."
 msgstr "First connection to computer %s."
 
-#: src/tdk_rdform.pas:550
+#: src/tdk_rdform.pas:567
 msgid "ID máy:"
 msgstr "Computer ID:"
 
-#: src/tdk_rdform.pas:551
+#: src/tdk_rdform.pas:568
 msgid "Mã xác minh:"
 msgstr "Verification code:"
 
-#: src/tdk_rdform.pas:552
+#: src/tdk_rdform.pas:569
 msgid "So với ID / mã xác minh hiện trên máy kia (tDesKit › tRemote). Khớp thì bấm Có – lần sau không hỏi lại."
 msgstr "Compare with the ID / verification code shown on the other computer (tDesKit › tRemote). If it matches click Yes – you will not be asked again."
 
-#: src/tdk_rdform.pas:553
+#: src/tdk_rdform.pas:570
 msgid "Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh."
 msgstr "If not, click No: someone may be impersonating it. Next time type the 9-digit ID to verify automatically."
 
-#: src/tdk_rdform.pas:571
+#: src/tdk_rdform.pas:588
 msgid "Chờ người dùng máy kia bấm Chấp nhận…"
 msgstr "Waiting for the other user to click Accept…"
 
-#: src/tdk_rdform.pas:576
+#: src/tdk_rdform.pas:593
 msgid "Đã ngắt kết nối."
 msgstr "Disconnected."
 
-#: src/tdk_rdform.pas:661
+#: src/tdk_rdform.pas:689
 msgid "Vừa cửa sổ"
 msgstr "Fit window"
+
+#: src/tdk_rdform.pas:742
+msgid "Đã bật giữ hình Remote Desktop trên máy này. Đóng cửa sổ Remote Desktop (mstsc) rồi mở lại để áp dụng – sau đó thu nhỏ cửa sổ đó vẫn có hình."
+msgstr "Keep RDP picture is on for this computer. Close the Remote Desktop window (mstsc) and open it again to apply – after that the picture stays when it is minimized."
+
+#: src/tdk_rdform.pas:744
+msgid "Nếu cửa sổ Remote Desktop được mở từ máy khác, bấm nút này trên máy đó (cần tDesKit), hoặc cài Chế độ dịch vụ Windows trên máy được điều khiển."
+msgstr "If Remote Desktop is opened from another computer, click this button there (needs tDesKit), or install Windows service mode on the controlled computer."
+
+#: src/tdk_rdform.pas:748
+msgid "Không ghi được cài đặt Remote Desktop trên máy này."
+msgstr "Could not write the Remote Desktop setting on this computer."
 
 #: src/tdk_record.pas:123 src/tdk_ui.pas:175
 msgid "Dừng"
@@ -1248,10 +1308,6 @@ msgstr "Start recording (F9)"
 #: src/tdk_record.pas:187
 msgid "Chọn vùng"
 msgstr "Select region"
-
-#: src/tdk_record.pas:188 src/tdk_settings.pas:439
-msgid "Mở thư mục"
-msgstr "Open folder"
 
 #: src/tdk_record.pas:208
 msgid "Vùng quay"
@@ -1553,7 +1609,7 @@ msgstr "Unattended access (fixed password)"
 msgid "Đặt mật khẩu cố định…"
 msgstr "Set fixed password…"
 
-#: src/tdk_remote.pas:424 src/tdk_remote.pas:997
+#: src/tdk_remote.pas:424 src/tdk_remote.pas:1000
 msgid "Chạy như dịch vụ Windows…"
 msgstr "Run as a Windows service…"
 
@@ -1801,131 +1857,135 @@ msgstr "Running – accepts connections with the fixed password."
 msgid "Đang khởi động…"
 msgstr "Starting…"
 
-#: src/tdk_remote.pas:995
+#: src/tdk_remote.pas:994
+msgid "Máy này đang mở qua Remote Desktop – thu nhỏ / đóng cửa sổ đó thì máy khác mất hình; nên cài dịch vụ."
+msgstr "This computer is open via Remote Desktop – minimizing / closing that window stops the picture for others; install the service."
+
+#: src/tdk_remote.pas:998
 msgid "Dịch vụ Windows…"
 msgstr "Windows service…"
 
-#: src/tdk_remote.pas:1014
+#: src/tdk_remote.pas:1017
 msgid "Chưa cài được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị)."
 msgstr "The service was not installed (click Yes on the administrator prompt)."
 
-#: src/tdk_remote.pas:1021
+#: src/tdk_remote.pas:1024
 msgid "Dịch vụ tDesKit đang chạy – kết nối được bằng mật khẩu cố định cả khi màn hình khoá hoặc chưa ai đăng nhập."
 msgstr "The tDesKit service is running – connect with the fixed password even when the screen is locked or nobody is signed in."
 
-#: src/tdk_remote.pas:1023
+#: src/tdk_remote.pas:1026
 msgid "Cài dịch vụ lỗi (mã %d)."
 msgstr "Installing the service failed (code %d)."
 
-#: src/tdk_remote.pas:1037 src/tdk_winsvc.pas:303
+#: src/tdk_remote.pas:1040 src/tdk_winsvc.pas:303
 msgid "Đặt mật khẩu cố định trước (dịch vụ chỉ nhận kết nối bằng mật khẩu cố định)."
 msgstr "Set a fixed password first (the service only accepts the fixed password)."
 
-#: src/tdk_remote.pas:1040
+#: src/tdk_remote.pas:1043
 msgid "Chạy như dịch vụ Windows"
 msgstr "Run as a Windows service"
 
-#: src/tdk_remote.pas:1041
+#: src/tdk_remote.pas:1044
 msgid "tDesKit sẽ cài một dịch vụ Windows (cần quyền quản trị) để máy này nhận kết nối bằng mật khẩu cố định cả khi:"
 msgstr "tDesKit will install a Windows service (needs administrator rights) so this computer accepts fixed-password connections even when:"
 
-#: src/tdk_remote.pas:1042
+#: src/tdk_remote.pas:1045
 msgid "màn hình đang khoá, ở màn hình đăng nhập hoặc đang hiện hộp UAC"
 msgstr "the screen is locked, at the sign-in screen or showing a UAC prompt"
 
-#: src/tdk_remote.pas:1043
+#: src/tdk_remote.pas:1046
 msgid "phiên Remote Desktop đã ngắt, hoặc máy vừa khởi động lại chưa ai đăng nhập"
 msgstr "a Remote Desktop session was disconnected, or the computer restarted and nobody has signed in"
 
-#: src/tdk_remote.pas:1044
+#: src/tdk_remote.pas:1047
 msgid "Khi có người kết nối, máy này vẫn luôn hiện dải báo có nút Ngắt. Mật khẩu một lần tạm không dùng khi dịch vụ đang chạy."
 msgstr "While someone is connected, this computer always shows a banner with a Disconnect button. One-time passwords are paused while the service runs."
 
-#: src/tdk_remote.pas:1045
+#: src/tdk_remote.pas:1048
 msgid "Gỡ bất cứ lúc nào bằng nút này."
 msgstr "Remove it any time with this button."
 
-#: src/tdk_remote.pas:1050
+#: src/tdk_remote.pas:1053
 msgid "Dịch vụ Windows"
 msgstr "Windows service"
 
-#: src/tdk_remote.pas:1051
+#: src/tdk_remote.pas:1054
 msgid "Cập nhật: chép lại mật khẩu cố định, tên, alias hiện tại sang dịch vụ. Gỡ: dừng và xoá dịch vụ."
 msgstr "Update: copy the current fixed password, name and alias to the service. Remove: stop and delete the service."
 
-#: src/tdk_remote.pas:1052
+#: src/tdk_remote.pas:1055
 msgid "Cập nhật"
 msgstr "Update"
 
-#: src/tdk_remote.pas:1052
+#: src/tdk_remote.pas:1055
 msgid "Gỡ dịch vụ"
 msgstr "Remove service"
 
-#: src/tdk_remote.pas:1058
+#: src/tdk_remote.pas:1061
 msgid "Chưa gỡ được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị)."
 msgstr "The service was not removed (click Yes on the administrator prompt)."
 
-#: src/tdk_remote.pas:1093
+#: src/tdk_remote.pas:1096
 msgid "Nhập địa chỉ IP hoặc tên máy cần điều khiển."
 msgstr "Enter the IP address or name of the computer to control."
 
-#: src/tdk_remote.pas:1099
+#: src/tdk_remote.pas:1102
 msgid "Nhập mật khẩu hiện trên máy kia."
 msgstr "Enter the password shown on the other computer."
 
-#: src/tdk_remote.pas:1124
+#: src/tdk_remote.pas:1127
 msgid "đã lưu – để trống"
 msgstr "saved – leave empty"
 
-#: src/tdk_remote.pas:1224
+#: src/tdk_remote.pas:1227
 msgid "Đang tìm máy tDesKit trong mạng nội bộ…"
 msgstr "Searching for tDesKit computers on the local network…"
 
-#: src/tdk_remote.pas:1258
+#: src/tdk_remote.pas:1261
 msgid "Không thấy máy nào – máy kia cần bật \"Nhận kết nối\", cùng mạng và cho phép tDesKit qua tường lửa (hoặc nhập thẳng địa chỉ IP)."
 msgstr "No computer found – the other one must have \"Accept connections\" ticked, be on the same network and allow tDesKit through its firewall (or type its IP address)."
 
-#: src/tdk_remote.pas:1260
+#: src/tdk_remote.pas:1263
 msgid "Tìm thấy %d máy."
 msgstr "Found %d computer(s)."
 
-#: src/tdk_remote.pas:1309
+#: src/tdk_remote.pas:1312
 msgid "Bật \"Nhận kết nối\" để máy này online qua Internet."
 msgstr "Turn on \"Accept connections\" to put this computer online over the Internet."
 
-#: src/tdk_remote.pas:1312
+#: src/tdk_remote.pas:1315
 msgid "Đang nối máy chủ chuyển tiếp…"
 msgstr "Connecting to the relay server…"
 
-#: src/tdk_remote.pas:1313
+#: src/tdk_remote.pas:1316
 msgid "Online qua Internet – máy khác gõ ID %s là kết nối được."
 msgstr "Online over the Internet – others connect by typing ID %s."
 
-#: src/tdk_remote.pas:1314
+#: src/tdk_remote.pas:1317
 msgid "Chưa nối được máy chủ chuyển tiếp (đang thử lại): "
 msgstr "Not connected to the relay server yet (retrying): "
 
-#: src/tdk_remote.pas:1319
+#: src/tdk_remote.pas:1322
 msgid "Dịch vụ Windows giữ kết nối qua Internet (đổi lựa chọn này thì bấm Dịch vụ Windows… › Cập nhật)."
 msgstr "The Windows service keeps the Internet connection (after changing this option click Windows service… › Update)."
 
-#: src/tdk_remote.pas:1352
+#: src/tdk_remote.pas:1355
 msgid "xem trình chiếu"
 msgstr "watching the presentation"
 
-#: src/tdk_remote.pas:1354
+#: src/tdk_remote.pas:1357
 msgid "chờ chấp nhận"
 msgstr "waiting for approval"
 
-#: src/tdk_remote.pas:1359
+#: src/tdk_remote.pas:1362
 msgid "đang điều khiển"
 msgstr "controlling"
 
-#: src/tdk_remote.pas:1359
+#: src/tdk_remote.pas:1362
 msgid "đang xem"
 msgstr "viewing"
 
-#: src/tdk_remote.pas:1382
+#: src/tdk_remote.pas:1385
 msgid "tDesKit · %s đang kết nối tới máy này"
 msgstr "tDesKit · %s is connected to this computer"
 
@@ -3301,27 +3361,31 @@ msgstr "--service is only for the Windows Service Control Manager. Install with:
 msgid "Chế độ dịch vụ chỉ có trên Windows."
 msgstr "Service mode is only available on Windows."
 
-#: src/tdk_xfer.pas:205
+#: src/tdk_xfer.pas:225
 msgid "Chỉ được xem trong thư mục được phép."
 msgstr "Only the allowed folder can be browsed."
 
-#: src/tdk_xfer.pas:248
+#: src/tdk_xfer.pas:268
 msgid "Không mở được thư mục."
 msgstr "Could not open the folder."
 
-#: src/tdk_xfer.pas:371
+#: src/tdk_xfer.pas:391
+msgid "Không được ghi vào thư mục này."
+msgstr "Writing to this folder is not allowed."
+
+#: src/tdk_xfer.pas:510
 msgid "Tệp quá lớn."
 msgstr "The file is too large."
 
-#: src/tdk_xfer.pas:380
+#: src/tdk_xfer.pas:522
 msgid "Ổ đĩa máy nhận không đủ chỗ."
 msgstr "Not enough disk space on the receiving computer."
 
-#: src/tdk_xfer.pas:473
+#: src/tdk_xfer.pas:615
 msgid "Tệp nhận không đủ dữ liệu."
 msgstr "The received file is incomplete."
 
-#: src/tdk_xfer.pas:575
+#: src/tdk_xfer.pas:686 src/tdk_xfer.pas:751
 msgid "Đã huỷ."
 msgstr "Cancelled."
 
@@ -3525,6 +3589,15 @@ msgstr "Another tinsoftware app – click to open it if installed, otherwise its
 msgid "tDesKit đang chạy."
 msgstr "tDesKit is already running."
 
+#~ msgid "Chọn tệp (không phải thư mục) để lấy về."
+#~ msgstr "Select files (not folders) to download."
+
+#~ msgid "Gửi tệp sang máy kia"
+#~ msgstr "Send files to the other computer"
+
+#~ msgid "Gửi tệp sang máy kia…"
+#~ msgstr "Send files to the other computer…"
+
 #~ msgid "Hiện mã QR"
 #~ msgstr "Show QR code"
 
@@ -3534,8 +3607,14 @@ msgstr "tDesKit is already running."
 #~ msgid "Không tìm thấy máy có ID %s trong mạng nội bộ."
 #~ msgstr "No computer with ID %s was found on the local network."
 
+#~ msgid "Kéo thả tệp vào đây để gửi · tệp gửi đi lưu ở Tải về\\tDesKit của máy kia"
+#~ msgstr "Drag files here to send · they are saved in Downloads\\tDesKit on the other computer"
+
 #~ msgid "Máy kia cần tích \"Nhận kết nối\" và cùng mạng; ngoài mạng nội bộ hãy nhập địa chỉ IP."
 #~ msgstr "The other computer must have \"Accept connections\" ticked and be on the same network; outside the local network, type its IP address."
+
+#~ msgid "Máy này đang chạy trong phiên Remote Desktop – chỉ chụp được khi cửa sổ đó đang mở."
+#~ msgstr "This computer is running in a Remote Desktop session – capture works only while that window is open."
 
 #~ msgid "Máy ở địa chỉ này không phải TV đang mở tTVKit."
 #~ msgstr "The device at this address is not a TV with tTVKit open."
@@ -3548,6 +3627,12 @@ msgstr "tDesKit is already running."
 
 #~ msgid "Mở app tTVKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình. Máy tính và TV cần chung mạng."
 #~ msgstr "Open the tTVKit app on the TV: the address and PIN are shown on screen. The PC and the TV must be on the same network."
+
+#~ msgid "Mở thư mục nhận"
+#~ msgstr "Open download folder"
+
+#~ msgid "Phiên Windows của máy kia đang ngắt (cửa sổ Remote Desktop đã đóng) nên không có màn hình để chụp. Đăng nhập lại trên máy đó."
+#~ msgstr "The other computer's Windows session is disconnected (the Remote Desktop window was closed), so there is no screen to capture. Sign in on that computer again."
 
 #~ msgid "TV trả lời lỗi %d – kiểm tra app tTVKit trên TV là bản mới."
 #~ msgstr "The TV answered with error %d – check that the tTVKit app on the TV is up to date."
@@ -3563,6 +3648,9 @@ msgstr "tDesKit is already running."
 
 #~ msgid "tDesKit kết nối thẳng giữa hai máy trong mạng nội bộ, mã hóa đầu cuối (X25519 + ChaCha20-Poly1305). Hình ảnh, thao tác, mật khẩu và bản ghi không đi qua máy chủ nào và không gửi về tinsoftware."
 #~ msgstr "tDesKit connects the two computers directly on the local network, end-to-end encrypted (X25519 + ChaCha20-Poly1305). Screen, input, passwords and recordings never pass through any server and are not sent to tinsoftware."
+
+#~ msgid "Đang lấy %d tệp về %s"
+#~ msgstr "Downloading %d file(s) to %s"
 
 #~ msgid "Đang phát triển: chụp màn hình, ghi âm, truyền file, đồng bộ clipboard, dòng lệnh từ xa – mỗi phần chỉ hiện khi đã chạy được."
 #~ msgstr "In development: screenshot, audio recorder, file transfer, clipboard sync, remote terminal – each appears only when it works."

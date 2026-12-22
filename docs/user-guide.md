@@ -122,11 +122,13 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
 - **Typing Vietnamese / accented text:** use the input method (Unikey, EVKey…) **on the controlling computer** – composed text is sent as is.
   Shortcuts (Ctrl+C, F5…) are sent as keys.
 - You can control several computers at once – one window each.
-- **File transfer:** in the session window click **Files** – the top shows the other computer's folders (double-click to open a folder,
-  **Download to this computer** for the selected files), the bottom shows the progress of each file. **Send files to the other computer…**
-  or **drag files** onto the session window / Files window. Downloads go to `Downloads\tDesKit` on this computer (**Open download
-  folder**), sent files to `Downloads\tDesKit` on the other computer. Only while the session has control; files travel in the
-  end-to-end encrypted channel.
+- **File transfer:** in the session window click **Files** – a two-pane window: left **This computer**, right **Other computer**
+  (double-click to open a folder, ↑ to go up, type a path and press Enter). Select **files or whole folders** (Ctrl / Shift for several)
+  and click **Send to other computer →** or **← Download to this computer**: the target is the folder open in the other pane, folders are
+  copied with all subfolders. Double-click a file = transfer it right away; **drag** files / folders from Explorer onto the session or
+  Files window = send to the folder open on the other computer. The bottom shows each file's progress. Name clashes get (2), (3)… –
+  nothing is overwritten. Only while the session has control; files travel in the end-to-end encrypted channel. Older versions on the
+  other computer (before 0.1.12): sent files go to `Downloads\tDesKit` there, and only single files can be downloaded.
 - Windows does not allow simulating **Ctrl+Alt+Del** or the admin prompt (UAC) – a Windows security limit.
 
 ## 4. tRecord – Screen recorder (preview)
@@ -255,5 +257,11 @@ access; the password comes from `--password` or the `TDK_PASSWORD` environment v
 - **What if the other computer is locked / at the sign-in screen?** Install **Windows service mode** on that computer (section 3) – without
   the service Windows does not let normal programs capture or control the lock screen, UAC or Ctrl+Alt+Del.
 - **Choppy picture?** Choose *Fast* quality, use a cable instead of Wi-Fi, or make the session window smaller.
+- **Frozen picture / 0 fps while the other computer is open in Remote Desktop (mstsc)?** When the Remote Desktop window is **minimized**,
+  Windows stops drawing that session's screen, so nothing can capture it (other tools too). Fix: restore the Remote Desktop window; or on
+  **the computer running Remote Desktop** click **Keep RDP picture** (shown on the tDesKit session bar when this happens – it sets Windows'
+  `RemoteDesktop_SuppressWhenMinimized`, no admin rights needed), then close and reopen Remote Desktop; or install **Windows service mode**
+  on the controlled computer (the service runs on the main screen, independent of Remote Desktop). If the Remote Desktop window was
+  **closed**, only service mode can connect.
 - **Privacy:** screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control /
   record computers you own or whose user agrees.

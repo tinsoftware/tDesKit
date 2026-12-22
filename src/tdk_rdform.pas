@@ -39,7 +39,7 @@ type
     Bar: TPanel;
     LblName, LblState: TLabel;
     CScreen, CQuality: TTdkCombo;
-    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas: TTdkButton;
+    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp: TTdkButton;
     FFiles: TFilesForm;
     View: TRemoteCanvas;
     FTimer: TTimer;
@@ -67,6 +67,7 @@ type
     procedure ClipClick(Sender: TObject);
     procedure FilesClick(Sender: TObject);
     procedure SasClick(Sender: TObject);
+    procedure RdpClick(Sender: TObject);
     procedure DropFiles(Sender: TObject; const FileNames: array of string);
     procedure ByeClick(Sender: TObject);
     procedure AgainClick(Sender: TObject);
@@ -317,6 +318,17 @@ begin
   BtnSas.OnClick := @SasClick;
   BtnSas.FitWidth;
   BtnSas.Visible := False;
+  // máy kia báo mất hình vì cửa sổ Remote Desktop thu nhỏ → bật khoá giữ hình trên máy này (nếu máy này đang mở RDP)
+  BtnRdp := TTdkButton.Create(Self);
+  BtnRdp.Parent := Bar;
+  BtnRdp.Kind := bkWarn;
+  BtnRdp.Icon := 'monitor-up';
+  BtnRdp.Caption := _('Giữ hình RDP');
+  BtnRdp.Hint := _('Máy này đang mở Remote Desktop tới máy kia? Bật để Windows vẫn vẽ màn hình khi cửa sổ Remote Desktop thu nhỏ (không cần quyền quản trị), rồi mở lại Remote Desktop.');
+  BtnRdp.ShowHint := True;
+  BtnRdp.OnClick := @RdpClick;
+  BtnRdp.FitWidth;
+  BtnRdp.Visible := False;
   AllowDropFiles := True;
   OnDropFiles := @DropFiles;
   BtnAgain := TTdkButton.Create(Self);
@@ -461,6 +473,11 @@ begin
     BtnSas.SetBounds(r - BtnSas.Width, (Bar.Height - BtnSas.Height) div 2, BtnSas.Width, BtnSas.Height);
     r := BtnSas.Left - S(6);
   end;
+  if BtnRdp.Visible then
+  begin
+    BtnRdp.SetBounds(r - BtnRdp.Width, (Bar.Height - BtnRdp.Height) div 2, BtnRdp.Width, BtnRdp.Height);
+    r := BtnRdp.Left - S(6);
+  end;
   CQuality.SetBounds(r - CQuality.Width, y, CQuality.Width, S(30));
   r := CQuality.Left - S(6);
   CScreen.SetBounds(r - CScreen.Width, y, CScreen.Width, S(30));
@@ -598,6 +615,17 @@ begin
     he := FClient.HostErr;
     if he <> '' then
     begin
+      if Copy(he, 1, 6) = '[rdp] ' then   {noi18n}
+      begin
+        Delete(he, 1, 6);
+        {$IFDEF WINDOWS}
+        if not BtnRdp.Visible and not RdpKeepRenderOn then
+        begin
+          BtnRdp.Visible := True;
+          BarResize(nil);
+        end;
+        {$ENDIF}
+      end;
       FMsg := he;
       View.Invalidate;
     end;
@@ -703,6 +731,21 @@ begin
     FFiles := TFilesForm.CreateFor(Self, FClient, Caption);
   FFiles.Show;
   FFiles.BringToFront;
+end;
+
+procedure TRemoteForm.RdpClick(Sender: TObject);
+begin
+  if SetRdpKeepRender(True) then
+  begin
+    BtnRdp.Visible := False;
+    BarResize(nil);
+    MessageDlg(AppName, _('Đã bật giữ hình Remote Desktop trên máy này. Đóng cửa sổ Remote Desktop (mstsc) rồi mở lại để áp dụng – sau đó thu nhỏ cửa sổ đó vẫn có hình.') +
+      LineEnding + LineEnding +
+      _('Nếu cửa sổ Remote Desktop được mở từ máy khác, bấm nút này trên máy đó (cần tDesKit), hoặc cài Chế độ dịch vụ Windows trên máy được điều khiển.'),
+      mtInformation, [mbOK], 0);
+  end
+  else
+    MessageDlg(AppName, _('Không ghi được cài đặt Remote Desktop trên máy này.'), mtError, [mbOK], 0);
 end;
 
 procedure TRemoteForm.SasClick(Sender: TObject);

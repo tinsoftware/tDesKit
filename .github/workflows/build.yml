@@ -218,6 +218,13 @@ jobs:
           grep -q '^sent ok big.bin 3000000' out-xf.txt && grep -q '^received ok README.md' out-xf.txt && grep -q '"n" : "prd.md"' out-xf.txt
           cmp out/big.bin ~/Downloads/tDesKit/big.bin
           cmp README.md ~/Downloads/tDesKit/README.md
+          # Gửi / lấy cả thư mục vào thư mục chỉ định (cửa sổ Tệp hai cột): cây con + tên tiếng Việt giữ nguyên
+          mkdir -p "out/tree/Dự án/con/sâu" out/rdst out/ldst; echo a > "out/tree/Dự án/a.txt"; head -c 300000 /dev/urandom > "out/tree/Dự án/con/b.bin"; echo c > "out/tree/Dự án/con/sâu/Việt.txt"
+          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 2 --send "$PWD/out/tree/Dự án" --to "$PWD/out/rdst" > out-tr1.txt || true
+          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 2 --get "$PWD/out/rdst/Dự án" --into "$PWD/out/ldst" > out-tr2.txt || true
+          cat out-tr1.txt out-tr2.txt | grep -E '^(sent|received)'
+          diff -r "out/tree/Dự án" "out/rdst/Dự án"
+          diff -r "out/tree/Dự án" "out/ldst/Dự án"
           cat out-host.log
           # Trình chiếu (tShare): 2 người xem cùng lúc, một bộ mã hoá dùng chung, người xem không điều khiển được
           TDK_DATA=$PWD/out/p ./bin/tDesKit-cli --host --port 47600 --password 'Mat-Khau-2' --present 'ma-xem-1' --seconds 25 > out-pr.log 2>&1 &

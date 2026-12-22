@@ -111,10 +111,12 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 - **Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn.
   Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.
 - Điều khiển được nhiều máy cùng lúc – mỗi máy một cửa sổ.
-- **Truyền tệp:** trong cửa sổ phiên bấm **Tệp** – trên là thư mục của máy kia (nhấp đúp để mở thư mục, **Lấy về máy này** để tải
-  tệp đã chọn), dưới là tiến độ từng tệp. **Gửi tệp sang máy kia…** hoặc **kéo thả tệp** vào cửa sổ phiên / cửa sổ Tệp. Tệp lấy về lưu ở
-  `Tải về\tDesKit` của máy này (**Mở thư mục nhận**), tệp gửi đi lưu ở `Tải về\tDesKit` của máy kia. Chỉ có khi phiên được quyền
-  điều khiển; tệp đi trong kênh đã mã hóa đầu cuối.
+- **Truyền tệp:** trong cửa sổ phiên bấm **Tệp** – cửa sổ hai cột: trái **Máy này**, phải **Máy kia** (nhấp đúp để mở thư mục, nút ↑ lên
+  cấp, gõ đường dẫn rồi Enter). Chọn **tệp hoặc cả thư mục** (giữ Ctrl / Shift để chọn nhiều) rồi bấm **Gửi sang máy kia →** hoặc
+  **← Lấy về máy này**: đích là thư mục đang mở ở cột bên kia, thư mục đi kèm mọi cấp con. Nhấp đúp một tệp = chuyển ngay sang cột kia;
+  **kéo thả** tệp / thư mục từ Explorer vào cửa sổ phiên hoặc cửa sổ Tệp = gửi vào thư mục đang mở bên máy kia. Dưới là tiến độ từng tệp.
+  Trùng tên thì thêm (2), (3)… – không ghi đè. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
+  cũ (trước 0.1.12): tệp gửi đi vào `Tải về\tDesKit` bên đó, chỉ lấy về được tệp lẻ.
 - Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
 
 ## 4. tRecord – Quay màn hình (bản sơ bộ)
@@ -241,5 +243,11 @@ mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD`
 - **Máy kia đang khoá màn hình / ở màn hình đăng nhập thì sao?** Cài **chế độ dịch vụ Windows** trên máy đó (mục 3) – không có dịch vụ thì
   Windows không cho chương trình thường chụp / điều khiển màn hình khoá, UAC, Ctrl+Alt+Del.
 - **Hình bị giật?** Chọn chất lượng *Nhanh*, dùng dây mạng thay Wi-Fi, hoặc thu nhỏ cửa sổ phiên.
+- **Máy kia đang được mở qua Remote Desktop (mstsc) thì hình đứng / 0 khung?** Khi cửa sổ Remote Desktop **thu nhỏ**, Windows ngừng vẽ
+  màn hình của phiên đó nên không ai chụp được (kể cả phần mềm khác). Cách xử lý: mở lại cửa sổ Remote Desktop; hoặc trên **máy đang mở
+  Remote Desktop** bấm **Giữ hình RDP** (hiện trên thanh phiên tDesKit khi gặp lỗi này – bật khoá `RemoteDesktop_SuppressWhenMinimized`
+  của Windows, không cần quyền quản trị) rồi đóng và mở lại cửa sổ Remote Desktop; hoặc cài **Chế độ dịch vụ Windows** trên máy được
+  điều khiển (dịch vụ chạy ở màn hình chính, không phụ thuộc cửa sổ Remote Desktop). Cửa sổ Remote Desktop **đã đóng** thì chỉ chế độ
+  dịch vụ vào được.
 - **Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển /
   ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.

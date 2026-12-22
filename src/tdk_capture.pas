@@ -37,6 +37,12 @@ function CaptureSupported(out Why: string): Boolean;
   (màn hình bảo mật), hoặc phiên Windows đang ngắt (Remote Desktop đã đóng). Code = locked | rdp-off | rdp | '' – chỉ đọc
   trạng thái, không vượt cơ chế bảo vệ của hệ điều hành }
 function DesktopReady(out Why, Code: string): Boolean;
+{ tiến trình này chạy trong một phiên Remote Desktop (RDP) của Windows – mất hình khi cửa sổ RDP thu nhỏ / đóng }
+function InRemoteSession: Boolean;
+{ máy đang mở cửa sổ Remote Desktop (mstsc): vẫn vẽ màn hình phiên khi thu nhỏ – khoá chính thức
+  HKCU\Software\Microsoft\Terminal Server Client\RemoteDesktop_SuppressWhenMinimized = 2 (không cần quyền quản trị) }
+function RdpKeepRenderOn: Boolean;
+function SetRdpKeepRender(Enable: Boolean): Boolean;
 
 var
   { tiến trình phụ của dịch vụ Windows (LocalSystem trong phiên console – tdk_winsvc): chụp / điều khiển được cả màn hình
@@ -484,7 +490,7 @@ begin
   if SessionConnectState = 4 then
   begin
     Code := 'rdp-off';   {noi18n}
-    Why := _('Phiên Windows của máy kia đang ngắt (cửa sổ Remote Desktop đã đóng) nên không có màn hình để chụp. Đăng nhập lại trên máy đó.');
+    Why := _('Phiên Windows của máy kia đang ngắt (cửa sổ Remote Desktop đã đóng) nên không có màn hình để chụp. Đăng nhập lại trên máy đó, hoặc cài Chế độ dịch vụ Windows ở đó.');
     Exit(False);
   end;
   dn := '';
@@ -510,6 +516,80 @@ begin
   end;
   if GetSystemMetrics($1000) <> 0 then   // SM_REMOTESESSION: chụp được, nhưng chỉ khi cửa sổ Remote Desktop đang mở
     Code := 'rdp';   {noi18n}
+  {$ENDIF}
+end;
+
+function InRemoteSession: Boolean;
+begin
+  {$IFDEF WINDOWS}
+  Result := GetSystemMetrics($1000) <> 0;   // SM_REMOTESESSION
+  {$ELSE}
+  Result := False;
+  {$ENDIF}
+end;
+
+{$IFDEF WINDOWS}
+const
+  RDP_KEY = 'Software\Microsoft\Terminal Server Client';   {noi18n}
+  RDP_KEY32 = 'Software\Wow6432Node\Microsoft\Terminal Server Client';   {noi18n}
+  RDP_VAL: UnicodeString = 'RemoteDesktop_SuppressWhenMinimized';   {noi18n}
+
+function RegOpenKeyExW_(h: HKEY; sub: PWideChar; opt: DWORD; sam: DWORD; out r: HKEY): LongInt; stdcall; external 'advapi32.dll' name 'RegOpenKeyExW';
+function RegCreateKeyExW_(h: HKEY; sub: PWideChar; res: DWORD; cls: PWideChar; opt, sam: DWORD; sec: Pointer; out r: HKEY; disp: PDWORD): LongInt; stdcall; external 'advapi32.dll' name 'RegCreateKeyExW';
+function RegQueryValueExW_(h: HKEY; nm: PWideChar; res: PDWORD; typ: PDWORD; data: Pointer; len: PDWORD): LongInt; stdcall; external 'advapi32.dll' name 'RegQueryValueExW';
+function RegSetValueExW_(h: HKEY; nm: PWideChar; res: DWORD; typ: DWORD; data: Pointer; len: DWORD): LongInt; stdcall; external 'advapi32.dll' name 'RegSetValueExW';
+function RegDeleteValueW_(h: HKEY; nm: PWideChar): LongInt; stdcall; external 'advapi32.dll' name 'RegDeleteValueW';
+function RegCloseKey_(h: HKEY): LongInt; stdcall; external 'advapi32.dll' name 'RegCloseKey';
+{$ENDIF}
+
+function RdpKeepRenderOn: Boolean;
+{$IFDEF WINDOWS}
+var
+  k: HKEY;
+  v, n: DWORD;
+  ks: UnicodeString;
+{$ENDIF}
+begin
+  Result := False;
+  {$IFDEF WINDOWS}
+  ks := UnicodeString(RDP_KEY);
+  if RegOpenKeyExW_(HKEY_CURRENT_USER, PWideChar(ks), 0, KEY_READ, k) = 0 then
+  begin
+    v := 0;
+    n := SizeOf(v);
+    Result := (RegQueryValueExW_(k, PWideChar(RDP_VAL), nil, nil, @v, @n) = 0) and (v = 2);
+    RegCloseKey_(k);
+  end;
+  {$ENDIF}
+end;
+
+function SetRdpKeepRender(Enable: Boolean): Boolean;
+{$IFDEF WINDOWS}
+var
+  k: HKEY;
+  v: DWORD;
+  i: Integer;
+  ks: UnicodeString;
+{$ENDIF}
+begin
+  Result := False;
+  {$IFDEF WINDOWS}
+  v := 2;
+  for i := 0 to 1 do   // mstsc 64 bit và 32 bit
+  begin
+    if i = 0 then ks := UnicodeString(RDP_KEY) else ks := UnicodeString(RDP_KEY32);
+    if RegCreateKeyExW_(HKEY_CURRENT_USER, PWideChar(ks), 0, nil, 0, KEY_WRITE, nil, k, nil) = 0 then
+    begin
+      if Enable then
+        Result := (RegSetValueExW_(k, PWideChar(RDP_VAL), 0, REG_DWORD, @v, SizeOf(v)) = 0) or Result
+      else
+      begin
+        RegDeleteValueW_(k, PWideChar(RDP_VAL));
+        Result := True;
+      end;
+      RegCloseKey_(k);
+    end;
+  end;
   {$ENDIF}
 end;
 

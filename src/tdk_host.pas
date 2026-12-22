@@ -518,7 +518,7 @@ end;
   sas = gửi được Ctrl+Alt+Del (chế độ dịch vụ) · file = nhận / gửi tệp · svc = đang chạy chế độ dịch vụ }
 function HostCaps: string;
 begin
-  Result := 'file';   {noi18n}
+  Result := 'file,fdir';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục
   if ServiceAgentMode then
     Result := Result + ',svc,sas';   {noi18n}
 end;
@@ -767,8 +767,11 @@ begin
         msg := msg + ' ' + _('Windows từ chối quyền chụp: màn hình có thể đang khoá, tắt hoặc ở chế độ ngủ, hoặc máy đang được mở qua Remote Desktop của Windows mà cửa sổ đó bị thu nhỏ / đã đóng.')
       else
         msg := msg + ' ' + Trim(Copy(FErr, 1, 400));
+      // phiên RDP đang mở nhưng không chụp được = cửa sổ Remote Desktop bị thu nhỏ (Windows ngừng vẽ) – thẻ [rdp] để máy điều khiển
+      // hiện nút "Giữ hình khi thu nhỏ RDP" (máy bản cũ hiện cả thẻ, vẫn đọc được)
       if code = 'rdp' then   {noi18n}
-        msg := msg + ' ' + _('Máy này đang chạy trong phiên Remote Desktop – chỉ chụp được khi cửa sổ đó đang mở.');
+        msg := '[rdp] ' + _('Máy này đang chạy trong phiên Remote Desktop mà cửa sổ Remote Desktop đang thu nhỏ – Windows ngừng vẽ màn hình nên không có hình.') + ' ' +   {noi18n}
+          _('Mở lại cửa sổ đó; hoặc trên máy đang mở Remote Desktop bấm "Giữ hình RDP" (thanh phiên tDesKit) rồi mở lại Remote Desktop; hoặc cài Chế độ dịch vụ Windows trên máy này.');
     end;
     Report(msg + ' ' + _('tDesKit tự thử lại…'));
     Nap(3000);
@@ -1130,7 +1133,7 @@ begin
   Result := (FConn <> nil) and FConn.Send(T, P);
 end;
 
-function JsonPath(const P: string): string;
+function JsonPath(const P: string; const Key: string = 'path'): string;
 var
   d: TJSONData;
 begin
@@ -1139,7 +1142,7 @@ begin
     d := GetJSON(AsUtf8(P));
     try
       if d is TJSONObject then
-        Result := TJSONObject(d).Get('path', '');
+        Result := TJSONObject(d).Get(Key, '');
     finally
       d.Free;
     end;
@@ -1150,6 +1153,7 @@ end;
 { truyền tệp (tdk_xfer) – chỉ khi phiên đang có quyền điều khiển (kiểm ở máy này với từng tin) }
 procedure TSessionThread.HandleFile(T: Byte; const P: string);
 var
+  jobs: TXferJobs;
   id: LongWord;
   err, path, root, req: string;
   d: TJSONData;
@@ -1158,7 +1162,14 @@ var
 begin
   ok := FInfo.Control and not FInfo.ViewOnly;
   if FXfer = nil then
+  begin
     FXfer := TXferBook.Create(DefaultRecvDir(ServiceAgentMode));
+    // máy kia chọn thư mục đích (cửa sổ Tệp hai cột); dịch vụ (LocalSystem) chỉ trong Public
+    if ServiceAgentMode then
+      FXfer.SetAnyDir(ExtractFileDir(ExtractFileDir(ExcludeTrailingPathDelimiter(DefaultRecvDir(True)))))
+    else
+      FXfer.SetAnyDir('');
+  end;
   // chế độ dịch vụ chạy bằng LocalSystem → chỉ cho duyệt / lấy tệp trong thư mục Public (không vượt quyền người dùng)
   root := '';
   if ServiceAgentMode then
@@ -1198,18 +1209,24 @@ begin
         FConn.Send(M_FILE_LIST, DirListJson(JsonPath(P), root));
     M_FILE_GET:
       begin
-        req := JsonPath(P);
-        if not ok or (req = '') or not FileExists(req) or
+        req := ExcludeTrailingPathDelimiter(JsonPath(P));
+        if not ok or (req = '') or not (FileExists(req) or DirectoryExists(req)) or
           ((root <> '') and (Pos(LowerCase(IncludeTrailingPathDelimiter(root)), LowerCase(ExpandFileName(req))) <> 1)) then
         begin
           FConn.Send(M_ERROR, _('Không lấy được tệp này.'));
           Exit;
         end;
-        id := FXfer.NewId or $80000000;   // tách dãy số với tệp máy kia gửi sang
-        FXfer.AddUpload(id, ExtractFileName(req), req, FileSizeOf(req));
+        // tệp hoặc cả thư mục; "dir" = thư mục đích bên máy kia (nó tự kiểm), gửi trả nguyên trong OFFER
+        jobs := nil;
+        XferCollect(FXfer, req, JsonPath(P, 'dir'), $80000000, jobs);   // tách dãy số với tệp máy kia gửi sang
+        if Length(jobs) = 0 then
+        begin
+          FConn.Send(M_ERROR, _('Thư mục trống.'));
+          Exit;
+        end;
         if FSenders = nil then
           FSenders := TList.Create;
-        snd := TXferSender.Create(FXfer, @SendMsg, req, id);
+        snd := TXferSender.CreateJobs(FXfer, @SendMsg, jobs);
         FSenders.Add(snd);
         FServer.AddLog(Format(_('%s (%s) lấy tệp: %s'), [FInfo.Name, FInfo.Addr, req]));
       end;

@@ -1,6 +1,8 @@
-{ tDesKit – cửa sổ **Tệp** của một phiên (SHARE › truyền tệp): trên là thư mục máy kia (duyệt, lên cấp, làm mới, Lấy về),
-  dưới là danh sách lượt truyền (tên, chiều, tiến độ, nơi lưu). Gửi tệp: nút Gửi tệp… hoặc kéo thả tệp vào cửa sổ này / cửa sổ phiên.
-  Tệp lấy về lưu ở Tải về\tDesKit của máy này; tệp gửi đi lưu ở Tải về\tDesKit của máy kia. Giao diện hỏi trạng thái theo bộ đếm giờ. }
+{ tDesKit – cửa sổ **Tệp** của một phiên (SHARE › truyền tệp), hai cột như trình FTP: trái **Máy này**, phải **Máy kia**
+  (duyệt thư mục, lên cấp, làm mới, gõ đường dẫn). Chọn tệp **hoặc thư mục** rồi bấm Gửi sang máy kia → / ← Lấy về máy này: đích là
+  thư mục đang mở ở cột bên kia (cả thư mục đi kèm cấp con). Bấm đúp tệp = chuyển sang cột kia; kéo thả từ Explorer = gửi vào thư mục
+  đang mở bên máy kia. Dưới là danh sách lượt truyền. Máy kia bản cũ (không báo "fdir") → tệp gửi đi vào Tải về\tDesKit bên đó, chỉ lấy
+  được tệp lẻ. Giao diện hỏi trạng thái theo bộ đếm giờ. }
 unit tdk_filesform;
 
 {$mode objfpc}{$H+}
@@ -12,26 +14,50 @@ uses
   tdk_ui, tdk_client;
 
 type
+  TPaneNav = procedure(const Path: string) of object;
+
+  { một cột: tiêu đề, lên cấp, ô đường dẫn, làm mới, danh sách (ổ / thư mục / tệp) }
+  TFilePane = class
+  private
+    FOwner: TForm;
+    FNav: TPaneNav;
+    procedure UpClick(Sender: TObject);
+    procedure RefreshClick(Sender: TObject);
+    procedure PathKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure Dbl(Sender: TObject);
+  public
+    Title: TLabel;
+    BtnUp, BtnRefresh: TTdkButton;
+    EPath: TEdit;
+    Lv: TListView;
+    Path, Parent: string;
+    OnFileDbl: TNotifyEvent;
+    constructor Create(AOwner: TForm; const ACaption: string; ANav: TPaneNav);
+    procedure Place(X, Y, W, H: Integer);
+    { nạp kết quả DirListJson; trả lỗi ('' = được) }
+    function ShowJson(const Json: string): string;
+    function Join(const Name: string): string;
+    { đường dẫn đầy đủ các mục đang chọn (tệp và thư mục) }
+    function Selected: TStringList;
+  end;
+
   TFilesForm = class(TForm)
   private
     FClient: TRemoteClient;
-    FPath, FParent: string;
-    EPath: TEdit;
-    LvRemote: TListView;
+    PL, PR: TFilePane;
     LvXfer: TListView;
     LHint: TLabel;
-    BtnUp, BtnRefresh, BtnGet, BtnSend, BtnOpen: TTdkButton;
+    BtnSend, BtnGet, BtnOpen: TTdkButton;
     FTimer: TTimer;
+    FCapsShown: Boolean;
+    FListed: Boolean;   // đã nhận danh sách thư mục máy kia ít nhất một lần
     procedure Tick(Sender: TObject);
-    procedure UpClick(Sender: TObject);
-    procedure RefreshClick(Sender: TObject);
+    procedure NavLocal(const P: string);
+    procedure NavRemote(const P: string);
     procedure GetClick(Sender: TObject);
     procedure SendClick(Sender: TObject);
     procedure OpenClick(Sender: TObject);
-    procedure RemoteDbl(Sender: TObject);
-    procedure PathKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DropFiles(Sender: TObject; const FileNames: array of string);
-    procedure ShowList(const Json: string);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     function Bt(const Cap, Ic: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
   public
@@ -44,10 +70,13 @@ implementation
 uses
   StrUtils, fpjson, jsonparser, tdk_brand, tdk_i18n, tdk_sys, tdk_xfer, tdk_proto;
 
-function TFilesForm.Bt(const Cap, Ic: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
+var
+  LastLocalDir: string = '';   // cột Máy này nhớ thư mục giữa các phiên (trong lần chạy app)
+
+function MkBtn(AOwner: TForm; const Cap, Ic: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
 begin
-  Result := TTdkButton.Create(Self);
-  Result.Parent := Self;
+  Result := TTdkButton.Create(AOwner);
+  Result.Parent := AOwner;
   Result.Kind := K;
   Result.Icon := Ic;
   Result.Caption := Cap;
@@ -55,16 +84,205 @@ begin
   Result.FitWidth;
 end;
 
+{ ---------------- TFilePane ---------------- }
+
+constructor TFilePane.Create(AOwner: TForm; const ACaption: string; ANav: TPaneNav);
+var
+  c: TListColumn;
+begin
+  FOwner := AOwner;
+  FNav := ANav;
+  Title := TLabel.Create(AOwner);
+  Title.Parent := AOwner;
+  Title.ShowAccelChar := False;
+  Title.Font.Style := [fsBold];
+  Title.Caption := ACaption;
+  BtnUp := MkBtn(AOwner, '', 'arrow-up', bkLight, @UpClick);
+  BtnUp.Hint := _('Lên thư mục cha');
+  BtnUp.ShowHint := True;
+  BtnUp.IconOnly := True;
+  EPath := TEdit.Create(AOwner);
+  EPath.Parent := AOwner;
+  EPath.OnKeyDown := @PathKey;
+  BtnRefresh := MkBtn(AOwner, '', 'refresh-cw', bkLight, @RefreshClick);
+  BtnRefresh.Hint := _('Làm mới');
+  BtnRefresh.ShowHint := True;
+  BtnRefresh.IconOnly := True;
+  Lv := TListView.Create(AOwner);
+  Lv.Parent := AOwner;
+  Lv.ViewStyle := vsReport;
+  // biểu tượng ổ đĩa / thư mục / tệp (không ghép ký tự Unicode vào tên – xem scripts/check-literals.py)
+  Lv.SmallImages := MakeImageList(AOwner, S(16));
+  AddIconToList(Lv.SmallImages, 'folder-open', 'D');   // 0
+  AddIconToList(Lv.SmallImages, 'file-text', 'D');     // 1
+  AddIconToList(Lv.SmallImages, 'hard-drive', 'D');    // 2
+  Lv.ReadOnly := True;
+  Lv.RowSelect := True;
+  Lv.MultiSelect := True;
+  Lv.OnDblClick := @Dbl;
+  c := Lv.Columns.Add; c.Caption := _('Tên'); c.Width := S(220);
+  c := Lv.Columns.Add; c.Caption := _('Dung lượng'); c.Width := S(90); c.Alignment := taRightJustify;
+  c := Lv.Columns.Add; c.Caption := _('Ngày sửa'); c.Width := S(130);
+end;
+
+procedure TFilePane.Place(X, Y, W, H: Integer);
+begin
+  Title.SetBounds(X, Y, W, S(20));
+  Y := Y + S(24);
+  BtnUp.SetBounds(X, Y, S(36), BtnUp.Height);
+  BtnRefresh.SetBounds(X + W - S(36), Y, S(36), BtnRefresh.Height);
+  EPath.SetBounds(X + S(42), Y + (BtnUp.Height - S(26)) div 2, Max(S(60), W - S(84)), S(26));
+  Y := Y + BtnUp.Height + S(6);
+  Lv.SetBounds(X, Y, W, Max(S(80), H - (Y - Title.Top)));
+end;
+
+procedure TFilePane.UpClick(Sender: TObject);
+begin
+  FNav(Parent);
+end;
+
+procedure TFilePane.RefreshClick(Sender: TObject);
+begin
+  FNav(Path);
+end;
+
+procedure TFilePane.PathKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    FNav(Trim(EPath.Text));
+  end;
+end;
+
+function TFilePane.Join(const Name: string): string;
+begin
+  if Path = '' then
+    Exit(Name);   // gốc Windows: tên ổ "C:\"
+  if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\') then
+    Result := Path + Name
+  else if Pos('\', Path) > 0 then
+    Result := Path + '\' + Name
+  else
+    Result := Path + '/' + Name;
+end;
+
+procedure TFilePane.Dbl(Sender: TObject);
+var
+  it: TListItem;
+begin
+  it := Lv.Selected;
+  if it = nil then
+    Exit;
+  if it.Data <> nil then
+    FNav(Join(it.Caption))
+  else if Assigned(OnFileDbl) then
+    OnFileDbl(Self);
+end;
+
+function TFilePane.Selected: TStringList;
+var
+  i: Integer;
+begin
+  Result := TStringList.Create;
+  for i := 0 to Lv.Items.Count - 1 do
+    if Lv.Items[i].Selected and (Lv.Items[i].ImageIndex <> 2) then   // không gửi cả ổ đĩa
+      Result.Add(Join(Lv.Items[i].Caption));
+end;
+
+function TFilePane.ShowJson(const Json: string): string;
+var
+  d: TJSONData;
+  o, e: TJSONObject;
+  a: TJSONArray;
+  i: Integer;
+  it: TListItem;
+  dirs, files: TList;
+  nm: string;
+begin
+  Result := '';
+  try
+    d := GetJSON(AsUtf8(Json));
+  except
+    Exit;
+  end;
+  try
+    if not (d is TJSONObject) then
+      Exit;
+    o := TJSONObject(d);
+    if o.Get('err', '') = 'perm' then   {noi18n}
+      Exit(_('Máy kia chưa cho quyền điều khiển – không xem / lấy tệp được.'));
+    Result := o.Get('err', '');
+    Path := o.Get('path', '');
+    Parent := o.Get('parent', '');
+    EPath.Text := Path;
+    BtnUp.Enabled := (Path <> '') and (Parent <> Path);
+    Lv.Items.BeginUpdate;
+    try
+      Lv.Items.Clear;
+      a := o.Get('items', TJSONArray(nil));
+      if a = nil then
+        Exit;
+      dirs := TList.Create;
+      files := TList.Create;
+      try
+        for i := 0 to a.Count - 1 do
+          if a.Items[i] is TJSONObject then
+            if TJSONObject(a.Items[i]).Get('d', False) then
+              dirs.Add(a.Items[i])
+            else
+              files.Add(a.Items[i]);
+        for i := 0 to dirs.Count + files.Count - 1 do
+        begin
+          if i < dirs.Count then e := TJSONObject(dirs[i]) else e := TJSONObject(files[i - dirs.Count]);
+          nm := e.Get('n', '');
+          it := Lv.Items.Add;
+          it.Caption := nm;
+          if e.Get('d', False) then
+          begin
+            if (Length(nm) <= 3) and (Pos(':', nm) = 2) then
+              it.ImageIndex := 2
+            else
+              it.ImageIndex := 0;
+            it.SubItems.Add('');
+            it.Data := Pointer(1);
+          end
+          else
+          begin
+            it.ImageIndex := 1;
+            it.SubItems.Add(HumanBytes(e.Get('s', Int64(0))));
+            it.Data := nil;
+          end;
+          it.SubItems.Add(e.Get('t', ''));
+        end;
+      finally
+        dirs.Free;
+        files.Free;
+      end;
+    finally
+      Lv.Items.EndUpdate;
+    end;
+  finally
+    d.Free;
+  end;
+end;
+
+{ ---------------- TFilesForm ---------------- }
+
+function TFilesForm.Bt(const Cap, Ic: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
+begin
+  Result := MkBtn(Self, Cap, Ic, K, Ev);
+end;
+
 constructor TFilesForm.CreateFor(AOwner: TComponent; AClient: TRemoteClient; const Title: string);
 var
   c: TListColumn;
-  y: Integer;
 begin
   inherited CreateNew(AOwner);
   FClient := AClient;
   Caption := Format(_('Tệp – %s'), [Title]);
-  Width := Min(S(820), Screen.WorkAreaWidth - S(40));
-  Height := Min(S(620), Screen.WorkAreaHeight - S(40));
+  Width := Min(S(1100), Screen.WorkAreaWidth - S(40));
+  Height := Min(S(720), Screen.WorkAreaHeight - S(40));
   Position := poScreenCenter;
   Font.Name := UIFontBody;
   Font.Size := FS(9);
@@ -72,55 +290,40 @@ begin
   AllowDropFiles := True;
   OnDropFiles := @DropFiles;
   OnClose := @FormClose;
-  y := S(12);
-  BtnUp := Bt('', 'arrow-up', bkLight, @UpClick);
-  BtnUp.Hint := _('Lên thư mục cha');
-  BtnUp.ShowHint := True;
-  BtnUp.IconOnly := True;
-  BtnUp.SetBounds(S(12), y, S(40), BtnUp.Height);
-  EPath := TEdit.Create(Self);
-  EPath.Parent := Self;
-  EPath.OnKeyDown := @PathKey;
-  EPath.SetBounds(S(58), y + S(4), S(400), S(26));
-  BtnRefresh := Bt(_('Làm mới'), 'refresh-cw', bkLight, @RefreshClick);
-  BtnGet := Bt(_('Lấy về máy này'), 'download', bkPrimary, @GetClick);
-  LvRemote := TListView.Create(Self);
-  LvRemote.Parent := Self;
-  LvRemote.ViewStyle := vsReport;
-  // biểu tượng ổ đĩa / thư mục / tệp (không dùng ký tự Unicode trong tên – dễ vỡ mã trang trên Windows)
-  LvRemote.SmallImages := MakeImageList(Self, S(16));
-  AddIconToList(LvRemote.SmallImages, 'folder-open', 'D');   // 0
-  AddIconToList(LvRemote.SmallImages, 'file-text', 'D');     // 1
-  AddIconToList(LvRemote.SmallImages, 'hard-drive', 'D');    // 2
-  LvRemote.ReadOnly := True;
-  LvRemote.RowSelect := True;
-  LvRemote.MultiSelect := True;
-  LvRemote.OnDblClick := @RemoteDbl;
-  c := LvRemote.Columns.Add; c.Caption := _('Tên'); c.Width := S(380);
-  c := LvRemote.Columns.Add; c.Caption := _('Dung lượng'); c.Width := S(110); c.Alignment := taRightJustify;
-  c := LvRemote.Columns.Add; c.Caption := _('Ngày sửa'); c.Width := S(150);
-  BtnSend := Bt(_('Gửi tệp sang máy kia…'), 'send', bkLight, @SendClick);
-  BtnOpen := Bt(_('Mở thư mục nhận'), 'folder-open', bkLight, @OpenClick);
+  PL := TFilePane.Create(Self, _('Máy này'), @NavLocal);
+  PR := TFilePane.Create(Self, Format(_('Máy kia – %s'), [Title]), @NavRemote);
+  PL.OnFileDbl := @SendClick;
+  PR.OnFileDbl := @GetClick;
+  BtnSend := Bt(_('Gửi sang máy kia'), 'arrow-right', bkPrimary, @SendClick);
+  BtnSend.Hint := _('Gửi tệp / thư mục đang chọn ở cột Máy này vào thư mục đang mở ở cột Máy kia');
+  BtnSend.ShowHint := True;
+  BtnGet := Bt(_('Lấy về máy này'), 'arrow-left', bkPrimary, @GetClick);
+  BtnGet.Hint := _('Lấy tệp / thư mục đang chọn ở cột Máy kia về thư mục đang mở ở cột Máy này');
+  BtnGet.ShowHint := True;
+  BtnOpen := Bt(_('Mở thư mục'), 'folder-open', bkLight, @OpenClick);
   LHint := TLabel.Create(Self);
   LHint.Parent := Self;
   LHint.ShowAccelChar := False;
   LHint.Font.Color := ClrMuted;
-  LHint.Caption := _('Kéo thả tệp vào đây để gửi · tệp gửi đi lưu ở Tải về\tDesKit của máy kia');
+  LHint.Caption := _('Bấm đúp tệp để chuyển ngay · kéo thả từ Explorer để gửi');
   LvXfer := TListView.Create(Self);
   LvXfer.Parent := Self;
   LvXfer.ViewStyle := vsReport;
   LvXfer.ReadOnly := True;
   LvXfer.RowSelect := True;
-  c := LvXfer.Columns.Add; c.Caption := _('Tệp'); c.Width := S(240);
+  c := LvXfer.Columns.Add; c.Caption := _('Tệp'); c.Width := S(300);
   c := LvXfer.Columns.Add; c.Caption := _('Chiều'); c.Width := S(80);
-  c := LvXfer.Columns.Add; c.Caption := _('Tiến độ'); c.Width := S(150);
-  c := LvXfer.Columns.Add; c.Caption := _('Lưu ở'); c.Width := S(300);
-  OnResize := nil;
+  c := LvXfer.Columns.Add; c.Caption := _('Tiến độ'); c.Width := S(180);
+  c := LvXfer.Columns.Add; c.Caption := _('Lưu ở'); c.Width := S(420);
   FTimer := TTimer.Create(Self);
   FTimer.Interval := 300;
   FTimer.OnTimer := @Tick;
   FTimer.Enabled := True;
-  FPath := '';
+  if LastLocalDir = '' then
+    LastLocalDir := DefaultRecvDir(False);
+  if not DirectoryExists(LastLocalDir) then
+    LastLocalDir := ExtractFileDir(ExcludeTrailingPathDelimiter(LastLocalDir));
+  NavLocal(LastLocalDir);
   FClient.RequestList('');
 end;
 
@@ -136,28 +339,64 @@ begin
   CloseAction := caHide;
 end;
 
+procedure TFilesForm.NavLocal(const P: string);
+var
+  e: string;
+begin
+  e := PL.ShowJson(DirListJson(P, ''));
+  if PL.Path <> '' then
+    LastLocalDir := PL.Path;
+  if e <> '' then
+    LHint.Caption := e;
+end;
+
+procedure TFilesForm.NavRemote(const P: string);
+begin
+  if FClient <> nil then
+    FClient.RequestList(P);
+end;
+
 procedure TFilesForm.Tick(Sender: TObject);
 var
-  js, dir, prog: string;
+  js, dir, prog, e: string;
   xs: TXferItems;
-  i, w, h: Integer;
+  i, w, h, half, y0, ph: Integer;
   it: TListItem;
 begin
-  // bố cục theo kích thước cửa sổ
+  // bố cục theo kích thước cửa sổ: hai cột trên (≈ 60%), hàng nút, danh sách lượt truyền
   w := ClientWidth;
   h := ClientHeight;
-  BtnGet.SetBounds(w - S(12) - BtnGet.Width, S(12), BtnGet.Width, BtnGet.Height);
-  BtnRefresh.SetBounds(BtnGet.Left - S(6) - BtnRefresh.Width, S(12), BtnRefresh.Width, BtnRefresh.Height);
-  EPath.Width := Max(S(120), BtnRefresh.Left - S(6) - EPath.Left);
-  LvRemote.SetBounds(S(12), S(56), w - S(24), Max(S(120), (h - S(56)) * 55 div 100));
-  BtnSend.SetBounds(S(12), LvRemote.Top + LvRemote.Height + S(8), BtnSend.Width, BtnSend.Height);
-  BtnOpen.SetBounds(BtnSend.Left + BtnSend.Width + S(6), BtnSend.Top, BtnOpen.Width, BtnOpen.Height);
-  LHint.SetBounds(BtnOpen.Left + BtnOpen.Width + S(12), BtnSend.Top + S(8), Max(S(60), w - BtnOpen.Left - BtnOpen.Width - S(24)), S(20));
-  LvXfer.SetBounds(S(12), BtnSend.Top + BtnSend.Height + S(8), w - S(24), Max(S(60), h - BtnSend.Top - BtnSend.Height - S(20)));
+  half := (w - S(36)) div 2;
+  ph := Max(S(160), (h - S(24)) * 58 div 100);
+  PL.Place(S(12), S(10), half, ph);
+  PR.Place(S(24) + half, S(10), w - S(36) - half, ph);
+  y0 := S(10) + ph + S(8);
+  BtnSend.SetBounds(S(12) + half - BtnSend.Width, y0, BtnSend.Width, BtnSend.Height);
+  BtnGet.SetBounds(S(24) + half, y0, BtnGet.Width, BtnGet.Height);
+  BtnOpen.SetBounds(S(12), y0, BtnOpen.Width, BtnOpen.Height);
+  if BtnOpen.Left + BtnOpen.Width + S(6) > BtnSend.Left then
+    BtnOpen.Visible := False
+  else
+    BtnOpen.Visible := True;
+  LHint.SetBounds(BtnGet.Left + BtnGet.Width + S(12), y0 + S(8), Max(S(60), w - BtnGet.Left - BtnGet.Width - S(24)), S(20));
+  LvXfer.SetBounds(S(12), y0 + BtnSend.Height + S(8), w - S(24), Max(S(60), h - y0 - BtnSend.Height - S(20)));
   if FClient = nil then
     Exit;
+  if not FCapsShown and (FClient.State = csActive) then
+  begin
+    FCapsShown := True;
+    if not FListed then
+      FClient.RequestList(PR.Path);   // mở cửa sổ khi phiên chưa vào hẳn → hỏi lại
+    if not FClient.HasCap('fdir') then
+      LHint.Caption := _('Máy kia dùng tDesKit bản cũ: tệp gửi đi lưu ở Tải về\tDesKit bên đó, chỉ lấy về được tệp lẻ.');
+  end;
   if FClient.PopList(js) then
-    ShowList(js);
+  begin
+    FListed := True;
+    e := PR.ShowJson(js);
+    if e <> '' then
+      LHint.Caption := e;
+  end;
   xs := FClient.Transfers;
   LvXfer.Items.BeginUpdate;
   try
@@ -182,7 +421,7 @@ begin
         if xs[i].Size > 0 then
           prog := IntToStr(Round(xs[i].Done * 100 / xs[i].Size)) + '% · ' + HumanBytes(xs[i].Done) + ' / ' + HumanBytes(xs[i].Size)
         else
-          prog := '…';
+          prog := _('đang chờ');
       end;
       if it.Caption <> xs[i].Name then it.Caption := xs[i].Name;
       if it.SubItems[0] <> dir then it.SubItems[0] := dir;
@@ -194,169 +433,43 @@ begin
   end;
 end;
 
-procedure TFilesForm.ShowList(const Json: string);
-var
-  d: TJSONData;
-  o, e: TJSONObject;
-  a: TJSONArray;
-  i: Integer;
-  it: TListItem;
-  dirs, files: TList;
-begin
-  try
-    d := GetJSON(AsUtf8(Json));
-  except
-    Exit;
-  end;
-  try
-    if not (d is TJSONObject) then
-      Exit;
-    o := TJSONObject(d);
-    if o.Get('err', '') = 'perm' then   {noi18n}
-    begin
-      LHint.Caption := _('Máy kia chưa cho quyền điều khiển – không xem / lấy tệp được.');
-      Exit;
-    end;
-    if o.Get('err', '') <> '' then
-      LHint.Caption := o.Get('err', '');
-    FPath := o.Get('path', '');
-    FParent := o.Get('parent', '');
-    EPath.Text := FPath;
-    BtnUp.Enabled := (FPath <> '') and (FParent <> FPath);
-    LvRemote.Items.BeginUpdate;
-    try
-      LvRemote.Items.Clear;
-      a := o.Get('items', TJSONArray(nil));
-      if a = nil then
-        Exit;
-      dirs := TList.Create;
-      files := TList.Create;
-      try
-        for i := 0 to a.Count - 1 do
-          if a.Items[i] is TJSONObject then
-            if TJSONObject(a.Items[i]).Get('d', False) then
-              dirs.Add(a.Items[i])
-            else
-              files.Add(a.Items[i]);
-        for i := 0 to dirs.Count + files.Count - 1 do
-        begin
-          if i < dirs.Count then e := TJSONObject(dirs[i]) else e := TJSONObject(files[i - dirs.Count]);
-          it := LvRemote.Items.Add;
-          if e.Get('d', False) then
-          begin
-            it.Caption := e.Get('n', '');
-            if (Length(it.Caption) <= 3) and (Pos(':', it.Caption) = 2) then
-              it.ImageIndex := 2
-            else
-              it.ImageIndex := 0;
-            it.SubItems.Add('');
-            it.Data := Pointer(1);
-          end
-          else
-          begin
-            it.Caption := e.Get('n', '');
-            it.ImageIndex := 1;
-            it.SubItems.Add(HumanBytes(e.Get('s', Int64(0))));
-            it.Data := nil;
-          end;
-          it.SubItems.Add(e.Get('t', ''));
-        end;
-      finally
-        dirs.Free;
-        files.Free;
-      end;
-    finally
-      LvRemote.Items.EndUpdate;
-    end;
-  finally
-    d.Free;
-  end;
-end;
-
-function JoinRemote(const Dir, Name: string): string;
-begin
-  if Dir = '' then
-    Exit(Name);   // gốc Windows: tên ổ "C:\"
-  if (Dir[Length(Dir)] = '/') or (Dir[Length(Dir)] = '\') then
-    Result := Dir + Name
-  else if Pos('\', Dir) > 0 then
-    Result := Dir + '\' + Name
-  else
-    Result := Dir + '/' + Name;
-end;
-
-function ItemName(it: TListItem): string;
-begin
-  Result := it.Caption;
-end;
-
-procedure TFilesForm.RemoteDbl(Sender: TObject);
-var
-  it: TListItem;
-begin
-  it := LvRemote.Selected;
-  if (it = nil) or (FClient = nil) then
-    Exit;
-  if it.Data <> nil then
-    FClient.RequestList(JoinRemote(FPath, ItemName(it)))
-  else
-    GetClick(nil);
-end;
-
-procedure TFilesForm.UpClick(Sender: TObject);
-begin
-  if FClient <> nil then
-    FClient.RequestList(FParent);
-end;
-
-procedure TFilesForm.RefreshClick(Sender: TObject);
-begin
-  if FClient <> nil then
-    FClient.RequestList(FPath);
-end;
-
-procedure TFilesForm.PathKey(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  if (Key = VK_RETURN) and (FClient <> nil) then
-  begin
-    Key := 0;
-    FClient.RequestList(EPath.Text);
-  end;
-end;
-
 procedure TFilesForm.GetClick(Sender: TObject);
 var
-  i, n: Integer;
+  L: TStringList;
 begin
   if FClient = nil then
     Exit;
-  n := 0;
-  for i := 0 to LvRemote.Items.Count - 1 do
-    if LvRemote.Items[i].Selected and (LvRemote.Items[i].Data = nil) then
+  L := PR.Selected;
+  try
+    if L.Count = 0 then
     begin
-      FClient.RequestFile(JoinRemote(FPath, ItemName(LvRemote.Items[i])));
-      Inc(n);
+      LHint.Caption := _('Chọn tệp hoặc thư mục ở cột Máy kia.');
+      Exit;
     end;
-  if n = 0 then
-    LHint.Caption := _('Chọn tệp (không phải thư mục) để lấy về.')
-  else
-    LHint.Caption := Format(_('Đang lấy %d tệp về %s'), [n, FClient.RecvDir]);
+    FClient.RequestItems(L, PL.Path);
+    LHint.Caption := Format(_('Đang lấy %d mục về %s'), [L.Count, IfThen(FClient.HasCap('fdir'), PL.Path, FClient.RecvDir)]);
+  finally
+    L.Free;
+  end;
 end;
 
 procedure TFilesForm.SendClick(Sender: TObject);
 var
-  dlg: TOpenDialog;
+  L: TStringList;
 begin
   if FClient = nil then
     Exit;
-  dlg := TOpenDialog.Create(Self);
+  L := PL.Selected;
   try
-    dlg.Title := _('Gửi tệp sang máy kia');
-    dlg.Options := dlg.Options + [ofAllowMultiSelect, ofFileMustExist];
-    if dlg.Execute then
-      FClient.SendFiles(dlg.Files);
+    if L.Count = 0 then
+    begin
+      LHint.Caption := _('Chọn tệp hoặc thư mục ở cột Máy này.');
+      Exit;
+    end;
+    FClient.SendItems(L, PR.Path);
+    LHint.Caption := Format(_('Đang gửi %d mục sang %s'), [L.Count, IfThen(FClient.HasCap('fdir') and (PR.Path <> ''), PR.Path, _('Tải về\tDesKit của máy kia'))]);
   finally
-    dlg.Free;
+    L.Free;
   end;
 end;
 
@@ -370,9 +483,9 @@ begin
   L := TStringList.Create;
   try
     for i := 0 to High(FileNames) do
-      if FileExists(FileNames[i]) then
+      if FileExists(FileNames[i]) or DirectoryExists(FileNames[i]) then
         L.Add(FileNames[i]);
-    FClient.SendFiles(L);
+    FClient.SendItems(L, PR.Path);
   finally
     L.Free;
   end;
@@ -380,11 +493,8 @@ end;
 
 procedure TFilesForm.OpenClick(Sender: TObject);
 begin
-  if FClient <> nil then
-  begin
-    ForceDirectories(FClient.RecvDir);
-    OpenInShell(FClient.RecvDir);
-  end;
+  if PL.Path <> '' then
+    OpenInShell(PL.Path);
 end;
 
 end.

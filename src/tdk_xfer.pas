@@ -33,6 +33,13 @@ type
   end;
   TXferItems = array of TXferItem;
 
+  { một tệp cần gửi: Rel = thư mục con tương đối (gửi cả thư mục, '/' ngăn cách), Dir = thư mục đích bên nhận ('' = Tải về\tDesKit) }
+  TXferJob = record
+    Id: LongWord;
+    Path, Rel, Dir: string;
+  end;
+  TXferJobs = array of TXferJob;
+
   { theo dõi mọi lượt truyền của một phiên (cả hai chiều) + nhận dữ liệu }
   TXferBook = class
   private
@@ -41,7 +48,11 @@ type
     FStreams: TList;        // song song FItems: TFileStream nhận (nil nếu gửi)
     FRecvDir: string;
     FNextId: LongWord;
+    FAnyDir: Boolean;       // máy được điều khiển: nhận vào thư mục máy kia chọn (có thật, trong FRoot nếu có)
+    FRoot: string;
+    FAllowed: TStringList;  // máy điều khiển: chỉ các thư mục chính mình đã yêu cầu lấy về
     function IndexOf(Id: LongWord): Integer;
+    function TargetDir(const Dir, Rel: string; out Err: string): string;
   public
     constructor Create(const ARecvDir: string);
     destructor Destroy; override;
@@ -56,6 +67,9 @@ type
     procedure CancelAll;
     function Snapshot: TXferItems;
     property RecvDir: string read FRecvDir write FRecvDir;
+    { thư mục đích theo "dir" của OFFER: AnyDir (máy được điều khiển, giới hạn Root) hoặc AllowDir (máy điều khiển tự đăng ký) }
+    procedure SetAnyDir(const ARoot: string);
+    procedure AllowDir(const Dir: string);
   end;
 
   { luồng gửi một tệp: OFFER → DATA… → END; Backlog > 0 thì chờ (máy điều khiển có hàng đợi tin riêng) }
@@ -63,15 +77,21 @@ type
   private
     FBook: TXferBook;
     FSend: TXferSendFn;
-    FPath: string;
-    FId: LongWord;
+    FJobs: TXferJobs;
     FCancel: Boolean;
+    function SendOne(const J: TXferJob): Boolean;
   protected
     procedure Execute; override;
   public
     constructor Create(ABook: TXferBook; ASend: TXferSendFn; const APath: string; AId: LongWord);
+    { gửi lần lượt nhiều tệp (cả thư mục) trong một luồng }
+    constructor CreateJobs(ABook: TXferBook; ASend: TXferSendFn; const AJobs: TXferJobs);
     procedure Cancel;
   end;
+
+{ Path là tệp → một việc; là thư mục → mọi tệp bên trong (đệ quy, tối đa 100 000 tệp), Rel = tên thư mục ‖ đường dẫn con.
+  Id lấy từ Book (IdMask = $80000000 cho tệp máy được điều khiển gửi), đã AddUpload sẵn để giao diện thấy cả hàng đợi }
+procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord; var Jobs: TXferJobs);
 
 { thư mục nhận mặc định của máy này }
 function DefaultRecvDir(ServiceMode: Boolean): string;
@@ -87,7 +107,7 @@ function XferGetU32(const S: string; P: Integer): LongWord;
 implementation
 
 uses
-  fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
+  StrUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
 
 function XferU32(V: LongWord): string;
 begin
@@ -260,14 +280,131 @@ begin
   FStreams := TList.Create;
   FRecvDir := ARecvDir;
   FNextId := 1;
+  FAllowed := TStringList.Create;
+  FAllowed.CaseSensitive := {$IFDEF WINDOWS}False{$ELSE}True{$ENDIF};
 end;
 
 destructor TXferBook.Destroy;
 begin
   CancelAll;
+  FAllowed.Free;
   FStreams.Free;
   FLock.Free;
   inherited Destroy;
+end;
+
+procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord; var Jobs: TXferJobs);
+
+  procedure Add(const F, Rel: string);
+  var
+    j: TXferJob;
+  begin
+    if Length(Jobs) >= 100000 then
+      Exit;
+    j.Id := Book.NewId or IdMask;
+    j.Path := F;
+    j.Rel := Rel;
+    j.Dir := Dir;
+    Book.AddUpload(j.Id, IfThen(Rel = '', '', Rel + '/') + ExtractFileName(F), F, FileSizeOf(F));
+    SetLength(Jobs, Length(Jobs) + 1);
+    Jobs[High(Jobs)] := j;
+  end;
+
+  procedure Walk(const D, Rel: string; Depth: Integer);
+  var
+    sr: TSearchRec;
+    subs: TStringList;
+    k: Integer;
+  begin
+    if Depth > 32 then
+      Exit;
+    subs := TStringList.Create;
+    try
+      if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
+      try
+        repeat
+          if (sr.Name = '.') or (sr.Name = '..') or ((sr.Attr and faSymLink) <> 0) then
+            Continue;
+          if (sr.Attr and faDirectory) <> 0 then
+            subs.Add(sr.Name)
+          else
+            Add(IncludeTrailingPathDelimiter(D) + sr.Name, Rel);
+        until FindNext(sr) <> 0;
+      finally
+        FindClose(sr);
+      end;
+      for k := 0 to subs.Count - 1 do
+        Walk(IncludeTrailingPathDelimiter(D) + subs[k], Rel + '/' + subs[k], Depth + 1);
+    finally
+      subs.Free;
+    end;
+  end;
+
+var
+  p: string;
+begin
+  p := ExcludeTrailingPathDelimiter(Path);
+  if DirectoryExists(p) and not FileExists(p) then
+    Walk(p, ExtractFileName(p), 0)
+  else if FileExists(p) then
+    Add(p, '');
+end;
+
+procedure TXferBook.SetAnyDir(const ARoot: string);
+begin
+  FAnyDir := True;
+  FRoot := ARoot;
+end;
+
+procedure TXferBook.AllowDir(const Dir: string);
+begin
+  FLock.Enter;
+  try
+    if FAllowed.IndexOf(ExcludeTrailingPathDelimiter(Dir)) < 0 then
+      FAllowed.Add(ExcludeTrailingPathDelimiter(Dir));
+  finally
+    FLock.Leave;
+  end;
+end;
+
+{ thư mục lưu một tệp nhận: Dir (nếu được phép) ‖ các cấp của Rel đã làm sạch (không '..', không ổ đĩa / gốc) }
+function TXferBook.TargetDir(const Dir, Rel: string; out Err: string): string;
+var
+  parts: TStringArray;
+  k, n: Integer;
+  c, d: string;
+  ok: Boolean;
+begin
+  Err := '';
+  Result := FRecvDir;
+  d := ExcludeTrailingPathDelimiter(Trim(Dir));
+  if d <> '' then
+  begin
+    FLock.Enter;
+    try
+      ok := (FAnyDir and DirectoryExists(d) and ((FRoot = '') or InRoot(d, FRoot))) or (FAllowed.IndexOf(d) >= 0);
+    finally
+      FLock.Leave;
+    end;
+    if not ok then
+    begin
+      Err := _('Không được ghi vào thư mục này.');
+      Exit;
+    end;
+    Result := d;
+  end;
+  parts := StringReplace(Rel, '\', '/', [rfReplaceAll]).Split(['/']);
+  n := 0;
+  for k := 0 to High(parts) do
+  begin
+    c := Trim(parts[k]);
+    if (c = '') or (c = '.') or (c = '..') then
+      Continue;
+    Inc(n);
+    if n > 32 then
+      Break;
+    Result := IncludeTrailingPathDelimiter(Result) + SafeFileNameOf(c);
+  end;
 end;
 
 function TXferBook.NewId: LongWord;
@@ -341,7 +478,7 @@ end;
 function TXferBook.OnOffer(const Json: string; out Id: LongWord; out Err: string): Boolean;
 var
   d: TJSONData;
-  nm, fn: string;
+  nm, fn, dir, rel, tgt: string;
   sz, freeB, total: Int64;
   fs: TFileStream;
 begin
@@ -358,6 +495,8 @@ begin
         Id := TJSONObject(d).Get('id', Int64(0));
         nm := TJSONObject(d).Get('name', '');
         sz := TJSONObject(d).Get('size', Int64(0));
+        dir := TJSONObject(d).Get('dir', '');
+        rel := TJSONObject(d).Get('rel', '');
       end;
     finally
       d.Free;
@@ -372,15 +511,18 @@ begin
     Exit;
   end;
   nm := SafeFileNameOf(nm);
+  tgt := TargetDir(dir, rel, Err);
+  if Err <> '' then
+    Exit;
   try
-    EnsureDir(FRecvDir);
-    freeB := DiskFreeOf(FRecvDir, total);
+    EnsureDir(tgt);
+    freeB := DiskFreeOf(tgt, total);
     if (freeB >= 0) and (freeB < sz + 64 * 1024 * 1024) then
     begin
       Err := _('Ổ đĩa máy nhận không đủ chỗ.');
       Exit;
     end;
-    fn := UniquePath(FRecvDir, nm);
+    fn := UniquePath(tgt, nm);
     fs := TFileStream.Create(fn + '.part', fmCreate);
   except
     on E: Exception do
@@ -508,11 +650,22 @@ end;
 { ---------------- TXferSender ---------------- }
 
 constructor TXferSender.Create(ABook: TXferBook; ASend: TXferSendFn; const APath: string; AId: LongWord);
+var
+  j: TXferJobs;
+begin
+  SetLength(j, 1);
+  j[0].Id := AId;
+  j[0].Path := APath;
+  j[0].Rel := '';
+  j[0].Dir := '';
+  CreateJobs(ABook, ASend, j);
+end;
+
+constructor TXferSender.CreateJobs(ABook: TXferBook; ASend: TXferSendFn; const AJobs: TXferJobs);
 begin
   FBook := ABook;
   FSend := ASend;
-  FPath := APath;
-  FId := AId;
+  FJobs := AJobs;
   FreeOnTerminate := False;
   inherited Create(False);
 end;
@@ -524,30 +677,52 @@ end;
 
 procedure TXferSender.Execute;
 var
+  k: Integer;
+begin
+  for k := 0 to High(FJobs) do
+  begin
+    if FCancel or Terminated then
+    begin
+      FBook.Finish(FJobs[k].Id, False, _('Đã huỷ.'), '');
+      Continue;
+    end;
+    if not SendOne(FJobs[k]) and FCancel then
+      Continue;
+  end;
+end;
+
+function TXferSender.SendOne(const J: TXferJob): Boolean;
+var
   fs: TFileStream;
   buf: string;
   n: Integer;
   done: Int64;
   o: TJSONObject;
 begin
+  Result := False;
   try
-    fs := TFileStream.Create(FPath, fmOpenRead or fmShareDenyWrite);
+    fs := TFileStream.Create(J.Path, fmOpenRead or fmShareDenyWrite);
   except
     on E: Exception do
     begin
-      FBook.Finish(FId, False, E.Message, '');
+      FBook.Finish(J.Id, False, E.Message, '');
       Exit;
     end;
   end;
   try
     o := TJSONObject.Create;
     try
-      o.Add('id', Int64(FId));
-      o.Add('name', ExtractFileName(FPath));
+      o.Add('id', Int64(J.Id));
+      o.Add('name', ExtractFileName(J.Path));
       o.Add('size', fs.Size);
+      if J.Dir <> '' then
+        o.Add('dir', J.Dir);
+      if J.Rel <> '' then
+        o.Add('rel', J.Rel);
       if not FSend(M_FILE_OFFER, o.AsJSON) then
       begin
-        FBook.Finish(FId, False, _('Mất kết nối.'), '');
+        FBook.Finish(J.Id, False, _('Mất kết nối.'), '');
+        FCancel := True;
         Exit;
       end;
     finally
@@ -560,22 +735,24 @@ begin
       n := fs.Read(buf[1], XFER_CHUNK);
       if n <= 0 then
         Break;
-      if not FSend(M_FILE_DATA, BCat([XferU32(FId), Copy(buf, 1, n)])) then
+      if not FSend(M_FILE_DATA, BCat([XferU32(J.Id), Copy(buf, 1, n)])) then
       begin
-        FBook.Finish(FId, False, _('Mất kết nối.'), '');
+        FBook.Finish(J.Id, False, _('Mất kết nối.'), '');
+        FCancel := True;
         Exit;
       end;
       Inc(done, n);
-      FBook.Progress(FId, done);
+      FBook.Progress(J.Id, done);
       Sleep(0);
     end;
     if FCancel then
     begin
-      FSend(M_FILE_END, Format('{"id":%d,"cancel":true}', [FId]));   {noi18n}
-      FBook.Finish(FId, False, _('Đã huỷ.'), '');
+      FSend(M_FILE_END, Format('{"id":%d,"cancel":true}', [J.Id]));   {noi18n}
+      FBook.Finish(J.Id, False, _('Đã huỷ.'), '');
       Exit;
     end;
-    FSend(M_FILE_END, Format('{"id":%d}', [FId]));   {noi18n}
+    FSend(M_FILE_END, Format('{"id":%d}', [J.Id]));   {noi18n}
+    Result := True;
     // chờ M_FILE_ACK của máy kia (nơi nhận gọi Finish)
   finally
     fs.Free;

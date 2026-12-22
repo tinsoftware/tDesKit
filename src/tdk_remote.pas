@@ -989,6 +989,9 @@ begin
   else
     LSvc.Caption := _('Đang khởi động…');
   end;
+  // máy này đang chạy trong phiên Remote Desktop: cửa sổ RDP thu nhỏ / đóng → máy khác mất hình; dịch vụ chạy ở màn hình chính nên không bị
+  if (FSvc <> 1) and InRemoteSession then
+    LSvc.Caption := LSvc.Caption + ' ' + _('Máy này đang mở qua Remote Desktop – thu nhỏ / đóng cửa sổ đó thì máy khác mất hình; nên cài dịch vụ.');
   if (FSvc = 1) <> (old = 1) then
     ShowInfo;
   if FSvc >= 0 then
