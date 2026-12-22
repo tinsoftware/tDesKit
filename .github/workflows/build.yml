@@ -394,6 +394,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm tTVKit lỗi' }
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
+      - name: Gõ tiếng Việt trong ô nhập (Windows)
+        run: ./tests/go-tieng-viet.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-windows, path: out/*.png, if-no-files-found: ignore }
       # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
       - name: Kiểm thử Remote Desktop + quay màn hình (Windows)
         run: |
