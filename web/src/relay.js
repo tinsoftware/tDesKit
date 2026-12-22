@@ -10,6 +10,8 @@
 //                                 {t:'in', s, k, ip}; byte đến trước khi máy kia nối kênh dữ liệu được giữ tạm (≤ 1 MB).
 //   /relay/accept?id=&s=&k=       máy được điều khiển mở kênh dữ liệu cho phiên s (k = mã một lần do máy chủ cấp) → ghép với máy điều khiển.
 //   /relay/status?id=<9 số>       {online} – cho giao diện.
+// P2P (tdk_p2p): máy được điều khiển báo "p2p" lúc xác minh → máy chủ gửi máy điều khiển {t:'peer', p2p}; hai bên trao ứng viên địa chỉ UDP
+// bằng tin chữ trên kênh này rồi tự đục NAT nối thẳng – thành công thì đóng kênh relay (máy chủ không còn chuyển dữ liệu phiên đó).
 // Giới hạn: 8 phiên / ID, 30 lần kết nối / 10 phút / địa chỉ IP / ID, tin ≤ 1 MB.
 
 export const RELAY_MAX_SESSIONS = 8;
@@ -131,8 +133,10 @@ export class RelayHub {
       if (!h) return json({ ok: false, code: 'offline' }, 404);
       if (this.sockets('c').length >= RELAY_MAX_SESSIONS) return json({ ok: false, code: 'busy' }, 429);
       const s = hex(rand(8)), k = hex(rand(16));
-      const { client } = this.accept(['c', 'c:' + s], { role: 'c', s, k, ip });
+      const { client, server } = this.accept(['c', 'c:' + s], { role: 'c', s, k, ip });
       this.pending.set(s, { q: [], n: 0 });
+      // báo máy điều khiển: máy kia có hẹn gặp P2P được không (bản cũ chỉ nhận dữ liệu tDK1 – tin chữ bị bỏ qua)
+      server.send(JSON.stringify({ t: 'peer', p2p: !!this.att(h).p2p }));
       h.send(JSON.stringify({ t: 'in', s, k, ip }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -165,7 +169,7 @@ export class RelayHub {
       if (!good) { ws.close(4403, 'auth'); return; }
       // máy vừa nối lại (mạng chập chờn) thay kết nối cũ
       for (const w of this.sockets('h')) if (w !== ws) try { w.close(4000, 'replaced'); } catch (e) { /* */ }
-      ws.serializeAttachment({ role: 'h', id: a.id, ok: true, ip: a.ip });
+      ws.serializeAttachment({ role: 'h', id: a.id, ok: true, ip: a.ip, p2p: o.p2p === true });
       ws.send(JSON.stringify({ t: 'ok' }));
       return;
     }

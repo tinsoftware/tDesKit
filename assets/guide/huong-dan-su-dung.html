@@ -89,7 +89,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li>Trên máy cần được điều khiển: tích <strong>Nhận kết nối</strong> và <strong>Cho phép kết nối qua Internet bằng ID</strong>. Dòng dưới hiện <em>Online qua Internet – máy khác gõ ID … là kết nối được</em>. Không cần mở cổng router, đi được qua mạng 4G / NAT / tường lửa công ty cho phép HTTPS.</li>
 <li>Trên máy điều khiển: gõ <strong>ID 9 số</strong> như bình thường. Không thấy máy đó trong mạng nội bộ thì tDesKit tự đi qua Internet (thanh phiên vẫn như cũ). Vẫn cần mật khẩu và Chấp nhận như trong LAN; ID được kiểm bằng khoá của máy kia nên không ai giả được.</li>
-<li>Đường đi qua <strong>máy chủ chuyển tiếp của tinsoftware</strong> (Cloudflare): máy chủ chỉ chuyển dữ liệu đã mã hóa đầu cuối, <strong>không xem được</strong> màn hình, phím, tệp hay mật khẩu; chỉ biết ID và địa chỉ IP để ghép hai máy, chặn dò (thử quá nhiều lần → tạm từ chối).</li>
+<li>Máy chủ của tinsoftware (Cloudflare) chỉ giúp hai máy <strong>hẹn gặp</strong>: tDesKit thử <strong>nối thẳng hai máy (P2P)</strong> qua NAT / router trước – được thì dữ liệu đi thẳng giữa hai máy, nhanh hơn và không qua máy chủ; mạng không cho (NAT đối xứng, chặn UDP) thì đi qua <strong>máy chủ chuyển tiếp</strong>. Thanh trên cửa sổ phiên ghi rõ <em>trực tiếp qua Internet (P2P)</em> hay <em>qua máy chủ chuyển tiếp</em>. Cả hai đường đều <strong>mã hóa đầu cuối</strong> – máy chủ <strong>không xem được</strong> màn hình, phím, tệp hay mật khẩu; chỉ biết ID và địa chỉ IP để ghép hai máy, chặn dò (thử quá nhiều lần → tạm từ chối). Để biết địa chỉ công khai, mỗi máy hỏi một máy chủ STUN công cộng (Cloudflare / Google) – như cuộc gọi video trên trình duyệt.</li>
 <li>Máy chạy <strong>chế độ dịch vụ Windows</strong> cũng online qua Internet nếu bật lựa chọn này trước khi cài / cập nhật dịch vụ – kết nối được cả khi máy khoá màn hình hoặc vừa khởi động lại.</li>
 </ul>
 <h3 id="trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build">Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)</h3>
@@ -187,7 +187,7 @@ tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off /
 tDesKit-cli --connect 432374671 --password &lt;mk&gt; --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
 tDesKit-cli --connect 432374671 --password &lt;mk&gt; --get &quot;C:\Users\Public\log.txt&quot; --ls &quot;C:\Users\Public&quot;
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
-tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect &lt;ID&gt; [--no-relay | --relay-only]     (qua Internet bằng ID)
+tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect &lt;ID&gt; [--no-relay | --relay-only] [--no-p2p]     (qua Internet bằng ID)
 tDesKit-cli --service-install [--fixed-password &lt;mk cố định&gt;]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)

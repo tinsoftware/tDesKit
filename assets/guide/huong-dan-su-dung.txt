@@ -21,7 +21,7 @@ P	Hai máy **cùng mạng nội bộ** (cùng router, hoặc cùng VPN) kết n�
 H3	kết-nối-qua-internet-bằng-id-không-cần-chung-mạng	Kết nối qua Internet bằng ID (không cần chung mạng)
 LI	Trên máy cần được điều khiển: tích **Nhận kết nối** và **Cho phép kết nối qua Internet bằng ID**. Dòng dưới hiện *Online qua Internet – máy khác gõ ID … là kết nối được*. Không cần mở cổng router, đi được qua mạng 4G / NAT / tường lửa công ty cho phép HTTPS.
 LI	Trên máy điều khiển: gõ **ID 9 số** như bình thường. Không thấy máy đó trong mạng nội bộ thì tDesKit tự đi qua Internet (thanh phiên vẫn như cũ). Vẫn cần mật khẩu và Chấp nhận như trong LAN; ID được kiểm bằng khoá của máy kia nên không ai giả được.
-LI	Đường đi qua **máy chủ chuyển tiếp của tinsoftware** (Cloudflare): máy chủ chỉ chuyển dữ liệu đã mã hóa đầu cuối, **không xem được** màn hình, phím, tệp hay mật khẩu; chỉ biết ID và địa chỉ IP để ghép hai máy, chặn dò (thử quá nhiều lần → tạm từ chối).
+LI	Máy chủ của tinsoftware (Cloudflare) chỉ giúp hai máy **hẹn gặp**: tDesKit thử **nối thẳng hai máy (P2P)** qua NAT / router trước – được thì dữ liệu đi thẳng giữa hai máy, nhanh hơn và không qua máy chủ; mạng không cho (NAT đối xứng, chặn UDP) thì đi qua **máy chủ chuyển tiếp**. Thanh trên cửa sổ phiên ghi rõ *trực tiếp qua Internet (P2P)* hay *qua máy chủ chuyển tiếp*. Cả hai đường đều **mã hóa đầu cuối** – máy chủ **không xem được** màn hình, phím, tệp hay mật khẩu; chỉ biết ID và địa chỉ IP để ghép hai máy, chặn dò (thử quá nhiều lần → tạm từ chối). Để biết địa chỉ công khai, mỗi máy hỏi một máy chủ STUN công cộng (Cloudflare / Google) – như cuộc gọi video trên trình duyệt.
 LI	Máy chạy **chế độ dịch vụ Windows** cũng online qua Internet nếu bật lựa chọn này trước khi cài / cập nhật dịch vụ – kết nối được cả khi máy khoá màn hình hoặc vừa khởi động lại.
 H3	trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build	Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)
 OL	1.	Mở tDesKit › **tRemote**, tích **Nhận kết nối**. Windows: nếu app báo tường lửa có thể đang chặn, bấm **Mở tường lửa…** (Windows hỏi quyền quản trị – bấm Có): app thêm luật cho phép tDesKit nhận kết nối (TCP 47590) và trả lời tìm máy (UDP 47591) trong mạng **Riêng / Tên miền**. Mạng đang đặt là **Công cộng** thì đổi sang Riêng (Cài đặt Windows › Mạng › thuộc tính mạng).
@@ -103,7 +103,7 @@ C	tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off
 C	tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
 C	tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
 C	tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
-C	tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only]     (qua Internet bằng ID)
+C	tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (qua Internet bằng ID)
 C	tDesKit-cli --service-install [--fixed-password <mk cố định>]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 C	tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)

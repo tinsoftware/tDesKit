@@ -42,7 +42,7 @@ type
 
 function RelayBaseUrl: string;
 { máy điều khiển: nối tới ID qua máy chủ chuyển tiếp → socket dùng như TCP; nil + Err (Offline = máy kia chưa bật kết nối qua Internet) }
-function RelayConnect(const Id: string; out Err: string; out Offline: Boolean): TSocketStream;
+function RelayConnect(const Id: string; out Err: string; out Offline: Boolean; out Direct: Boolean; NoP2P: Boolean = False): TSocketStream;
 { cặp socket TCP nối nhau qua 127.0.0.1 }
 function LoopPair(out A, B: TSocket): Boolean;
 
@@ -50,7 +50,7 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  fpjson, jsonparser, tdk_crypto, tdk_x25519, tdk_proto, tdk_i18n, tdk_sys;
+  StrUtils, fpjson, jsonparser, tdk_crypto, tdk_x25519, tdk_proto, tdk_i18n, tdk_sys, tdk_p2p;
 
 const
   DEFAULT_RELAY = 'wss://tdeskit.tinsoftware.net/relay';   {noi18n}
@@ -110,10 +110,11 @@ type
   private
     FWs: TWsConn;
     FSock: TSocket;
+    FFirst: string;
   protected
     procedure Execute; override;
   public
-    constructor Create(AWs: TWsConn; ASock: TSocket);
+    constructor Create(AWs: TWsConn; ASock: TSocket; const First: string = '');
   end;
 
   TPipeUp = class(TThread)
@@ -143,10 +144,11 @@ begin
   FWs.Close;
 end;
 
-constructor TRelayPipe.Create(AWs: TWsConn; ASock: TSocket);
+constructor TRelayPipe.Create(AWs: TWsConn; ASock: TSocket; const First: string);
 begin
   FWs := AWs;
   FSock := ASock;
+  FFirst := First;
   FreeOnTerminate := True;
   inherited Create(False);
 end;
@@ -164,6 +166,8 @@ begin
   up.FreeOnTerminate := False;
   up.Start;
   try
+    if FFirst <> '' then
+      fpSend(FSock, @FFirst[1], Length(FFirst), 0);
     while FWs.Recv(d, txt, -1) = 1 do
     begin
       if txt then
@@ -194,16 +198,51 @@ begin
   Result := '"' + StringToJSONString(S) + '"';
 end;
 
+{ tin chữ hẹn gặp P2P: t, và (nếu có) mảng ứng viên c dưới dạng JSON, mã phiên tk }
+function ParseMsg(const S: string; out T, Cands, Tk: string): Boolean;
+var
+  o: TJSONData;
+begin
+  Result := False;
+  T := '';
+  Cands := '[]';
+  Tk := '';
+  try
+    o := GetJSON(S);
+    try
+      if o is TJSONObject then
+      begin
+        T := TJSONObject(o).Get('t', '');
+        if TJSONObject(o).Find('c') <> nil then
+          Cands := TJSONObject(o).Find('c').AsJSON;
+        Tk := HexToBin(TJSONObject(o).Get('tk', ''));
+        if (TJSONObject(o).Find('p2p') <> nil) and (TJSONObject(o).Find('p2p').JSONType = jtBoolean) then
+          if TJSONObject(o).Booleans['p2p'] then
+            Tk := '1';
+        Result := T <> '';
+      end;
+    finally
+      o.Free;
+    end;
+  except
+  end;
+end;
+
 { ---------------- máy điều khiển ---------------- }
 
-function RelayConnect(const Id: string; out Err: string; out Offline: Boolean): TSocketStream;
+function RelayConnect(const Id: string; out Err: string; out Offline: Boolean; out Direct: Boolean; NoP2P: Boolean): TSocketStream;
 var
   ws: TWsConn;
   a, b: TSocket;
-  e: string;
+  e, d, t, c, tk, mine: string;
+  txt: Boolean;
+  us: TP2PSock;
+  peer: TInetSockAddr;
+  ok: Boolean;
 begin
   Result := nil;
   Offline := False;
+  Direct := False;
   Err := '';
   ws := TWsConn.Create;
   if not ws.Open(RelayBaseUrl + '/connect?id=' + Id, e) then
@@ -220,6 +259,45 @@ begin
     end;
     ws.Free;
     Exit;
+  end;
+  // máy chủ báo trước máy kia có hỗ trợ P2P không ({t:'peer', p2p}) → hẹn gặp rồi đục NAT; không được thì ở lại relay
+  if (ws.Recv(d, txt, 8000) = 1) and txt and ParseMsg(d, t, c, tk) and (t = 'peer') and (tk = '1') and not NoP2P and P2PEnabled then   {noi18n}
+  begin
+    us := TP2PSock.Create;
+    tk := RandomBytes(16);
+    mine := us.Candidates;
+    Dbg('p2p: my candidates ' + mine);   {noi18n}
+    ok := ws.SendText('{"t":"p2p","tk":"' + LowerCase(BinToHexStr(tk)) + '","c":' + mine + '}') and   {noi18n}
+      (ws.Recv(d, txt, 10000) = 1) and txt and ParseMsg(d, t, c, e) and (t = 'p2p');   {noi18n}
+    if ok then
+    begin
+      Dbg('p2p: peer candidates ' + c);   {noi18n}
+      ok := P2PPunchClient(us, tk, c, 3000, peer);
+    end;
+    if ok then
+    begin
+      // báo máy kia dùng đường P2P, chờ nó sẵn sàng rồi bỏ kênh relay
+      ok := ws.SendText('{"t":"p2p-use"}') and (ws.Recv(d, txt, 10000) = 1) and txt and ParseMsg(d, t, c, e) and (t = 'p2p-ready');   {noi18n}
+      if ok and LoopPair(a, b) then
+      begin
+        Dbg('p2p: direct ' + AddrStr(peer));   {noi18n}
+        ws.Close;
+        ws.Free;
+        TRudpConn.Create(us, peer, tk, b);
+        Direct := True;
+        Exit(TSocketStream.Create(a));
+      end;
+    end
+    else
+      ws.SendText('{"t":"p2p-no"}');   {noi18n}
+    us.Free;
+    if ws.Closed then
+    begin
+      Err := _('Không nối được máy chủ chuyển tiếp (mạng chặn hoặc không có Internet): ') + 'p2p';   {noi18n}
+      ws.Free;
+      Exit;
+    end;
+    Dbg('p2p: fallback relay');   {noi18n}
   end;
   if not LoopPair(a, b) then
   begin
@@ -280,25 +358,107 @@ begin
   FLock.Leave;
 end;
 
-procedure TRelayHost.Incoming(const S, K, Ip: string);
+type
+  { một kết nối đến qua relay: hẹn gặp P2P (nếu máy kia muốn) rồi trao socket cho THostServer – luồng riêng, không chặn kết nối điều khiển }
+  TRelayIncoming = class(TThread)
+  private
+    FUrl, FIp: string;
+    FAdopt: TRelayAdopt;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(const AUrl, AIp: string; AAdopt: TRelayAdopt);
+  end;
+
+constructor TRelayIncoming.Create(const AUrl, AIp: string; AAdopt: TRelayAdopt);
+begin
+  FUrl := AUrl;
+  FIp := AIp;
+  FAdopt := AAdopt;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TRelayIncoming.Execute;
 var
   dws: TWsConn;
   a, b: TSocket;
-  e: string;
+  e, d, t, c, tk, x: string;
+  txt: Boolean;
+  us: TP2PSock;
+  resp: TP2PResponder;
+  peer: TInetSockAddr;
+  r: Integer;
 begin
   dws := TWsConn.Create;
-  if not dws.Open(RelayBaseUrl + '/accept?id=' + FId + '&s=' + S + '&k=' + K, e) then
+  if not dws.Open(FUrl, e) then
   begin
     dws.Free;
     Exit;
   end;
+  // tin đầu của máy kia: hẹn gặp P2P (chữ) hoặc đã là dữ liệu tDK1 (bản cũ / không P2P)
+  r := dws.Recv(d, txt, 15000);
+  if r <> 1 then
+  begin
+    dws.Free;
+    Exit;
+  end;
+  if txt and ParseMsg(d, t, c, tk) and (t = 'p2p') and (Length(tk) = 16) and P2PEnabled then   {noi18n}
+  begin
+    us := TP2PSock.Create;
+    dws.SendText('{"t":"p2p","c":' + us.Candidates + '}');   {noi18n}
+    resp := TP2PResponder.Create(us, tk, c);
+    d := '';
+    t := '';
+    // chờ máy điều khiển quyết định (nó đục NAT tối đa ~3 giây)
+    while (dws.Recv(x, txt, 15000) = 1) do
+      if txt and ParseMsg(x, t, c, e) and ((t = 'p2p-use') or (t = 'p2p-no')) then   {noi18n}
+        Break
+      else if not txt then
+      begin
+        d := x;   // dữ liệu tDK1 tới sớm → ở relay
+        t := 'p2p-no';   {noi18n}
+        Break;
+      end;
+    // dừng thăm dò trước khi luồng tin cậy dùng socket
+    resp.Terminate;
+    resp.WaitFor;
+    if (t = 'p2p-use') and resp.Chosen(peer) and LoopPair(a, b) then   {noi18n}
+    begin
+      resp.Free;
+      TRudpConn.Create(us, peer, tk, b);
+      dws.SendText('{"t":"p2p-ready"}');   {noi18n}
+      Sleep(200);   // để tin "ready" kịp đi trước khi đóng kênh relay
+      dws.Close;
+      dws.Free;
+      FAdopt(a, 'P2P ' + FIp);   {noi18n}
+      Exit;
+    end;
+    resp.Free;
+    us.Free;
+    if t = 'p2p-use' then   {noi18n}
+      dws.SendText('{"t":"p2p-relay"}');   // không chọn được đường → báo máy kia ở lại relay   {noi18n}
+    if dws.Closed then
+    begin
+      dws.Free;
+      Exit;
+    end;
+    txt := d = '';
+  end;
+  if txt then
+    d := '';
   if not LoopPair(a, b) then
   begin
     dws.Free;
     Exit;
   end;
-  TRelayPipe.Create(dws, b);
-  FAdopt(a, 'Internet ' + Ip);   {noi18n}
+  TRelayPipe.Create(dws, b, d);
+  FAdopt(a, 'Internet ' + FIp);   {noi18n}
+end;
+
+procedure TRelayHost.Incoming(const S, K, Ip: string);
+begin
+  TRelayIncoming.Create(RelayBaseUrl + '/accept?id=' + FId + '&s=' + S + '&k=' + K, Ip, FAdopt);
 end;
 
 type
@@ -380,7 +540,7 @@ begin
         Continue;
       end;
       mac := HmacSha256(X25519Shared(FSk, spk), BCat(['tdk relay auth', nonce]));
-      ws.SendText('{"t":"auth","pk":' + Q(LowerCase(BinToHexStr(FPk))) + ',"mac":' + Q(LowerCase(BinToHexStr(mac))) + '}');   {noi18n}
+      ws.SendText('{"t":"auth","pk":' + Q(LowerCase(BinToHexStr(FPk))) + ',"mac":' + Q(LowerCase(BinToHexStr(mac))) + ',"p2p":' + IfThen(P2PEnabled, 'true', 'false') + '}');   {noi18n}
       if (ws.Recv(d, txt, 10000) <> 1) or (Pos('"ok"', d) = 0) then
       begin
         SetState(3, 'auth');   {noi18n}

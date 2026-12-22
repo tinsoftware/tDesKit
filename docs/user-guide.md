@@ -51,8 +51,12 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
   *Online over the Internet – others connect by typing ID …*. No port forwarding; works through 4G / NAT / company firewalls that allow HTTPS.
 - On the controlling computer: type the **9-digit ID** as usual. If that computer is not on the local network, tDesKit goes over the Internet
   automatically. Password and Accept are still required, as on the LAN; the ID is checked against the other computer's key, so it cannot be faked.
-- Traffic goes through the **tinsoftware relay server** (Cloudflare): it only forwards end-to-end encrypted data and **cannot see** the screen,
-  keys, files or passwords; it only knows the ID and IP address to pair the two computers and to block guessing (too many attempts → refused for a while).
+- The tinsoftware server (Cloudflare) only helps the two computers **meet**: tDesKit first tries a **direct peer-to-peer (P2P) connection** through
+  NAT / routers – if it works, data flows directly between the computers, faster and without the server; if the network does not allow it (symmetric
+  NAT, UDP blocked) it goes through the **relay server**. The session bar shows *direct over the Internet (P2P)* or *via relay server*. Both paths
+  are **end-to-end encrypted** – the server **cannot see** the screen, keys, files or passwords; it only knows the ID and IP address to pair the two
+  computers and to block guessing (too many attempts → refused for a while). To learn its public address each computer asks a public STUN server
+  (Cloudflare / Google) – like browser video calls.
 - A computer running **Windows service mode** is online over the Internet too if this option is on before installing / updating the service –
   reachable even at the lock screen or right after a restart.
 
@@ -216,7 +220,7 @@ tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password <pw> --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
 tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
-tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only]     (over the Internet by ID)
+tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (over the Internet by ID)
 tDesKit-cli --service-install [--fixed-password <fixed pw>]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --tv-check profile.zip                                             (check a tTVKit profile)

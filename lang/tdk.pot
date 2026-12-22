@@ -190,7 +190,7 @@ msgstr ""
 msgid "Mật khẩu"
 msgstr ""
 
-#: src/tdk_cli.pas:439 src/tdk_cli.pas:798
+#: src/tdk_cli.pas:439 src/tdk_cli.pas:799
 msgid "Ctrl+C để dừng."
 msgstr ""
 
@@ -202,143 +202,143 @@ msgstr ""
 msgid "Dùng mật khẩu đã lưu cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:559
+#: src/tdk_cli.pas:560
 msgid "Máy mới – ID "
 msgstr ""
 
-#: src/tdk_cli.pas:559
+#: src/tdk_cli.pas:560
 msgid "mã xác minh: "
 msgstr ""
 
-#: src/tdk_cli.pas:560
+#: src/tdk_cli.pas:561
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr ""
 
-#: src/tdk_cli.pas:615
+#: src/tdk_cli.pas:616
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_cli.pas:698
+#: src/tdk_cli.pas:699
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_cli.pas:715
+#: src/tdk_cli.pas:716
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:758
+#: src/tdk_cli.pas:759
 msgid "--region cần dạng X,Y,W,H"
 msgstr ""
 
-#: src/tdk_cli.pas:769
+#: src/tdk_cli.pas:770
 msgid "Không có màn hình này – xem --screens."
 msgstr ""
 
-#: src/tdk_cli.pas:776
+#: src/tdk_cli.pas:777
 msgid "Vùng quay quá nhỏ."
 msgstr ""
 
-#: src/tdk_cli.pas:796
+#: src/tdk_cli.pas:797
 msgid "Đang quay"
 msgstr ""
 
-#: src/tdk_cli.pas:812
+#: src/tdk_cli.pas:813
 msgid "Đã lưu"
 msgstr ""
 
-#: src/tdk_cli.pas:844 src/tdk_tv.pas:1971
+#: src/tdk_cli.pas:845 src/tdk_tv.pas:1971
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr ""
 
-#: src/tdk_cli.pas:875
+#: src/tdk_cli.pas:876
 msgid "Không thấy file hồ sơ."
 msgstr ""
 
-#: src/tdk_cli.pas:932
+#: src/tdk_cli.pas:933
 msgid "Thiếu khoá app sau --find-app."
 msgstr ""
 
-#: src/tdk_cli.pas:990
+#: src/tdk_cli.pas:991
 msgid "Tham số không hợp lệ – xem --help."
 msgstr ""
 
-#: src/tdk_client.pas:293 src/tdk_recorder.pas:268
+#: src/tdk_client.pas:296 src/tdk_recorder.pas:268
 msgid "Chưa có ffmpeg trên máy này."
 msgstr ""
 
-#: src/tdk_client.pas:1006
+#: src/tdk_client.pas:1009
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr ""
 
-#: src/tdk_client.pas:1021
+#: src/tdk_client.pas:1024
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr ""
 
-#: src/tdk_client.pas:1023
+#: src/tdk_client.pas:1026
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1025
+#: src/tdk_client.pas:1028
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr ""
 
-#: src/tdk_client.pas:1062
+#: src/tdk_client.pas:1065
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
 msgstr ""
 
-#: src/tdk_client.pas:1063
+#: src/tdk_client.pas:1066
 msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
 msgstr ""
 
-#: src/tdk_client.pas:1075
+#: src/tdk_client.pas:1078
 msgid "Không kết nối được tới máy kia"
 msgstr ""
 
-#: src/tdk_client.pas:1076
+#: src/tdk_client.pas:1079
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr ""
 
-#: src/tdk_client.pas:1092
+#: src/tdk_client.pas:1095
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr ""
 
-#: src/tdk_client.pas:1100
+#: src/tdk_client.pas:1103
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr ""
 
-#: src/tdk_client.pas:1110
+#: src/tdk_client.pas:1113
 msgid "Đã huỷ kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1125 src/tdk_client.pas:1130 src/tdk_client.pas:1178 src/tdk_xfer.pas:550
+#: src/tdk_client.pas:1128 src/tdk_client.pas:1133 src/tdk_client.pas:1181 src/tdk_xfer.pas:550
 msgid "Mất kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1157
+#: src/tdk_client.pas:1160
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr ""
 
-#: src/tdk_client.pas:1161
+#: src/tdk_client.pas:1164
 msgid "Sai mật khẩu."
 msgstr ""
 
-#: src/tdk_client.pas:1184
+#: src/tdk_client.pas:1187
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr ""
 
-#: src/tdk_client.pas:1186 src/tdk_client.pas:1246
+#: src/tdk_client.pas:1189 src/tdk_client.pas:1249
 msgid "Máy kia đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1191
+#: src/tdk_client.pas:1194
 msgid "Máy kia trả lời không đúng."
 msgstr ""
 
-#: src/tdk_client.pas:1206
+#: src/tdk_client.pas:1209
 msgid "Mất kết nối với máy kia."
 msgstr ""
 
-#: src/tdk_client.pas:1244
+#: src/tdk_client.pas:1247
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr ""
 
@@ -1130,7 +1130,7 @@ msgstr ""
 msgid "Chất lượng hình: Nhanh (mạng yếu) · Cân bằng · Nét chữ (mạng LAN nhanh, đọc code)"
 msgstr ""
 
-#: src/tdk_rdform.pas:276 src/tdk_rdform.pas:658
+#: src/tdk_rdform.pas:276 src/tdk_rdform.pas:663
 msgid "1:1"
 msgstr ""
 
@@ -1182,51 +1182,59 @@ msgstr ""
 msgid "Chờ người dùng máy kia chấp nhận…"
 msgstr ""
 
-#: src/tdk_rdform.pas:505
+#: src/tdk_rdform.pas:506 src/tdk_rdform.pas:508 src/tdk_rdform.pas:510
 msgid "Đã kết nối"
 msgstr ""
 
-#: src/tdk_rdform.pas:505
-msgid "trực tiếp (LAN)"
+#: src/tdk_rdform.pas:506
+msgid "trực tiếp qua Internet (P2P)"
+msgstr ""
+
+#: src/tdk_rdform.pas:508
+msgid "qua máy chủ chuyển tiếp"
 msgstr ""
 
 #: src/tdk_rdform.pas:510
+msgid "trực tiếp (LAN)"
+msgstr ""
+
+#: src/tdk_rdform.pas:515
 msgid "chỉ xem"
 msgstr ""
 
-#: src/tdk_rdform.pas:513
+#: src/tdk_rdform.pas:518
 msgid "Đã ngắt"
 msgstr ""
 
-#: src/tdk_rdform.pas:544
+#: src/tdk_rdform.pas:549
 msgid "Lần đầu kết nối tới máy %s."
 msgstr ""
 
-#: src/tdk_rdform.pas:545
+#: src/tdk_rdform.pas:550
 msgid "ID máy:"
 msgstr ""
 
-#: src/tdk_rdform.pas:546
+#: src/tdk_rdform.pas:551
 msgid "Mã xác minh:"
 msgstr ""
 
-#: src/tdk_rdform.pas:547
+#: src/tdk_rdform.pas:552
 msgid "So với ID / mã xác minh hiện trên máy kia (tDesKit › tRemote). Khớp thì bấm Có – lần sau không hỏi lại."
 msgstr ""
 
-#: src/tdk_rdform.pas:548
+#: src/tdk_rdform.pas:553
 msgid "Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh."
 msgstr ""
 
-#: src/tdk_rdform.pas:566
+#: src/tdk_rdform.pas:571
 msgid "Chờ người dùng máy kia bấm Chấp nhận…"
 msgstr ""
 
-#: src/tdk_rdform.pas:571
+#: src/tdk_rdform.pas:576
 msgid "Đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_rdform.pas:656
+#: src/tdk_rdform.pas:661
 msgid "Vừa cửa sổ"
 msgstr ""
 
@@ -1422,19 +1430,19 @@ msgstr ""
 msgid "Enter: xong · Esc: huỷ · mũi tên: dịch 1 px (Shift 10 px, Ctrl đổi cỡ)"
 msgstr ""
 
-#: src/tdk_relay.pas:215
+#: src/tdk_relay.pas:254
 msgid "Máy kia chưa online qua Internet (chưa bật \"Cho phép kết nối qua Internet\" hoặc chưa mở tDesKit / dịch vụ)."
 msgstr ""
 
-#: src/tdk_relay.pas:217
+#: src/tdk_relay.pas:256
 msgid "Máy chủ chuyển tiếp tạm từ chối: thử kết nối quá nhiều lần hoặc máy kia đang đủ số phiên. Thử lại sau ít phút."
 msgstr ""
 
-#: src/tdk_relay.pas:219
+#: src/tdk_relay.pas:258 src/tdk_relay.pas:296
 msgid "Không nối được máy chủ chuyển tiếp (mạng chặn hoặc không có Internet): "
 msgstr ""
 
-#: src/tdk_relay.pas:418
+#: src/tdk_relay.pas:578
 msgid "mất kết nối máy chủ chuyển tiếp"
 msgstr ""
 

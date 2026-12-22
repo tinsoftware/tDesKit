@@ -18,6 +18,7 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 | 0.1.9 | **Chế độ dịch vụ Windows** (kết nối được cả khi màn hình khoá / đăng nhập / UAC, RDP ngắt, sau khởi động lại – chỉ mật khẩu cố định, dải báo Win32, Ctrl+Alt+Del qua SendSAS) · **SHARE:** truyền tệp trong phiên (gửi, duyệt, lấy về, kéo thả), **tShare** trình chiếu cho nhiều người xem (một bộ mã hoá dùng chung, mã tham gia, tìm trình chiếu trong mạng) · tKit Link: `tdk` có trong `KIT_APPS` | ✔ |
 | 0.1.x | **tTVKit** – soạn màn hình chờ thương hiệu cho Android TV / Google TV: xem trước trên PC, hồ sơ `.zip` dùng chung với app **tDesKit cho Android TV** (kho riêng `tinsoftware/tTVKit`; tTVKit là một tính năng trong app đó, mở app là hiện nếu đã soạn), gửi / lấy bằng địa chỉ + mã PIN trong mạng nội bộ. Tiếp theo: cài app lên TV từ PC, quản lý nhiều TV (nhóm, gửi hàng loạt), âm thanh khi trình chiếu | soạn + gửi + **chiếu màn hình PC lên TV (tShare, chỉ hình)** xong |
 | 0.1.10 | **Kết nối qua Internet bằng ID** (không cần chung LAN / VPN, không mở cổng): máy chủ chuyển tiếp Cloudflare Worker + Durable Object (`web/src/relay.js`), WebSocket WinHTTP / OpenSSL, xác minh chủ ID bằng khoá X25519, mặc định tắt; chạy được cả trong chế độ dịch vụ Windows | ✔ |
+| 0.1.11 | **P2P đục NAT** cho kết nối qua Internet (`tdk_p2p`): STUN + thăm dò UDP hai chiều, hẹn gặp qua relay, luồng tin cậy trên UDP tự viết; không thông thì ở lại relay. Trang chính hiện việc đang chạy từng công cụ | ✔ |
 | 0.2 | tRemote trên **macOS** (máy Mac được điều khiển: avfoundation / ScreenCaptureKit + VideoToolbox, CGEvent + quyền Trợ năng; gói `.app`), mã hóa phần cứng (NVENC / QSV / AMF / VideoToolbox), DXGI Desktop Duplication (`ddagrab`) thay gdigrab, âm thanh máy được điều khiển, truyền file trong phiên | kế hoạch |
 | 0.3 | tRecord đầy đủ: tạm dừng / tiếp tục, âm thanh hệ thống (WASAPI loopback / PulseAudio monitor), webcam PiP, vẽ chú thích, phím tắt toàn hệ thống, theo cửa sổ; **Chụp màn hình** (dùng chung `tdk_region`) + sửa ảnh, OCR | kế hoạch |
 | 0.4 | Ghi âm độc lập, Thư viện bản ghi, Truyền file độc lập, Đồng bộ clipboard nâng cao | ý tưởng |
@@ -56,6 +57,8 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
    gói Workers Paid 5$/tháng có sẵn 1 triệu lượt + 400.000 GB-giây Durable Objects (≈ vài trăm giờ chuyển tiếp). Giao thức tDK1 giữ nguyên:
    relay chỉ là "dây nối" (cặp socket nội bộ hai đầu). Giai đoạn sau: P2P đục NAT (UDP) để phần lớn phiên không qua relay; PAKE (SPAKE2 / CPace)
    thay PBKDF2 + HMAC khi chạy qua Internet nhiều.
+10. **P2P (0.1.11):** UDP + luồng tin cậy tự viết (không dùng thư viện KCP / QUIC để giữ một exe, không DLL); kiểm soát tắc nghẽn kiểu NewReno
+   nhẹ (×0,7) – đủ cho hình 1–10 Mbps. Chưa có: đục NAT kiểu TCP, đoán cổng NAT đối xứng, IPv6, đổi đường giữa phiên (relay ↔ P2P).
 
 ## SHARE – đề xuất tiếp theo (xếp theo giá trị / công sức)
 

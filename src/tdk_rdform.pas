@@ -502,7 +502,12 @@ begin
     csWaiting: t := _('Chờ người dùng máy kia chấp nhận…');
     csActive:
       begin
-        t := _('Đã kết nối') + ' · ' + _('trực tiếp (LAN)');
+        if FClient.ViaP2P then
+          t := _('Đã kết nối') + ' · ' + _('trực tiếp qua Internet (P2P)')
+        else if FClient.ViaRelay then
+          t := _('Đã kết nối') + ' · ' + _('qua máy chủ chuyển tiếp')
+        else
+          t := _('Đã kết nối') + ' · ' + _('trực tiếp (LAN)');
         if FClient.RttMs >= 0 then
           t := t + ' · ' + IntToStr(FClient.RttMs) + ' ms';
         t := t + ' · ' + Format('%.1f Mbps', [FClient.Kbps / 1000]) + ' · ' + IntToStr(FClient.FpsNow) + ' fps';   {noi18n}

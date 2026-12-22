@@ -189,7 +189,7 @@ msgstr "Verification code"
 msgid "Mật khẩu"
 msgstr "Password"
 
-#: src/tdk_cli.pas:439 src/tdk_cli.pas:798
+#: src/tdk_cli.pas:439 src/tdk_cli.pas:799
 msgid "Ctrl+C để dừng."
 msgstr "Ctrl+C to stop."
 
@@ -201,143 +201,143 @@ msgstr "Missing computer address after --connect."
 msgid "Dùng mật khẩu đã lưu cho máy này."
 msgstr "Using the saved password for this computer."
 
-#: src/tdk_cli.pas:559
+#: src/tdk_cli.pas:560
 msgid "Máy mới – ID "
 msgstr "New computer – ID "
 
-#: src/tdk_cli.pas:559
+#: src/tdk_cli.pas:560
 msgid "mã xác minh: "
 msgstr "verification code: "
 
-#: src/tdk_cli.pas:560
+#: src/tdk_cli.pas:561
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr "Compare it with the ID shown on the other computer, then run again with --fp <ID> (or --trust)."
 
-#: src/tdk_cli.pas:615
+#: src/tdk_cli.pas:616
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr "The other computer does not support file transfer (older tDesKit)."
 
-#: src/tdk_cli.pas:698
+#: src/tdk_cli.pas:699
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr "No tDesKit computer accepting connections was found."
 
-#: src/tdk_cli.pas:715
+#: src/tdk_cli.pas:716
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr "This data folder was copied from another computer – run --new-id to create a new ID for this computer."
 
-#: src/tdk_cli.pas:758
+#: src/tdk_cli.pas:759
 msgid "--region cần dạng X,Y,W,H"
 msgstr "--region must be X,Y,W,H"
 
-#: src/tdk_cli.pas:769
+#: src/tdk_cli.pas:770
 msgid "Không có màn hình này – xem --screens."
 msgstr "No such screen – see --screens."
 
-#: src/tdk_cli.pas:776
+#: src/tdk_cli.pas:777
 msgid "Vùng quay quá nhỏ."
 msgstr "Recording region is too small."
 
-#: src/tdk_cli.pas:796
+#: src/tdk_cli.pas:797
 msgid "Đang quay"
 msgstr "Recording"
 
-#: src/tdk_cli.pas:812
+#: src/tdk_cli.pas:813
 msgid "Đã lưu"
 msgstr "Saved"
 
-#: src/tdk_cli.pas:844 src/tdk_tv.pas:1971
+#: src/tdk_cli.pas:845 src/tdk_tv.pas:1971
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr "The TV app is already up to date (%s)."
 
-#: src/tdk_cli.pas:875
+#: src/tdk_cli.pas:876
 msgid "Không thấy file hồ sơ."
 msgstr "Profile file not found."
 
-#: src/tdk_cli.pas:932
+#: src/tdk_cli.pas:933
 msgid "Thiếu khoá app sau --find-app."
 msgstr "Missing app key after --find-app."
 
-#: src/tdk_cli.pas:990
+#: src/tdk_cli.pas:991
 msgid "Tham số không hợp lệ – xem --help."
 msgstr "Invalid arguments – see --help."
 
-#: src/tdk_client.pas:293 src/tdk_recorder.pas:268
+#: src/tdk_client.pas:296 src/tdk_recorder.pas:268
 msgid "Chưa có ffmpeg trên máy này."
 msgstr "ffmpeg is not available on this computer."
 
-#: src/tdk_client.pas:1006
+#: src/tdk_client.pas:1009
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr "%d computers on the network use the alias \"%s\" – connect by ID or IP address:"
 
-#: src/tdk_client.pas:1021
+#: src/tdk_client.pas:1024
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr "The other computer did not answer correctly – it may not be tDesKit or a firewall is blocking it."
 
-#: src/tdk_client.pas:1023
+#: src/tdk_client.pas:1026
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr "This address is not a tDesKit computer accepting connections."
 
-#: src/tdk_client.pas:1025
+#: src/tdk_client.pas:1028
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr "The two computers run different tDesKit versions – update both."
 
-#: src/tdk_client.pas:1062
+#: src/tdk_client.pas:1065
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
 msgstr "No computer with ID %s was found on the local network, and it is not online over the Internet."
 
-#: src/tdk_client.pas:1063
+#: src/tdk_client.pas:1066
 msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
 msgstr "The other computer needs \"Accept connections\" (same network) or \"Allow connections over the Internet\"."
 
-#: src/tdk_client.pas:1075
+#: src/tdk_client.pas:1078
 msgid "Không kết nối được tới máy kia"
 msgstr "Could not connect to the other computer"
 
-#: src/tdk_client.pas:1076
+#: src/tdk_client.pas:1079
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr "Check that the other computer has \"Accept connections\" ticked in tRemote, is on the same network and the firewall allows tDesKit."
 
-#: src/tdk_client.pas:1092
+#: src/tdk_client.pas:1095
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr "The computer at this address has ID %s, not %s – disconnected (possible impersonation)."
 
-#: src/tdk_client.pas:1100
+#: src/tdk_client.pas:1103
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr "The other computer's device ID does not match – it may be an impersonation. Disconnected."
 
-#: src/tdk_client.pas:1110
+#: src/tdk_client.pas:1113
 msgid "Đã huỷ kết nối."
 msgstr "Connection cancelled."
 
-#: src/tdk_client.pas:1125 src/tdk_client.pas:1130 src/tdk_client.pas:1178 src/tdk_xfer.pas:550
+#: src/tdk_client.pas:1128 src/tdk_client.pas:1133 src/tdk_client.pas:1181 src/tdk_xfer.pas:550
 msgid "Mất kết nối."
 msgstr "Connection lost."
 
-#: src/tdk_client.pas:1157
+#: src/tdk_client.pas:1160
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr "Too many wrong passwords – the other computer is locked for %d seconds."
 
-#: src/tdk_client.pas:1161
+#: src/tdk_client.pas:1164
 msgid "Sai mật khẩu."
 msgstr "Wrong password."
 
-#: src/tdk_client.pas:1184
+#: src/tdk_client.pas:1187
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr "The user of the other computer declined (or did not answer within 60 seconds)."
 
-#: src/tdk_client.pas:1186 src/tdk_client.pas:1246
+#: src/tdk_client.pas:1189 src/tdk_client.pas:1249
 msgid "Máy kia đã ngắt kết nối."
 msgstr "The other computer disconnected."
 
-#: src/tdk_client.pas:1191
+#: src/tdk_client.pas:1194
 msgid "Máy kia trả lời không đúng."
 msgstr "The other computer sent an unexpected reply."
 
-#: src/tdk_client.pas:1206
+#: src/tdk_client.pas:1209
 msgid "Mất kết nối với máy kia."
 msgstr "Lost connection to the other computer."
 
-#: src/tdk_client.pas:1244
+#: src/tdk_client.pas:1247
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr "The user of the other computer ended the session."
 
@@ -1129,7 +1129,7 @@ msgstr "Sharp text"
 msgid "Chất lượng hình: Nhanh (mạng yếu) · Cân bằng · Nét chữ (mạng LAN nhanh, đọc code)"
 msgstr "Picture quality: Fast (weak network) · Balanced · Sharp text (fast LAN, reading code)"
 
-#: src/tdk_rdform.pas:276 src/tdk_rdform.pas:658
+#: src/tdk_rdform.pas:276 src/tdk_rdform.pas:663
 msgid "1:1"
 msgstr "1:1"
 
@@ -1181,51 +1181,59 @@ msgstr "Checking password…"
 msgid "Chờ người dùng máy kia chấp nhận…"
 msgstr "Waiting for the other user to accept…"
 
-#: src/tdk_rdform.pas:505
+#: src/tdk_rdform.pas:506 src/tdk_rdform.pas:508 src/tdk_rdform.pas:510
 msgid "Đã kết nối"
 msgstr "Connected"
 
-#: src/tdk_rdform.pas:505
+#: src/tdk_rdform.pas:506
+msgid "trực tiếp qua Internet (P2P)"
+msgstr "direct over the Internet (P2P)"
+
+#: src/tdk_rdform.pas:508
+msgid "qua máy chủ chuyển tiếp"
+msgstr "via relay server"
+
+#: src/tdk_rdform.pas:510
 msgid "trực tiếp (LAN)"
 msgstr "direct (LAN)"
 
-#: src/tdk_rdform.pas:510
+#: src/tdk_rdform.pas:515
 msgid "chỉ xem"
 msgstr "view only"
 
-#: src/tdk_rdform.pas:513
+#: src/tdk_rdform.pas:518
 msgid "Đã ngắt"
 msgstr "Disconnected"
 
-#: src/tdk_rdform.pas:544
+#: src/tdk_rdform.pas:549
 msgid "Lần đầu kết nối tới máy %s."
 msgstr "First connection to computer %s."
 
-#: src/tdk_rdform.pas:545
+#: src/tdk_rdform.pas:550
 msgid "ID máy:"
 msgstr "Computer ID:"
 
-#: src/tdk_rdform.pas:546
+#: src/tdk_rdform.pas:551
 msgid "Mã xác minh:"
 msgstr "Verification code:"
 
-#: src/tdk_rdform.pas:547
+#: src/tdk_rdform.pas:552
 msgid "So với ID / mã xác minh hiện trên máy kia (tDesKit › tRemote). Khớp thì bấm Có – lần sau không hỏi lại."
 msgstr "Compare with the ID / verification code shown on the other computer (tDesKit › tRemote). If it matches click Yes – you will not be asked again."
 
-#: src/tdk_rdform.pas:548
+#: src/tdk_rdform.pas:553
 msgid "Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh."
 msgstr "If not, click No: someone may be impersonating it. Next time type the 9-digit ID to verify automatically."
 
-#: src/tdk_rdform.pas:566
+#: src/tdk_rdform.pas:571
 msgid "Chờ người dùng máy kia bấm Chấp nhận…"
 msgstr "Waiting for the other user to click Accept…"
 
-#: src/tdk_rdform.pas:571
+#: src/tdk_rdform.pas:576
 msgid "Đã ngắt kết nối."
 msgstr "Disconnected."
 
-#: src/tdk_rdform.pas:656
+#: src/tdk_rdform.pas:661
 msgid "Vừa cửa sổ"
 msgstr "Fit window"
 
@@ -1421,19 +1429,19 @@ msgstr "Drag to select the recording region · Enter: done · Esc: cancel"
 msgid "Enter: xong · Esc: huỷ · mũi tên: dịch 1 px (Shift 10 px, Ctrl đổi cỡ)"
 msgstr "Enter: done · Esc: cancel · arrows: move 1 px (Shift 10 px, Ctrl resizes)"
 
-#: src/tdk_relay.pas:215
+#: src/tdk_relay.pas:254
 msgid "Máy kia chưa online qua Internet (chưa bật \"Cho phép kết nối qua Internet\" hoặc chưa mở tDesKit / dịch vụ)."
 msgstr "The other computer is not online over the Internet (\"Allow connections over the Internet\" is off, or tDesKit / the service is not running)."
 
-#: src/tdk_relay.pas:217
+#: src/tdk_relay.pas:256
 msgid "Máy chủ chuyển tiếp tạm từ chối: thử kết nối quá nhiều lần hoặc máy kia đang đủ số phiên. Thử lại sau ít phút."
 msgstr "The relay server refused for now: too many attempts, or the other computer has the maximum sessions. Try again in a few minutes."
 
-#: src/tdk_relay.pas:219
+#: src/tdk_relay.pas:258 src/tdk_relay.pas:296
 msgid "Không nối được máy chủ chuyển tiếp (mạng chặn hoặc không có Internet): "
 msgstr "Could not reach the relay server (network blocked or no Internet): "
 
-#: src/tdk_relay.pas:418
+#: src/tdk_relay.pas:578
 msgid "mất kết nối máy chủ chuyển tiếp"
 msgstr "lost connection to the relay server"
 

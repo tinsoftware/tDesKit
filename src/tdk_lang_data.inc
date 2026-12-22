@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1649] of string = (
+  EMB_EN: array[0..1653] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d máy',
@@ -1344,6 +1344,8 @@ const
     'online over the Internet',
     'phiên Remote Desktop đã ngắt, hoặc máy vừa khởi động lại chưa ai đăng nhập',
     'a Remote Desktop session was disconnected, or the computer restarted and nobody has signed in',
+    'qua máy chủ chuyển tiếp',
+    'via relay server',
     'quyền quản trị',
     'administrator rights',
     'tDesKit dùng các công cụ mã nguồn mở chạy ngay trên máy. App tự tải ffmpeg (quay màn hình, nén và giải mã hình Remote Desktop) lần đầu cần dùng.',
@@ -1370,6 +1372,8 @@ const
     'annual',
     'trực tiếp (LAN)',
     'direct (LAN)',
+    'trực tiếp qua Internet (P2P)',
+    'direct over the Internet (P2P)',
     'tìm máy tDesKit đang nhận kết nối trong mạng nội bộ',
     'find tDesKit computers accepting connections on the local network',
     'tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)',

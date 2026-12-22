@@ -533,6 +533,7 @@ begin
     c.TrustNew := Flag('--trust');
     c.NoRelay := Flag('--no-relay');
     c.RelayOnly := Flag('--relay-only');
+    c.NoP2P := Flag('--no-p2p');
     c.ExpectFp := Opt('--fp', '');
     c.SaveFile := Opt('--save', '');
     c.MaxW := StrToIntDef(Opt('--maxw', '1920'), 1920);
@@ -553,7 +554,7 @@ begin
       if c.State <> last then
       begin
         last := c.State;
-        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  id=' + c.HostId + '  fp=' + c.HostFp, ''), IfThen(c.ViaRelay, '  via=relay', ''));   {noi18n}
+        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  id=' + c.HostId + '  fp=' + c.HostFp, ''), IfThen(c.ViaP2P, '  via=p2p', IfThen(c.ViaRelay, '  via=relay', '')));   {noi18n}
         if last = csVerify then
         begin
           WriteLn(StdErr, _('Máy mới – ID '), FormatId(c.HostId), ' · ', _('mã xác minh: '), c.HostFp);

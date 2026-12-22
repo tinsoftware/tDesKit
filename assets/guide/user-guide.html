@@ -89,7 +89,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li>On the computer to be controlled: tick <strong>Accept connections</strong> and <strong>Allow connections over the Internet by ID</strong>. The line below shows <em>Online over the Internet – others connect by typing ID …</em>. No port forwarding; works through 4G / NAT / company firewalls that allow HTTPS.</li>
 <li>On the controlling computer: type the <strong>9-digit ID</strong> as usual. If that computer is not on the local network, tDesKit goes over the Internet automatically. Password and Accept are still required, as on the LAN; the ID is checked against the other computer's key, so it cannot be faked.</li>
-<li>Traffic goes through the <strong>tinsoftware relay server</strong> (Cloudflare): it only forwards end-to-end encrypted data and <strong>cannot see</strong> the screen, keys, files or passwords; it only knows the ID and IP address to pair the two computers and to block guessing (too many attempts → refused for a while).</li>
+<li>The tinsoftware server (Cloudflare) only helps the two computers <strong>meet</strong>: tDesKit first tries a <strong>direct peer-to-peer (P2P) connection</strong> through NAT / routers – if it works, data flows directly between the computers, faster and without the server; if the network does not allow it (symmetric NAT, UDP blocked) it goes through the <strong>relay server</strong>. The session bar shows <em>direct over the Internet (P2P)</em> or <em>via relay server</em>. Both paths are <strong>end-to-end encrypted</strong> – the server <strong>cannot see</strong> the screen, keys, files or passwords; it only knows the ID and IP address to pair the two computers and to block guessing (too many attempts → refused for a while). To learn its public address each computer asks a public STUN server (Cloudflare / Google) – like browser video calls.</li>
 <li>A computer running <strong>Windows service mode</strong> is online over the Internet too if this option is on before installing / updating the service – reachable even at the lock screen or right after a restart.</li>
 </ul>
 <h3 id="on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine">On the computer to be controlled (e.g. a Windows / Linux build machine)</h3>
@@ -187,7 +187,7 @@ tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password &lt;pw&gt; --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
 tDesKit-cli --connect 432374671 --password &lt;pw&gt; --get &quot;C:\Users\Public\log.txt&quot; --ls &quot;C:\Users\Public&quot;
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
-tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect &lt;ID&gt; [--no-relay | --relay-only]     (over the Internet by ID)
+tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect &lt;ID&gt; [--no-relay | --relay-only] [--no-p2p]     (over the Internet by ID)
 tDesKit-cli --service-install [--fixed-password &lt;fixed pw&gt;]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --tv-check profile.zip                                             (check a tTVKit profile)

@@ -74,7 +74,8 @@ type
     FScreen: Integer;
     FCanControl, FCanClip, FUsedFixed: Boolean;
     FCaps: string;
-    FViaRelay: Boolean;       // đang / sẽ nối qua máy chủ chuyển tiếp (Internet)
+    FViaRelay: Boolean;
+    FViaP2P: Boolean;         // qua Internet nhưng nối thẳng UDP (P2P đục NAT), không qua relay       // đang / sẽ nối qua máy chủ chuyển tiếp (Internet)
     FXfer: TXferBook;
     FSenders: TList;
     FListReply: string;
@@ -110,6 +111,7 @@ type
     Fps, Quality, MaxW: Integer;
     TrustNew: Boolean;        // (dòng lệnh) tin luôn máy mới
     NoRelay: Boolean;         // không thử qua Internet (chỉ LAN)
+    NoP2P: Boolean;           // qua Internet nhưng không thử nối thẳng (luôn qua relay)
     RelayOnly: Boolean;       // (kiểm thử) gõ ID → đi thẳng qua máy chủ chuyển tiếp, không tìm trong LAN
     RememberPass: Boolean;    // vào bằng mật khẩu cố định → lưu mã hóa (saved_pass.dat) cho lần sau
     ExpectFp: string;         // (dòng lệnh) mã xác minh 80 bit phải khớp
@@ -158,6 +160,7 @@ type
     property HostFp: string read FHostFp;
     property UsedFixedPassword: Boolean read FUsedFixed;
     property ViaRelay: Boolean read FViaRelay;
+    property ViaP2P: Boolean read FViaP2P;
     property HostId: string read FHostId;
     property Encoder: string read FEnc;
     property HostName: string read FHostName;
@@ -1055,7 +1058,7 @@ begin
     begin
       FViaRelay := True;
       Dbg('client: relay ' + ExpectId);   {noi18n}
-      sock := RelayConnect(ExpectId, err, offline);
+      sock := RelayConnect(ExpectId, err, offline, FViaP2P, NoP2P);
       if sock = nil then
       begin
         if offline then
