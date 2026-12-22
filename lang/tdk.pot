@@ -2494,71 +2494,71 @@ msgstr ""
 msgid "Đang có việc chạy. Dừng việc đó và rời chế độ này?"
 msgstr ""
 
-#: src/tdk_tvcore.pas:349 src/tdk_tvcore.pas:372
+#: src/tdk_tvcore.pas:351 src/tdk_tvcore.pas:375
 msgid "Không đọc được ảnh %s – dùng JPG hoặc PNG."
 msgstr ""
 
-#: src/tdk_tvcore.pas:354
+#: src/tdk_tvcore.pas:356
 msgid "Ảnh %s quá lớn – thu nhỏ dưới 60 triệu điểm ảnh rồi thêm lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1362
+#: src/tdk_tvcore.pas:1367
 msgid "File %s không phải hồ sơ tTVKit hoặc đã hỏng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1417
+#: src/tdk_tvcore.pas:1422
 msgid "Không ghi được hồ sơ."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1597
+#: src/tdk_tvcore.pas:1602
 msgid "Không dùng được %s – chọn ảnh JPG, PNG, WebP hoặc video MP4, WebM, MKV, MOV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1609
+#: src/tdk_tvcore.pas:1614
 msgid "%s lớn hơn 1 GB – TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1645
+#: src/tdk_tvcore.pas:1650
 msgid "Không thêm được %s."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1812
+#: src/tdk_tvcore.pas:1817
 msgid "Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1817
+#: src/tdk_tvcore.pas:1822
 msgid "Mã PIN gồm 6 số, hiện trên màn hình TV khi mở app tTVKit."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1855
+#: src/tdk_tvcore.pas:1860
 msgid "Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tTVKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1868
+#: src/tdk_tvcore.pas:1873
 msgid "TV đã đổi mã PIN – nhập lại mã đang hiện trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1869
+#: src/tdk_tvcore.pas:1874
 msgid "Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1870
+#: src/tdk_tvcore.pas:1875
 msgid "Hồ sơ quá lớn, TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1871
+#: src/tdk_tvcore.pas:1876
 msgid "TV báo hồ sơ bị hỏng – thử gửi lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1872
+#: src/tdk_tvcore.pas:1877
 msgid "TV hết chỗ trống – xóa bớt ảnh, video."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1874
+#: src/tdk_tvcore.pas:1879
 msgid "TV trả lời lỗi %d – kiểm tra app tTVKit trên TV là bản mới."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1909
+#: src/tdk_tvcore.pas:1914
 msgid "Máy ở địa chỉ này không phải TV đang mở tTVKit."
 msgstr ""
 

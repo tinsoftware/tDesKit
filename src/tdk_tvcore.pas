@@ -17,6 +17,7 @@ uses
 type
   TRaster = record
     W, H: Integer;
+    Turned: Boolean;            // đã xoay theo EXIF lúc đọc
     Px: array of LongWord;      // $AARRGGBB (bộ nhớ B G R A)
   end;
 
@@ -207,6 +208,7 @@ function RasterNew(W, H: Integer): TRaster;
 begin
   Result.W := Max(1, W);
   Result.H := Max(1, H);
+  Result.Turned := False;
   Result.Px := nil;
   SetLength(Result.Px, Result.W * Result.H);
 end;
@@ -366,6 +368,7 @@ begin
             LongWord(c.green shr 8) shl 8 or LongWord(c.blue shr 8);
         end;
       R := RasterOrient(R, o);
+      R.Turned := o > 1;
       Result := True;
     except
       on E: Exception do
@@ -1052,6 +1055,8 @@ begin
     FJson := TJSONObject.Create;
   end;
   Normalize;
+  if not FileExists(FDir + 'config.json') then
+    MarkSaved;                 // lần đầu: chưa có gì để mất
 end;
 
 destructor TTvProfile.Destroy;
@@ -1214,7 +1219,7 @@ end;
 
 function TTvProfile.Saved: Boolean;
 begin
-  Result := FileExists(FDir + 'da-luu') or not FileExists(FDir + 'config.json');
+  Result := FileExists(FDir + 'da-luu');
 end;
 
 procedure TTvProfile.MarkSaved;
@@ -1616,7 +1621,7 @@ begin
       if not RasterLoad(Src, MAX_W, MAX_H, r, Err) then
         Exit;
       // ảnh lớn được lưu lại thành JPG đã xoay đúng chiều; ảnh vừa thì chép nguyên
-      if (sz > 6 * 1024 * 1024) or (r.W > MAX_W) or (r.H > MAX_H) then
+      if (sz > 6 * 1024 * 1024) or r.Turned or (r.W > MAX_W) or (r.H > MAX_H) then
       begin
         n := ChangeFileExt(n, '.jpg');
         r := FitDown(r, MAX_W, MAX_H);
