@@ -126,7 +126,11 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   cả hai file hướng dẫn (`docs/huong-dan-su-dung.md`, `docs/user-guide.md`, cùng số mục) rồi `bash scripts/build-guide.sh`.
 - **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')` (≤ 255 byte); sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
   `lang/en.po`** theo `docs/thuat-ngu.md`. Chuỗi kỹ thuật: `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
-- **Tên trùng:** Pascal không phân biệt hoa thường – biến cục bộ không trùng thuộc tính / phương thức (`Start` của TThread, `Top`, `Name`…).
+- **Chữ có dấu viết thẳng trong mã** (·, …, ▸, °, tiếng Việt ngoài `_()`) **không ghép với `UTF8String` / `UnicodeString`** – kể cả kết quả
+  `TJSONObject.Get(…)` hay tham số `TJSONObject.Add('k', '…')`: FPC 3.2.2 đổi chuỗi theo Latin-1 lúc biên dịch → vỡ chữ ("â¸", "Ã­t").
+  Gán JSON vào biến `string` trước rồi ghép; không dùng `{$codepage utf8}` (làm hỏng cả phép ghép với `string`). CI chạy `scripts/check-literals.py`.
+- **Tên trùng:** Pascal không phân biệt hoa thường – biến cục bộ không trùng thuộc tính / phương thức (`Start` của TThread, `Top`, `Name`…);
+  không dùng `with bản_ghi do` khi có biến cục bộ trùng tên trường (VD `Rto := rto` trong `with` gán trường cho chính nó).
 - Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán. **Ngoại lệ:** thêm
   loại tin mới mà máy cũ bỏ qua được (VD `M_FILE_*`, `IN_SAS`) thì không tăng – máy được điều khiển báo khả năng trong `caps` của `M_ACCEPT`
   (`file`, `svc`, `sas`, `present`), máy điều khiển chỉ dùng khi thấy (`HasCap`).

@@ -270,7 +270,9 @@ jobs:
           done
           test ! -s out/g/crash.log
       - name: Bản dịch
-        run: python3 scripts/i18n.py --check
+        run: |
+          python3 scripts/i18n.py --check
+          python3 scripts/check-literals.py
       - name: Đóng gói Linux (x86_64, GTK2)
         run: |
           D=tDesKit-linux-x86_64
