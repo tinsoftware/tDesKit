@@ -88,7 +88,8 @@ LI	**Phông chữ, màu sắc:** 6 bộ phông có đủ dấu tiếng Việt, 1
 LI	**Họa tiết nền** (khi Loại nền là *Màu chuyển*): sóng, đồi núi, tổ ong, chấm bi, tia sáng, đốm sáng, trời sao, khối đa giác, hoa mai – hoa đào. Màu theo màu nền và màu nhấn.
 LI	**Kiểu đồng hồ:** số, kim, đèn LED, thẻ lật; bật **Hiện giây** nếu cần.
 LI	**App trên TV:** bấm **Lấy danh sách app từ TV**, đánh dấu app hay dùng (YouTube, Apple TV…), **Đưa lên trước** để đổi thứ tự, rồi **Gửi sang TV**. Trên TV, đang xem tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
-LI	Phông, màu chữ, họa tiết, kiểu đồng hồ và hàng app cần app trên TV từ bản **0.5.0**.
+LI	**Hiện tTVKit khi mở TV:** bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính. TV hỏi quyền *Hiện trên ứng dụng khác* thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.
+LI	Phông, màu chữ, họa tiết, kiểu đồng hồ, hàng app và tự hiện khi mở TV cần app trên TV từ bản **0.5.0**.
 LI	**Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.
 LI	**Chiếu màn hình PC** đưa màn hình máy tính lên TV – xem mục 5.
 LI	**Cập nhật app TV** tải bản mới nhất của app tDesKit cho Android TV rồi gửi sang TV đã ghép. Không vào được Internet thì chọn tệp APK có sẵn. TV có thể hỏi xác nhận – dùng remote làm theo. App trên TV cũng tự kiểm tra bản mới mỗi ngày.

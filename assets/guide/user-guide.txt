@@ -88,7 +88,8 @@ LI	**Fonts and colors:** 6 font sets with full Vietnamese support, 10 color them
 LI	**Background patterns** (when the background type is *Gradient*): waves, hills, honeycomb, dots, rays, bokeh, starry sky, polygons, blossoms. They follow the background and accent colors.
 LI	**Clock style:** digital, analog, LED, flip cards; turn on **Show seconds** if needed.
 LI	**Apps on the TV:** click **Get the app list from the TV**, tick the apps you use most (YouTube, Apple TV…), use **Move earlier** to reorder, then **Send to TV**. While the TV shows tTVKit, press **down** for the app row, left / right to choose, **OK** to open, **Back** to close.
-LI	Fonts, text colors, patterns, clock styles and the app row need TV app **0.5.0** or later.
+LI	**Show tTVKit when the TV turns on:** turn this on in the app's menu on the TV. tTVKit then appears after the TV starts or wakes up, even if the maker does not allow changing the home screen. If the TV asks for *Display over other apps*, allow it. Some makers also block apps from starting by themselves – look for that option in the TV settings.
+LI	Fonts, text colors, patterns, clock styles, the app row and showing at start-up need TV app **0.5.0** or later.
 LI	**Scrolling text** (under Notices) joins the notices into one line that keeps moving on the TV.
 LI	**Show PC screen** puts the computer screen on the TV – see section 5.
 LI	**Update TV app** downloads the latest tDesKit app for Android TV and sends it to the paired TV. Without Internet access, choose an APK file you already have. The TV may ask for confirmation – follow it with the remote. The TV app also checks for new versions once a day.

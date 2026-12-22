@@ -188,7 +188,9 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
 - **Kiểu đồng hồ:** số, kim, đèn LED, thẻ lật; bật **Hiện giây** nếu cần.
 - **App trên TV:** bấm **Lấy danh sách app từ TV**, đánh dấu app hay dùng (YouTube, Apple TV…), **Đưa lên trước** để đổi thứ tự, rồi **Gửi sang TV**. Trên TV, đang xem
   tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
-- Phông, màu chữ, họa tiết, kiểu đồng hồ và hàng app cần app trên TV từ bản **0.5.0**.
+- **Hiện tTVKit khi mở TV:** bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính.
+  TV hỏi quyền *Hiện trên ứng dụng khác* thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.
+- Phông, màu chữ, họa tiết, kiểu đồng hồ, hàng app và tự hiện khi mở TV cần app trên TV từ bản **0.5.0**.
 - **Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.
 - **Chiếu màn hình PC** đưa màn hình máy tính lên TV – xem mục 5.
 - **Cập nhật app TV** tải bản mới nhất của app tDesKit cho Android TV rồi gửi sang TV đã ghép. Không vào được Internet thì chọn tệp APK có sẵn.

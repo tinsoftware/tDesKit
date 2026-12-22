@@ -202,7 +202,9 @@ Design a branded screensaver for **Android TV / Google TV** on the PC, preview i
 - **Clock style:** digital, analog, LED, flip cards; turn on **Show seconds** if needed.
 - **Apps on the TV:** click **Get the app list from the TV**, tick the apps you use most (YouTube, Apple TV…), use **Move earlier** to reorder, then **Send to TV**. While the TV
   shows tTVKit, press **down** for the app row, left / right to choose, **OK** to open, **Back** to close.
-- Fonts, text colors, patterns, clock styles and the app row need TV app **0.5.0** or later.
+- **Show tTVKit when the TV turns on:** turn this on in the app's menu on the TV. tTVKit then appears after the TV starts or wakes up, even if the maker does not allow changing the home screen.
+  If the TV asks for *Display over other apps*, allow it. Some makers also block apps from starting by themselves – look for that option in the TV settings.
+- Fonts, text colors, patterns, clock styles, the app row and showing at start-up need TV app **0.5.0** or later.
 - **Scrolling text** (under Notices) joins the notices into one line that keeps moving on the TV.
 - **Show PC screen** puts the computer screen on the TV – see section 5.
 - **Update TV app** downloads the latest tDesKit app for Android TV and sends it to the paired TV. Without Internet access, choose an APK file you
