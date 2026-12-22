@@ -154,7 +154,7 @@ jobs:
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --help > /dev/null
           ./bin/tDesKit-cli --selftest-crypto
-          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
+          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt tests/tv-occasion.txt
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
           export DISPLAY=:99
@@ -328,7 +328,7 @@ jobs:
           file bin/tDesKit-cli
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --selftest-crypto
-          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
+          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt tests/tv-occasion.txt
           TDK_DATA=$PWD/out ./bin/tDesKit-cli --screens || true   # máy CI không có màn hình – chỉ cần không treo
       - name: Đóng gói
         run: |
@@ -399,7 +399,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "--version mã thoát $LASTEXITCODE" }
           ./bin/tDesKit-cli.exe --selftest-crypto
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm mã hóa lỗi' }
-          ./bin/tDesKit-cli.exe --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
+          ./bin/tDesKit-cli.exe --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt tests/tv-occasion.txt
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm tTVKit lỗi' }
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''

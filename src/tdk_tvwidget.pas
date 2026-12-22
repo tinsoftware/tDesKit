@@ -355,7 +355,7 @@ var
   l: string;
 begin
   l := J.Get('layout', '');
-  Result := (l = 'board') or ((l <> 'float') and (J.Arrays['widgets'].Count > 0));
+  Result := (l = 'board') or ((l <> 'float') and (l <> 'video') and (J.Arrays['widgets'].Count > 0));
 end;
 
 function TvWidgetsBuild(J: TJSONObject; Y, M, D, Minute, Offset: Integer; const WxTemp, WxSky, WxIcon: string; out Dropped: string): TTvOps;

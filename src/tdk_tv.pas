@@ -21,13 +21,14 @@ type
   private
     FFile: string;
     FW, FH: Integer;
+    FFit: Boolean;
   protected
     procedure Execute; override;
   public
     Img: TRaster;
     Ok: Boolean;
     Err: string;
-    constructor Create(const AFile: string; AW, AH: Integer);
+    constructor Create(const AFile: string; AW, AH: Integer; AFit: Boolean);
   end;
 
   { TTvPreview }
@@ -63,7 +64,8 @@ type
     procedure ShowSlide(I: Integer);
   end;
 
-  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps);
+  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
+    rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong);
 
   { TTvView }
 
@@ -86,14 +88,17 @@ type
     FLock: Boolean;
     FFile, FTmp, FSrcErr: string;
     FAdd: TStringList;
-    FSending: Boolean;
+    FSending, FNewMedia, FNewSong: Boolean;
     FOnCast: TNotifyEvent;
     FApk, FUpdMsg: string;     // tệp APK người dùng chọn ('' = tải bản mới nhất) · kết quả cập nhật
     FUpdPick: Boolean;         // không có bản mới để tải → hỏi chọn tệp APK
     LstMedia, LstNotice: TListBox;
     ENotice: TMemo;
     EFrom, ETo, EAddr, EPin: TEdit;
-    CDays, CCity, CPreset, CTheme: TTdkCombo;
+    CDays, CCity, CPreset, CTheme, COcc: TTdkCombo;
+    LstSong: TListBox;
+    LVid, LTube: TLabel;
+    BtnSongDel: TTdkButton;
     LstApps: TCheckListBox;
     FAppIds: TStringArray;     // tên gói theo từng dòng của LstApps
     BtnApps, BtnAppUp, BtnTvs: TTdkButton;
@@ -114,6 +119,12 @@ type
     procedure RowCombo(K: TRowKind; const T, Key: string; const Vals, Names: array of string);
     procedure RowMemo(K: TRowKind; const T, Key: string; MaxLen, H: Integer);
     procedure PresetChange(Sender: TObject);
+    procedure OccChange(Sender: TObject);
+    procedure LoadSongs(Keep: Boolean);
+    procedure SongAddClick(Sender: TObject);
+    procedure SongDelClick(Sender: TObject);
+    procedure SongPick(Sender: TObject);
+    procedure ShowVid;
     procedure WidClick(Sender: TObject);
     procedure LoadPreset;
     procedure ThemeChange(Sender: TObject);
@@ -195,7 +206,7 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvwidget, tdk_update;
+  StrUtils, DateUtils, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvwidget, tdk_tvoccasion, tdk_update;
 
 const
   { cùng danh sách với trang tùy chỉnh trên TV; tên riêng – không dịch }
@@ -214,9 +225,10 @@ const
 
 { ───────── TBgLoad ───────── }
 
-constructor TBgLoad.Create(const AFile: string; AW, AH: Integer);
+constructor TBgLoad.Create(const AFile: string; AW, AH: Integer; AFit: Boolean);
 begin
   FFile := AFile;
+  FFit := AFit;
   FW := AW;
   FH := AH;
   FreeOnTerminate := False;
@@ -227,6 +239,7 @@ procedure TBgLoad.Execute;
 var
   r: TRaster;
   e, t: string;
+  k: Double;
 begin
   e := '';
   try
@@ -241,7 +254,17 @@ begin
       SysUtils.DeleteFile(t);
     end;
     if Ok then
-      Img := RasterCover(r, FW, FH);
+    begin
+      k := r.W * FH / (r.H * FW);
+      // bố cục video: khổ quá khác màn hình (video dọc) thì hiện trọn khung, như app TV
+      if FFit and (TvMediaKind(FFile) = 'v') and ((k < 0.8) or (k > 1.25)) then
+      begin
+        k := Min(FW / r.W, FH / r.H);
+        Img := RasterScale(r, EnsureRange(Round(r.W * k), 1, FW), EnsureRange(Round(r.H * k), 1, FH));
+      end
+      else
+        Img := RasterCover(r, FW, FH);
+    end;
   except
     on X: Exception do
     begin
@@ -287,7 +310,7 @@ var
   n: Integer;
   now64: QWord;
 begin
-  n := Length(FProf.MediaFiles);
+  n := Length(FProf.BackFiles);
   now64 := GetTickCount64;
   if (I >= 0) and (I < n) then
     FStart := now64 - QWord(I) * QWord(FProf.Int('slideSec')) * 1000;
@@ -326,14 +349,11 @@ begin
   r := ScreenRect;
   sec := (GetTickCount64 - FStart) div 1000;
   key := '';
-  if FProf.Str('bgMode') = 'media' then
-  begin
-    m := FProf.MediaFiles;
-    if Length(m) > 0 then
-      key := m[(sec div Max(1, FProf.Int('slideSec'))) mod Length(m)];
-  end;
+  m := FProf.BackFiles;
+  if Length(m) > 0 then
+    key := m[(sec div Max(1, FProf.Int('slideSec'))) mod Length(m)];
   if key <> '' then
-    key := Format('%s|%dx%d', [key, r.Width, r.Height]);
+    key := Format('%s|%dx%d%s', [key, r.Width, r.Height, IfThen(FProf.Str('layout') = 'video', 'v')]);
   if (FLoad <> nil) and FLoad.Finished then
   begin
     FLoad.WaitFor;
@@ -357,7 +377,7 @@ begin
     if key <> FWantKey then
       FTries := 0;
     FWantKey := key;
-    FLoad := TBgLoad.Create(FProf.MediaDir + Copy(key, 1, Pos('|', key) - 1), r.Width, r.Height);
+    FLoad := TBgLoad.Create(FProf.MediaDir + Copy(key, 1, Pos('|', key) - 1), r.Width, r.Height, FProf.Str('layout') = 'video');
   end;
   nt := '';
   n := FProf.ActiveNotices(Now);
@@ -369,7 +389,8 @@ begin
     nt := n[k];
   end;
   sg := Format('%d|%dx%d|%s|%s|%d|%s', [FProf.Rev, r.Width, r.Height,
-    FormatDateTime(IfThen(FProf.Bool('clockSec') and FProf.Bool('clock'), 'yymmddhhnnss', 'yymmddhhnn'), Now), FBgKey, Ord(FBgOk), nt]);
+    FormatDateTime(IfThen(FProf.Bool('clockSec') and FProf.Bool('clock') or (FProf.Str('layout') = 'greet') and FProf.Bool('greetCount') and
+      (Pos(':', TvCountdown(FProf.Str('occasion'), Now, False)) > 0), 'yymmddhhnnss', 'yymmddhhnn'), Now), FBgKey, Ord(FBgOk), nt]);
   if sg <> FSig then
   begin
     FSig := sg;
@@ -447,6 +468,8 @@ var
   cInk, cSoft, cClock: TColor;
   cd: TTvDrawing;
   shapeClock: Boolean;
+  lay: string;
+  acc: LongWord;
 
   function U(V: Double): Integer;
   begin
@@ -732,7 +755,7 @@ var
     lb: string;
   begin
     Result := 0;
-    if (FProf.QrText = '') or (FProf.Str('layout') = 'board') then
+    if (FProf.QrText = '') or (lay = 'board') then
       Exit;
     m := QrEncode(FProf.QrText);
     n := Length(m);
@@ -883,16 +906,203 @@ var
     Shift(n0, 0, U(64) + (U(160) - y1) div 2);
   end;
 
+  { nền chuyển màu + họa tiết, vẽ một lần rồi giữ lại }
+  procedure Gradient(Pattern: Boolean);
+  var
+    x, y, c1, c2: Integer;
+    t: Double;
+    key, st: string;
+  begin
+    st := IfThen(Pattern, FProf.Str('bgStyle'), 'plain');
+    key := Format('%dx%d %s %s %s %s', [W, H, FProf.Str('color1'), FProf.Str('color2'), FProf.Str('accent'), st]);
+    if key <> FPatKey then
+    begin
+      base := RasterNew(W, H);
+      c1 := HexRgb(FProf.Str('color1'), 0);
+      c2 := HexRgb(FProf.Str('color2'), 0);
+      for y := 0 to H - 1 do
+        for x := 0 to W - 1 do
+        begin
+          t := (x * W + y * H) / (Int64(W) * W + Int64(H) * H);
+          base.Px[y * W + x] := $FF000000 or
+            LongWord(Round((c1 shr 16 and 255) * (1 - t) + (c2 shr 16 and 255) * t)) shl 16 or
+            LongWord(Round((c1 shr 8 and 255) * (1 - t) + (c2 shr 8 and 255) * t)) shl 8 or
+            LongWord(Round((c1 and 255) * (1 - t) + (c2 and 255) * t));
+        end;
+      if st <> 'plain' then
+        DrawShapes(TvBackDraw(st, acc), 0, 0, W / 19200);
+      FPat := base;
+      FPatKey := key;
+    end;
+    base := FPat;
+    base.Px := Copy(FPat.Px);
+  end;
+
+  procedure NoticeBar(X, Y, BW, BH: Integer);
+  begin
+    RasterFill(base, X, Y, BW, BH, U(18), $8C0B1220);
+    RasterFill(base, X + U(28), Y + (BH - U(48)) div 2, Max(2, U(8)), U(48), Max(1, U(4)), acc);
+  end;
+
+  { giờ nhỏ của bố cục lời chúc và video, bắt đầu ở Y = 0; trả về chiều cao }
+  function SmallClock(Al, X, BW: Integer): Integer;
+  var
+    vd: Boolean;
+  begin
+    vd := lay = 'video';
+    Result := 0;
+    if FProf.Bool('clock') then
+      Result := ClockAt(Al, X, BW, 0, IfThen(vd, 56, 76), IfThen(vd, 74, IfThen(FProf.Str('clockStyle') = 'analog', 150, 100)), 620);
+    if FProf.Bool('date') then
+      Result := AddText(TvDateText(Now, FProf.Str('lang')), False, True, 28, cInk, Al, X, BW, Result + U(4), 1);
+    if FProf.Bool('lunar') and not vd then
+      Result := AddText(TvLunarText(Now, FProf.Str('lang')), False, False, 24, cSoft, Al, X, BW, Result + U(4), 1);
+  end;
+
+  { lời chúc cỡ lớn giữa màn hình, bắt đầu ở Y = 0; trả về chiều cao }
+  function Greet(X, BW: Integer): Integer;
+  var
+    g, a, b: string;
+    sz, w, q, best: Integer;
+    k: Double;
+    it: TItem;
+
+    function Wd(const T: string): Integer;
+    begin
+      Result := FBmp.Canvas.TextWidth(T);
+    end;
+
+  begin
+    Result := 0;
+    w := U(IfThen(panel, 1104, 1640));
+    X := X + (BW - Round(w * Z)) div 2;
+    BW := Round(w * Z);
+    if FLogo.W > 0 then
+    begin
+      k := Min(620 * F * Z / FLogo.W, 170 * F * Z / FLogo.H);
+      logo := RasterScale(FLogo, Max(1, Round(FLogo.W * k)), Max(1, Round(FLogo.H * k)));
+      AddImg(logo, X + (BW - logo.W) div 2, 0);
+      Result := logo.H;
+    end
+    else if FProf.Str('company') <> '' then
+      Result := AddText(FProf.Str('company'), False, True, Round(44 * Z), cSoft, 1, X, BW, 0, 2);
+    g := Trim(TvGreetFill(FProf.Str('greeting'), Now));
+    if g <> '' then
+    begin
+      if Result > 0 then
+        Result := Result + V(36);
+      // cỡ lớn nhất mà lời chúc gọn trong một dòng, nhỏ hơn 136 thì hai dòng chia đều
+      w := w - 2 * U(48);
+      it := Default(TItem);
+      it.Head := True;
+      sz := 190;
+      a := g;
+      b := '';
+      while True do
+      begin
+        it.Px := sz;
+        SetFont(FBmp.Canvas, it);
+        a := g;
+        b := '';
+        if Wd(g) <= w then
+          Break;
+        if sz <= 136 then
+        begin
+          best := MaxInt;
+          q := Pos(' ', g);
+          while q > 0 do
+          begin
+            if Max(Wd(Copy(g, 1, q - 1)), Wd(Copy(g, q + 1, MaxInt))) < best then
+            begin
+              a := Copy(g, 1, q - 1);
+              b := Copy(g, q + 1, MaxInt);
+              best := Max(Wd(a), Wd(b));
+            end;
+            q := PosEx(' ', g, q + 1);
+          end;
+          if best <= w then
+            Break;
+        end;
+        if sz <= 60 then
+        begin
+          a := g;
+          b := '';
+          Break;
+        end;
+        sz := sz - 6;
+      end;
+      Result := AddText(a, True, False, Round(sz * Z), cInk, 1, X, BW, Result, 5);
+      if b <> '' then
+        Result := AddText(b, True, False, Round(sz * Z), cInk, 1, X, BW, Result, 2);
+    end;
+    g := TvGreetFill(FProf.Str('greetSub'), Now);
+    if g <> '' then
+      Result := AddText(g, False, False, Round(52 * Z), cSoft, 1, X, BW, Result + V(26), 2);
+    if FProf.Bool('greetCount') then
+      g := TvCountdown(FProf.Str('occasion'), Now, FProf.Str('lang') = 'en')
+    else
+      g := '';
+    if g <> '' then
+      Result := AddText(g, True, False, Round(72 * Z), RgbCol(acc and $FFFFFF), 1, X, BW, Result + V(34), 1);
+  end;
+
+  { video phủ kín, dưới đáy là một dải: logo, tên hoặc thông báo, giờ }
+  procedure VideoStrip;
+  var
+    x, y, n0, i, tw, y0, h1, yt: Integer;
+    k: Double;
+  begin
+    h1 := U(116);
+    y0 := H - U(60) - h1;
+    if FProf.YoutubeId <> '' then
+    begin
+      yt := U(1568);
+      RasterFill(base, (W - yt) div 2, 0, yt, yt * 9 div 16, 1, $FF000000);
+      n0 := AddText('YouTube', True, False, 72, clWhite, 1, (W - yt) div 2, yt, U(350), 1, 1, False);   {noi18n}
+      AddText('youtu.be/' + FProf.YoutubeId, False, False, 34, $C8C8C8, 1, (W - yt) div 2, yt, n0 + U(10), 1, 1, False);   {noi18n}
+    end;
+    x := U(96);
+    if FLogo.W > 0 then
+    begin
+      k := Min(380 * F / FLogo.W, 92 * F / FLogo.H);
+      logo := RasterScale(FLogo, Max(1, Round(FLogo.W * k)), Max(1, Round(FLogo.H * k)));
+      AddImg(logo, x, y0 + (h1 - logo.H) div 2);
+      x := x + logo.W + U(36);
+    end;
+    n0 := Length(its);
+    y := SmallClock(2, U(96), W - 2 * U(96));
+    Shift(n0, 0, y0 + (h1 - y) div 2);
+    tw := 0;
+    for i := n0 to High(its) do
+      tw := Max(tw, its[i].IW);
+    tw := W - U(96) - tw - IfThen(tw > 0, U(36), 0) - x;
+    n0 := Length(its);
+    if ANotice <> '' then
+    begin
+      i := x + U(28) + U(8) + U(26);
+      y := AddText(ANotice, False, True, 38, clWhite, 0, i, x + tw - U(32) - i, 0, IfThen(FProf.Bool('ticker'), 1, 2), 1.15, False);
+      Shift(n0, 0, y0 + (h1 - y) div 2);
+      i := Min(h1, Max(y, U(48)) + 2 * U(22));
+      NoticeBar(x, y0 + (h1 - i) div 2, tw, i);
+      Exit;
+    end;
+    y := 0;
+    if FProf.Str('company') <> '' then
+      y := AddText(FProf.Str('company'), True, False, 44, cInk, 0, x, tw, 0, 1);
+    if FProf.Str('slogan') <> '' then
+      y := AddText(FProf.Str('slogan'), False, False, 28, cSoft, 0, x, tw, y + U(4), 1);
+    Shift(n0, 0, y0 + (h1 - y) div 2);
+  end;
+
 var
-  i, j, x, y, a, edge, c1, c2, first, bot, nLines, nh, barH, qw, rr, mw, room: Integer;
-  t: Double;
+  i, j, x, y, a, edge, c1, first, bot, nLines, nh, barH, qw, rr, mw, room: Integer;
   mask: array of Byte;
   li: TLazIntfImage;
-  acc: LongWord;
-  lerr, key: string;
+  lerr: string;
 begin
   F := W / 1920;
   Z := 1;
+  lay := FProf.Str('layout');
   cInk := HexToColor(FProf.Str('textColor'));
   cSoft := RgbCol(FProf.SoftColor);
   cClock := HexToColor(FProf.Str('clockColor'));
@@ -902,7 +1112,7 @@ begin
     cd := TvClockDraw(FProf.Str('clockStyle'), HourOf(Now), MinuteOf(Now), SecondOf(Now), FProf.Bool('clockSec'), FProf.Bool('clock24'),
       $FF000000 or HexRgb(FProf.Str('clockColor'), $FFFFFF), acc);
   FDropped := '';
-  panel := TvWidgetsActive(FProf.Json) and (FProf.Str('layout') <> 'board');
+  panel := TvWidgetsActive(FProf.Json) and (lay <> 'board');
   its := nil;
   FBmp.SetSize(W, H);
   if FLogoRev <> FProf.Rev then
@@ -915,7 +1125,23 @@ begin
   end;
 
   // nền
-  if (FBgKey <> '') and FBgOk and (FBg.W = W) and (FBg.H = H) then
+  if (FBgKey <> '') and FBgOk and (lay = 'video') and (FBg.W > 0) and (FBg.W <= W) and (FBg.H <= H) then
+  begin
+    Gradient(False);
+    RasterBlend(base, FBg, (W - FBg.W) div 2, (H - FBg.H) div 2);
+    // chỉ tối dần ở một phần ba dưới cho dải chữ
+    for y := H * 2 div 3 to H - 1 do
+    begin
+      i := 255 - Round(204 * EnsureRange((3 * y / Max(1, H - 1)) - 2, 0, 1));
+      for x := 0 to W - 1 do
+      begin
+        c1 := base.Px[y * W + x];
+        base.Px[y * W + x] := $FF000000 or LongWord((c1 shr 16 and 255) * i div 255) shl 16 or
+          LongWord((c1 shr 8 and 255) * i div 255) shl 8 or LongWord((c1 and 255) * i div 255);
+      end;
+    end;
+  end
+  else if (FBgKey <> '') and FBgOk and (FBg.W = W) and (FBg.H = H) then
   begin
     base := FBg;
     base.Px := Copy(FBg.Px);
@@ -935,38 +1161,22 @@ begin
   end
   else
   begin
-    key := Format('%dx%d %s %s %s %s', [W, H, FProf.Str('color1'), FProf.Str('color2'), FProf.Str('accent'), FProf.Str('bgStyle')]);
-    if key <> FPatKey then
-    begin
-      base := RasterNew(W, H);
-      c1 := HexRgb(FProf.Str('color1'), 0);
-      c2 := HexRgb(FProf.Str('color2'), 0);
-      for y := 0 to H - 1 do
-        for x := 0 to W - 1 do
-        begin
-          t := (x * W + y * H) / (Int64(W) * W + Int64(H) * H);
-          base.Px[y * W + x] := $FF000000 or
-            LongWord(Round((c1 shr 16 and 255) * (1 - t) + (c2 shr 16 and 255) * t)) shl 16 or
-            LongWord(Round((c1 shr 8 and 255) * (1 - t) + (c2 shr 8 and 255) * t)) shl 8 or
-            LongWord(Round((c1 and 255) * (1 - t) + (c2 and 255) * t));
-        end;
-      if FProf.Str('bgStyle') <> 'plain' then
-        DrawShapes(TvBackDraw(FProf.Str('bgStyle'), acc), 0, 0, W / 19200);
-      FPat := base;
-      FPatKey := key;
-    end;
-    base := FPat;
-    base.Px := Copy(FPat.Px);
+    Gradient(True);
     if (FBgKey <> '') and not FBgOk then
       AddText(IfThen(FBgErr = '', Copy(FBgKey, 1, Pos('|', FBgKey) - 1), FBgErr), False, False, 26, cSoft, 1, 0, W, U(10), 2);
   end;
+
+  if FProf.Str('effect') <> 'none' then
+    DrawShapes(TvEffectDraw(FProf.Str('effect')), 0, 0, W / 19200);
 
   // bố cục; RR: mép phải của phần không có widget
   rr := W - U(IfThen(panel, 96 + TV_COL + 64, 96));
   mw := U(IfThen(panel, 1104, 1240));
   if TvWidgetsActive(FProf.Json) then
     Widgets;
-  if FProf.Str('layout') = 'float' then
+  if lay = 'video' then
+    VideoStrip
+  else if lay = 'float' then
   begin
     first := Length(its);
     i := Brand(1, U(96), W - 2 * U(96), 0, 170, 620);
@@ -986,14 +1196,37 @@ begin
         nh := 0;
       barH := Max(nh, U(48)) + 2 * U(22);
       Shift(first, 0, bot - barH + (barH - nh) div 2);
-      RasterFill(base, U(96), bot - barH, rr - U(96), barH, U(18), $8C0B1220);
-      RasterFill(base, U(96) + U(28), bot - barH + (barH - U(48)) div 2, Max(2, U(8)), U(48), Max(1, U(4)), acc);
+      NoticeBar(U(96), bot - barH, rr - U(96), barH);
       bot := bot - barH - U(40);
     end;
     qw := QrBlock(rr, bot);
-    if FProf.Str('layout') = 'board' then
+    if lay = 'board' then
       BoardHead
-    else if FProf.Str('layout') = 'center' then
+    else if lay = 'greet' then
+    begin
+      Weather(U(370));
+      first := Length(its);
+      y := SmallClock(0, U(96), rr - U(96) - qw);
+      Shift(first, 0, bot - y);
+      // phần giữa chừa lại khối đáy: giờ, mã QR, thông báo
+      y := bot - Max(y, IfThen(qw > 0, bot - qrTop, 0));
+      if (y < bot) or (ANotice <> '') then
+        room := y - U(24) - U(64)
+      else
+        room := H - U(64) - U(60);
+      first := Length(its);
+      for i := 0 to 1 do
+      begin
+        SetLength(its, first);
+        y := Greet(U(96), rr - U(96));
+        if (i = 1) or (y <= room) then
+          Break;
+        Z := Max(0.3, room / y);
+      end;
+      Z := 1;
+      Shift(first, 0, U(64) + (room - y) div 2);
+    end
+    else if lay = 'center' then
     begin
       Weather(U(370));
       first := Length(its);
@@ -1687,6 +1920,20 @@ begin
   CPreset.OnChange := @PresetChange;
   Cap(b, _('Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên.'), 0, S(42), S(370), ClrMuted).Height := S(36);
 
+  RowHead(_('Mẫu dịp lễ'), 'sparkles');
+  b := Row(rkAlways, S(88));
+  COcc := TTdkCombo.Create(Self);
+  COcc.Parent := b;
+  COcc.SetBounds(0, S(4), S(370), S(34));
+  COcc.Items.Add(_('Không dùng'));
+  for i := 0 to High(TvOccasions) do
+    COcc.Items.Add(TvOccasions[i].Name);
+  COcc.OnChange := @OccChange;
+  Cap(b, _('Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn "Không dùng" là về đúng màn hình trước đó.'), 0, S(42), S(370), ClrMuted).Height := S(36);
+  RowEdit(rkGreet, _('Lời chúc lớn'), 'greeting', 120);
+  RowEdit(rkGreet, _('Dòng dưới lời chúc'), 'greetSub', 160);
+  RowCheck(rkGreetDate, _('Đếm ngược'), 'greetCount', '', '');
+
   RowHead(_('Thương hiệu'), 'badge-check');
   b := Row(rkAlways, S(66));
   bt := MkBtn(b, _('Chọn logo…'), 'image', bkLight, @LogoClick);
@@ -1696,8 +1943,21 @@ begin
   LLogo := Cap(b, '', 0, bt.Height + S(5), S(370), ClrMuted);
   RowEdit(rkAlways, _('Tên công ty / tên hiển thị'), 'company', 80);
   RowEdit(rkAlways, _('Câu giới thiệu'), 'slogan', 160);
-  RowCombo(rkAlways, _('Bố cục'), 'layout', ['corner', 'center', 'board', 'float'],
-    [_('Góc màn hình – logo trên, giờ dưới'), _('Giữa màn hình'), _('Bảng tin ba cột'), _('Di chuyển – chống lưu ảnh trên TV OLED')]);
+  RowCombo(rkAlways, _('Bố cục'), 'layout', ['corner', 'center', 'board', 'float', 'greet', 'video'],
+    [_('Góc màn hình – logo trên, giờ dưới'), _('Giữa màn hình'), _('Bảng tin ba cột'), _('Di chuyển – chống lưu ảnh trên TV OLED'),
+    _('Lời chúc cỡ lớn'), _('Video kín màn hình, lặp lại')]);
+  RowCombo(rkVideo, _('Video lấy từ'), 'videoSrc', ['file', 'youtube'], [_('Tệp trên máy này'), _('Link YouTube')]);
+  b := Row(rkVidFile, S(66));
+  bt := MkBtn(b, _('Thêm video…'), 'plus', bkLight, @MediaAddClick);
+  bt.SetBounds(0, 0, bt.Width, bt.Height);
+  LVid := Cap(b, '', 0, bt.Height + S(5), S(370), ClrMuted);
+  RowEdit(rkVidTube, _('Link YouTube'), 'youtube', 300);
+  b := Row(rkVidTube, S(62));
+  LTube := Cap(b, '', 0, 0, S(370), ClrMuted);
+  LTube.Height := S(58);
+  RowCheck(rkVideo, _('Phát cả tiếng của video'), 'videoSound', '', '');
+  b := Row(rkVideo, S(44));
+  Cap(b, _('Bố cục này không hiện widget, thời tiết và mã QR.'), 0, 0, S(370), ClrMuted).Height := S(40);
 
   RowHead(_('Phông chữ, màu sắc'), 'type');
   b := Row(rkAlways, S(62));
@@ -1717,7 +1977,7 @@ begin
   RowColor(rkAlways, _('Màu nhấn'), 'accent', '', '');
 
   RowHead(_('Nền'), 'palette');
-  RowCombo(rkAlways, _('Loại nền'), 'bgMode', ['gradient', 'media'], [_('Màu chuyển'), _('Ảnh và video')]);
+  RowCombo(rkBack, _('Loại nền'), 'bgMode', ['gradient', 'media'], [_('Màu chuyển'), _('Ảnh và video')]);
   RowColor(rkGradient, _('Màu trên trái'), 'color1', _('Màu dưới phải'), 'color2');
   SetLength(names, Length(TV_BACKS));
   for i := 0 to High(names) do
@@ -1733,9 +1993,29 @@ begin
   bt.SetBounds(0, S(148), bt.Width, bt.Height);
   BtnMediaDel := MkBtn(b, _('Bỏ mục đang chọn'), 'trash-2', bkLight, @MediaDelClick);
   BtnMediaDel.SetBounds(bt.Width + S(8), S(148), BtnMediaDel.Width, BtnMediaDel.Height);
-  RowSpin(rkMedia, _('Mỗi ảnh hiện (giây)'), 'slideSec', 5, 600, 1);
-  RowSpin(rkMedia, _('Làm tối nền (%)'), 'dim', 0, 80, 5);
-  RowCheck(rkMedia, _('Ảnh trôi chậm'), 'motion', _('Trộn thứ tự'), 'shuffle');
+  RowSpin(rkSlide, _('Mỗi ảnh hiện (giây)'), 'slideSec', 5, 600, 1);
+  RowSpin(rkSlide, _('Làm tối nền (%)'), 'dim', 0, 80, 5);
+  RowCheck(rkSlide, _('Ảnh trôi chậm'), 'motion', _('Trộn thứ tự'), 'shuffle');
+  SetLength(names, Length(TV_EFFECTS));
+  for i := 0 to High(names) do
+    names[i] := TvEffectName(TV_EFFECTS[i]);
+  RowCombo(rkAlways, _('Hiệu ứng động'), 'effect', TV_EFFECTS, names);
+
+  RowHead(_('Nhạc nền'), 'music');
+  RowCheck(rkAlways, _('Phát nhạc nền'), 'music', '', '');
+  RowSpin(rkSong, _('Âm lượng (%)'), 'musicVol', 0, 100, 5);
+  b := Row(rkSong, S(196));
+  LstSong := TListBox.Create(Self);
+  LstSong.Parent := b;
+  LstSong.SetBounds(0, 0, S(370), S(102));
+  LstSong.OnClick := @SongPick;
+  WrapBox(LstSong);
+  bt := MkBtn(b, _('Thêm nhạc…'), 'plus', bkLight, @SongAddClick);
+  bt.SetBounds(0, S(108), bt.Width, bt.Height);
+  BtnSongDel := MkBtn(b, _('Bỏ bài đang chọn'), 'trash-2', bkLight, @SongDelClick);
+  BtnSongDel.SetBounds(bt.Width + S(8), S(108), BtnSongDel.Width, BtnSongDel.Height);
+  Cap(b, _('TV phát lần lượt rồi lặp lại. Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng.'), 0, S(152), S(370),
+    ClrMuted).Height := S(40);
 
   RowHead(_('Giờ, lịch, thời tiết'), 'clock');
   RowCheck(rkAlways, _('Đồng hồ'), 'clock', _('Kiểu 24 giờ'), 'clock24');
@@ -1967,10 +2247,12 @@ end;
 procedure TTvView.Relayout(Sender: TObject);
 var
   i, y, pos0: Integer;
-  on, wid: Boolean;
+  on, wid, vid: Boolean;
   q: string;
 begin
-  wid := P.Str('layout') <> 'float';
+  ShowVid;
+  wid := (P.Str('layout') <> 'float') and (P.Str('layout') <> 'video');
+  vid := P.Str('layout') = 'video';
   PL.Width := S(420);
   pos0 := PL.VertScrollBar.Position;
   y := S(2) - pos0;
@@ -1978,15 +2260,23 @@ begin
   for i := 0 to High(FRows) do
   begin
     case FRows[i].Kind of
-      rkGradient: on := P.Str('bgMode') = 'gradient';
-      rkMedia: on := P.Str('bgMode') = 'media';
+      rkBack: on := not vid;
+      rkGradient: on := vid or (P.Str('bgMode') = 'gradient');
+      rkMedia: on := vid and (P.Str('videoSrc') = 'file') or not vid and (P.Str('bgMode') = 'media');
+      rkSlide: on := not vid and (P.Str('bgMode') = 'media');
+      rkGreet: on := P.Str('layout') = 'greet';
+      rkGreetDate: on := (P.Str('layout') = 'greet') and TvOccasionDated(P.Str('occasion'));
+      rkVideo: on := vid;
+      rkVidFile: on := vid and (P.Str('videoSrc') = 'file');
+      rkVidTube: on := vid and (P.Str('videoSrc') = 'youtube');
+      rkSong: on := P.Bool('music') or (LstSong.Items.Count > 0);
       rkQrLink: on := q = 'link';
       rkQrWifi: on := (q = 'wifi') or wid and P.HasWidget('wifi');
       rkQrAny: on := q <> 'none';
       rkWeather: on := P.Bool('weather');
       rkPlace: on := P.Bool('weather') and (CCity.ItemIndex = High(CITY) + 1);
       rkNotice: on := LstNotice.ItemIndex >= 0;
-      rkWid: on := P.Str('layout') <> 'float';
+      rkWid: on := wid;
       rkDrop: on := LDrop.Caption <> '';
       rkWelcome: on := wid and P.HasWidget('welcome');
       rkQuotes: on := wid and P.HasWidget('quote');
@@ -2050,7 +2340,9 @@ begin
   LoadApps;
   BtnLogoDel.Visible := P.HasLogo;
   LLogo.Caption := IfThen(P.HasLogo, _('Đã có logo.'), _('PNG nền trong suốt là đẹp nhất.'));
+  COcc.ItemIndex := TvOccasionIndex(P.Str('occasion')) + 1;
   LoadMediaList(False);
+  LoadSongs(False);
   LoadNotices(IfThen(P.NoticeCount > 0, 0, -1));
   Relayout(nil);
 end;
@@ -2073,6 +2365,99 @@ begin
   if Keep and (k >= 0) then
     LstMedia.ItemIndex := Min(k, LstMedia.Items.Count - 1);
   BtnMediaDel.Enabled := LstMedia.ItemIndex >= 0;
+end;
+
+procedure TTvView.OccChange(Sender: TObject);
+var
+  id: string;
+begin
+  if FLock or (COcc.ItemIndex < 0) then
+    Exit;
+  id := '';
+  if COcc.ItemIndex > 0 then
+    id := TvOccasions[COcc.ItemIndex - 1].Id;
+  if id = P.Str('occasion') then
+    Exit;
+  P.SetOccasion(id);
+  LoadUi;
+end;
+
+{ dòng nhắc của bố cục video: có mấy video, link YouTube nhận ra chưa }
+procedure TTvView.ShowVid;
+var
+  f: string;
+  n: Integer;
+begin
+  n := 0;
+  for f in P.MediaFiles do
+    if TvMediaKind(f) = 'v' then
+      Inc(n);
+  if n = 0 then
+    LVid.Caption := _('Chưa có video – TV sẽ chiếu ảnh hoặc nền màu.')
+  else
+    LVid.Caption := Format(_('Có %d video, phát lần lượt rồi lặp lại.'), [n]);
+  LVid.Font.Color := IfThen(n = 0, ClrDanger, ClrMuted);
+  if Trim(P.Str('youtube')) = '' then
+    LTube.Caption := _('Dán link một video. TV cần có mạng, YouTube có thể chèn quảng cáo và phải phát kèm khung riêng.')
+  else if TvYoutubeId(Trim(P.Str('youtube'))) = '' then
+    LTube.Caption := _('Chưa nhận ra video trong link này. Cần link của một video, không phải kênh hay danh sách phát.')
+  else
+    LTube.Caption := _('Đã nhận ra video. TV cần có mạng; video bị chủ kênh chặn nhúng thì không phát được.');
+  LTube.Font.Color := IfThen((Trim(P.Str('youtube')) <> '') and (TvYoutubeId(Trim(P.Str('youtube'))) = ''), ClrDanger, ClrMuted);
+end;
+
+procedure TTvView.LoadSongs(Keep: Boolean);
+var
+  m: TStringArray;
+  i, k: Integer;
+begin
+  k := LstSong.ItemIndex;
+  m := P.Songs;
+  LstSong.Items.BeginUpdate;
+  try
+    LstSong.Items.Clear;
+    for i := 0 to High(m) do
+      LstSong.Items.Add(m[i] + '   ·   ' + HumanBytes(FileSizeOf(P.MusicDir + m[i])));
+  finally
+    LstSong.Items.EndUpdate;
+  end;
+  if Keep and (k >= 0) then
+    LstSong.ItemIndex := Min(k, LstSong.Items.Count - 1);
+  BtnSongDel.Enabled := LstSong.ItemIndex >= 0;
+end;
+
+procedure TTvView.SongPick(Sender: TObject);
+begin
+  BtnSongDel.Enabled := LstSong.ItemIndex >= 0;
+end;
+
+procedure TTvView.SongDelClick(Sender: TObject);
+var
+  m: TStringArray;
+  k: Integer;
+begin
+  k := LstSong.ItemIndex;
+  m := P.Songs;
+  if (k < 0) or (k > High(m)) then
+    Exit;
+  P.DeleteSong(m[k]);
+  LoadSongs(True);
+  Relayout(nil);
+end;
+
+procedure TTvView.SongAddClick(Sender: TObject);
+var
+  d: TOpenDialog;
+begin
+  d := TOpenDialog.Create(nil);
+  try
+    d.Filter := _('File nhạc') + '|*.mp3;*.m4a;*.aac;*.ogg;*.opus;*.flac;*.wav';
+    d.Options := d.Options + [ofAllowMultiSelect, ofFileMustExist];
+    if d.Execute then
+      AddFiles(d.Files);
+  finally
+    d.Free;
+  end;
 end;
 
 function NoticeTitle(P: TTvProfile; I: Integer): string;
@@ -2146,8 +2531,10 @@ begin
       else if (Sender is TTdkCombo) and (TTdkCombo(Sender).ItemIndex >= 0) then
         P.SetStr(key, FBinds[i].Vals[TTdkCombo(Sender).ItemIndex]);
       LoadPreset;
-      if (key = 'bgMode') or (key = 'clock') or (key = 'qr') or (key = 'weather') or (key = 'layout') then
-        Relayout(nil);
+      if (key = 'bgMode') or (key = 'clock') or (key = 'qr') or (key = 'weather') or (key = 'layout') or (key = 'videoSrc') or (key = 'music') then
+        Relayout(nil)
+      else if key = 'youtube' then
+        ShowVid;
       Exit;
     end;
 end;
@@ -2349,6 +2736,7 @@ begin
     Exit;
   P.DeleteMedia(m[k]);
   LoadMediaList(True);
+  ShowVid;
   Preview.ShowSlide(LstMedia.ItemIndex);
 end;
 
@@ -2459,7 +2847,9 @@ begin
     Exit;
   end;
   FAdd.Assign(L);
-  StartJob(@WorkAdd, _('Đang thêm ảnh, video'), @AddDone);
+  FNewMedia := False;
+  FNewSong := False;
+  StartJob(@WorkAdd, _('Đang thêm file'), @AddDone);
 end;
 
 procedure TTvView.WorkAdd;
@@ -2468,17 +2858,29 @@ var
   e: string;
 begin
   for i := 0 to FAdd.Count - 1 do
-    if not P.AddMedia(FAdd[i], e) then
+    if TvIsSong(FAdd[i]) then
+    begin
+      if P.AddSong(FAdd[i], e) then
+        FNewSong := True
+      else
+        FSrcErr := FSrcErr + e + LineEnding;
+    end
+    else if P.AddMedia(FAdd[i], e) then
+      FNewMedia := True
+    else
       FSrcErr := FSrcErr + e + LineEnding;
 end;
 
 procedure TTvView.AddDone(Ok: Boolean; const Err: string);
 begin
   EndJob;
-  if Length(P.MediaFiles) > 0 then
+  if FNewMedia and (P.Str('layout') <> 'video') then
     P.SetStr('bgMode', 'media');
+  if FNewSong then
+    P.SetBool('music', True);
   LoadUi;
-  Preview.ShowSlide(0);
+  if FNewMedia then
+    Preview.ShowSlide(0);
   if Err + FSrcErr <> '' then
     Fail(Trim(Err + LineEnding + FSrcErr));
 end;
@@ -2609,7 +3011,7 @@ begin
     Link.ShowPreview(e);
     FTvInfo := Link.TvName;
     FOldApp := '';
-    if P.NeedsDecor and Link.AppVersionOnTv(v, e) and (CompareVersion(v, TV_DECOR_VER) < 0) then
+    if (P.NeedVer <> '') and Link.AppVersionOnTv(v, e) and (CompareVersion(v, P.NeedVer) < 0) then
       FOldApp := v;
     GrabApps(e);
   finally
@@ -2636,7 +3038,7 @@ begin
     SetStatus(_('Đã gửi – TV đang chiếu thử màn hình mới.'));
     LProg.Caption := _('Đã gửi – TV đang chiếu thử màn hình mới.');
     if FOldApp <> '' then
-      LProg.Caption := Format(_('Đã gửi, nhưng app trên TV là bản %s nên chưa hiện được phông, màu, họa tiết và kiểu đồng hồ mới. Bấm "Cập nhật app TV" rồi gửi lại.'), [FOldApp]);
+      LProg.Caption := Format(_('Đã gửi, nhưng app trên TV là bản %s nên chưa hiện được hết các tùy chỉnh mới. Bấm "Cập nhật app TV" rồi gửi lại.'), [FOldApp]);
   end;
 end;
 
@@ -2704,7 +3106,7 @@ end;
 
 function TTvView.Accepts(const FN: string): Boolean;
 begin
-  Result := (LowerCase(ExtractFileExt(FN)) = '.zip') or (TvMediaKind(FN) <> #0);
+  Result := (LowerCase(ExtractFileExt(FN)) = '.zip') or (TvMediaKind(FN) <> #0) or TvIsSong(FN);
 end;
 
 procedure TTvView.OpenFile(const FN: string);
@@ -2734,7 +3136,7 @@ begin
   L := TStringList.Create;
   try
     for i := 0 to Files.Count - 1 do
-      if TvMediaKind(Files[i]) <> #0 then
+      if (TvMediaKind(Files[i]) <> #0) or TvIsSong(Files[i]) then
         L.Add(Files[i]);
     if L.Count > 0 then
       AddFiles(L);

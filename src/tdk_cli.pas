@@ -915,8 +915,8 @@ begin
     end;
     if ok then
     begin
-      WriteLn(Format('company=%s layout=%s bg=%s logo=%s media=%d notices=%d qr=%s', [p.Str('company'), p.Str('layout'),   {noi18n}
-        p.Str('bgMode'), BoolToStr(p.HasLogo, 'yes', 'no'), Length(p.MediaFiles), p.NoticeCount, p.Str('qr')]));   {noi18n}
+      WriteLn(Format('company=%s layout=%s bg=%s logo=%s media=%d notices=%d qr=%s songs=%d occasion=%s', [p.Str('company'), p.Str('layout'),   {noi18n}
+        p.Str('bgMode'), BoolToStr(p.HasLogo, 'yes', 'no'), Length(p.MediaFiles), p.NoticeCount, p.Str('qr'), Length(p.Songs), p.Str('occasion')]));   {noi18n}
       Result := 0;
     end
     else
@@ -970,7 +970,7 @@ begin
   else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
   else if a = '--tv-selftest' then
   begin
-    e1 := TvSelfTest(Pos1(1), Pos1(2));
+    e1 := TvSelfTest(Pos1(1), Pos1(2), Pos1(3));
     if e1 = '' then
       WriteLn('tv OK')   {noi18n}
     else

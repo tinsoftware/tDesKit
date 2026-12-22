@@ -192,6 +192,15 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
   tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
 - **Hiện tTVKit khi mở TV:** bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính.
   TV hỏi quyền *Hiện trên ứng dụng khác* thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.
+- **Mẫu dịp lễ:** sinh nhật, năm mới, Tết Nguyên đán, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách,
+  khuyến mãi. Mỗi mẫu đặt sẵn lời chúc, màu, họa tiết và hiệu ứng; sửa lại lời chúc tùy ý. Năm mới, Tết và Giáng sinh có thêm đếm ngược.
+  Gõ `{year}` để tự điền năm, `{tet}` để tự điền tên năm âm lịch. Chọn **Không dùng** là về đúng màn hình trước khi dùng mẫu.
+- **Hiệu ứng động** (phần Nền): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.
+- **Nhạc nền:** thêm file MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV (tối đa 200 MB mỗi file), TV phát lần lượt rồi lặp lại.
+- **Video kín màn hình:** chọn ở **Bố cục**. Lấy video từ tệp trên máy (phát lần lượt, lặp lại) hoặc dán link một video YouTube. YouTube cần mạng,
+  có thể chèn quảng cáo, và không phát được video bị chủ kênh chặn nhúng.
+- Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng.
+- Mẫu dịp lễ, hiệu ứng, nhạc nền và bố cục video cần app trên TV từ bản **0.6.0**.
 - Phông, màu chữ, họa tiết, kiểu đồng hồ, hàng app và tự hiện khi mở TV cần app trên TV từ bản **0.5.0**.
 - **Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.
 - **Chiếu màn hình PC** đưa màn hình máy tính lên TV – xem mục 5.

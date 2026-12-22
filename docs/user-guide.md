@@ -206,6 +206,15 @@ Design a branded screensaver for **Android TV / Google TV** on the PC, preview i
   shows tTVKit, press **down** for the app row, left / right to choose, **OK** to open, **Back** to close.
 - **Show tTVKit when the TV turns on:** turn this on in the app's menu on the TV. tTVKit then appears after the TV starts or wakes up, even if the maker does not allow changing the home screen.
   If the TV asks for *Display over other apps*, allow it. Some makers also block apps from starting by themselves – look for that option in the TV settings.
+- **Occasion templates:** birthday, New Year, Lunar New Year (Tet), Christmas, Women's Day, Teachers' Day, grand opening, wedding, guests, sale.
+  Each one sets the greeting, colors, pattern and effect; edit the greeting as you like. New Year, Tet and Christmas can also count down.
+  Type `{year}` to fill in the year and `{tet}` for the lunar year name. Choose **None** to go back to exactly the screen you had before.
+- **Animated effect** (Background section): fireworks, petals, balloons, confetti, hearts, snow. The preview draws a still picture; the TV animates it.
+- **Background music:** add MP3, M4A, AAC, OGG, OPUS, FLAC or WAV files (up to 200 MB each). The TV plays them in order, then repeats.
+- **Full-screen looping video:** choose it under **Layout**. Use files from this computer (played in order, then repeated) or paste the link of one
+  YouTube video. YouTube needs Internet access, may insert ads, and cannot play videos whose owner blocks embedding.
+- Only use music and video you have the right to play, especially in public places.
+- Occasion templates, effects, music and the video layout need TV app **0.6.0** or later.
 - Fonts, text colors, patterns, clock styles, the app row and showing at start-up need TV app **0.5.0** or later.
 - **Scrolling text** (under Notices) joins the notices into one line that keeps moving on the TV.
 - **Show PC screen** puts the computer screen on the TV – see section 5.
