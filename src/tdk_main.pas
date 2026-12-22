@@ -20,6 +20,8 @@ type
   private
     FMode: TMode;
     FHot: Boolean;
+    FAct: string;
+    FLive: Boolean;
   protected
     procedure Paint; override;
     procedure MouseEnter; override;
@@ -30,6 +32,8 @@ type
     function NeededHeight(W: Integer): Integer;
     property Mode: TMode read FMode;
     property OnClick;
+    { việc đang chạy trong chế độ (dòng cuối thẻ, chấm xanh khi Live) }
+    procedure SetActivity(const S: string; ALive: Boolean);
   end;
 
   TModePick = procedure(M: TMode) of object;
@@ -93,6 +97,7 @@ type
     LblRecent, LblRecentClear: TLabel;
     Recent: TRecentList;
     Views: array[TMode] of TModeView;
+    ActTimer: TTimer;
     ActiveView: TModeView;
     // tự cập nhật (quy tắc chung tKit – tdk_update)
     HdrBar: TPanel;
@@ -111,6 +116,7 @@ type
     UpdZip: string;
     procedure BuildUI;
     procedure GoHome(Sender: TObject);
+    procedure ActTick(Sender: TObject);
     procedure TvCast(Sender: TObject);
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -291,9 +297,42 @@ begin
   ts.Wordbreak := True;
   ts.SingleLine := False;
   ts.Clipping := True;
-  r := Types.Rect(pad, y, Width - pad, Height - pad);
+  r := Types.Rect(pad, y, Width - pad, Height - pad - S(28));
   Canvas.TextRect(r, r.Left, r.Top, ModeDesc(FMode), ts);
+  // việc đang chạy: chấm xanh (đang hoạt động) / xám + chữ, sát đáy thẻ
+  if FAct <> '' then
+  begin
+    Canvas.Font.Size := FS(9);
+    Canvas.Font.Style := [fsBold];
+    y := Height - pad - Canvas.TextHeight('Ag');
+    Canvas.Brush.Style := bsSolid;
+    if FLive then
+      Canvas.Brush.Color := HexToColor('#16A34A')
+    else
+      Canvas.Brush.Color := HexToColor('#94A3B8');
+    Canvas.Pen.Color := Canvas.Brush.Color;
+    Canvas.Ellipse(pad, y + (Canvas.TextHeight('Ag') - S(8)) div 2, pad + S(8), y + (Canvas.TextHeight('Ag') - S(8)) div 2 + S(8));
+    Canvas.Brush.Style := bsClear;
+    if FLive then
+      Canvas.Font.Color := HexToColor('#166534')
+    else
+      Canvas.Font.Color := ClrInk;
+    r := Types.Rect(pad + S(14), y, Width - pad, Height);
+    ts.Wordbreak := False;
+    ts.SingleLine := True;
+    ts.EndEllipsis := True;
+    Canvas.TextRect(r, r.Left, r.Top, FAct, ts);
+  end;
   Canvas.Brush.Style := bsSolid;
+end;
+
+procedure TModeCard.SetActivity(const S: string; ALive: Boolean);
+begin
+  if (S = FAct) and (ALive = FLive) then
+    Exit;
+  FAct := S;
+  FLive := ALive;
+  Invalidate;
 end;
 
 function TModeCard.NeededHeight(W: Integer): Integer;
@@ -327,7 +366,7 @@ begin
     else
       lw := lw + IfThen(lw > 0, sp, 0) + Canvas.TextWidth(words[i]);
   end;
-  Result := S(20) + S(40) + S(14) + h1 + S(2) + h2 + S(10) + lines * h3 + S(24);
+  Result := S(20) + S(40) + S(14) + h1 + S(2) + h2 + S(10) + lines * h3 + S(24) + S(28);   // + dòng việc đang chạy
 end;
 
 { TModeSwitch }
@@ -674,6 +713,9 @@ begin
   BtnVer.Kind := bkGhost;
   BtnVer.ShowHint := True;
   BtnVer.OnClick := @UpdClick;
+  ActTimer := TTimer.Create(Self);
+  ActTimer.Interval := 1000;
+  ActTimer.OnTimer := @ActTick;
   UpdTimer := TTimer.Create(Self);
   UpdTimer.Interval := 300;
   UpdTimer.Enabled := False;
@@ -693,7 +735,7 @@ begin
   LblStatus.Parent := StatusBar;
   LblStatus.ShowAccelChar := False;
   LblStatus.Font.Color := ClrMuted;
-  LblStatus.Caption := AppName + ' ' + AppVersion + ' · ' + _('Điều khiển máy tính khác trong mạng nội bộ, quay màn hình chính xác từng pixel');
+  LblStatus.Caption := AppName + ' ' + AppVersion + ' · ' + _('Điều khiển máy tính khác bằng ID (mạng nội bộ / Internet), quay màn hình chính xác từng pixel');
   Promo := TTdkPromo.Create(Self);
   Promo.Parent := StatusBar;
   Promo.AddApp('TVA_LOGO_64', 'tVideoAuto', _('Tải, ghi live, xử lý & đăng video tự động'), TvaUrl);
@@ -733,7 +775,7 @@ begin
 
   LblDrop.ShowAccelChar := False;
   LblDrop.Parent := Body;
-  LblDrop.Caption := _('Đang phát triển: chụp màn hình, ghi âm, truyền file, đồng bộ clipboard, dòng lệnh từ xa – mỗi phần chỉ hiện khi đã chạy được.');
+  LblDrop.Caption := _('Đang phát triển: chụp màn hình, ghi âm, kết nối thẳng hai máy qua Internet (P2P) – mỗi phần chỉ hiện khi đã chạy được.');
   LblDrop.Font.Color := ClrMuted;
   LblDrop.Font.Size := FS(9);
 
@@ -1067,6 +1109,26 @@ begin
   (ActiveView as TShareView).CastTo(a, p);
 end;
 
+{ màn hình chính: mỗi thẻ hiện việc đang chạy trong chế độ đó (nhận kết nối, đang điều khiển, đang quay, đang trình chiếu…) }
+procedure TMainForm.ActTick(Sender: TObject);
+var
+  m: TMode;
+  live: Boolean;
+  t: string;
+begin
+  if (Body = nil) or not Body.Visible then
+    Exit;
+  for m := Low(TMode) to High(TMode) do
+    if Cards[m] <> nil then
+    begin
+      live := False;
+      t := '';
+      if Views[m] <> nil then
+        t := Views[m].Activity(live);
+      Cards[m].SetActivity(t, live);
+    end;
+end;
+
 procedure TMainForm.GoHome(Sender: TObject);
 begin
   if ActiveView = nil then
@@ -1075,6 +1137,7 @@ begin
   ActiveView.Visible := False;
   ActiveView := nil;
   Body.Visible := True;
+  ActTick(nil);
   Caption := AppName + ' – ' + _(AppTagline);
   Switch.Visible := False;
   RefreshRecent;

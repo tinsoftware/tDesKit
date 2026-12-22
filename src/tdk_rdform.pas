@@ -90,6 +90,9 @@ type
 { phím có ký tự (gửi dạng chữ khi không kèm Ctrl / Alt / Win) }
 function IsCharKey(Key: Word): Boolean;
 
+{ số cửa sổ phiên đang kết nối (máy này đang xem / điều khiển máy khác); First = tên máy kia của phiên đầu }
+function LiveRemoteForms(out First: string): Integer;
+
 implementation
 
 uses
@@ -822,6 +825,27 @@ begin
   if FClient <> nil then
     FClient.Disconnect;
   CloseAction := caFree;
+end;
+
+
+function LiveRemoteForms(out First: string): Integer;
+var
+  i: Integer;
+  f: TRemoteForm;
+begin
+  Result := 0;
+  First := '';
+  for i := 0 to Screen.FormCount - 1 do
+    if Screen.Forms[i] is TRemoteForm then
+    begin
+      f := TRemoteForm(Screen.Forms[i]);
+      if (f.FClient <> nil) and (f.FClient.State = csActive) then
+      begin
+        Inc(Result);
+        if First = '' then
+          First := f.FAddr;
+      end;
+    end;
 end;
 
 end.

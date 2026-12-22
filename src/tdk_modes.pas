@@ -52,9 +52,9 @@ end;
 function ModeDesc(M: TMode): string;
 begin
   case M of
-    mdRemote: Result := _('Xem và điều khiển máy tính khác trong mạng nội bộ, hoặc cho phép máy khác điều khiển máy này. Mã hóa đầu cuối, có mật khẩu và xác nhận.');
+    mdRemote: Result := _('Xem và điều khiển máy khác bằng ID – trong mạng nội bộ hoặc qua Internet; truyền tệp; cho phép máy khác điều khiển máy này. Mã hóa đầu cuối, có mật khẩu và xác nhận.');
     mdRecord: Result := _('Quay toàn màn hình, một màn hình hoặc vùng chọn chính xác X, Y, rộng, cao; khung xuất 16:9, 9:16, 1:1 không méo hình.');
-    mdShare: Result := _('Trình chiếu màn hình cho nhiều người cùng xem trong mạng nội bộ bằng mã tham gia; xem trình chiếu của máy khác.');
+    mdShare: Result := _('Trình chiếu màn hình cho nhiều người cùng xem trong mạng nội bộ bằng mã tham gia, chiếu lên TV; xem trình chiếu của máy khác.');
     mdTv: Result := _('Soạn màn hình chờ mang thương hiệu cho Android TV / Google TV: logo, nền, đồng hồ, thông báo, mã QR – xem trước ngay trên PC rồi gửi sang TV.');
   end;
 end;

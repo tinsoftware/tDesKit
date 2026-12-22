@@ -87,6 +87,11 @@ begin
   LvRemote := TListView.Create(Self);
   LvRemote.Parent := Self;
   LvRemote.ViewStyle := vsReport;
+  // biểu tượng ổ đĩa / thư mục / tệp (không dùng ký tự Unicode trong tên – dễ vỡ mã trang trên Windows)
+  LvRemote.SmallImages := MakeImageList(Self, S(16));
+  AddIconToList(LvRemote.SmallImages, 'folder-open', 'D');   // 0
+  AddIconToList(LvRemote.SmallImages, 'file-text', 'D');     // 1
+  AddIconToList(LvRemote.SmallImages, 'hard-drive', 'D');    // 2
   LvRemote.ReadOnly := True;
   LvRemote.RowSelect := True;
   LvRemote.MultiSelect := True;
@@ -239,13 +244,18 @@ begin
           it := LvRemote.Items.Add;
           if e.Get('d', False) then
           begin
-            it.Caption := '▸ ' + e.Get('n', '');
+            it.Caption := e.Get('n', '');
+            if (Length(it.Caption) <= 3) and (Pos(':', it.Caption) = 2) then
+              it.ImageIndex := 2
+            else
+              it.ImageIndex := 0;
             it.SubItems.Add('');
             it.Data := Pointer(1);
           end
           else
           begin
             it.Caption := e.Get('n', '');
+            it.ImageIndex := 1;
             it.SubItems.Add(HumanBytes(e.Get('s', Int64(0))));
             it.Data := nil;
           end;
@@ -278,8 +288,6 @@ end;
 function ItemName(it: TListItem): string;
 begin
   Result := it.Caption;
-  if Copy(Result, 1, Length('▸ ')) = '▸ ' then
-    Delete(Result, 1, Length('▸ '));
 end;
 
 procedure TFilesForm.RemoteDbl(Sender: TObject);

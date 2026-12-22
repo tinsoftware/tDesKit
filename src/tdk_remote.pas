@@ -107,6 +107,7 @@ type
     procedure StartListen;
     procedure StopListen;
   public
+    function Activity(out Live: Boolean): string; override;
     constructor Create(AOwner: TComponent; AMode: TMode); override;
     destructor Destroy; override;
     function CanLeave: Boolean; override;
@@ -558,6 +559,44 @@ end;
 function TRemoteView.CanLeave: Boolean;
 begin
   Result := True;
+end;
+
+function TRemoteView.Activity(out Live: Boolean): string;
+var
+  a: TSessionInfos;
+  i, n, k: Integer;
+  e, who: string;
+begin
+  Live := False;
+  Result := '';
+  n := 0;
+  a := FServer.Sessions;
+  for i := 0 to High(a) do
+    if not a[i].Viewer and (a[i].State = ssActive) then
+      Inc(n);
+  k := LiveRemoteForms(who);
+  if n > 0 then
+  begin
+    Live := True;
+    Result := Format(_('Máy khác đang điều khiển máy này (%d phiên)'), [n]);
+  end
+  else if FSvc = 1 then
+    Result := _('Dịch vụ Windows đang nhận kết nối')
+  else if FServer.Running and XListen.Checked then
+  begin
+    Result := _('Đang nhận kết nối');
+    if FServer.RelayState(e) = 2 then
+      Result := Result + ' · ' + _('online qua Internet');
+  end;
+  if k > 0 then
+  begin
+    Live := True;
+    if k = 1 then
+      who := Format(_('Đang điều khiển %s'), [who])
+    else
+      who := Format(_('Đang điều khiển %d máy'), [k]);
+    if Result = '' then Result := who else Result := who + ' · ' + Result;
+  end;
 end;
 
 procedure TRemoteView.WorkResize(Sender: TObject);

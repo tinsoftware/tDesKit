@@ -82,6 +82,8 @@ type
     function HandleKey(Key: Word; Shift: TShiftState): Boolean; virtual;
     { rời chế độ / đóng app: hỏi lưu nếu có thay đổi }
     function CanLeave: Boolean; virtual;
+    { việc đang chạy trong chế độ này – hiện trên thẻ ở màn hình chính ('' = không có gì); Live = đang hoạt động (chấm xanh) }
+    function Activity(out Live: Boolean): string; virtual;
     property Mode: TMode read FMode;
     property OnHome: TNotifyEvent read FOnHome write FOnHome;
   end;
@@ -520,6 +522,12 @@ begin
     FOnHome(Self);
     Result := True;
   end;
+end;
+
+function TModeView.Activity(out Live: Boolean): string;
+begin
+  Live := False;
+  Result := '';
 end;
 
 function TModeView.CanLeave: Boolean;

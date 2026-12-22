@@ -62,6 +62,7 @@ type
   public
     constructor Create(AOwner: TComponent; AMode: TMode); override;
     destructor Destroy; override;
+    function Activity(out Live: Boolean): string; override;
     { gọi từ thẻ tTVKit: chiếu màn hình này lên TV Addr (PIN trống = TV đã ghép) }
     procedure CastTo(const Addr, Pin: string);
   end;
@@ -288,6 +289,15 @@ begin
     Link.Cancel;
   inherited Destroy;   // chờ việc nền xong rồi mới bỏ Link
   FreeAndNil(Link);
+end;
+
+function TShareView.Activity(out Live: Boolean): string;
+begin
+  Live := AppHost.Presenting;
+  if Live then
+    Result := Format(_('Đang trình chiếu · %d người xem'), [AppHost.ViewerCount])
+  else
+    Result := '';
 end;
 
 procedure TShareView.WorkResize(Sender: TObject);

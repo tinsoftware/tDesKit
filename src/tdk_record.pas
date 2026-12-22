@@ -70,6 +70,7 @@ type
     destructor Destroy; override;
     function HandleKey(Key: Word; Shift: TShiftState): Boolean; override;
     function CanLeave: Boolean; override;
+    function Activity(out Live: Boolean): string; override;
     procedure OpenFile(const FN: string); override;
     function Accepts(const FN: string): Boolean; override;
   end;
@@ -338,6 +339,19 @@ begin
     (MessageDlg(AppName, _('Đang quay màn hình – dừng và lưu bản quay?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes);
   if Result and (FRec <> nil) and FRec.IsRecording then
     StopRec(nil);
+end;
+
+function TRecordView.Activity(out Live: Boolean): string;
+var
+  t: Integer;
+begin
+  Live := (FRec <> nil) and FRec.IsRecording;
+  Result := '';
+  if Live then
+  begin
+    t := FRec.ElapsedSec;
+    Result := Format(_('Đang quay %d:%.2d'), [t div 60, t mod 60]);
+  end;
 end;
 
 procedure TRecordView.WorkResize(Sender: TObject);
