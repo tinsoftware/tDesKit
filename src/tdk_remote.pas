@@ -41,7 +41,8 @@ type
     FServer: THostServer;
     FOpts: THostOpts;
     FPass: string;
-    XListen, XControl, XClip, XUnattended: TCheckBox;
+    XListen, XControl, XClip, XUnattended, XRelay: TCheckBox;
+    LRelay: TLabel;
     LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed, LSvc: TLabel;
     BtnName, BtnFw, BtnPaste: TTdkButton;
     FFinder: TThread;
@@ -430,6 +431,16 @@ begin
   {$ELSE}
   y := y + S(44);
   {$ENDIF}
+  // kết nối qua Internet bằng ID (máy chủ chuyển tiếp, mã hóa đầu cuối) – mặc định tắt
+  XRelay := TCheckBox.Create(Self);
+  XRelay.Parent := PL;
+  XRelay.Caption := _('Cho phép kết nối qua Internet bằng ID (không cần chung mạng)');
+  XRelay.Hint := _('Máy khác ở bất kỳ đâu gõ ID máy này là kết nối được – qua máy chủ chuyển tiếp của tinsoftware, dữ liệu mã hóa đầu cuối (máy chủ không xem được). Vẫn cần mật khẩu và Chấp nhận như trong LAN.');
+  XRelay.ShowHint := True;
+  XRelay.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(26);
+  LRelay := Lbl(PL, '', S(44), y, S(480), ClrMuted);
+  y := y + S(30);
   LSess := Lbl(PL, _('Đang kết nối tới máy này'), S(20), y, S(300), ClrText);
   LSess.Font.Style := [fsBold];
   y := y + S(24);
@@ -514,6 +525,8 @@ begin
   XClip.OnChange := @OptsChange;
   XUnattended.OnChange := @UnattendedChange;
   XRemember.Checked := FOpts.RememberPass;
+  XRelay.Checked := FOpts.Relay;
+  XRelay.OnChange := @OptsChange;
   XRemember.OnChange := @OptsChange;
   FillHosts;
   ShowInfo;
@@ -672,8 +685,14 @@ begin
   FOpts.AllowClipboard := XClip.Checked;
   FOpts.Unattended := XUnattended.Checked;
   FOpts.RememberPass := XRemember.Checked;
+  FOpts.Relay := XRelay.Checked;
   SaveHostOpts(FOpts);
   FServer.SetOpts(FOpts);
+  // dịch vụ Windows giữ bản sao cài đặt → hỏi cập nhật khi đổi kết nối qua Internet
+  if (Sender = XRelay) and (FSvc >= 0) and (MessageDlg(AppName,
+    _('Dịch vụ Windows đang chạy với cài đặt cũ. Cập nhật dịch vụ để áp dụng kết nối qua Internet? (cần quyền quản trị)'),
+    mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
+    SvcSync;
 end;
 
 procedure TRemoteView.UnattendedChange(Sender: TObject);
@@ -766,6 +785,8 @@ begin
     Result := Result + 'Alias: ' + FOpts.Alias + LineEnding;   {noi18n}
   if ad <> '' then
     Result := Result + _('Địa chỉ (cùng mạng nội bộ)') + ': ' + ad + LineEnding;
+  if FOpts.Relay then
+    Result := Result + _('Ở nơi khác (khác mạng) vẫn vào được bằng ID – qua Internet, mã hóa đầu cuối.') + LineEnding;
   Result := Result + _('Cách vào: mở tDesKit › tRemote › Dán lời mời (hoặc gõ ID và mật khẩu) › Kết nối.') + LineEnding +
     _('Mật khẩu chỉ dùng một lần.') + ' ' + _('Tải tDesKit') + ': ' + ReleasesUrl;
 end;
@@ -1242,6 +1263,23 @@ begin
   {$ENDIF}
   while FServer.PopLog(s) do
     MemoLog.Lines.Add(s);
+  // trạng thái kết nối qua Internet
+  if not XRelay.Checked then
+    s := ''
+  else if not FServer.Running then
+    s := _('Bật "Nhận kết nối" để máy này online qua Internet.')
+  else
+    case FServer.RelayState(clip) of
+      1: s := _('Đang nối máy chủ chuyển tiếp…');
+      2: s := Format(_('Online qua Internet – máy khác gõ ID %s là kết nối được.'), [FormatId(FMyId)]);
+      3: s := _('Chưa nối được máy chủ chuyển tiếp (đang thử lại): ') + clip;
+    else
+      s := '';
+    end;
+  if (FSvc = 1) and XRelay.Checked then
+    s := _('Dịch vụ Windows giữ kết nối qua Internet (đổi lựa chọn này thì bấm Dịch vụ Windows… › Cập nhật).');
+  if LRelay.Caption <> s then
+    LRelay.Caption := s;
   if not FServer.Running then
   begin
     if LstSess.Items.Count > 0 then

@@ -11,7 +11,7 @@ unit tdk_client;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer, tdk_relay;
 
 type
   TClientState = (csConnecting, csVerify, csAuth, csWaiting, csActive, csClosed);
@@ -74,6 +74,7 @@ type
     FScreen: Integer;
     FCanControl, FCanClip, FUsedFixed: Boolean;
     FCaps: string;
+    FViaRelay: Boolean;       // đang / sẽ nối qua máy chủ chuyển tiếp (Internet)
     FXfer: TXferBook;
     FSenders: TList;
     FListReply: string;
@@ -108,6 +109,8 @@ type
     ViewOnly: Boolean;
     Fps, Quality, MaxW: Integer;
     TrustNew: Boolean;        // (dòng lệnh) tin luôn máy mới
+    NoRelay: Boolean;         // không thử qua Internet (chỉ LAN)
+    RelayOnly: Boolean;       // (kiểm thử) gõ ID → đi thẳng qua máy chủ chuyển tiếp, không tìm trong LAN
     RememberPass: Boolean;    // vào bằng mật khẩu cố định → lưu mã hóa (saved_pass.dat) cho lần sau
     ExpectFp: string;         // (dòng lệnh) mã xác minh 80 bit phải khớp
     ExpectId: string;         // ID 9 số người dùng gõ – khoá máy kia phải khớp (tự xác minh, không hỏi)
@@ -154,6 +157,7 @@ type
     function Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
     property HostFp: string read FHostFp;
     property UsedFixedPassword: Boolean read FUsedFixed;
+    property ViaRelay: Boolean read FViaRelay;
     property HostId: string read FHostId;
     property Encoder: string read FEnc;
     property HostName: string read FHostName;
@@ -965,7 +969,14 @@ begin
   Result := True;
   al := '';
   if ParseDeviceId(Host, id) then
-    ExpectId := id
+  begin
+    ExpectId := id;
+    if RelayOnly then
+    begin
+      FViaRelay := True;
+      Exit(True);
+    end;
+  end
   else
   begin
     al := NormAlias(Host);
@@ -997,9 +1008,9 @@ begin
   end;
   if id <> '' then
   begin
-    Err := Format(_('Không tìm thấy máy có ID %s trong mạng nội bộ.'), [FormatId(id)]) + ' ' +
-      _('Máy kia cần tích "Nhận kết nối" và cùng mạng; ngoài mạng nội bộ hãy nhập địa chỉ IP.');
-    Exit(False);
+    // không có trong LAN → thử qua Internet (máy chủ chuyển tiếp); khoá máy kia vẫn phải khớp ID
+    FViaRelay := True;
+    Exit(True);
   end;
   // không có alias đó trong LAN → thử như tên máy (DNS / NetBIOS)
 end;
@@ -1023,7 +1034,7 @@ var
   err, p, k1, k2, proof: string;
   t: Byte;
   d: TJSONData;
-  ok, wait, fixed: Boolean;
+  ok, wait, fixed, offline: Boolean;
   retry: Integer;
   ts: QWord;
   i: Integer;
@@ -1035,7 +1046,26 @@ begin
       SetState(csClosed, err);
       Exit;
     end;
-    sock := TcpConnect(Host, Port, 6000, err);
+    if FViaRelay then
+      sock := nil
+    else
+      sock := TcpConnect(Host, Port, 6000, err);
+    // gõ ID: không nối thẳng được (khác mạng, tường lửa) → qua máy chủ chuyển tiếp
+    if (sock = nil) and (ExpectId <> '') and not NoRelay then
+    begin
+      FViaRelay := True;
+      Dbg('client: relay ' + ExpectId);   {noi18n}
+      sock := RelayConnect(ExpectId, err, offline);
+      if sock = nil then
+      begin
+        if offline then
+          SetState(csClosed, Format(_('Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet.'), [FormatId(ExpectId)]) + ' ' +
+            _('Máy kia cần tích "Nhận kết nối" (cùng mạng) hoặc "Cho phép kết nối qua Internet".'))
+        else
+          SetState(csClosed, err);
+        Exit;
+      end;
+    end;
     if sock <> nil then
       Dbg('client: connected ' + Host + ':' + IntToStr(Port) + ' handle ' + IntToStr(sock.Handle))   {noi18n}
     else

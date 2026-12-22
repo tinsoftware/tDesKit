@@ -337,7 +337,7 @@ var
   t0: QWord;
   secs: Integer;
   a: TStringArray;
-  i: Integer;
+  i, rs: Integer;
 begin
   if not CaptureSupported(why) then
   begin
@@ -365,6 +365,8 @@ begin
     WriteLn(StdErr, _('Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này.'));
   o.AllowControl := not Flag('--view-only');
   o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
+  if Flag('--relay') then
+    o.Relay := True;   // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp)
   // --fixed-password: đặt mật khẩu cố định (truy cập không người trực, lưu khoá PBKDF2 mã hóa) – như tích trong tRemote
   if Opt('--fixed-password', '') <> '' then
   begin
@@ -415,12 +417,24 @@ begin
     CatchStop;
     secs := StrToIntDef(Opt('--seconds', '0'), 0);
     t0 := GetTickCount64;
+    rs := -1;
     while not StopFlag do
     begin
       while srv.PopLog(s) do
       begin
         WriteLn(s);
         Flush(Output);
+      end;
+      // trạng thái kết nối qua Internet (in khi đổi – CI chờ "relay online")
+      i := srv.RelayState(s);
+      if i <> rs then
+      begin
+        rs := i;
+        if i > 0 then
+        begin
+          WriteLn('relay ', IfThen(i = 2, 'online', IfThen(i = 1, 'connecting', 'error ' + s)));   {noi18n}
+          Flush(Output);
+        end;
       end;
       if (secs > 0) and (GetTickCount64 - t0 >= QWord(secs) * 1000) then
         Break;
@@ -491,6 +505,8 @@ begin
     c.RememberPass := not Flag('--no-save-pass');
     c.ViewOnly := Flag('--view-only');
     c.TrustNew := Flag('--trust');
+    c.NoRelay := Flag('--no-relay');
+    c.RelayOnly := Flag('--relay-only');
     c.ExpectFp := Opt('--fp', '');
     c.SaveFile := Opt('--save', '');
     c.MaxW := StrToIntDef(Opt('--maxw', '1920'), 1920);
@@ -511,7 +527,7 @@ begin
       if c.State <> last then
       begin
         last := c.State;
-        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  id=' + c.HostId + '  fp=' + c.HostFp, ''));   {noi18n}
+        WriteLn('state ', StateName(last), IfThen(c.HostFp <> '', '  id=' + c.HostId + '  fp=' + c.HostFp, ''), IfThen(c.ViaRelay, '  via=relay', ''));   {noi18n}
         if last = csVerify then
         begin
           WriteLn(StdErr, _('Máy mới – ID '), FormatId(c.HostId), ' · ', _('mã xác minh: '), c.HostFp);

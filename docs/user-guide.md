@@ -39,9 +39,21 @@ The **version button** always shows the version in use; its colour shows the upd
 
 ## 3. tRemote – Remote desktop
 
-Both computers must be **on the same local network** (same router, or the same VPN). The connection is direct between the two
-machines – no server, no account, no Internet needed. Everything (screen, mouse, keys, clipboard, password) is **end-to-end encrypted**
+Two computers **on the same local network** (same router, or the same VPN) connect directly – no server, no account, no Internet needed.
+Computers **in different places** can still connect **by ID over the Internet** when the controlled computer turns on *Allow connections
+over the Internet* (see below). Everything (screen, mouse, keys, clipboard, files, password) is always **end-to-end encrypted**
 (X25519 + ChaCha20-Poly1305).
+
+### Connect over the Internet by ID (no shared network needed)
+
+- On the computer to be controlled: tick **Accept connections** and **Allow connections over the Internet by ID**. The line below shows
+  *Online over the Internet – others connect by typing ID …*. No port forwarding; works through 4G / NAT / company firewalls that allow HTTPS.
+- On the controlling computer: type the **9-digit ID** as usual. If that computer is not on the local network, tDesKit goes over the Internet
+  automatically. Password and Accept are still required, as on the LAN; the ID is checked against the other computer's key, so it cannot be faked.
+- Traffic goes through the **tinsoftware relay server** (Cloudflare): it only forwards end-to-end encrypted data and **cannot see** the screen,
+  keys, files or passwords; it only knows the ID and IP address to pair the two computers and to block guessing (too many attempts → refused for a while).
+- A computer running **Windows service mode** is online over the Internet too if this option is on before installing / updating the service –
+  reachable even at the lock screen or right after a restart.
 
 ### On the computer to be controlled (e.g. a Windows / Linux build machine)
 
@@ -160,6 +172,7 @@ tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password <pw> --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
 tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
+tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only]     (over the Internet by ID)
 tDesKit-cli --service-install [--fixed-password <fixed pw>]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto
@@ -172,10 +185,10 @@ access; the password comes from `--password` or the `TDK_PASSWORD` environment v
 
 - **Not found / cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked and clicked
   **Open firewall…** (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and `ping` the other computer.
-- **Do I need Internet / an account?** No. This version connects directly on the local network / VPN.
-- **Controlling a computer elsewhere (outside the local network)?** For now, put both computers on the same network with a VPN (company VPN,
-  Tailscale, ZeroTier, WireGuard…) and type the other computer's **VPN IP address** (ID / alias lookup only works within the same subnet).
-  **Do not forward port 47590** on your router. Direct Internet connections by ID (rendezvous server + end-to-end encrypted relay) are on the roadmap.
+- **Do I need Internet / an account?** No account. On a local network / VPN no Internet is needed; in different places Internet is needed
+  to go through the relay server.
+- **Controlling a computer elsewhere (outside the local network)?** Turn on *Allow connections over the Internet by ID* on that computer and
+  type its ID (section 3). A VPN still works too (type the VPN IP). **Do not forward port 47590** on your router.
 - **What if the other computer is locked / at the sign-in screen?** Install **Windows service mode** on that computer (section 3) – without
   the service Windows does not let normal programs capture or control the lock screen, UAC or Ctrl+Alt+Del.
 - **Choppy picture?** Choose *Fast* quality, use a cable instead of Wi-Fi, or make the session window smaller.

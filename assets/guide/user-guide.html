@@ -83,7 +83,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>dark</strong> – not checked yet (auto-check off / offline) – click to check now.</li>
 </ul>
 <h2 id="3-tremote--remote-desktop">3. tRemote – Remote desktop</h2>
-<p>Both computers must be <strong>on the same local network</strong> (same router, or the same VPN). The connection is direct between the two machines – no server, no account, no Internet needed. Everything (screen, mouse, keys, clipboard, password) is <strong>end-to-end encrypted</strong> (X25519 + ChaCha20-Poly1305).</p>
+<p>Two computers <strong>on the same local network</strong> (same router, or the same VPN) connect directly – no server, no account, no Internet needed. Computers <strong>in different places</strong> can still connect <strong>by ID over the Internet</strong> when the controlled computer turns on <em>Allow connections over the Internet</em> (see below). Everything (screen, mouse, keys, clipboard, files, password) is always <strong>end-to-end encrypted</strong> (X25519 + ChaCha20-Poly1305).</p>
+<h3 id="connect-over-the-internet-by-id-no-shared-network-needed">Connect over the Internet by ID (no shared network needed)</h3>
+<ul>
+<li>On the computer to be controlled: tick <strong>Accept connections</strong> and <strong>Allow connections over the Internet by ID</strong>. The line below shows <em>Online over the Internet – others connect by typing ID …</em>. No port forwarding; works through 4G / NAT / company firewalls that allow HTTPS.</li>
+<li>On the controlling computer: type the <strong>9-digit ID</strong> as usual. If that computer is not on the local network, tDesKit goes over the Internet automatically. Password and Accept are still required, as on the LAN; the ID is checked against the other computer's key, so it cannot be faked.</li>
+<li>Traffic goes through the <strong>tinsoftware relay server</strong> (Cloudflare): it only forwards end-to-end encrypted data and <strong>cannot see</strong> the screen, keys, files or passwords; it only knows the ID and IP address to pair the two computers and to block guessing (too many attempts → refused for a while).</li>
+<li>A computer running <strong>Windows service mode</strong> is online over the Internet too if this option is on before installing / updating the service – reachable even at the lock screen or right after a restart.</li>
+</ul>
 <h3 id="on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine">On the computer to be controlled (e.g. a Windows / Linux build machine)</h3>
 <ol>
 <li>Open tDesKit › <strong>tRemote</strong>, tick <strong>Accept connections</strong>. Windows: if the app says the firewall may be blocking, click <strong>Open firewall…</strong> (Windows asks for administrator rights – click Yes): the app adds a rule allowing tDesKit to accept connections (TCP 47590) and answer discovery (UDP 47591) on <strong>Private / Domain</strong> networks. If the network is set to <strong>Public</strong>, switch it to Private in Windows Settings.</li>
@@ -150,6 +157,7 @@ tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password &lt;pw&gt; --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
 tDesKit-cli --connect 432374671 --password &lt;pw&gt; --get &quot;C:\Users\Public\log.txt&quot; --ls &quot;C:\Users\Public&quot;
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
+tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect &lt;ID&gt; [--no-relay | --relay-only]     (over the Internet by ID)
 tDesKit-cli --service-install [--fixed-password &lt;fixed pw&gt;]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto</code></pre>
@@ -157,8 +165,8 @@ tDesKit-cli --selftest-crypto</code></pre>
 <h2 id="7-faq">7. FAQ</h2>
 <ul>
 <li><strong>Not found / cannot connect?</strong> Both computers must be on the same network; the other one has <em>Accept connections</em> ticked and clicked <strong>Open firewall…</strong> (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and <code>ping</code> the other computer.</li>
-<li><strong>Do I need Internet / an account?</strong> No. This version connects directly on the local network / VPN.</li>
-<li><strong>Controlling a computer elsewhere (outside the local network)?</strong> For now, put both computers on the same network with a VPN (company VPN, Tailscale, ZeroTier, WireGuard…) and type the other computer's <strong>VPN IP address</strong> (ID / alias lookup only works within the same subnet). <strong>Do not forward port 47590</strong> on your router. Direct Internet connections by ID (rendezvous server + end-to-end encrypted relay) are on the roadmap.</li>
+<li><strong>Do I need Internet / an account?</strong> No account. On a local network / VPN no Internet is needed; in different places Internet is needed to go through the relay server.</li>
+<li><strong>Controlling a computer elsewhere (outside the local network)?</strong> Turn on <em>Allow connections over the Internet by ID</em> on that computer and type its ID (section 3). A VPN still works too (type the VPN IP). <strong>Do not forward port 47590</strong> on your router.</li>
 <li><strong>What if the other computer is locked / at the sign-in screen?</strong> Install <strong>Windows service mode</strong> on that computer (section 3) – without the service Windows does not let normal programs capture or control the lock screen, UAC or Ctrl+Alt+Del.</li>
 <li><strong>Choppy picture?</strong> Choose <em>Fast</em> quality, use a cable instead of Wi-Fi, or make the session window smaller.</li>
 <li><strong>Privacy:</strong> screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control / record computers you own or whose user agrees.</li>

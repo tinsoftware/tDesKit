@@ -211,7 +211,7 @@ export const ARTICLES = [
         { h: 'Xác minh đúng máy, giữ mật khẩu', ul: ['Lần đầu nhập IP, so mã xác minh (XXXX-XXXX-XXXX-XXXX) trên hai màn hình trước khi bấm Có.', 'Mật khẩu một lần đổi mỗi lần mở app; mật khẩu cố định cần ≥ 10 ký tự, chỉ đặt trên máy của bạn.', 'Sai mật khẩu 5 lần, địa chỉ đó bị khoá tạm thời và tăng dần.'] },
       ],
       app: 'tDesKit: mã hóa đầu cuối kể cả trong VPN, mã xác minh máy, khoá dò mật khẩu, không tài khoản – dữ liệu không qua máy chủ nào.',
-      faq: [['Có cần kết nối qua Internet bằng ID không?', 'Đang nằm trong lộ trình (máy chủ hẹn gặp + chuyển tiếp mã hóa đầu cuối). Hiện tại VPN là cách an toàn và đơn giản nhất.'], ['VPN chậm thì sao?', 'Chọn chất lượng Nhanh và giảm FPS; dùng công cụ Tính băng thông để biết đường truyền có đủ không.']],
+      faq: [['Không có VPN thì sao?', 'Từ bản 0.1.10 bật "Cho phép kết nối qua Internet bằng ID" trên máy cần điều khiển rồi gõ ID – qua máy chủ chuyển tiếp, vẫn mã hóa đầu cuối. VPN vẫn hợp khi công ty đã có sẵn.'], ['VPN chậm thì sao?', 'Chọn chất lượng Nhanh và giảm FPS; dùng công cụ Tính băng thông để biết đường truyền có đủ không.']],
     },
     en: {
       slug: 'secure-remote-desktop-over-vpn', name: 'Secure remote desktop over VPN',
@@ -225,7 +225,7 @@ export const ARTICLES = [
         { h: 'Verify the machine, guard passwords', ul: ['The first time with an IP, compare the verification code (XXXX-XXXX-XXXX-XXXX) on both screens before clicking Yes.', 'One-time passwords change every app start; fixed passwords need 10+ characters and belong only on your own computers.', 'After 5 wrong passwords that address is locked temporarily, increasingly longer.'] },
       ],
       app: 'tDesKit: end-to-end encryption even inside the VPN, machine verification codes, password throttling, no account – data never passes a server.',
-      faq: [['Will it connect over the Internet by ID?', 'On the roadmap (rendezvous server + end-to-end encrypted relay). For now a VPN is the safest and simplest option.'], ['Slow VPN?', 'Pick Fast quality and lower FPS; use the bandwidth calculator to check your link.']],
+      faq: [['No VPN?', 'Since 0.1.10, turn on "Allow connections over the Internet by ID" on the computer to control and type its ID – through the relay server, still end-to-end encrypted. A VPN still suits companies that already have one.'], ['Slow VPN?', 'Pick Fast quality and lower FPS; use the bandwidth calculator to check your link.']],
     },
   },
 ];

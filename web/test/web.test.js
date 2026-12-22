@@ -152,3 +152,15 @@ test('wrangler run_worker_first có mọi trang', () => {
   const w = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   for (const s of [...SLUGS, 'blog', 'blog/*']) assert.ok(w.includes(`"/${s}"`), s);
 });
+
+test('relay: X25519 (vector RFC 7748), /relay/* không có Durable Object → 503 / sai ID → 400', async () => {
+  const { x25519Public, x25519 } = await import('../src/relay.js');
+  const un = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
+  const hx = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const a = un('77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a');
+  const b = un('5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb');
+  assert.equal(hx(x25519Public(a)), '8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a');
+  assert.equal(hx(x25519(a, x25519Public(b))), '4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742');
+  assert.equal((await get('/relay/status?id=12345')).status, 400);
+  assert.equal((await get('/relay/status?id=123456789')).status, 503);
+});

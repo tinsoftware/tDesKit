@@ -10,7 +10,7 @@ export const DK_FAQ = {
     ['Gửi tệp giữa hai máy trong phiên điều khiển thế nào?', 'Trong cửa sổ phiên bấm Tệp: xem thư mục máy kia, chọn tệp bấm Lấy về máy này; hoặc kéo thả tệp vào cửa sổ phiên để gửi sang. Tệp lưu ở Tải về\\tDesKit, đi trong kênh đã mã hóa.'],
     ['Trình chiếu màn hình cho nhiều người trong phòng họp thế nào?', 'Mở tDesKit › tShare, bấm BẮT ĐẦU TRÌNH CHIẾU rồi gửi lời mời (ID + mã tham gia 6 số). Người xem mở tShare › Xem trình chiếu, chọn máy của bạn, nhập mã. Người xem chỉ xem, không điều khiển được; một bộ mã hoá dùng chung nên thêm người xem không làm máy nặng thêm.'],
     ['Gõ tiếng Việt khi điều khiển từ xa có bị lỗi dấu không?', 'Không. Bạn gõ bằng Unikey / EVKey trên máy điều khiển; tDesKit gửi chữ đã ghép dấu sang máy kia nguyên vẹn, không phụ thuộc bộ gõ máy kia.'],
-    ['Điều khiển máy ở nơi khác (ngoài mạng nội bộ) được không?', 'Hiện dùng một VPN đưa hai máy vào chung mạng (VPN công ty, Tailscale, ZeroTier, WireGuard…) rồi nhập địa chỉ IP VPN của máy kia. Không mở cổng 47590 ra Internet. Kết nối qua Internet bằng ID nằm trong lộ trình.'],
+    ['Điều khiển máy ở nơi khác (ngoài mạng nội bộ) được không?', 'Được. Trên máy cần điều khiển tích "Cho phép kết nối qua Internet bằng ID"; máy ở nơi khác gõ ID 9 số là kết nối được – không cần mở cổng router, không cần VPN. Đường đi qua máy chủ chuyển tiếp của tinsoftware nhưng dữ liệu mã hóa đầu cuối, máy chủ không xem được màn hình, phím, tệp hay mật khẩu; vẫn cần mật khẩu và Chấp nhận.'],
   ],
   en: [
     ['Can I control another computer on the same LAN without Internet?', 'Yes. tDesKit connects two computers directly on the local network (same router, Wi-Fi or VPN) by 9-digit ID, alias or IP address – no relay server, no account, no Internet needed.'],
@@ -20,7 +20,7 @@ export const DK_FAQ = {
     ['How do I transfer files in a remote session?', 'In the session window click Files: browse the other computer, select files and click Download to this computer; or drag files onto the session window to send them. Files go to Downloads\\tDesKit through the encrypted channel.'],
     ['How do I present my screen to a meeting room?', 'Open tDesKit › tShare, click START PRESENTING and send the invitation (ID + 6-digit join code). Viewers open tShare › Watch a presentation, pick your computer and enter the code. Viewers can only watch; one shared encoder means more viewers do not slow your computer.'],
     ['Does Vietnamese / accented typing work remotely?', 'Yes. You type with your own input method on the controlling computer; tDesKit sends the composed text as-is, independent of the other computer’s keyboard settings.'],
-    ['Can I control a computer outside my network?', 'For now use a VPN that puts both computers on one network (company VPN, Tailscale, ZeroTier, WireGuard…) and enter the other computer’s VPN IP. Do not expose port 47590 to the Internet. Connecting over the Internet by ID is on the roadmap.'],
+    ['Can I control a computer outside my network?', 'Yes. On the computer to control, tick "Allow connections over the Internet by ID"; from anywhere, type its 9-digit ID – no port forwarding, no VPN. Traffic goes through the tinsoftware relay server but stays end-to-end encrypted: the server cannot see the screen, keys, files or passwords. Password and Accept are still required.'],
   ],
 };
 

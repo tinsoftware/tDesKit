@@ -19,7 +19,7 @@ msgid "tDesKit – Kết nối. Điều khiển. Ghi lại."
 msgstr ""
 
 #: src/tdk_brand.pas:34
-msgid "tDesKit kết nối thẳng giữa hai máy trong mạng nội bộ, mã hóa đầu cuối (X25519 + ChaCha20-Poly1305). Hình ảnh, thao tác, mật khẩu và bản ghi không đi qua máy chủ nào và không gửi về tinsoftware."
+msgid "Luôn mã hóa đầu cuối (X25519 + ChaCha20-Poly1305), cả trong LAN lẫn qua Internet – máy chủ chuyển tiếp chỉ thấy dữ liệu đã mã hóa. Hình, thao tác, mật khẩu, tệp, bản ghi không gửi về tinsoftware."
 msgstr ""
 
 #: src/tdk_brand.pas:35
@@ -110,7 +110,7 @@ msgstr ""
 msgid "Không đọc được màn hình."
 msgstr ""
 
-#: src/tdk_cli.pas:219 src/tdk_cli.pas:220 src/tdk_cli.pas:373 src/tdk_remote.pas:897
+#: src/tdk_cli.pas:219 src/tdk_cli.pas:220 src/tdk_cli.pas:375 src/tdk_remote.pas:918
 msgid "Mật khẩu cố định cần ít nhất 10 ký tự."
 msgstr ""
 
@@ -118,11 +118,11 @@ msgstr ""
 msgid "Đã cài và chạy dịch vụ tDesKit."
 msgstr ""
 
-#: src/tdk_cli.pas:248 src/tdk_remote.pas:1000
+#: src/tdk_cli.pas:248 src/tdk_remote.pas:1021
 msgid "Đã gỡ dịch vụ tDesKit."
 msgstr ""
 
-#: src/tdk_cli.pas:292 src/tdk_rdform.pas:331 src/tdk_remote.pas:163
+#: src/tdk_cli.pas:292 src/tdk_rdform.pas:331 src/tdk_remote.pas:164
 msgid "Ngắt"
 msgstr ""
 
@@ -134,7 +134,7 @@ msgstr ""
 msgid "Chỉ xem được, chưa điều khiển được: "
 msgstr ""
 
-#: src/tdk_cli.pas:359 src/tdk_remote.pas:738
+#: src/tdk_cli.pas:359 src/tdk_remote.pas:757
 msgid "Alias chỉ gồm a-z, 0-9, dấu gạch ngang, 3–32 ký tự, có ít nhất một chữ cái."
 msgstr ""
 
@@ -142,183 +142,183 @@ msgstr ""
 msgid "Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:399
+#: src/tdk_cli.pas:401
 msgid "Đang trình chiếu – người xem vào bằng ID / địa chỉ + mã tham gia."
 msgstr ""
 
-#: src/tdk_cli.pas:400
+#: src/tdk_cli.pas:402
 msgid "Máy này đang nhận kết nối tDesKit."
 msgstr ""
 
-#: src/tdk_cli.pas:401 src/tdk_remote.pas:361
+#: src/tdk_cli.pas:403 src/tdk_remote.pas:362
 msgid "ID máy"
 msgstr ""
 
-#: src/tdk_cli.pas:402
+#: src/tdk_cli.pas:404
 msgid "Tên máy"
 msgstr ""
 
-#: src/tdk_cli.pas:404
+#: src/tdk_cli.pas:406
 msgid "Alias"
 msgstr ""
 
-#: src/tdk_cli.pas:409 src/tdk_remote.pas:358
+#: src/tdk_cli.pas:411 src/tdk_remote.pas:359
 msgid "Địa chỉ"
 msgstr ""
 
-#: src/tdk_cli.pas:409 src/tdk_remote.pas:590
+#: src/tdk_cli.pas:411 src/tdk_remote.pas:603
 msgid "cổng"
 msgstr ""
 
-#: src/tdk_cli.pas:410
+#: src/tdk_cli.pas:412
 msgid "Mã xác minh"
 msgstr ""
 
-#: src/tdk_cli.pas:412 src/tdk_remote.pas:464 src/tdk_remote.pas:764
+#: src/tdk_cli.pas:414 src/tdk_remote.pas:475 src/tdk_remote.pas:783
 msgid "Mật khẩu"
 msgstr ""
 
-#: src/tdk_cli.pas:413 src/tdk_cli.pas:754
+#: src/tdk_cli.pas:415 src/tdk_cli.pas:770
 msgid "Ctrl+C để dừng."
 msgstr ""
 
-#: src/tdk_cli.pas:473
+#: src/tdk_cli.pas:487
 msgid "Thiếu địa chỉ máy sau --connect."
 msgstr ""
 
-#: src/tdk_cli.pas:489
+#: src/tdk_cli.pas:503
 msgid "Dùng mật khẩu đã lưu cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:517
+#: src/tdk_cli.pas:533
 msgid "Máy mới – ID "
 msgstr ""
 
-#: src/tdk_cli.pas:517
+#: src/tdk_cli.pas:533
 msgid "mã xác minh: "
 msgstr ""
 
-#: src/tdk_cli.pas:518
+#: src/tdk_cli.pas:534
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr ""
 
-#: src/tdk_cli.pas:573
+#: src/tdk_cli.pas:589
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_cli.pas:654
+#: src/tdk_cli.pas:670
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_cli.pas:671
+#: src/tdk_cli.pas:687
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:714
+#: src/tdk_cli.pas:730
 msgid "--region cần dạng X,Y,W,H"
 msgstr ""
 
-#: src/tdk_cli.pas:725
+#: src/tdk_cli.pas:741
 msgid "Không có màn hình này – xem --screens."
 msgstr ""
 
-#: src/tdk_cli.pas:732
+#: src/tdk_cli.pas:748
 msgid "Vùng quay quá nhỏ."
 msgstr ""
 
-#: src/tdk_cli.pas:752
+#: src/tdk_cli.pas:768
 msgid "Đang quay"
 msgstr ""
 
-#: src/tdk_cli.pas:768
+#: src/tdk_cli.pas:784
 msgid "Đã lưu"
 msgstr ""
 
-#: src/tdk_cli.pas:801
+#: src/tdk_cli.pas:817
 msgid "Thiếu khoá app sau --find-app."
 msgstr ""
 
-#: src/tdk_cli.pas:846
+#: src/tdk_cli.pas:862
 msgid "Tham số không hợp lệ – xem --help."
 msgstr ""
 
-#: src/tdk_client.pas:289 src/tdk_recorder.pas:268
+#: src/tdk_client.pas:293 src/tdk_recorder.pas:268
 msgid "Chưa có ffmpeg trên máy này."
 msgstr ""
 
-#: src/tdk_client.pas:995
+#: src/tdk_client.pas:1006
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr ""
 
-#: src/tdk_client.pas:1000
-msgid "Không tìm thấy máy có ID %s trong mạng nội bộ."
-msgstr ""
-
-#: src/tdk_client.pas:1001
-msgid "Máy kia cần tích \"Nhận kết nối\" và cùng mạng; ngoài mạng nội bộ hãy nhập địa chỉ IP."
-msgstr ""
-
-#: src/tdk_client.pas:1010
+#: src/tdk_client.pas:1021
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr ""
 
-#: src/tdk_client.pas:1012
+#: src/tdk_client.pas:1023
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1014
+#: src/tdk_client.pas:1025
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr ""
 
-#: src/tdk_client.pas:1045
+#: src/tdk_client.pas:1062
+msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
+msgstr ""
+
+#: src/tdk_client.pas:1063
+msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
+msgstr ""
+
+#: src/tdk_client.pas:1075
 msgid "Không kết nối được tới máy kia"
 msgstr ""
 
-#: src/tdk_client.pas:1046
+#: src/tdk_client.pas:1076
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr ""
 
-#: src/tdk_client.pas:1062
+#: src/tdk_client.pas:1092
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr ""
 
-#: src/tdk_client.pas:1070
+#: src/tdk_client.pas:1100
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr ""
 
-#: src/tdk_client.pas:1080
+#: src/tdk_client.pas:1110
 msgid "Đã huỷ kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1095 src/tdk_client.pas:1100 src/tdk_client.pas:1148 src/tdk_xfer.pas:550
+#: src/tdk_client.pas:1125 src/tdk_client.pas:1130 src/tdk_client.pas:1178 src/tdk_xfer.pas:550
 msgid "Mất kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1127
+#: src/tdk_client.pas:1157
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr ""
 
-#: src/tdk_client.pas:1131
+#: src/tdk_client.pas:1161
 msgid "Sai mật khẩu."
 msgstr ""
 
-#: src/tdk_client.pas:1154
+#: src/tdk_client.pas:1184
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr ""
 
-#: src/tdk_client.pas:1156 src/tdk_client.pas:1216
+#: src/tdk_client.pas:1186 src/tdk_client.pas:1246
 msgid "Máy kia đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1161
+#: src/tdk_client.pas:1191
 msgid "Máy kia trả lời không đúng."
 msgstr ""
 
-#: src/tdk_client.pas:1176
+#: src/tdk_client.pas:1206
 msgid "Mất kết nối với máy kia."
 msgstr ""
 
-#: src/tdk_client.pas:1214
+#: src/tdk_client.pas:1244
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr ""
 
@@ -454,111 +454,119 @@ msgstr ""
 msgid "Không tìm thấy."
 msgstr ""
 
-#: src/tdk_host.pas:718
+#: src/tdk_host.pas:727
 msgid "Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về."
 msgstr ""
 
-#: src/tdk_host.pas:726 src/tdk_host.pas:764
+#: src/tdk_host.pas:735 src/tdk_host.pas:773
 msgid "tDesKit tự thử lại…"
 msgstr ""
 
-#: src/tdk_host.pas:756
+#: src/tdk_host.pas:765
 msgid "Không quay được màn hình máy này."
 msgstr ""
 
-#: src/tdk_host.pas:758
+#: src/tdk_host.pas:767
 msgid "Windows từ chối quyền chụp: màn hình có thể đang khoá, tắt hoặc ở chế độ ngủ, hoặc máy đang được mở qua Remote Desktop của Windows mà cửa sổ đó bị thu nhỏ / đã đóng."
 msgstr ""
 
-#: src/tdk_host.pas:762
+#: src/tdk_host.pas:771
 msgid "Máy này đang chạy trong phiên Remote Desktop – chỉ chụp được khi cửa sổ đó đang mở."
 msgstr ""
 
-#: src/tdk_host.pas:820 src/tdk_host.pas:1455
+#: src/tdk_host.pas:829 src/tdk_host.pas:1464
 msgid "Không đọc được màn hình của máy này."
 msgstr ""
 
-#: src/tdk_host.pas:886
+#: src/tdk_host.pas:895
 msgid "%s (%s) gửi Ctrl+Alt+Del"
 msgstr ""
 
-#: src/tdk_host.pas:888
+#: src/tdk_host.pas:897
 msgid "Ctrl+Alt+Del chỉ gửi được khi máy kia chạy tDesKit ở chế độ dịch vụ Windows."
 msgstr ""
 
-#: src/tdk_host.pas:951
+#: src/tdk_host.pas:960
 msgid "%s: bắt tay thất bại (%s)"
 msgstr ""
 
-#: src/tdk_host.pas:962
+#: src/tdk_host.pas:971
 msgid "%s: đang bị khoá vì nhập sai mật khẩu nhiều lần"
 msgstr ""
 
-#: src/tdk_host.pas:997
+#: src/tdk_host.pas:1006
 msgid "%s (%s): sai mật khẩu"
 msgstr ""
 
-#: src/tdk_host.pas:1010
+#: src/tdk_host.pas:1019
 msgid "%s (%s) xin điều khiển máy này – chờ chấp nhận"
 msgstr ""
 
-#: src/tdk_host.pas:1017
+#: src/tdk_host.pas:1026
 msgid "%s (%s): không được chấp nhận"
 msgstr ""
 
-#: src/tdk_host.pas:1046
+#: src/tdk_host.pas:1055
 msgid "%s (%s) đang xem trình chiếu"
 msgstr ""
 
-#: src/tdk_host.pas:1054
+#: src/tdk_host.pas:1063
 msgid "%s (%s) đang xem / điều khiển máy này"
 msgstr ""
 
-#: src/tdk_host.pas:1086
+#: src/tdk_host.pas:1095
 msgid "%s (%s) đã ngắt kết nối"
 msgstr ""
 
-#: src/tdk_host.pas:1170
+#: src/tdk_host.pas:1179
 msgid "Nhận tệp từ %s (%s): %s"
 msgstr ""
 
-#: src/tdk_host.pas:1196
+#: src/tdk_host.pas:1205
 msgid "Không lấy được tệp này."
 msgstr ""
 
-#: src/tdk_host.pas:1205
+#: src/tdk_host.pas:1214
 msgid "%s (%s) lấy tệp: %s"
 msgstr ""
 
-#: src/tdk_host.pas:1443
+#: src/tdk_host.pas:1452
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:1448
+#: src/tdk_host.pas:1457
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr ""
 
-#: src/tdk_host.pas:1469
+#: src/tdk_host.pas:1478
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr ""
 
-#: src/tdk_host.pas:1498 src/tdk_share.pas:339
+#: src/tdk_host.pas:1507 src/tdk_share.pas:339
 msgid "Đã dừng trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:1793
+#: src/tdk_host.pas:1802
 msgid "Không tạo được cổng mạng."
 msgstr ""
 
-#: src/tdk_host.pas:1806
+#: src/tdk_host.pas:1815
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr ""
 
-#: src/tdk_host.pas:1814
+#: src/tdk_host.pas:1823
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr ""
 
-#: src/tdk_host.pas:1857
+#: src/tdk_host.pas:1837
+msgid "Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối)."
+msgstr ""
+
+#: src/tdk_host.pas:1842
+msgid "Tắt kết nối qua Internet."
+msgstr ""
+
+#: src/tdk_host.pas:1915
 msgid "Đã dừng nhận kết nối"
 msgstr ""
 
@@ -950,7 +958,7 @@ msgstr ""
 msgid "Mua / gia hạn Pro"
 msgstr ""
 
-#: src/tdk_proform.pas:142 src/tdk_proform.pas:376 src/tdk_remote.pas:992 src/tdk_settings.pas:245
+#: src/tdk_proform.pas:142 src/tdk_proform.pas:376 src/tdk_remote.pas:1013 src/tdk_settings.pas:245
 msgid "Đóng"
 msgstr ""
 
@@ -1082,7 +1090,7 @@ msgstr ""
 msgid "Nhanh"
 msgstr ""
 
-#: src/tdk_rdform.pas:263 src/tdk_record.pas:261 src/tdk_remote.pas:476 src/tdk_share.pas:156
+#: src/tdk_rdform.pas:263 src/tdk_record.pas:261 src/tdk_remote.pas:487 src/tdk_share.pas:156
 msgid "Cân bằng"
 msgstr ""
 
@@ -1382,427 +1390,479 @@ msgstr ""
 msgid "Enter: xong · Esc: huỷ · mũi tên: dịch 1 px (Shift 10 px, Ctrl đổi cỡ)"
 msgstr ""
 
-#: src/tdk_remote.pas:205
+#: src/tdk_relay.pas:215
+msgid "Máy kia chưa online qua Internet (chưa bật \"Cho phép kết nối qua Internet\" hoặc chưa mở tDesKit / dịch vụ)."
+msgstr ""
+
+#: src/tdk_relay.pas:217
+msgid "Máy chủ chuyển tiếp tạm từ chối: thử kết nối quá nhiều lần hoặc máy kia đang đủ số phiên. Thử lại sau ít phút."
+msgstr ""
+
+#: src/tdk_relay.pas:219
+msgid "Không nối được máy chủ chuyển tiếp (mạng chặn hoặc không có Internet): "
+msgstr ""
+
+#: src/tdk_relay.pas:418
+msgid "mất kết nối máy chủ chuyển tiếp"
+msgstr ""
+
+#: src/tdk_remote.pas:206
 msgid "Yêu cầu điều khiển máy này"
 msgstr ""
 
-#: src/tdk_remote.pas:221
+#: src/tdk_remote.pas:222
 msgid "%s muốn %s máy này"
 msgstr ""
 
-#: src/tdk_remote.pas:222
+#: src/tdk_remote.pas:223
 msgid "xem màn hình"
 msgstr ""
 
-#: src/tdk_remote.pas:222
+#: src/tdk_remote.pas:223
 msgid "xem và điều khiển"
 msgstr ""
 
-#: src/tdk_remote.pas:230
+#: src/tdk_remote.pas:231
 msgid "Địa chỉ:"
 msgstr ""
 
-#: src/tdk_remote.pas:231
+#: src/tdk_remote.pas:232
 msgid "Người này đã nhập đúng mật khẩu một lần của máy này. Chỉ chấp nhận khi bạn biết họ là ai."
 msgstr ""
 
-#: src/tdk_remote.pas:236
+#: src/tdk_remote.pas:237
 msgid "Cho phép điều khiển chuột và bàn phím"
 msgstr ""
 
-#: src/tdk_remote.pas:242
+#: src/tdk_remote.pas:243
 msgid "Cho phép đồng bộ clipboard (chữ)"
 msgstr ""
 
-#: src/tdk_remote.pas:254
+#: src/tdk_remote.pas:255
 msgid "Từ chối"
 msgstr ""
 
-#: src/tdk_remote.pas:263
+#: src/tdk_remote.pas:264
 msgid "Chấp nhận"
 msgstr ""
 
-#: src/tdk_remote.pas:277
+#: src/tdk_remote.pas:278
 msgid "Tự từ chối sau %d giây"
 msgstr ""
 
-#: src/tdk_remote.pas:329 src/tdk_remote.pas:490
+#: src/tdk_remote.pas:330 src/tdk_remote.pas:501
 msgid "Kết nối"
 msgstr ""
 
-#: src/tdk_remote.pas:330 src/tdk_remote.pas:492
+#: src/tdk_remote.pas:331 src/tdk_remote.pas:503
 msgid "Tìm máy trong mạng"
 msgstr ""
 
-#: src/tdk_remote.pas:351
+#: src/tdk_remote.pas:352
 msgid "Cho phép điều khiển máy này"
 msgstr ""
 
-#: src/tdk_remote.pas:355
+#: src/tdk_remote.pas:356
 msgid "Nhận kết nối từ máy khác trong mạng nội bộ"
 msgstr ""
 
-#: src/tdk_remote.pas:370
+#: src/tdk_remote.pas:371
 msgid "Mã xác minh đầy đủ (80 bit) – dùng khi cần kiểm kỹ máy này không bị giả mạo"
 msgstr ""
 
-#: src/tdk_remote.pas:373
+#: src/tdk_remote.pas:374
 msgid "Tên · alias"
 msgstr ""
 
-#: src/tdk_remote.pas:376 src/tdk_remote.pas:378
+#: src/tdk_remote.pas:377 src/tdk_remote.pas:379
 msgid "Đổi tên / alias…"
 msgstr ""
 
-#: src/tdk_remote.pas:383
+#: src/tdk_remote.pas:384
 msgid "Mật khẩu một lần"
 msgstr ""
 
-#: src/tdk_remote.pas:389
+#: src/tdk_remote.pas:390
 msgid "Đổi"
 msgstr ""
 
-#: src/tdk_remote.pas:391 src/tdk_share.pas:179
+#: src/tdk_remote.pas:392 src/tdk_share.pas:179
 msgid "Sao chép lời mời"
 msgstr ""
 
-#: src/tdk_remote.pas:392
+#: src/tdk_remote.pas:393
 msgid "Sao chép tin nhắn mời gồm tên máy, ID, mật khẩu, địa chỉ – dán vào Zalo / email gửi người cần điều khiển"
 msgstr ""
 
-#: src/tdk_remote.pas:398
+#: src/tdk_remote.pas:399
 msgid "Mở tường lửa…"
 msgstr ""
 
-#: src/tdk_remote.pas:404
+#: src/tdk_remote.pas:405
 msgid "Mặc định cho điều khiển chuột & bàn phím (bỏ tích: chỉ xem)"
 msgstr ""
 
-#: src/tdk_remote.pas:409
+#: src/tdk_remote.pas:410
 msgid "Mặc định cho đồng bộ clipboard (chữ)"
 msgstr ""
 
-#: src/tdk_remote.pas:414
+#: src/tdk_remote.pas:415
 msgid "Truy cập không người trực (mật khẩu cố định)"
 msgstr ""
 
-#: src/tdk_remote.pas:417
+#: src/tdk_remote.pas:418
 msgid "Đặt mật khẩu cố định…"
 msgstr ""
 
-#: src/tdk_remote.pas:422 src/tdk_remote.pas:937
+#: src/tdk_remote.pas:423 src/tdk_remote.pas:958
 msgid "Chạy như dịch vụ Windows…"
 msgstr ""
 
-#: src/tdk_remote.pas:423
+#: src/tdk_remote.pas:424
 msgid "Kết nối được cả khi màn hình khoá, ở màn hình đăng nhập, hộp UAC, sau khi Remote Desktop ngắt hoặc máy vừa khởi động lại – cần quyền quản trị để cài"
 msgstr ""
 
-#: src/tdk_remote.pas:433
+#: src/tdk_remote.pas:437
+msgid "Cho phép kết nối qua Internet bằng ID (không cần chung mạng)"
+msgstr ""
+
+#: src/tdk_remote.pas:438
+msgid "Máy khác ở bất kỳ đâu gõ ID máy này là kết nối được – qua máy chủ chuyển tiếp của tinsoftware, dữ liệu mã hóa đầu cuối (máy chủ không xem được). Vẫn cần mật khẩu và Chấp nhận như trong LAN."
+msgstr ""
+
+#: src/tdk_remote.pas:444
 msgid "Đang kết nối tới máy này"
 msgstr ""
 
-#: src/tdk_remote.pas:440
+#: src/tdk_remote.pas:451
 msgid "Ngắt phiên"
 msgstr ""
 
-#: src/tdk_remote.pas:442
+#: src/tdk_remote.pas:453
 msgid "Bật / tắt quyền điều khiển"
 msgstr ""
 
-#: src/tdk_remote.pas:455
+#: src/tdk_remote.pas:466
 msgid "Điều khiển máy khác"
 msgstr ""
 
-#: src/tdk_remote.pas:458
+#: src/tdk_remote.pas:469
 msgid "Địa chỉ IP, ID 9 số hoặc alias"
 msgstr ""
 
-#: src/tdk_remote.pas:471 src/tdk_share.pas:148
+#: src/tdk_remote.pas:482 src/tdk_share.pas:148
 msgid "Chất lượng hình"
 msgstr ""
 
-#: src/tdk_remote.pas:475 src/tdk_share.pas:155
+#: src/tdk_remote.pas:486 src/tdk_share.pas:155
 msgid "Nhanh (mạng yếu, Wi-Fi)"
 msgstr ""
 
-#: src/tdk_remote.pas:477 src/tdk_share.pas:157
+#: src/tdk_remote.pas:488 src/tdk_share.pas:157
 msgid "Nét chữ (LAN có dây)"
 msgstr ""
 
-#: src/tdk_remote.pas:481
+#: src/tdk_remote.pas:492
 msgid "Chỉ xem (không điều khiển)"
 msgstr ""
 
-#: src/tdk_remote.pas:485
+#: src/tdk_remote.pas:496
 msgid "Nhớ mật khẩu cố định (mã hóa trên máy này)"
 msgstr ""
 
-#: src/tdk_remote.pas:486
+#: src/tdk_remote.pas:497
 msgid "Vào được bằng mật khẩu cố định của máy kia → lưu mã hóa, lần sau để trống ô mật khẩu là kết nối. Mật khẩu một lần không lưu."
 msgstr ""
 
-#: src/tdk_remote.pas:494
+#: src/tdk_remote.pas:505
 msgid "Dán lời mời"
 msgstr ""
 
-#: src/tdk_remote.pas:495
+#: src/tdk_remote.pas:506
 msgid "Dán tin nhắn lời mời (có ID và mật khẩu) vừa nhận được – tự điền ô ID và mật khẩu"
 msgstr ""
 
-#: src/tdk_remote.pas:499
+#: src/tdk_remote.pas:510
 msgid "Máy tDesKit trong mạng và máy đã tin – bấm đúp để chọn"
 msgstr ""
 
-#: src/tdk_remote.pas:576
+#: src/tdk_remote.pas:589
 msgid "mã xác minh"
 msgstr ""
 
-#: src/tdk_remote.pas:593
+#: src/tdk_remote.pas:606
 msgid "(chưa bật nhận kết nối)"
 msgstr ""
 
-#: src/tdk_remote.pas:595
+#: src/tdk_remote.pas:608
 msgid "Đã đặt mật khẩu cố định."
 msgstr ""
 
-#: src/tdk_remote.pas:597
+#: src/tdk_remote.pas:610
 msgid "Chưa đặt."
 msgstr ""
 
-#: src/tdk_remote.pas:602
+#: src/tdk_remote.pas:615
 msgid "Máy này chỉ cho xem, chưa nhận điều khiển được: "
 msgstr ""
 
-#: src/tdk_remote.pas:609
+#: src/tdk_remote.pas:622
 msgid "Tường lửa Windows có thể đang chặn máy khác kết nối và tìm thấy máy này – bấm Mở tường lửa…"
 msgstr ""
 
-#: src/tdk_remote.pas:611
+#: src/tdk_remote.pas:624
 msgid "Tường lửa: đã cho phép tDesKit (mạng Riêng). Mạng đang là Công cộng thì đổi sang Riêng."
 msgstr ""
 
-#: src/tdk_remote.pas:615
+#: src/tdk_remote.pas:628
 msgid "Máy này đang nhận kết nối qua dịch vụ Windows (mật khẩu cố định) – mật khẩu một lần tạm không dùng."
 msgstr ""
 
-#: src/tdk_remote.pas:642
+#: src/tdk_remote.pas:655
 msgid "Đang nhận kết nối – đưa địa chỉ và mật khẩu một lần cho người cần điều khiển máy này."
 msgstr ""
 
-#: src/tdk_remote.pas:650
+#: src/tdk_remote.pas:663
 msgid "Đã tắt nhận điều khiển – máy này vẫn đang trình chiếu (tShare)."
 msgstr ""
 
-#: src/tdk_remote.pas:655
+#: src/tdk_remote.pas:668
 msgid "Đã tắt nhận kết nối."
 msgstr ""
 
-#: src/tdk_remote.pas:708
+#: src/tdk_remote.pas:693
+msgid "Dịch vụ Windows đang chạy với cài đặt cũ. Cập nhật dịch vụ để áp dụng kết nối qua Internet? (cần quyền quản trị)"
+msgstr ""
+
+#: src/tdk_remote.pas:727
 msgid "Thư mục dữ liệu của tDesKit được chép từ máy khác nên máy này đang trùng ID với máy đó."
 msgstr ""
 
-#: src/tdk_remote.pas:709
+#: src/tdk_remote.pas:728
 msgid "Tạo ID mới cho máy này? (Mật khẩu cố định cần đặt lại; máy khác đã tin máy này sẽ được hỏi xác minh lại.)"
 msgstr ""
 
-#: src/tdk_remote.pas:729
+#: src/tdk_remote.pas:748
 msgid "Tên hiển thị (máy khác thấy khi tìm máy, khi xin kết nối)"
 msgstr ""
 
-#: src/tdk_remote.pas:730
+#: src/tdk_remote.pas:749
 msgid "Alias để gõ kết nối – a-z, 0-9, dấu gạch ngang, 3–32 ký tự (để trống: không dùng)"
 msgstr ""
 
-#: src/tdk_remote.pas:761
+#: src/tdk_remote.pas:780
 msgid "Mời điều khiển máy tính qua tDesKit"
 msgstr ""
 
-#: src/tdk_remote.pas:762
+#: src/tdk_remote.pas:781
 msgid "Máy"
 msgstr ""
 
-#: src/tdk_remote.pas:768
+#: src/tdk_remote.pas:787
 msgid "Địa chỉ (cùng mạng nội bộ)"
 msgstr ""
 
-#: src/tdk_remote.pas:769
+#: src/tdk_remote.pas:789
+msgid "Ở nơi khác (khác mạng) vẫn vào được bằng ID – qua Internet, mã hóa đầu cuối."
+msgstr ""
+
+#: src/tdk_remote.pas:790
 msgid "Cách vào: mở tDesKit › tRemote › Dán lời mời (hoặc gõ ID và mật khẩu) › Kết nối."
 msgstr ""
 
-#: src/tdk_remote.pas:770
+#: src/tdk_remote.pas:791
 msgid "Mật khẩu chỉ dùng một lần."
 msgstr ""
 
-#: src/tdk_remote.pas:770 src/tdk_share.pas:362
+#: src/tdk_remote.pas:791 src/tdk_share.pas:362
 msgid "Tải tDesKit"
 msgstr ""
 
-#: src/tdk_remote.pas:776
+#: src/tdk_remote.pas:797
 msgid "Đã sao chép lời mời (tên máy, ID, mật khẩu, địa chỉ) – dán vào tin nhắn gửi người cần điều khiển máy này."
 msgstr ""
 
-#: src/tdk_remote.pas:814
+#: src/tdk_remote.pas:835
 msgid "Clipboard không có lời mời tDesKit (cần dòng \"ID: …\" và \"Mật khẩu: …\")."
 msgstr ""
 
-#: src/tdk_remote.pas:816
+#: src/tdk_remote.pas:837
 msgid "Đã điền từ lời mời – bấm Kết nối."
 msgstr ""
 
-#: src/tdk_remote.pas:868
+#: src/tdk_remote.pas:889
 msgid "Chưa mở được tường lửa (cần bấm Có trên hộp thoại quyền quản trị)."
 msgstr ""
 
-#: src/tdk_remote.pas:874
+#: src/tdk_remote.pas:895
 msgid "Đã cho phép tDesKit qua tường lửa Windows (mạng Riêng / Tên miền)."
 msgstr ""
 
-#: src/tdk_remote.pas:882
+#: src/tdk_remote.pas:903
 msgid "Mật khẩu cố định (ít nhất 10 ký tự) – để trống để xoá:"
 msgstr ""
 
-#: src/tdk_remote.pas:885
+#: src/tdk_remote.pas:906
 msgid "Xoá mật khẩu cố định? Truy cập không người trực sẽ tắt."
 msgstr ""
 
-#: src/tdk_remote.pas:900
+#: src/tdk_remote.pas:921
 msgid "Nhập lại mật khẩu cố định:"
 msgstr ""
 
-#: src/tdk_remote.pas:903
+#: src/tdk_remote.pas:924
 msgid "Hai lần nhập không giống nhau."
 msgstr ""
 
-#: src/tdk_remote.pas:909
+#: src/tdk_remote.pas:930
 msgid "Đã đặt mật khẩu cố định – chỉ lưu dạng đã băm và mã hóa trên máy này."
 msgstr ""
 
-#: src/tdk_remote.pas:911
+#: src/tdk_remote.pas:932
 msgid "Dịch vụ Windows đang dùng mật khẩu cố định cũ. Cập nhật dịch vụ ngay? (cần quyền quản trị)"
 msgstr ""
 
-#: src/tdk_remote.pas:926
+#: src/tdk_remote.pas:947
 msgid "Chưa cài."
 msgstr ""
 
-#: src/tdk_remote.pas:927
+#: src/tdk_remote.pas:948
 msgid "Đã cài · đang dừng."
 msgstr ""
 
-#: src/tdk_remote.pas:928
+#: src/tdk_remote.pas:949
 msgid "Đang chạy – nhận kết nối bằng mật khẩu cố định."
 msgstr ""
 
-#: src/tdk_remote.pas:930
+#: src/tdk_remote.pas:951
 msgid "Đang khởi động…"
 msgstr ""
 
-#: src/tdk_remote.pas:935
+#: src/tdk_remote.pas:956
 msgid "Dịch vụ Windows…"
 msgstr ""
 
-#: src/tdk_remote.pas:954
+#: src/tdk_remote.pas:975
 msgid "Chưa cài được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị)."
 msgstr ""
 
-#: src/tdk_remote.pas:961
+#: src/tdk_remote.pas:982
 msgid "Dịch vụ tDesKit đang chạy – kết nối được bằng mật khẩu cố định cả khi màn hình khoá hoặc chưa ai đăng nhập."
 msgstr ""
 
-#: src/tdk_remote.pas:963
+#: src/tdk_remote.pas:984
 msgid "Cài dịch vụ lỗi (mã %d)."
 msgstr ""
 
-#: src/tdk_remote.pas:977 src/tdk_winsvc.pas:303
+#: src/tdk_remote.pas:998 src/tdk_winsvc.pas:303
 msgid "Đặt mật khẩu cố định trước (dịch vụ chỉ nhận kết nối bằng mật khẩu cố định)."
 msgstr ""
 
-#: src/tdk_remote.pas:980
+#: src/tdk_remote.pas:1001
 msgid "Chạy như dịch vụ Windows"
 msgstr ""
 
-#: src/tdk_remote.pas:981
+#: src/tdk_remote.pas:1002
 msgid "tDesKit sẽ cài một dịch vụ Windows (cần quyền quản trị) để máy này nhận kết nối bằng mật khẩu cố định cả khi:"
 msgstr ""
 
-#: src/tdk_remote.pas:982
+#: src/tdk_remote.pas:1003
 msgid "màn hình đang khoá, ở màn hình đăng nhập hoặc đang hiện hộp UAC"
 msgstr ""
 
-#: src/tdk_remote.pas:983
+#: src/tdk_remote.pas:1004
 msgid "phiên Remote Desktop đã ngắt, hoặc máy vừa khởi động lại chưa ai đăng nhập"
 msgstr ""
 
-#: src/tdk_remote.pas:984
+#: src/tdk_remote.pas:1005
 msgid "Khi có người kết nối, máy này vẫn luôn hiện dải báo có nút Ngắt. Mật khẩu một lần tạm không dùng khi dịch vụ đang chạy."
 msgstr ""
 
-#: src/tdk_remote.pas:985
+#: src/tdk_remote.pas:1006
 msgid "Gỡ bất cứ lúc nào bằng nút này."
 msgstr ""
 
-#: src/tdk_remote.pas:990
+#: src/tdk_remote.pas:1011
 msgid "Dịch vụ Windows"
 msgstr ""
 
-#: src/tdk_remote.pas:991
+#: src/tdk_remote.pas:1012
 msgid "Cập nhật: chép lại mật khẩu cố định, tên, alias hiện tại sang dịch vụ. Gỡ: dừng và xoá dịch vụ."
 msgstr ""
 
-#: src/tdk_remote.pas:992
+#: src/tdk_remote.pas:1013
 msgid "Cập nhật"
 msgstr ""
 
-#: src/tdk_remote.pas:992
+#: src/tdk_remote.pas:1013
 msgid "Gỡ dịch vụ"
 msgstr ""
 
-#: src/tdk_remote.pas:998
+#: src/tdk_remote.pas:1019
 msgid "Chưa gỡ được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị)."
 msgstr ""
 
-#: src/tdk_remote.pas:1033
+#: src/tdk_remote.pas:1054
 msgid "Nhập địa chỉ IP hoặc tên máy cần điều khiển."
 msgstr ""
 
-#: src/tdk_remote.pas:1039
+#: src/tdk_remote.pas:1060
 msgid "Nhập mật khẩu hiện trên máy kia."
 msgstr ""
 
-#: src/tdk_remote.pas:1064
+#: src/tdk_remote.pas:1085
 msgid "đã lưu – để trống"
 msgstr ""
 
-#: src/tdk_remote.pas:1164
+#: src/tdk_remote.pas:1185
 msgid "Đang tìm máy tDesKit trong mạng nội bộ…"
 msgstr ""
 
-#: src/tdk_remote.pas:1198
+#: src/tdk_remote.pas:1219
 msgid "Không thấy máy nào – máy kia cần bật \"Nhận kết nối\", cùng mạng và cho phép tDesKit qua tường lửa (hoặc nhập thẳng địa chỉ IP)."
 msgstr ""
 
-#: src/tdk_remote.pas:1200
+#: src/tdk_remote.pas:1221
 msgid "Tìm thấy %d máy."
 msgstr ""
 
+#: src/tdk_remote.pas:1270
+msgid "Bật \"Nhận kết nối\" để máy này online qua Internet."
+msgstr ""
+
+#: src/tdk_remote.pas:1273
+msgid "Đang nối máy chủ chuyển tiếp…"
+msgstr ""
+
+#: src/tdk_remote.pas:1274
+msgid "Online qua Internet – máy khác gõ ID %s là kết nối được."
+msgstr ""
+
 #: src/tdk_remote.pas:1275
+msgid "Chưa nối được máy chủ chuyển tiếp (đang thử lại): "
+msgstr ""
+
+#: src/tdk_remote.pas:1280
+msgid "Dịch vụ Windows giữ kết nối qua Internet (đổi lựa chọn này thì bấm Dịch vụ Windows… › Cập nhật)."
+msgstr ""
+
+#: src/tdk_remote.pas:1313
 msgid "xem trình chiếu"
 msgstr ""
 
-#: src/tdk_remote.pas:1277
+#: src/tdk_remote.pas:1315
 msgid "chờ chấp nhận"
 msgstr ""
 
-#: src/tdk_remote.pas:1282
+#: src/tdk_remote.pas:1320
 msgid "đang điều khiển"
 msgstr ""
 
-#: src/tdk_remote.pas:1282
+#: src/tdk_remote.pas:1320
 msgid "đang xem"
 msgstr ""
 
-#: src/tdk_remote.pas:1305
+#: src/tdk_remote.pas:1343
 msgid "tDesKit · %s đang kết nối tới máy này"
 msgstr ""
 

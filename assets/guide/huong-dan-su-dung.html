@@ -83,7 +83,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>tối</strong> – chưa kiểm tra (tắt tự kiểm tra / chưa có mạng) – bấm để kiểm tra ngay.</li>
 </ul>
 <h2 id="3-tremote--điều-khiển-từ-xa">3. tRemote – Điều khiển từ xa</h2>
-<p>Hai máy <strong>cùng mạng nội bộ</strong> (cùng router, hoặc cùng VPN). Kết nối thẳng giữa hai máy, không qua máy chủ nào, không cần tài khoản, không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mật khẩu) được <strong>mã hóa đầu cuối</strong> (X25519 + ChaCha20-Poly1305).</p>
+<p>Hai máy <strong>cùng mạng nội bộ</strong> (cùng router, hoặc cùng VPN) kết nối thẳng với nhau, không qua máy chủ nào, không cần tài khoản, không cần Internet. Hai máy <strong>ở hai nơi khác nhau</strong> vẫn kết nối được <strong>bằng ID qua Internet</strong> khi máy được điều khiển bật <em>Cho phép kết nối qua Internet</em> (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, tệp, mật khẩu) luôn được <strong>mã hóa đầu cuối</strong> (X25519 + ChaCha20-Poly1305).</p>
+<h3 id="kết-nối-qua-internet-bằng-id-không-cần-chung-mạng">Kết nối qua Internet bằng ID (không cần chung mạng)</h3>
+<ul>
+<li>Trên máy cần được điều khiển: tích <strong>Nhận kết nối</strong> và <strong>Cho phép kết nối qua Internet bằng ID</strong>. Dòng dưới hiện <em>Online qua Internet – máy khác gõ ID … là kết nối được</em>. Không cần mở cổng router, đi được qua mạng 4G / NAT / tường lửa công ty cho phép HTTPS.</li>
+<li>Trên máy điều khiển: gõ <strong>ID 9 số</strong> như bình thường. Không thấy máy đó trong mạng nội bộ thì tDesKit tự đi qua Internet (thanh phiên vẫn như cũ). Vẫn cần mật khẩu và Chấp nhận như trong LAN; ID được kiểm bằng khoá của máy kia nên không ai giả được.</li>
+<li>Đường đi qua <strong>máy chủ chuyển tiếp của tinsoftware</strong> (Cloudflare): máy chủ chỉ chuyển dữ liệu đã mã hóa đầu cuối, <strong>không xem được</strong> màn hình, phím, tệp hay mật khẩu; chỉ biết ID và địa chỉ IP để ghép hai máy, chặn dò (thử quá nhiều lần → tạm từ chối).</li>
+<li>Máy chạy <strong>chế độ dịch vụ Windows</strong> cũng online qua Internet nếu bật lựa chọn này trước khi cài / cập nhật dịch vụ – kết nối được cả khi máy khoá màn hình hoặc vừa khởi động lại.</li>
+</ul>
 <h3 id="trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build">Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)</h3>
 <ol>
 <li>Mở tDesKit › <strong>tRemote</strong>, tích <strong>Nhận kết nối</strong>. Windows: nếu app báo tường lửa có thể đang chặn, bấm <strong>Mở tường lửa…</strong> (Windows hỏi quyền quản trị – bấm Có): app thêm luật cho phép tDesKit nhận kết nối (TCP 47590) và trả lời tìm máy (UDP 47591) trong mạng <strong>Riêng / Tên miền</strong>. Mạng đang đặt là <strong>Công cộng</strong> thì đổi sang Riêng (Cài đặt Windows › Mạng › thuộc tính mạng).</li>
@@ -150,6 +157,7 @@ tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off /
 tDesKit-cli --connect 432374671 --password &lt;mk&gt; --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
 tDesKit-cli --connect 432374671 --password &lt;mk&gt; --get &quot;C:\Users\Public\log.txt&quot; --ls &quot;C:\Users\Public&quot;
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
+tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect &lt;ID&gt; [--no-relay | --relay-only]     (qua Internet bằng ID)
 tDesKit-cli --service-install [--fixed-password &lt;mk cố định&gt;]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto</code></pre>
@@ -157,8 +165,8 @@ tDesKit-cli --selftest-crypto</code></pre>
 <h2 id="7-hỏi-đáp">7. Hỏi đáp</h2>
 <ul>
 <li><strong>Không tìm thấy / không kết nối được?</strong> Hai máy phải cùng mạng; máy kia đã tích <em>Nhận kết nối</em> và bấm <strong>Mở tường lửa…</strong> (nếu app báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và <code>ping</code> địa chỉ máy kia.</li>
-<li><strong>Có cần Internet / tài khoản không?</strong> Không. Bản này chỉ kết nối trực tiếp trong mạng nội bộ / VPN.</li>
-<li><strong>Điều khiển máy ở nơi khác (ngoài mạng nội bộ)?</strong> Hiện dùng một VPN đưa hai máy vào chung mạng (VPN công ty, Tailscale, ZeroTier, WireGuard…) rồi nhập <strong>địa chỉ IP VPN</strong> của máy kia (tìm theo ID / alias chỉ chạy trong cùng mạng con). <strong>Không mở cổng 47590 ra Internet</strong> trên router. Kết nối thẳng qua Internet bằng ID (máy chủ hẹn gặp + chuyển tiếp mã hóa đầu cuối) nằm trong lộ trình.</li>
+<li><strong>Có cần Internet / tài khoản không?</strong> Không cần tài khoản. Trong mạng nội bộ / VPN không cần Internet; ở hai nơi khác nhau thì cần Internet để đi qua máy chủ chuyển tiếp.</li>
+<li><strong>Điều khiển máy ở nơi khác (ngoài mạng nội bộ)?</strong> Bật <em>Cho phép kết nối qua Internet bằng ID</em> trên máy đó rồi gõ ID (mục 3). Vẫn dùng được VPN (nhập địa chỉ IP VPN). <strong>Không mở cổng 47590 ra Internet</strong> trên router.</li>
 <li><strong>Máy kia đang khoá màn hình / ở màn hình đăng nhập thì sao?</strong> Cài <strong>chế độ dịch vụ Windows</strong> trên máy đó (mục 3) – không có dịch vụ thì Windows không cho chương trình thường chụp / điều khiển màn hình khoá, UAC, Ctrl+Alt+Del.</li>
 <li><strong>Hình bị giật?</strong> Chọn chất lượng <em>Nhanh</em>, dùng dây mạng thay Wi-Fi, hoặc thu nhỏ cửa sổ phiên.</li>
 <li><strong>Quyền riêng tư:</strong> hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.</li>
