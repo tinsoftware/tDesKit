@@ -476,12 +476,14 @@ var
   p: TStringArray;
   files: TStringList;
   xferWait, xferDone, pending: Boolean;
+  xferWant: Integer;
   i: Integer;
   xs: TXferItems;
   js: string;
 begin
   xferWait := False;
   xferDone := False;
+  xferWant := 0;
   if Pos1(1) = '' then
   begin
     WriteLn(StdErr, _('Thiếu địa chỉ máy sau --connect.'));
@@ -588,6 +590,7 @@ begin
               if not c.HasCap('file') then
                 WriteLn(StdErr, _('Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ).'));
               c.SendFiles(files);
+              xferWant := xferWant + files.Count;
               xferWait := True;
             end;
           finally
@@ -596,6 +599,7 @@ begin
           if Opt('--get', '') <> '' then
           begin
             c.RequestFile(Opt('--get', ''));
+            Inc(xferWant);
             xferWait := True;
           end;
           if Opt('--ls', '') <> '' then
@@ -607,7 +611,7 @@ begin
         if xferWait then
         begin
           xs := c.Transfers;
-          pending := Length(xs) = 0;
+          pending := Length(xs) < xferWant;   // lượt lấy về chỉ có khi máy kia bắt đầu gửi
           for i := 0 to High(xs) do
             if xs[i].State = 0 then
               pending := True;
