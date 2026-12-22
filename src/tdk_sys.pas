@@ -76,6 +76,8 @@ procedure RelaunchSelf;
 { dung lượng trống / tổng của ổ chứa Dir (byte); -1 nếu không đọc được }
 function DiskFreeOf(const Dir: string; out Total: Int64): Int64;
 { curl có sẵn (Windows 10+ / macOS / Linux) }
+{ ForceDirectories bỏ dở khi tiến trình khác vừa tạo xong thư mục cha – thử lại. True nếu thư mục đã có }
+function EnsureDir(const D: string): Boolean;
 function CurlExe: string;
 
 implementation
@@ -490,6 +492,16 @@ begin
     Total := Int64(st.blocks) * Int64(st.bsize);
   end;
   {$ENDIF}
+end;
+
+function EnsureDir(const D: string): Boolean;
+var
+  i: Integer;
+begin
+  for i := 1 to 5 do
+    if ForceDirectories(D) or DirectoryExists(D) then
+      Exit(True);
+  Result := False;
 end;
 
 function CurlExe: string;
