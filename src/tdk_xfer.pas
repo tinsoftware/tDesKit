@@ -373,7 +373,7 @@ begin
   end;
   nm := SafeFileNameOf(nm);
   try
-    ForceDirectories(FRecvDir);
+    EnsureDir(FRecvDir);
     freeB := DiskFreeOf(FRecvDir, total);
     if (freeB >= 0) and (freeB < sz + 64 * 1024 * 1024) then
     begin
