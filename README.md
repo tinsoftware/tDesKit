@@ -4,7 +4,7 @@
 
 | Chế độ | Làm gì |
 |---|---|
-| **tRemote** – Điều khiển từ xa | xem và điều khiển máy tính khác trong mạng nội bộ, hoặc cho máy khác điều khiển máy này – mã hóa đầu cuối, mật khẩu một lần + Chấp nhận, không cần tài khoản / máy chủ / Internet |
+| **tRemote** – Điều khiển từ xa | xem và điều khiển máy tính khác trong mạng nội bộ, hoặc **qua Internet bằng ID** (khi chủ máy cho phép – máy chủ chuyển tiếp chỉ thấy dữ liệu đã mã hóa), cho máy khác điều khiển máy này – mã hóa đầu cuối, mật khẩu một lần + Chấp nhận, không cần tài khoản |
 | **tRecord** – Quay màn hình *(sơ bộ)* | quay màn hình hoặc vùng chính xác X, Y, rộng, cao; khung xuất 16:9 / 9:16 / 1:1 / 4:5 / 21:9 không méo; MP4 / MKV |
 | **tShare** – Trình chiếu & chia sẻ | trình chiếu màn hình cho nhiều người cùng xem trong mạng nội bộ bằng mã tham gia (một bộ mã hoá dùng chung); xem trình chiếu của máy khác; chiếu thẳng lên Android TV / Google TV |
 | **tTVKit** – Soạn màn hình TV | soạn màn hình chờ mang thương hiệu cho Android TV / Google TV (logo, nền, đồng hồ, âm lịch, thông báo, mã QR), xem trước trên PC, gửi sang TV chạy app tDesKit cho Android TV trong mạng nội bộ |

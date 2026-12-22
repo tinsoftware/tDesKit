@@ -31,7 +31,7 @@ const
   Developer    = 'tinsoftware';
   DeveloperUrl = 'https://tinsoftware.net';
   DeveloperEmail = 'tinsoftware89@gmail.com';
-  PrivacyNote  = 'tDesKit kết nối thẳng giữa hai máy trong mạng nội bộ, mã hóa đầu cuối (X25519 + ChaCha20-Poly1305). Hình ảnh, thao tác, mật khẩu và bản ghi không đi qua máy chủ nào và không gửi về tinsoftware.';
+  PrivacyNote  = 'Luôn mã hóa đầu cuối (X25519 + ChaCha20-Poly1305), cả trong LAN lẫn qua Internet – máy chủ chuyển tiếp chỉ thấy dữ liệu đã mã hóa. Hình, thao tác, mật khẩu, tệp, bản ghi không gửi về tinsoftware.';
   RightsNote   = 'Chỉ điều khiển và ghi hình máy tính bạn sở hữu hoặc được người dùng máy đó đồng ý. Ghi lại màn hình có thông tin của người khác cần tuân thủ quy định về bảo vệ dữ liệu cá nhân.';
 
   { Bộ màu nhận diện (hex) }

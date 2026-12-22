@@ -139,6 +139,14 @@ jobs:
           mv bin/tdkcli bin/tDesKit-cli
       - name: Kiểm thử bản web (tdeskit.tinsoftware.net)
         run: cd web && node --test test/*.test.js
+      - name: Máy chủ chuyển tiếp chạy thử (wrangler dev) – chống giả ID
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          cd web
+          nohup npx --yes wrangler@4 dev --port 8787 --ip 127.0.0.1 > ../wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf 'http://127.0.0.1:8787/relay/status?id=123456789' && break; sleep 2; done
+          node test/relay-e2e.mjs
       - name: Kiểm thử đầu-cuối (Xvfb)
         run: |
           set -x
@@ -223,6 +231,19 @@ jobs:
           grep -q 'control=no' out-v1.txt && grep -q 'control=no' out-v2.txt
           test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/v1.h264)" = 'h264'
           test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/v2.h264)" = 'h264'
+          # Qua Internet bằng ID (máy chủ chuyển tiếp chạy thử ở bước trước): không tìm trong LAN (--relay-only), mã hóa đầu cuối,
+          # sai mật khẩu vẫn bị chặn, gửi tệp qua relay
+          export TDK_RELAY=ws://127.0.0.1:8787/relay
+          TDK_DATA=$PWD/out/r ./bin/tDesKit-cli --host --port 47620 --password 'Mat-Khau-3' --relay --seconds 40 > out-rl.log 2>&1 &
+          for i in $(seq 1 30); do grep -q 'relay online' out-rl.log && break; sleep 1; done
+          cat out-rl.log
+          RID=$(TDK_DATA=$PWD/out/r ./bin/tDesKit-cli --id | cut -f1 | tr -d ' ')
+          TDK_DATA=$PWD/out/rc ./bin/tDesKit-cli --connect "$RID" --relay-only --password 'Mat-Khau-3' --seconds 4 --save out/rl.h264 --send README.md > out-rc.txt || true
+          cat out-rc.txt
+          grep -q '^state active.*via=relay' out-rc.txt && grep -q '^sent ok README.md' out-rc.txt
+          test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/rl.h264)" = 'h264'
+          set +e; TDK_DATA=$PWD/out/rc ./bin/tDesKit-cli --connect "$RID" --relay-only --password 'sai' --seconds 2; rc=$?; set -e; test "$rc" = 1
+          unset TDK_RELAY
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'
@@ -393,6 +414,30 @@ jobs:
           if ($o -match '^state active') { throw 'Sai mật khẩu mà vẫn vào được' }
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
           Get-Content out/host.txt
+          $global:LASTEXITCODE = 0
+      - name: Kiểm thử kết nối qua Internet bằng ID (máy chủ chuyển tiếp chạy thử, WinHTTP WebSocket)
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:WRANGLER_SEND_METRICS = 'false'
+          Start-Process -FilePath cmd.exe -ArgumentList '/c', 'cd web && npx --yes wrangler@4 dev --port 8787 --ip 127.0.0.1 > ..\wrangler.log 2>&1' -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 90; $i++) { try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:8787/relay/status?id=123456789' | Out-Null; $ok = $true; break } catch { Start-Sleep 2 } }
+          if (-not $ok) { Get-Content wrangler.log -ErrorAction SilentlyContinue; throw 'wrangler dev không chạy' }
+          $env:TDK_RELAY = 'ws://127.0.0.1:8787/relay'
+          $env:TDK_DATA = "$PWD\out\rh"
+          ./bin/tDesKit-cli.exe --install-ffmpeg | Out-Null
+          $h = Start-Process ./bin/tDesKit-cli.exe -ArgumentList '--host','--port','47621','--password','Mat-Khau-4','--relay','--seconds','60' -PassThru -RedirectStandardOutput out/rh.txt -NoNewWindow
+          for ($i = 0; $i -lt 30; $i++) { if ((Get-Content out/rh.txt -ErrorAction SilentlyContinue) -match 'relay online') { break }; Start-Sleep 1 }
+          Get-Content out/rh.txt
+          $rid = (./bin/tDesKit-cli.exe --id).Split("`t")[0].Replace(' ', '')
+          $env:TDK_DATA = "$PWD\out\rc"
+          $o = ./bin/tDesKit-cli.exe --connect $rid --relay-only --password 'Mat-Khau-4' --seconds 8 --send README.md 2>&1
+          $o
+          Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
+          if (-not (($o -match '^state active.*via=relay') -and ($o -match '^sent ok README.md'))) { Get-Content out/rh.txt; throw 'Không kết nối được qua máy chủ chuyển tiếp' }
+          $k = [int](($o | Select-String 'kbps=(\d+)').Matches[0].Groups[1].Value)
+          if ($k -lt 100) { throw "Qua máy chủ chuyển tiếp không có hình (kbps=$k)" }
+          $env:TDK_RELAY = ''
           $global:LASTEXITCODE = 0
       - name: Kiểm thử chế độ dịch vụ Windows (truy cập không người trực, truyền tệp)
         run: |

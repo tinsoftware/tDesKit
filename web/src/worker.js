@@ -6,9 +6,13 @@
 //  - Không nhận file của người dùng, không lưu gì.
 import { renderPage, renderArticle, renderHub, renderTopic, sitemap, SLUGS, SITE, INTRO_URL } from './page.js';
 import { articleBySlug, artPath, topicBySlug, topicPath, LEGACY_ROOT } from './articles.js';
+import { relayFetch, RelayHub } from './relay.js';
 import { getBasic, getZones, zonesWith, cspWith, htmlWith, robotsTxt, sitemapWith } from './basic.js';
 
-export const VERSION = '0.1.0';
+const VERSION = '0.1.0';
+
+// Durable Object của máy chủ chuyển tiếp (relay.js) – phải xuất từ tệp chính của Worker
+export { RelayHub };
 
 const CSP = "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; " +
   "script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -20,6 +24,8 @@ export default {
   async fetch(req, env = {}) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '') || '/';
+    // máy chủ chuyển tiếp qua Internet (relay.js): /relay/host · /relay/connect · /relay/accept · /relay/status
+    if (p.startsWith('/relay/')) return relayFetch(req, env);
     if (p === '/api/v1/status') return json({ ok: true, app: 'tDesKit', version: VERSION, tools: SLUGS });
     if (p.startsWith('/api/')) return json({ ok: false, code: 'notfound' }, 404);
     if (p === '/privacy' || p === '/terms') return Response.redirect(INTRO_URL + p, 302);

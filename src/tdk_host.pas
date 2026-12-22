@@ -12,7 +12,7 @@ unit tdk_host;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer, tdk_relay;
 
 type
   THostOpts = record
@@ -27,6 +27,7 @@ type
     Quality: Integer;           // 0 nhanh · 1 cân bằng · 2 nét
     Listen: Boolean;            // bật nhận kết nối khi mở app
     RememberPass: Boolean;      // (máy điều khiển) lưu mã hóa mật khẩu cố định của máy kia sau khi vào được
+    Relay: Boolean;             // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp – tdk_relay), mặc định tắt
   end;
 
   TSessState = (ssHandshake, ssWaiting, ssActive, ssClosed);
@@ -187,9 +188,11 @@ type
     FNextId: Integer;
     FSessKey, FFixedKey, FPresentKey: string;
     FShare: TSharePump;
+    FRelay: TRelayHost;
     FFails: array of TFailRec;
     FLog, FClipIn: TStringList;
     FRunning: Boolean;
+    procedure RelaySync;
     procedure AddLog(const S: string);
     function IsBlocked(const Addr: string; out RetrySec: Integer): Boolean;
     procedure RecordFail(const Addr: string);
@@ -220,6 +223,10 @@ type
     procedure StopPresent;
     function Presenting: Boolean;
     function ViewerCount: Integer;
+    { kết nối đến từ máy chủ chuyển tiếp (đầu socket nội bộ) – như một kết nối TCP thường; Addr = "Internet <IP>" }
+    procedure AdoptSocket(S: TSocket; const Addr: string);
+    { kết nối qua Internet: 0 tắt · 1 đang nối · 2 online · 3 lỗi (đang thử lại) }
+    function RelayState(out Err: string): Integer;
     property Running: Boolean read FRunning;
     property Identity: THostIdentity read FId;
     property Opts: THostOpts read FOpts;
@@ -337,6 +344,7 @@ begin
     Result.AllowClipboard := o.Get('allowClipboard', Result.AllowClipboard);
     Result.Unattended := o.Get('unattended', Result.Unattended);
     Result.RememberPass := o.Get('rememberPass', Result.RememberPass);   {noi18n}
+    Result.Relay := o.Get('relay', Result.Relay);   {noi18n}
     Result.Fps := o.Get('fps', Result.Fps);
     Result.Quality := o.Get('quality', Result.Quality);
     Result.Listen := o.Get('listen', Result.Listen);
@@ -362,6 +370,7 @@ begin
     j.Booleans['allowClipboard'] := O.AllowClipboard;
     j.Booleans['unattended'] := O.Unattended;
     j.Booleans['rememberPass'] := O.RememberPass;   {noi18n}
+    j.Booleans['relay'] := O.Relay;   {noi18n}
     j.Integers['fps'] := O.Fps;
     j.Integers['quality'] := O.Quality;
     j.Booleans['listen'] := O.Listen;
@@ -1817,7 +1826,55 @@ begin
   FDisco := TDiscoveryThread.Create(Self);
   FRunning := True;
   AddLog(Format(_('Bắt đầu nhận kết nối – cổng %d'), [FOpts.Port]));
+  RelaySync;
   Result := True;
+end;
+
+{ bật / tắt kết nối qua Internet theo FOpts.Relay (khi đang nhận kết nối) }
+procedure THostServer.RelaySync;
+var
+  want: Boolean;
+begin
+  want := FRunning and FOpts.Relay and (FId.Sk <> '');
+  if want and (FRelay = nil) then
+  begin
+    FRelay := TRelayHost.Create(DeviceId(FId.Pk), FId.Sk, FId.Pk, @AdoptSocket);
+    AddLog(_('Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối).'));
+  end
+  else if not want and (FRelay <> nil) then
+  begin
+    FreeAndNil(FRelay);
+    AddLog(_('Tắt kết nối qua Internet.'));
+  end;
+end;
+
+function THostServer.RelayState(out Err: string): Integer;
+begin
+  Err := '';
+  if FRelay = nil then
+    Result := 0
+  else
+    Result := FRelay.State(Err);
+end;
+
+procedure THostServer.AdoptSocket(S: TSocket; const Addr: string);
+var
+  t: TSessionThread;
+begin
+  FLock.Enter;
+  try
+    Reap;
+    if not FRunning or (FSessions.Count >= IfThen(FShare <> nil, 60, 8)) then
+    begin
+      CloseSocket(S);
+      Exit;
+    end;
+    Inc(FNextId);
+    t := TSessionThread.Create(Self, S, Addr, FNextId);
+    FSessions.Add(t);
+  finally
+    FLock.Leave;
+  end;
 end;
 
 procedure THostServer.Stop;
@@ -1826,6 +1883,7 @@ var
   L: TList;
 begin
   StopPresent;
+  FreeAndNil(FRelay);
   if FListener <> nil then
   begin
     FListener.Terminate;
@@ -1874,9 +1932,11 @@ begin
     FOpts.Unattended := AOpts.Unattended;
     FOpts.Fps := AOpts.Fps;
     FOpts.Quality := AOpts.Quality;
+    FOpts.Relay := AOpts.Relay;
   finally
     FLock.Leave;
   end;
+  RelaySync;
 end;
 
 procedure THostServer.SetSessionPassword(const P: string);
