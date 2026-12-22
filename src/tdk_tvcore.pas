@@ -75,6 +75,13 @@ type
     procedure DeleteLogo;
     { nội dung mã QR trên màn hình; '' = không hiện }
     function QrText: string;
+    { widget đang bật, theo thứ tự hiện }
+    function HasWidget(const Id: string): Boolean;
+    procedure SetWidget(const Id: string; V: Boolean);
+    procedure ApplyPreset(I: Integer);
+    { bố cục mẫu đang khớp; -1 = tự chỉnh }
+    function PresetIndex: Integer;
+    property Json: TJSONObject read FJson;    // chỉ đọc
     property Dir: string read FDir;
     property Rev: Integer read FRev;          // tăng mỗi lần đổi – khung xem trước dựa vào đây để vẽ lại
   end;
@@ -114,6 +121,8 @@ type
 const
   TV_PORT = 8765;
   TV_IMG_EXT = '.jpg .jpeg .png .webp';
+  TV_CAN: array[0..9] of string = ('Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý');   {noi18n}
+  TV_CHI: array[0..11] of string = ('Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi');   {noi18n}
   TV_VID_EXT = '.mp4 .webm .mkv .mov .m4v';
 
 function TvMediaKind(const FN: string): Char;      // 'i' ảnh, 'v' video, #0 không nhận
@@ -130,6 +139,9 @@ function RasterCover(const R: TRaster; W, H: Integer): TRaster;
 procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
 procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
 
+{ số ngày Julius; tiết khí của ngày (0 = Xuân phân) }
+function TvJulian(D, M, Y: Integer): Integer;
+function TvTerm(Jd: Integer): Integer;
 function LunarOf(D, M, Y: Integer): TLunarDay;
 function TvDateText(T: TDateTime; const Lang: string): string;
 function TvLunarText(T: TDateTime; const Lang: string): string;
@@ -140,7 +152,6 @@ function QrEncode(const S: string): TQrMatrix;       // rỗng nếu chữ quá 
 { xóa thư mục nháp do TTvProfile tạo (chỉ các tệp bên trong nó) }
 procedure TvRemoveDir(const D: string);
 
-{ '' nếu mọi phép thử đúng }
 { tải bản app TV mới nhất (Release của kho tTVKit) về Dir nếu mới hơn Cur. Ver = bản mới nhất; Apk = '' khi Cur đã mới nhất.
   False nếu không hỏi / tải được. }
 function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
@@ -148,13 +159,14 @@ function TvUpdateResult(const OldVer, NewVer: string; Asking: Boolean): string;
 { địa chỉ TV dùng gần nhất – chung cho thẻ tTVKit và tShare }
 function LoadTvAddr: string;
 procedure SaveTvAddr(const Addr: string);
-function TvSelfTest: string;
+{ '' nếu mọi phép thử đúng. Golden: tệp kết quả mẫu của widget (tests/tv-widgets.txt), '' = bỏ qua }
+function TvSelfTest(const Golden: string = ''): string;
 
 implementation
 
 uses
   StrUtils, DateUtils, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
-  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto;
+  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto, tdk_tvwidget;
 
 const
   MAX_W = 3840;
@@ -639,7 +651,7 @@ begin
   Result := Floor(j + c - dt + 0.5 + 7 / 24);
 end;
 
-function SunLong(Jdn: Integer): Integer;
+function SunPart(Jdn, Half: Integer): Integer;
 var
   t, t2, dr, m, l: Double;
 begin
@@ -651,7 +663,22 @@ begin
     + (0.019993 - 0.000101 * t) * Sin(dr * 2 * m) + 0.000290 * Sin(dr * 3 * m);
   l := l * dr;
   l := l - 2 * Pi * Floor(l / (2 * Pi));
-  Result := Floor(l / Pi * 6);
+  Result := Floor(l / Pi * Half);
+end;
+
+function SunLong(Jdn: Integer): Integer;
+begin
+  Result := SunPart(Jdn, 6);
+end;
+
+function TvJulian(D, M, Y: Integer): Integer;
+begin
+  Result := JulianDay(D, M, Y);
+end;
+
+function TvTerm(Jd: Integer): Integer;
+begin
+  Result := SunPart(Jd + 1, 12);
 end;
 
 function Month11(Y: Integer): Integer;
@@ -726,8 +753,6 @@ const
   EN_DAYS: array[1..7] of string = ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
   EN_MONTHS: array[1..12] of string = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
     'October', 'November', 'December');
-  CAN: array[0..9] of string = ('Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý');   {noi18n}
-  CHI: array[0..11] of string = ('Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi');   {noi18n}
 
 function TvDateText(T: TDateTime; const Lang: string): string;
 var
@@ -751,7 +776,7 @@ begin
     Result := Format('Lunar %d/%d', [l.Day, l.Month]) + IfThen(l.Leap, ' (leap)', '')
   else
     Result := Format('Âm lịch %d/%d', [l.Day, l.Month]) + IfThen(l.Leap, ' nhuận', '') + ' · ' +   {noi18n}
-      CAN[(l.Year + 6) mod 10] + ' ' + CHI[(l.Year + 8) mod 12];
+      TV_CAN[(l.Year + 6) mod 10] + ' ' + TV_CHI[(l.Year + 8) mod 12];
 end;
 
 function TvClockText(T: TDateTime; H24: Boolean): string;
@@ -1159,13 +1184,14 @@ var
   a, b: TJSONArray;
   o, t: TJSONObject;
   d: TJSONData;
-  i: Integer;
+  i, k: Integer;
+  ok: Boolean;
   s: string;
 begin
   PutS('company', '', 80);
   PutS('slogan', '', 160);
   PutHex('accent', '#3D9BFF');
-  PutPick('layout', ['corner', 'center', 'float']);
+  PutPick('layout', ['corner', 'center', 'board', 'float']);
   PutPick('bgMode', ['gradient', 'media']);
   PutHex('color1', '#0F172A');
   PutHex('color2', '#1D4ED8');
@@ -1187,6 +1213,33 @@ begin
   PutS('qrLabel', '', 60);
   PutS('qrLink', '', 500);
   PutS('ssid', '', 64);
+  PutB('ticker', False);
+  PutS('welcome', '', 120);
+  PutS('quotes', '', 3000);
+  PutS('dates', '', 3000);
+  for i := 1 to 4 do
+  begin
+    PutS('world' + IntToStr(i), IfThen(i = 1, 'tokyo', IfThen(i = 2, 'london', IfThen(i = 3, 'newyork', ''))), 20);
+    ok := False;
+    for k := 0 to High(TV_CITIES) do
+      ok := ok or (TV_CITIES[k].Id = FJson.Strings['world' + IntToStr(i)]);
+    if not ok then
+      FJson.Strings['world' + IntToStr(i)] := '';
+  end;
+  b := TJSONArray.Create;
+  d := FJson.Find('widgets');
+  if d is TJSONArray then
+    for i := 0 to Min(TJSONArray(d).Count, 20) - 1 do
+      if TJSONArray(d)[i].JSONType = jtString then
+      begin
+        s := TJSONArray(d).Strings[i];
+        ok := AnsiIndexStr(s, TV_WIDGETS) >= 0;
+        for k := 0 to b.Count - 1 do
+          ok := ok and (b.Strings[k] <> s);
+        if ok then
+          b.Add(s);
+      end;
+  FJson.Arrays['widgets'] := b;
   PutS('wifiPass', '', 64);
   FJson.Delete('syncUrl');       // riêng từng TV, không nằm trong hồ sơ
   b := TJSONArray.Create;
@@ -1250,6 +1303,71 @@ procedure TTvProfile.Changed;
 begin
   WriteJson;
   Touch;
+end;
+
+function TTvProfile.HasWidget(const Id: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  for i := 0 to FJson.Arrays['widgets'].Count - 1 do
+    Result := Result or (FJson.Arrays['widgets'].Strings[i] = Id);
+end;
+
+procedure TTvProfile.SetWidget(const Id: string; V: Boolean);
+var
+  i: Integer;
+  a: TJSONArray;
+begin
+  a := FJson.Arrays['widgets'];
+  for i := a.Count - 1 downto 0 do
+    if a.Strings[i] = Id then
+      a.Delete(i);
+  if V then
+    a.Add(Id);
+  Changed;
+end;
+
+function WidgetList(A: TJSONArray): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to A.Count - 1 do
+    Result := Result + IfThen(i = 0, '', ' ') + A.Strings[i];
+end;
+
+procedure TTvProfile.ApplyPreset(I: Integer);
+var
+  a: TJSONArray;
+  w: string;
+begin
+  with TvPresets[I] do
+  begin
+    FJson.Strings['layout'] := Layout;
+    a := TJSONArray.Create;
+    for w in Widgets.Split([' ']) do
+      if w <> '' then
+        a.Add(w);
+    FJson.Arrays['widgets'] := a;
+    FJson.Booleans['clock'] := Clock;
+    FJson.Booleans['date'] := Date;
+    FJson.Booleans['lunar'] := Lunar;
+    FJson.Booleans['ticker'] := Ticker;
+  end;
+  Changed;
+end;
+
+function TTvProfile.PresetIndex: Integer;
+var
+  i: Integer;
+begin
+  Result := -1;
+  for i := High(TvPresets) downto 0 do
+    with TvPresets[i] do
+      if (Layout = Str('layout')) and (Widgets = WidgetList(FJson.Arrays['widgets'])) and (Clock = Bool('clock')) and (Date = Bool('date')) and
+        (Lunar = Bool('lunar')) and (Ticker = Bool('ticker')) then
+        Result := i;
 end;
 
 procedure WipeDir(const D: string);
@@ -2356,7 +2474,66 @@ begin
   end;
 end;
 
-function TvSelfTest: string;
+{ mỗi mẫu: "@ năm tháng ngày phút lệch-UTC", dòng JSON, các nét vẽ, "dropped …" }
+function CheckGolden(const FN: string): string;
+var
+  f, got: TStringList;
+  p: TTvProfile;
+  n: TStringArray;
+  dir, drop, j: string;
+  i, k, cases: Integer;
+  o: TTvOp;
+begin
+  Result := '';
+  f := TStringList.Create;
+  got := TStringList.Create;
+  dir := IncludeTrailingPathDelimiter(TempName(''));
+  ForceDirectories(dir);
+  try
+    f.LoadFromFile(FN);
+    i := 0;
+    cases := 0;
+    while i < f.Count - 1 do
+    begin
+      n := f[i].Split([' ']);
+      j := f[i + 1];
+      with TStringStream.Create(j) do
+      try
+        SaveToFile(dir + 'config.json');
+      finally
+        Free;
+      end;
+      p := TTvProfile.Create(dir);
+      try
+        got.Clear;
+        for o in TvWidgetsBuild(p.Json, StrToInt(n[1]), StrToInt(n[2]), StrToInt(n[3]), StrToInt(n[4]), StrToInt(n[5]),
+          '29°', 'TP. Hồ Chí Minh · Ít mây', 'cloud-sun', drop) do   {noi18n}
+          got.Add(TvOpText(o));
+        got.Add('dropped ' + drop);
+      finally
+        p.Free;
+      end;
+      Inc(cases);
+      i := i + 2;
+      for k := 0 to got.Count - 1 do
+        if (i + k >= f.Count) or (TrimRight(f[i + k]) <> TrimRight(got[k])) then
+        begin
+          if i + k < f.Count then
+            Result := Result + Format('widget %d.%d: %s <> %s; ', [cases, k, got[k], f[i + k]]);   {noi18n}
+          Exit;
+        end;
+      i := i + got.Count;
+    end;
+    if cases < 5 then
+      Result := 'widget: ' + IntToStr(cases) + '; ';   {noi18n}
+  finally
+    TvRemoveDir(dir);
+    f.Free;
+    got.Free;
+  end;
+end;
+
+function TvSelfTest(const Golden: string): string;
 
   procedure Lun(D, M, Y, LD, LM, LY: Integer; Leap: Boolean);
   var
@@ -2378,6 +2555,8 @@ var
   e: string;
 begin
   Result := '';
+  if Golden <> '' then
+    Result := CheckGolden(Golden);
   Lun(10, 2, 2024, 1, 1, 2024, False);
   Lun(29, 1, 2025, 1, 1, 2025, False);
   Lun(28, 1, 2025, 29, 12, 2024, False);

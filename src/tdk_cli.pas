@@ -931,7 +931,7 @@ begin
   else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
   else if a = '--tv-selftest' then
   begin
-    e1 := TvSelfTest;
+    e1 := TvSelfTest(Pos1(1));
     if e1 = '' then
       WriteLn('tv OK')   {noi18n}
     else

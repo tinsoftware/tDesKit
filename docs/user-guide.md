@@ -173,6 +173,12 @@ Design a branded screensaver for **Android TV / Google TV** on the PC, preview i
   pairing key for each TV (encrypted on this PC). To unpair, choose **Forget paired computers and phones** on the TV.
 - Once a screen has been designed, opening tDesKit on the TV shows tTVKit right away. Press **OK** or **Back** on the remote for the menu (address, PIN, tShare).
 - The PC can control the TV while the tDesKit app is **open** on it – not while the TV is in another app or showing the Android screensaver.
+- **Ready-made layouts** (top of the left column) switch the arrangement in one click: minimal, reception, meeting room, office, shop, family,
+  lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches.
+- **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock – shown in the order you turn
+  them on. When space runs out, the app names the ones left out. Enter **own dates** one per line, day first: `24/12/2026 Opening day`, `28/12 Lan's birthday`;
+  add `âm` after the date for a lunar date.
+- **Scrolling text** (under Notices) joins the notices into one line that keeps moving on the TV.
 - **Show PC screen** puts the computer screen on the TV – see section 5.
 - **Update TV app** downloads the latest tDesKit app for Android TV and sends it to the paired TV. Without Internet access, choose an APK file you
   already have. The TV may ask for confirmation – follow it with the remote. The TV app also checks for new versions once a day.
