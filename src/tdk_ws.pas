@@ -278,6 +278,100 @@ end;
 
 { ---------- Linux / macOS: socket + OpenSSL, khung RFC 6455 tự làm ---------- }
 
+type
+  { TLS có thể đi qua proxy HTTP (CONNECT) – SNI luôn là máy chủ đích, không phải proxy }
+  TTdkSsl = class(TOpenSSLSocketHandler)
+  public
+    Sni, ProxyTarget, ProxyAuth: string;
+    function Connect: Boolean; override;
+  end;
+
+function TTdkSsl.Connect: Boolean;
+var
+  req, resp: string;
+  c: Char;
+  n: Integer;
+begin
+  Result := False;
+  if ProxyTarget <> '' then
+  begin
+    req := 'CONNECT ' + ProxyTarget + ' HTTP/1.1'#13#10'Host: ' + ProxyTarget + #13#10;   {noi18n}
+    if ProxyAuth <> '' then
+      req := req + 'Proxy-Authorization: Basic ' + ProxyAuth + #13#10;   {noi18n}
+    req := req + #13#10;
+    if fpSend(Socket.Handle, @req[1], Length(req), 0) <> Length(req) then
+      Exit;
+    resp := '';
+    repeat
+      n := fpRecv(Socket.Handle, @c, 1, 0);
+      if n <> 1 then
+        Exit;
+      resp := resp + c;
+    until (Copy(resp, Length(resp) - 3, 4) = #13#10#13#10) or (Length(resp) > 16384);
+    if Copy(resp, 10, 3) <> '200' then
+      Exit;
+  end;
+  Result := InitContext(False) and CheckSSL(SSL.SetFD(Socket.Handle));
+  if not Result then
+    Exit;
+  SSL.Ctrl(SSL_CTRL_SET_TLSEXT_HOSTNAME, TLSEXT_NAMETYPE_host_name, PAnsiChar(AnsiString(Sni)));
+  Result := CheckSSL(SSL.Connect) and DoVerifyCert;
+  if Result then
+    SetSSLActive(True);
+end;
+
+{ proxy HTTP cho wss:// theo https_proxy / HTTPS_PROXY (bỏ qua máy trong no_proxy) – mạng công ty, máy ảo… }
+function ProxyFor(const Host: string; out PHost: string; out PPort: Integer; out Auth: string): Boolean;
+var
+  v, np, e, hp: string;
+  i: Integer;
+begin
+  Result := False;
+  v := SysUtils.GetEnvironmentVariable('https_proxy');
+  if v = '' then
+    v := SysUtils.GetEnvironmentVariable('HTTPS_PROXY');
+  if v = '' then
+    Exit;
+  np := LowerCase(SysUtils.GetEnvironmentVariable('no_proxy') + ',' + SysUtils.GetEnvironmentVariable('NO_PROXY'));
+  for e in np.Split([',']) do
+  begin
+    hp := Trim(e);
+    if hp = '' then
+      Continue;
+    if hp = '*' then
+      Exit;
+    if hp[1] = '*' then
+      Delete(hp, 1, 1);
+    if (LowerCase(Host) = hp) or ((hp[1] = '.') and (Copy(LowerCase(Host), Length(Host) - Length(hp) + 1, MaxInt) = hp)) then
+      Exit;
+  end;
+  i := Pos('://', v);
+  if i > 0 then
+    Delete(v, 1, i + 2);
+  i := Pos('/', v);
+  if i > 0 then
+    v := Copy(v, 1, i - 1);
+  Auth := '';
+  i := Pos('@', v);
+  if i > 0 then
+  begin
+    Auth := EncodeStringBase64(Copy(v, 1, i - 1));
+    Delete(v, 1, i);
+  end;
+  i := Pos(':', v);
+  if i > 0 then
+  begin
+    PHost := Copy(v, 1, i - 1);
+    PPort := StrToIntDef(Copy(v, i + 1, 6), 8080);
+  end
+  else
+  begin
+    PHost := v;
+    PPort := 8080;
+  end;
+  Result := PHost <> '';
+end;
+
 procedure AddSsl3;
 var
   i: Integer;
@@ -370,6 +464,8 @@ var
   host, path, key, req, hdr: string;
   port, i: Integer;
   hnd: TSocketHandler;
+  ph, pa: string;
+  pp: Integer;
 begin
   Result := False;
   Err := '';
@@ -383,10 +479,18 @@ begin
     if sec then
     begin
       AddSsl3;
-      hnd := TOpenSSLSocketHandler.Create;
-      TOpenSSLSocketHandler(hnd).SendHostAsSNI := True;
+      hnd := TTdkSsl.Create;
+      TTdkSsl(hnd).Sni := host;
       FHnd := hnd;
-      FSock := TInetSocket.Create(host, port, 10000, hnd);
+      if ProxyFor(host, ph, pp, pa) then
+      begin
+        TTdkSsl(hnd).ProxyTarget := host + ':' + IntToStr(port);
+        TTdkSsl(hnd).ProxyAuth := pa;
+        FSock := TInetSocket.Create(ph, pp, 10000, hnd);
+      end
+      else
+        FSock := TInetSocket.Create(host, port, 10000, hnd);
+      TInetSocket(FSock).Connect;   // có handler thì FPC không tự nối
     end
     else
       FSock := TInetSocket.Create(host, port, 10000);
@@ -573,4 +677,9 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF UNIX}
+initialization
+  // socket / TLS bị đóng giữa chừng → write trả lỗi thay vì SIGPIPE giết cả app
+  fpSignal(SIGPIPE, signalhandler(SIG_IGN));
+{$ENDIF}
 end.
