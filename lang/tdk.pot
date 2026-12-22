@@ -790,83 +790,83 @@ msgstr ""
 msgid "Windows: luật tường lửa gắn với đường dẫn cũ – vào tRemote bấm \"Mở tường lửa…\" một lần nữa nếu máy này nhận kết nối."
 msgstr ""
 
-#: src/tdk_main.pas:1251 src/tdk_settings.pas:601
+#: src/tdk_main.pas:1252 src/tdk_settings.pas:601
 msgid "Mở lại tDesKit ngay để áp dụng?"
 msgstr ""
 
-#: src/tdk_main.pas:1311
+#: src/tdk_main.pas:1312
 msgid "Có lỗi xảy ra: "
 msgstr ""
 
-#: src/tdk_main.pas:1312
+#: src/tdk_main.pas:1313
 msgid "Chi tiết đã ghi vào: "
 msgstr ""
 
-#: src/tdk_main.pas:1312
+#: src/tdk_main.pas:1313
 msgid "Gửi file này cho tinsoftware để sửa nhanh."
 msgstr ""
 
-#: src/tdk_main.pas:1370
+#: src/tdk_main.pas:1371
 msgid "Khởi động lại để cập nhật"
 msgstr ""
 
-#: src/tdk_main.pas:1371
+#: src/tdk_main.pas:1372
 msgid "Đã tải bản %s – bấm để khởi động lại và dùng bản mới (đang dùng %s)."
 msgstr ""
 
-#: src/tdk_main.pas:1377
+#: src/tdk_main.pas:1378
 msgid "Đang tải %s…"
 msgstr ""
 
-#: src/tdk_main.pas:1378
+#: src/tdk_main.pas:1379
 msgid "Đang tải bản %s ở nền (đang dùng %s)."
 msgstr ""
 
-#: src/tdk_main.pas:1387
+#: src/tdk_main.pas:1388
 msgid "Đang dùng bản mới nhất (%s) · kiểm tra lúc %s – bấm để xem Giới thiệu."
 msgstr ""
 
-#: src/tdk_main.pas:1393
+#: src/tdk_main.pas:1394
 msgid "Có bản %s"
 msgstr ""
 
-#: src/tdk_main.pas:1395
+#: src/tdk_main.pas:1396
 msgid "Có bản mới %s (đang dùng %s) – bấm để xem có gì mới và cập nhật."
 msgstr ""
 
-#: src/tdk_main.pas:1401
+#: src/tdk_main.pas:1402
 msgid "%s · đã cũ"
 msgstr ""
 
-#: src/tdk_main.pas:1402
+#: src/tdk_main.pas:1403
 msgid "Bấm để cập nhật."
 msgstr ""
 
-#: src/tdk_main.pas:1409
+#: src/tdk_main.pas:1410
 msgid "Phiên bản %s · chưa kiểm tra bản mới – bấm để kiểm tra ngay."
 msgstr ""
 
-#: src/tdk_main.pas:1466
+#: src/tdk_main.pas:1467
 msgid "Không kiểm tra được bản mới: "
 msgstr ""
 
-#: src/tdk_main.pas:1472
+#: src/tdk_main.pas:1473
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr ""
 
-#: src/tdk_main.pas:1488
+#: src/tdk_main.pas:1489
 msgid "Không tải được bản cập nhật: "
 msgstr ""
 
-#: src/tdk_main.pas:1534
+#: src/tdk_main.pas:1535
 msgid "Đang tải bản %s…"
 msgstr ""
 
-#: src/tdk_main.pas:1545
+#: src/tdk_main.pas:1546
 msgid "Đã tải bản mới – bấm nút \"Khởi động lại để cập nhật\" trên thanh đầu khi sẵn sàng."
 msgstr ""
 
-#: src/tdk_main.pas:1551
+#: src/tdk_main.pas:1552
 msgid "Không cài được bản cập nhật: "
 msgstr ""
 

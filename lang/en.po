@@ -789,83 +789,83 @@ msgstr "Moved %s from %s to %s."
 msgid "Windows: luật tường lửa gắn với đường dẫn cũ – vào tRemote bấm \"Mở tường lửa…\" một lần nữa nếu máy này nhận kết nối."
 msgstr "Windows: the firewall rule is tied to the old path – in tRemote click \"Open firewall…\" once more if this computer accepts connections."
 
-#: src/tdk_main.pas:1251 src/tdk_settings.pas:601
+#: src/tdk_main.pas:1252 src/tdk_settings.pas:601
 msgid "Mở lại tDesKit ngay để áp dụng?"
 msgstr "Restart tDesKit now to apply?"
 
-#: src/tdk_main.pas:1311
+#: src/tdk_main.pas:1312
 msgid "Có lỗi xảy ra: "
 msgstr "An error occurred: "
 
-#: src/tdk_main.pas:1312
+#: src/tdk_main.pas:1313
 msgid "Chi tiết đã ghi vào: "
 msgstr "Details were saved to: "
 
-#: src/tdk_main.pas:1312
+#: src/tdk_main.pas:1313
 msgid "Gửi file này cho tinsoftware để sửa nhanh."
 msgstr "Send this file to tinsoftware for a quick fix."
 
-#: src/tdk_main.pas:1370
+#: src/tdk_main.pas:1371
 msgid "Khởi động lại để cập nhật"
 msgstr "Restart to update"
 
-#: src/tdk_main.pas:1371
+#: src/tdk_main.pas:1372
 msgid "Đã tải bản %s – bấm để khởi động lại và dùng bản mới (đang dùng %s)."
 msgstr "Version %s is downloaded – click to restart and use it (running %s)."
 
-#: src/tdk_main.pas:1377
+#: src/tdk_main.pas:1378
 msgid "Đang tải %s…"
 msgstr "Downloading %s…"
 
-#: src/tdk_main.pas:1378
+#: src/tdk_main.pas:1379
 msgid "Đang tải bản %s ở nền (đang dùng %s)."
 msgstr "Downloading version %s in the background (running %s)."
 
-#: src/tdk_main.pas:1387
+#: src/tdk_main.pas:1388
 msgid "Đang dùng bản mới nhất (%s) · kiểm tra lúc %s – bấm để xem Giới thiệu."
 msgstr "You have the latest version (%s) · checked %s – click for About."
 
-#: src/tdk_main.pas:1393
+#: src/tdk_main.pas:1394
 msgid "Có bản %s"
 msgstr "Version %s available"
 
-#: src/tdk_main.pas:1395
+#: src/tdk_main.pas:1396
 msgid "Có bản mới %s (đang dùng %s) – bấm để xem có gì mới và cập nhật."
 msgstr "Version %s is available (running %s) – click to see what's new and update."
 
-#: src/tdk_main.pas:1401
+#: src/tdk_main.pas:1402
 msgid "%s · đã cũ"
 msgstr "%s · outdated"
 
-#: src/tdk_main.pas:1402
+#: src/tdk_main.pas:1403
 msgid "Bấm để cập nhật."
 msgstr "Click to update."
 
-#: src/tdk_main.pas:1409
+#: src/tdk_main.pas:1410
 msgid "Phiên bản %s · chưa kiểm tra bản mới – bấm để kiểm tra ngay."
 msgstr "Version %s · not checked for updates yet – click to check now."
 
-#: src/tdk_main.pas:1466
+#: src/tdk_main.pas:1467
 msgid "Không kiểm tra được bản mới: "
 msgstr "Could not check for updates: "
 
-#: src/tdk_main.pas:1472
+#: src/tdk_main.pas:1473
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr "You are using the latest version (%s)."
 
-#: src/tdk_main.pas:1488
+#: src/tdk_main.pas:1489
 msgid "Không tải được bản cập nhật: "
 msgstr "Could not download the update: "
 
-#: src/tdk_main.pas:1534
+#: src/tdk_main.pas:1535
 msgid "Đang tải bản %s…"
 msgstr "Downloading version %s…"
 
-#: src/tdk_main.pas:1545
+#: src/tdk_main.pas:1546
 msgid "Đã tải bản mới – bấm nút \"Khởi động lại để cập nhật\" trên thanh đầu khi sẵn sàng."
 msgstr "New version downloaded – click \"Restart to update\" in the header when you are ready."
 
-#: src/tdk_main.pas:1551
+#: src/tdk_main.pas:1552
 msgid "Không cài được bản cập nhật: "
 msgstr "Could not install the update: "
 
