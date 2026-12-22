@@ -178,67 +178,67 @@ msgstr ""
 msgid "Mật khẩu"
 msgstr ""
 
-#: src/tdk_cli.pas:415 src/tdk_cli.pas:770
+#: src/tdk_cli.pas:415 src/tdk_cli.pas:774
 msgid "Ctrl+C để dừng."
 msgstr ""
 
-#: src/tdk_cli.pas:487
+#: src/tdk_cli.pas:489
 msgid "Thiếu địa chỉ máy sau --connect."
 msgstr ""
 
-#: src/tdk_cli.pas:503
+#: src/tdk_cli.pas:505
 msgid "Dùng mật khẩu đã lưu cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:533
+#: src/tdk_cli.pas:535
 msgid "Máy mới – ID "
 msgstr ""
 
-#: src/tdk_cli.pas:533
+#: src/tdk_cli.pas:535
 msgid "mã xác minh: "
 msgstr ""
 
-#: src/tdk_cli.pas:534
+#: src/tdk_cli.pas:536
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr ""
 
-#: src/tdk_cli.pas:589
+#: src/tdk_cli.pas:591
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_cli.pas:670
+#: src/tdk_cli.pas:674
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_cli.pas:687
+#: src/tdk_cli.pas:691
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:730
+#: src/tdk_cli.pas:734
 msgid "--region cần dạng X,Y,W,H"
 msgstr ""
 
-#: src/tdk_cli.pas:741
+#: src/tdk_cli.pas:745
 msgid "Không có màn hình này – xem --screens."
 msgstr ""
 
-#: src/tdk_cli.pas:748
+#: src/tdk_cli.pas:752
 msgid "Vùng quay quá nhỏ."
 msgstr ""
 
-#: src/tdk_cli.pas:768
+#: src/tdk_cli.pas:772
 msgid "Đang quay"
 msgstr ""
 
-#: src/tdk_cli.pas:784
+#: src/tdk_cli.pas:788
 msgid "Đã lưu"
 msgstr ""
 
-#: src/tdk_cli.pas:817
+#: src/tdk_cli.pas:821
 msgid "Thiếu khoá app sau --find-app."
 msgstr ""
 
-#: src/tdk_cli.pas:862
+#: src/tdk_cli.pas:866
 msgid "Tham số không hợp lệ – xem --help."
 msgstr ""
 
