@@ -1175,6 +1175,7 @@ begin
     Switch.IconsOnly := Switch.NeededWidth(Switch.Compact) > k;
     Switch.SetBounds(x + Max(0, (k - Switch.NeededWidth(Switch.Compact)) div 2), (Header.Height - S(44)) div 2,
       Min(k, Switch.NeededWidth(Switch.Compact)), S(44));
+    Header.Invalidate;   // thu hẹp thì phần nền vừa lộ ra còn vết cũ
   end;
 end;
 

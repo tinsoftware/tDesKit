@@ -163,7 +163,7 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
 - PC điều khiển được TV khi app tDesKit **đang mở** trên TV. Khi TV đang ở app khác, hoặc đang hiện màn hình chờ của Android, TV không nhận lệnh.
 - **Bố cục mẫu** (đầu cột bên trái) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển.
   Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được.
-- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới – hiện theo thứ tự bạn bật.
+- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi – hiện theo thứ tự bạn bật.
   Hết chỗ thì app báo tên widget không hiện. **Ngày riêng** ghi mỗi dòng một ngày: `24/12/2026 Khai trương`, `15/8 âm Giỗ ông`, `28/12 Sinh nhật Lan`.
 - **Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.
 - **Chiếu màn hình PC** đưa màn hình máy tính lên TV – xem mục 5.

@@ -90,7 +90,7 @@ type
     ENotice: TMemo;
     EFrom, ETo, EAddr, EPin: TEdit;
     CDays, CCity, CPreset: TTdkCombo;
-    CWid: array[0..7] of TCheckBox;
+    CWid: array[0..8] of TCheckBox;
     LDrop: TLabel;
     LLogo: TLabel;
     BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch, BtnCast: TTdkButton;
@@ -624,7 +624,9 @@ var
   procedure Widgets;
   var
     o: TTvOp;
-    n0, y1, i: Integer;
+    n0, y1, i, sd: Integer;
+    m: TQrMatrix;
+    img: TRaster;
     yy, mm, dd: Word;
     it: TItem;
   begin
@@ -643,6 +645,18 @@ var
             it.IW := U(o.W);
             SetLength(its, Length(its) + 1);
             its[High(its)] := it;
+          end;
+        'q':
+          begin
+            m := QrEncode(o.T);
+            sd := U(o.W);
+            if Length(m) > 0 then
+            begin
+              img := RasterNew(Length(m) * 4, Length(m) * 4);
+              for i := 0 to High(img.Px) do
+                img.Px[i] := IfThen(m[i div img.W div 4][i mod img.W div 4], $FF000000, $FFFFFFFF);
+              AddImg(RasterScale(img, sd, sd), U(o.X), U(o.Y));
+            end;
           end;
         't':
           if o.T <> '' then
@@ -1242,6 +1256,16 @@ begin
   for i := 1 to 4 do
     RowCombo(rkWorld, Format(_('Thành phố %d'), [i]), 'world' + IntToStr(i), vals, names);
 
+  RowHead(_('Mã QR, Wi-Fi'), 'qr-code');
+  RowCombo(rkAlways, _('Mã QR ở góc màn hình'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
+  RowEdit(rkQrLink, _('Link'), 'qrLink', 500);
+  RowEdit(rkQrWifi, _('Tên Wi-Fi'), 'ssid', 64);
+  RowEdit(rkQrWifi, _('Mật khẩu Wi-Fi'), 'wifiPass', 64);
+  RowEdit(rkQrAny, _('Chữ dưới mã'), 'qrLabel', 60);
+  b := Row(rkQrWifi, S(60));
+  Cap(b, _('Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách.'), 0, 0, S(370),
+    ClrMuted).Height := S(56);
+
   RowHead(_('Thông báo'), 'bell');
   b := Row(rkAlways, S(150));
   LstNotice := TListBox.Create(Self);
@@ -1285,15 +1309,6 @@ begin
   RowCheck(rkNotice, _('Chữ chạy'), 'ticker', '', '');
   RowSpin(rkNotice, _('Mỗi thông báo hiện (giây)'), 'noticeSec', 4, 120, 1);
 
-  RowHead(_('Mã QR'), 'qr-code');
-  RowCombo(rkAlways, _('Hiện mã QR'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
-  RowEdit(rkQrLink, _('Link'), 'qrLink', 500);
-  RowEdit(rkQrWifi, _('Tên Wi-Fi'), 'ssid', 64);
-  RowEdit(rkQrWifi, _('Mật khẩu Wi-Fi'), 'wifiPass', 64);
-  RowEdit(rkQrAny, _('Chữ dưới mã'), 'qrLabel', 60);
-  b := Row(rkQrWifi, S(60));
-  Cap(b, _('Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách.'), 0, 0, S(370),
-    ClrMuted).Height := S(56);
   Row(rkAlways, S(16));
 end;
 
@@ -1400,7 +1415,7 @@ begin
       rkGradient: on := P.Str('bgMode') = 'gradient';
       rkMedia: on := P.Str('bgMode') = 'media';
       rkQrLink: on := q = 'link';
-      rkQrWifi: on := q = 'wifi';
+      rkQrWifi: on := (q = 'wifi') or wid and P.HasWidget('wifi');
       rkQrAny: on := q <> 'none';
       rkWeather: on := P.Bool('weather');
       rkPlace: on := P.Bool('weather') and (CCity.ItemIndex = High(CITY) + 1);

@@ -12,7 +12,7 @@ uses
 
 type
   TTvOp = record
-    Kind: Char;                    // r ô bo góc · t chữ · i biểu tượng thời tiết
+    Kind: Char;                    // r ô bo góc · t chữ · i biểu tượng thời tiết · q mã QR
     X, Y, W, H, Size: Integer;     // Size: cỡ chữ, hoặc bán kính góc
     Font: Char;                    // h đầu đề · b đậm · r thường
     Align, Lines: Integer;         // 0 trái, 1 giữa, 2 phải
@@ -36,7 +36,7 @@ type
 
 const
   TV_COL = 560;
-  TV_WIDGETS: array[0..7] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world');
+  TV_WIDGETS: array[0..8] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world', 'wifi');
   TV_CITIES: array[0..13] of TTvCity = (
     (Id: 'hanoi'; Vi: 'Hà Nội'; En: 'Hanoi'; Off: 420; Dst: '-'), (Id: 'tokyo'; Vi: 'Tokyo'; En: 'Tokyo'; Off: 540; Dst: '-'),   {noi18n}
     (Id: 'seoul'; Vi: 'Seoul'; En: 'Seoul'; Off: 540; Dst: '-'), (Id: 'beijing'; Vi: 'Bắc Kinh'; En: 'Beijing'; Off: 480; Dst: '-'),   {noi18n}
@@ -612,6 +612,28 @@ var
     Result := n > 0;
   end;
 
+  function Wifi: Boolean;
+  var
+    code, pw: string;
+  begin
+    code := TvWifiText(J.Get('ssid', ''), J.Get('wifiPass', ''));
+    if code = '' then
+      Exit(False);
+    R(28, 24, 162, 162, 14, WHITE);
+    Add('q', 40, 36, 138, 138, 0, 'r', 0, 0, $FF000000, code);
+    T(214, 24, 318, 34, 24, 'b', 0, acc, IfThen(en, 'GUEST WI-FI', 'WI-FI CHO KHÁCH'));   {noi18n}
+    T(214, 60, 318, 50, 36, 'h', 0, WHITE, J.Get('ssid', ''));
+    pw := J.Get('wifiPass', '');
+    if pw = '' then
+      pw := IfThen(en, 'No password', 'Không cần mật khẩu')   {noi18n}
+    else
+      pw := IfThen(en, 'Password: ', 'Mật khẩu: ') + pw;   {noi18n}
+    T(214, 112, 318, 36, 25, 'b', 0, WHITE, pw);
+    T(214, 150, 318, 34, 22, 'r', 0, SOFT, IfThen(en, 'Scan the code to connect', 'Quét mã để kết nối'));   {noi18n}
+    ch := 210;
+    Result := True;
+  end;
+
   function Fill(const Id: string): Boolean;
   begin
     Result := True;
@@ -638,6 +660,7 @@ var
       'upcoming': Upcoming;
       'quote': Result := Quote;
       'world': Result := World;
+      'wifi': Result := Wifi;
     else
       Result := False;
     end;
@@ -746,10 +769,10 @@ function TvPresets: TTvPresets;
 begin
   Result := nil;
   P(_('Tối giản'), 'corner', '', False);
-  P(_('Lễ tân'), 'center', 'welcome week quote', True);
-  P(_('Phòng họp'), 'corner', 'welcome week countdown world', False);
+  P(_('Lễ tân'), 'center', 'welcome week wifi', True);
+  P(_('Phòng họp'), 'corner', 'welcome week countdown wifi', False);
   P(_('Văn phòng'), 'board', 'month almanac countdown upcoming welcome', True);
-  P(_('Cửa hàng'), 'center', 'welcome countdown quote', False, True);
+  P(_('Cửa hàng'), 'center', 'welcome countdown wifi', False, True);
   P(_('Gia đình'), 'corner', 'month upcoming quote', True);
   P(_('Lịch vạn niên'), 'corner', 'almanac month', True);
   P(_('Di chuyển (TV OLED)'), 'float', '', True);
@@ -767,6 +790,7 @@ begin
     'upcoming': Result := _('Ngày lễ sắp tới');
     'quote': Result := _('Trích dẫn');
     'world': Result := _('Giờ thế giới');
+    'wifi': Result := _('QR kết nối Wi-Fi');
   else
     Result := Id;
   end;

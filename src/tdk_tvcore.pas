@@ -147,6 +147,8 @@ function TvDateText(T: TDateTime; const Lang: string): string;
 function TvLunarText(T: TDateTime; const Lang: string): string;
 function TvClockText(T: TDateTime; H24: Boolean): string;
 function NoticeActive(const AFrom, ATo, Days: string; Minute, Weekday: Integer): Boolean;
+{ nội dung mã QR kết nối Wi-Fi; '' nếu chưa có tên mạng }
+function TvWifiText(const Ssid, Pass: string): string;
 function QrEncode(const S: string): TQrMatrix;       // rỗng nếu chữ quá dài
 
 { xóa thư mục nháp do TTvProfile tạo (chỉ các tệp bên trong nó) }
@@ -1831,18 +1833,24 @@ begin
   end;
 end;
 
+function TvWifiText(const Ssid, Pass: string): string;
+begin
+  if Trim(Ssid) = '' then
+    Result := ''
+  else if Pass = '' then
+    Result := 'WIFI:T:nopass;S:' + WifiEsc(Ssid) + ';;'
+  else
+    Result := 'WIFI:T:WPA;S:' + WifiEsc(Ssid) + ';P:' + WifiEsc(Pass) + ';;';
+end;
+
 function TTvProfile.QrText: string;
 begin
   Result := '';
   if Str('qr') = 'link' then
     Result := Str('qrLink')
-  else if (Str('qr') = 'wifi') and (Str('ssid') <> '') then
-  begin
-    if Str('wifiPass') = '' then
-      Result := 'WIFI:T:nopass;S:' + WifiEsc(Str('ssid')) + ';;'
-    else
-      Result := 'WIFI:T:WPA;S:' + WifiEsc(Str('ssid')) + ';P:' + WifiEsc(Str('wifiPass')) + ';;';
-  end;
+  // đã có widget Wi-Fi thì không hiện trùng ở góc
+  else if (Str('qr') = 'wifi') and ((Str('layout') = 'float') or not HasWidget('wifi')) then
+    Result := TvWifiText(Str('ssid'), Str('wifiPass'));
 end;
 
 { ───────── TTvLink ───────── }

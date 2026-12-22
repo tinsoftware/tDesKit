@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1601] of string = (
+  EMB_EN: array[0..1603] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d máy',
@@ -460,8 +460,6 @@ const
     'The two computers run different tDesKit versions – update both.',
     'Hiện con trỏ chuột',
     'Show mouse cursor',
-    'Hiện mã QR',
-    'Show QR code',
     'Hiện ô giới thiệu app tinsoftware ở thanh trạng thái',
     'Show tinsoftware app suggestions in the status bar',
     'Hãy nhập hoặc dán mã kích hoạt.',
@@ -758,8 +756,10 @@ const
     'Pro key (annual) expired on %s – renew to keep using PRO features',
     'Mã Pro vĩnh viễn được cập nhật tới %s – bản này phát hành %s. Dùng bản cũ hơn hoặc gia hạn cập nhật.',
     'Perpetual Pro key includes updates until %s – this build was released %s. Use an older build or renew updates.',
-    'Mã QR',
-    'QR code',
+    'Mã QR ở góc màn hình',
+    'QR code in the corner',
+    'Mã QR, Wi-Fi',
+    'QR code, Wi-Fi',
     'Mã không đúng dạng: mã ngắn TDK-XXXX-XXXX-XXXX-XXXX hoặc mã dài bắt đầu bằng TDK1-. Mã trọn bộ tKit: TKS-… / TKS1-….',
     'Invalid key format: short key TDK-XXXX-XXXX-XXXX-XXXX or long key starting with TDK1-. tKit bundle key: TKS-… / TKS1-….',
     'Mã kích hoạt',
@@ -966,6 +966,8 @@ const
     'Chakra Petch, Exo 2 fonts (SIL OFL) · Lucide icons (ISC) · FFmpeg (LGPL / GPL, run as a separate program).',
     'Phần miễn phí (điều khiển từ xa trong mạng nội bộ, quay màn hình…) vẫn dùng bình thường khi hết dùng thử.',
     'The free part (remote control on the local network, screen recording…) keeps working after the trial ends.',
+    'QR kết nối Wi-Fi',
+    'Wi-Fi QR code',
     'Quay màn hình',
     'Screen recording',
     'Quay màn hình không giới hạn thời lượng',
