@@ -58,8 +58,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#3-tremote--điều-khiển-từ-xa">3. tRemote – Điều khiển từ xa</a>
 <a href="#4-trecord--quay-màn-hình-bản-sơ-bộ">4. tRecord – Quay màn hình (bản sơ bộ)</a>
 <a href="#5-tshare--trình-chiếu-cho-nhiều-người-xem">5. tShare – Trình chiếu cho nhiều người xem</a>
-<a href="#6-dòng-lệnh">6. Dòng lệnh</a>
-<a href="#7-hỏi-đáp">7. Hỏi đáp</a></nav>
+<a href="#6-ttvkit--soạn-màn-hình-tv">6. tTVKit – Soạn màn hình TV</a>
+<a href="#7-dòng-lệnh">7. Dòng lệnh</a>
+<a href="#8-hỏi-đáp">8. Hỏi đáp</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tdeskit">Hướng dẫn sử dụng tDesKit</h1>
 <p>tDesKit là bộ công cụ máy tính của tinsoftware: <strong>điều khiển máy tính khác trong mạng nội bộ</strong> và <strong>quay màn hình</strong> chính xác từng pixel. Một cửa sổ, 2 chế độ đã chạy được: <strong>tRemote</strong> điều khiển từ xa, <strong>tRecord</strong> quay màn hình. Các phần khác (chụp màn hình, ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.</p>
 <blockquote><p>Bản thử nghiệm 0.1. Gặp lỗi hoặc cần thêm tính năng: tinsoftware89@gmail.com</p></blockquote>
@@ -73,7 +74,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Đổi chỗ cài (Windows):</strong> Cài đặt › Bản quyền &amp; cập nhật › <strong>Thư mục cài</strong> › <strong>Di chuyển…</strong> – chọn thư mục mới (trống, hoặc app tự tạo thư mục con <code>tDesKit</code>), app chép cả thư mục (cấu hình, ffmpeg) sang, mở lại ở chỗ mới, xoá chỗ cũ và sửa lối tắt Desktop / Start menu. Máy đang nhận kết nối thì vào tRemote bấm <strong>Mở tường lửa…</strong> một lần nữa (luật tường lửa gắn với đường dẫn exe).</li>
 </ul>
 <h2 id="2-màn-hình-chính">2. Màn hình chính</h2>
-<p>Bấm một thẻ để mở chế độ; nút <strong>Trang chính</strong> (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, <strong>thanh đầu</strong> có nút chuyển thẳng sang chế độ khác – hoặc <strong>Ctrl+1</strong> (tRemote), <strong>Ctrl+2</strong> (tRecord), <strong>Ctrl+3</strong> (tShare – trình chiếu).</p>
+<p>Bấm một thẻ để mở chế độ; nút <strong>Trang chính</strong> (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, <strong>thanh đầu</strong> có nút chuyển thẳng sang chế độ khác – hoặc <strong>Ctrl+1</strong> (tRemote), <strong>Ctrl+2</strong> (tRecord), <strong>Ctrl+3</strong> (tShare – trình chiếu), <strong>Ctrl+4</strong> (tTVKit – soạn màn hình TV).</p>
 <p><strong>Thanh đầu:</strong> bấm <strong>logo / tên app</strong> (góc trái) để mở <strong>Giới thiệu</strong>. Bên phải: <strong>nút phiên bản</strong> · <strong>Ngôn ngữ</strong> (VI / EN) · <strong>Cỡ chữ</strong> (90 – 175 %) · <strong>Hướng dẫn</strong> (F1) · <strong>Giới thiệu</strong> · <strong>Cài đặt</strong> (Ctrl+,).</p>
 <p><strong>Nút phiên bản</strong> luôn hiện số bản đang dùng, màu cho biết tình trạng cập nhật:</p>
 <ul>
@@ -138,7 +139,21 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Trình chiếu và điều khiển từ xa dùng chung cổng nhận kết nối: đang trình chiếu vẫn bật / tắt nhận điều khiển ở tRemote được.</li>
 <li>Đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi trình chiếu.</li>
 </ol>
-<h2 id="6-dòng-lệnh">6. Dòng lệnh</h2>
+<h2 id="6-ttvkit--soạn-màn-hình-tv">6. tTVKit – Soạn màn hình TV</h2>
+<p>Soạn màn hình chờ mang thương hiệu cho <strong>Android TV / Google TV</strong> ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app <strong>tTVKit</strong> (app Android riêng, từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.</p>
+<ol>
+<li>Mở tDesKit › <strong>tTVKit</strong> (Ctrl+4). Cột trái có 5 phần: <strong>Thương hiệu</strong> (logo, tên, câu giới thiệu, bố cục, màu nhấn), <strong>Nền</strong> (màu chuyển hoặc ảnh và video), <strong>Giờ, lịch, thời tiết</strong>, <strong>Thông báo</strong> (đặt được giờ và ngày hiện), <strong>Mã QR</strong> (link hoặc Wi-Fi cho khách).</li>
+<li>Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.</li>
+<li>Trên TV, mở app tTVKit: màn hình hiện <strong>địa chỉ</strong> và <strong>mã PIN</strong> 6 số. Nhập vào khung <strong>Gửi sang TV</strong> rồi bấm <strong>Gửi sang TV</strong> – TV nhận xong sẽ chiếu thử luôn.</li>
+<li><strong>Lấy từ TV</strong> đưa hồ sơ đang dùng trên TV về máy tính để sửa. <strong>Lưu hồ sơ</strong> ghi ra một file <code>.zip</code> gồm cài đặt, logo, ảnh, video – mở lại được ở đây hoặc trong app tTVKit; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.</li>
+<li>Gửi sang TV <strong>thay toàn bộ</strong> cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm <strong>Lấy từ TV</strong> rồi <strong>Lưu hồ sơ</strong> trước.</li>
+<li>Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu.</li>
+<li>Ảnh lớn hơn 4K được thu nhỏ và xoay đúng chiều khi thêm. Video và ảnh WebP cần ffmpeg để hiện trong khung xem trước; không có ffmpeg vẫn gửi được, khung xem trước chỉ ghi tên file.</li>
+<li>Nhiệt độ trong khung xem trước là số minh họa – TV tự lấy thời tiết thật (nguồn MET Norway).</li>
+<li>Máy tính và TV nối thẳng với nhau trong mạng nội bộ, không mã hóa đường truyền: chỉ gửi trong mạng bạn tin cậy, và chỉ dùng Wi-Fi dành cho khách trong mã QR.</li>
+<li>Hiện vẽ gần giống TV, chưa có: ảnh trôi chậm, chuyển cảnh, khối di chuyển của bố cục <em>Di chuyển</em>.</li>
+</ol>
+<h2 id="7-dòng-lệnh">7. Dòng lệnh</h2>
 <p><code>tDesKit-cli</code> (hoặc <code>tDesKit</code> kèm tham số) chạy không cần cửa sổ:</p>
 <pre><code>tDesKit-cli --host [--password &lt;mk&gt;] [--fixed-password &lt;mk cố định&gt;] [--port 47590] [--name &lt;tên&gt;] [--alias &lt;alias&gt;]
 tDesKit-cli --connect 432374671 --password &lt;mk&gt; --seconds 10        (ID 9 số – tự xác minh)
@@ -152,9 +167,12 @@ tDesKit-cli --connect 432374671 --password &lt;mk&gt; --get &quot;C:\Users\Publi
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 tDesKit-cli --service-install [--fixed-password &lt;mk cố định&gt;]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)
+tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (gửi sang TV)
+tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
 tDesKit-cli --selftest-crypto</code></pre>
 <p><code>--host</code> dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ <code>--password</code> hoặc biến môi trường <code>TDK_PASSWORD</code> (không có thì app tạo mật khẩu một lần và in ra).</p>
-<h2 id="7-hỏi-đáp">7. Hỏi đáp</h2>
+<h2 id="8-hỏi-đáp">8. Hỏi đáp</h2>
 <ul>
 <li><strong>Không tìm thấy / không kết nối được?</strong> Hai máy phải cùng mạng; máy kia đã tích <em>Nhận kết nối</em> và bấm <strong>Mở tường lửa…</strong> (nếu app báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và <code>ping</code> địa chỉ máy kia.</li>
 <li><strong>Có cần Internet / tài khoản không?</strong> Không. Bản này chỉ kết nối trực tiếp trong mạng nội bộ / VPN.</li>

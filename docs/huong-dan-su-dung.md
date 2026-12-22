@@ -24,7 +24,7 @@ ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong
 
 Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm.
 Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord),
-**Ctrl+3** (tShare – trình chiếu).
+**Ctrl+3** (tShare – trình chiếu), **Ctrl+4** (tTVKit – soạn màn hình TV).
 
 **Thanh đầu:** bấm **logo / tên app** (góc trái) để mở **Giới thiệu**. Bên phải: **nút phiên bản** · **Ngôn ngữ** (VI / EN) ·
 **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
@@ -134,7 +134,29 @@ Nhiều người cùng xem màn hình của bạn trong mạng nội bộ / VPN 
 - Trình chiếu và điều khiển từ xa dùng chung cổng nhận kết nối: đang trình chiếu vẫn bật / tắt nhận điều khiển ở tRemote được.
 - Đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi trình chiếu.
 
-## 6. Dòng lệnh
+## 6. tTVKit – Soạn màn hình TV
+
+Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app
+**tTVKit** (app Android riêng, từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.
+
+1. Mở tDesKit › **tTVKit** (Ctrl+4). Cột trái có 5 phần: **Thương hiệu** (logo, tên, câu giới thiệu, bố cục, màu nhấn), **Nền** (màu
+   chuyển hoặc ảnh và video), **Giờ, lịch, thời tiết**, **Thông báo** (đặt được giờ và ngày hiện), **Mã QR** (link hoặc Wi-Fi cho khách).
+2. Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
+3. Trên TV, mở app tTVKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận
+   xong sẽ chiếu thử luôn.
+4. **Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở
+   lại được ở đây hoặc trong app tTVKit; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
+
+- Gửi sang TV **thay toàn bộ** cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm **Lấy từ TV** rồi **Lưu hồ sơ** trước.
+- Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu.
+- Ảnh lớn hơn 4K được thu nhỏ và xoay đúng chiều khi thêm. Video và ảnh WebP cần ffmpeg để hiện trong khung xem trước; không có ffmpeg
+  vẫn gửi được, khung xem trước chỉ ghi tên file.
+- Nhiệt độ trong khung xem trước là số minh họa – TV tự lấy thời tiết thật (nguồn MET Norway).
+- Máy tính và TV nối thẳng với nhau trong mạng nội bộ, không mã hóa đường truyền: chỉ gửi trong mạng bạn tin cậy, và chỉ dùng Wi-Fi dành
+  cho khách trong mã QR.
+- Hiện vẽ gần giống TV, chưa có: ảnh trôi chậm, chuyển cảnh, khối di chuyển của bố cục *Di chuyển*.
+
+## 7. Dòng lệnh
 
 `tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
 
@@ -151,13 +173,16 @@ tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" 
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 tDesKit-cli --service-install [--fixed-password <mk cố định>]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)
+tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (gửi sang TV)
+tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
 tDesKit-cli --selftest-crypto
 ```
 
 `--host` dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép;
 mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD` (không có thì app tạo mật khẩu một lần và in ra).
 
-## 7. Hỏi đáp
+## 8. Hỏi đáp
 
 - **Không tìm thấy / không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối* và bấm **Mở tường lửa…** (nếu app
   báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và `ping` địa chỉ máy kia.

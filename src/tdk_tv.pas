@@ -1,0 +1,1864 @@
+{ tDesKit – thẻ **tTVKit**: soạn màn hình chờ thương hiệu cho Android TV / Google TV (app tTVKit trên TV).
+  - Trái: các mục cài đặt (thương hiệu, nền, giờ & thời tiết, thông báo, mã QR) – sửa tới đâu xem trước tới đó, bản nháp tự lưu
+    trong DataDir/tv.
+  - Phải: TTvPreview – khung 16:9 vẽ theo đúng bố cục SaverView.kt của tTVKit (tọa độ gốc 1920 × 1080) + khung Gửi sang TV
+    (địa chỉ + mã PIN đang hiện trên TV).
+  - Mở / Lưu hồ sơ .zip dùng chung với tTVKit. Gửi, lấy, thêm ảnh chạy nền qua RunWork; trong lúc đó khóa cột trái.
+  Phần không giao diện: tdk_tvcore. }
+unit tdk_tv;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Math, Controls, Graphics, ExtCtrls, StdCtrls, Forms, Dialogs, LCLType, LCLIntf, Types, GraphType, IntfGraphics, FPImage,
+  tdk_ui, tdk_combo, tdk_field, tdk_modes, tdk_view, tdk_tvcore;
+
+type
+  { đọc + cắt ảnh nền đúng cỡ khung xem trước, trong luồng nền }
+  TBgLoad = class(TThread)
+  private
+    FFile: string;
+    FW, FH: Integer;
+  protected
+    procedure Execute; override;
+  public
+    Img: TRaster;
+    Ok: Boolean;
+    constructor Create(const AFile: string; AW, AH: Integer);
+  end;
+
+  { TTvPreview }
+
+  TTvPreview = class(TCustomControl)
+  private
+    FProf: TTvProfile;
+    FBmp, FMask: TBitmap;
+    FSig, FBgKey, FWantKey: string;
+    FBg: TRaster;
+    FBgOk: Boolean;
+    FLogo: TRaster;
+    FLogoRev: Integer;
+    FLoad: TBgLoad;
+    FStart: QWord;
+    FTick: TTimer;
+    procedure Tick(Sender: TObject);
+    procedure Build(W, H: Integer; const ANotice: string);
+    function ScreenRect: TRect;
+  protected
+    procedure Paint; override;
+    procedure Resize; override;
+  public
+    constructor Create(AOwner: TComponent; AProf: TTvProfile); reintroduce;
+    destructor Destroy; override;
+    { chiếu ngay ảnh thứ I }
+    procedure ShowSlide(I: Integer);
+  end;
+
+  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice);
+
+  { TTvView }
+
+  TTvView = class(TModeView)
+  private
+    P: TTvProfile;
+    Link: TTvLink;
+    PL: TScrollBox;
+    PR, PSend: TPanel;
+    Preview: TTvPreview;
+    FRows: array of record
+      Box: TPanel;
+      Kind: TRowKind;
+    end;
+    FBinds: array of record
+      C: TControl;
+      Key: string;
+      Vals: TStringArray;
+    end;
+    FLock: Boolean;
+    FFile, FTmp, FSrcErr: string;
+    FAdd: TStringList;
+    FSending: Boolean;
+    LstMedia, LstNotice: TListBox;
+    ENotice: TMemo;
+    EFrom, ETo, EAddr, EPin: TEdit;
+    CDays, CCity: TTdkCombo;
+    LLogo: TLabel;
+    BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch: TTdkButton;
+    LProg, LSend, LAddr, LPin: TLabel;
+    FProgTimer: TTimer;
+    function Row(K: TRowKind; H: Integer): TPanel;
+    procedure Bind(C: TControl; const Key: string);
+    function Cap(B: TWinControl; const T: string; X, Y, W: Integer; Col: TColor): TLabel;
+    procedure RowHead(const T, AIcon: string);
+    procedure RowEdit(K: TRowKind; const T, Key: string; MaxLen: Integer);
+    procedure RowCombo(K: TRowKind; const T, Key: string; const Vals, Names: array of string);
+    procedure RowSpin(K: TRowKind; const T, Key: string; Lo, Hi, Step: Integer);
+    procedure RowCheck(K: TRowKind; const T1, K1, T2, K2: string);
+    procedure RowColor(K: TRowKind; const T1, K1, T2, K2: string);
+    function MkBtn(B: TWinControl; const T, AIcon: string; Kind: TBtnKind; Ev: TNotifyEvent): TTdkButton;
+    procedure BuildLeft;
+    procedure BuildRight;
+    procedure Relayout(Sender: TObject);
+    procedure SendResize(Sender: TObject);
+    procedure LoadUi;
+    procedure LoadMediaList(Keep: Boolean);
+    procedure LoadNotices(Sel: Integer);
+    procedure LoadNoticeFields;
+    procedure Edited(Sender: TObject);
+    procedure SwatchPaint(Sender: TObject);
+    procedure SwatchClick(Sender: TObject);
+    procedure CityChange(Sender: TObject);
+    procedure NewClick(Sender: TObject);
+    procedure OpenClick(Sender: TObject);
+    procedure SaveClick(Sender: TObject);
+    procedure LogoClick(Sender: TObject);
+    procedure LogoDelClick(Sender: TObject);
+    procedure MediaAddClick(Sender: TObject);
+    procedure MediaDelClick(Sender: TObject);
+    procedure MediaPick(Sender: TObject);
+    procedure NoticeAddClick(Sender: TObject);
+    procedure NoticeDelClick(Sender: TObject);
+    procedure NoticePick(Sender: TObject);
+    procedure NoticeEdited(Sender: TObject);
+    procedure SendClick(Sender: TObject);
+    procedure FetchClick(Sender: TObject);
+    procedure ProgTick(Sender: TObject);
+    procedure WorkAdd;
+    procedure AddDone(Ok: Boolean; const Err: string);
+    procedure WorkSend;
+    procedure SendDone(Ok: Boolean; const Err: string);
+    procedure WorkFetch;
+    procedure FetchDone(Ok: Boolean; const Err: string);
+    function StartJob(W: TWorkProc; const Msg: string; Done: TJobDone): Boolean;
+    procedure EndJob;
+    procedure AddFiles(L: TStrings);
+    procedure OpenProfile(const FN: string);
+    function ReplaceOk: Boolean;
+    function AddrFile: string;
+    function Target: Boolean;
+  public
+    constructor Create(AOwner: TComponent; AMode: TMode); override;
+    destructor Destroy; override;
+    procedure OpenFile(const FN: string); override;
+    procedure OpenFiles(Files: TStrings); override;
+    function Accepts(const FN: string): Boolean; override;
+    function HandleKey(Key: Word; Shift: TShiftState): Boolean; override;
+    function CanLeave: Boolean; override;
+  end;
+
+implementation
+
+uses
+  StrUtils, DateUtils, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent;
+
+const
+  { cùng danh sách với trang tùy chỉnh trên TV; tên riêng – không dịch }
+  CITY: array[0..19] of record N: string; La, Lo: Double; end = (
+    (N: 'Hà Nội'; La: 21.03; Lo: 105.85), (N: 'TP. Hồ Chí Minh'; La: 10.78; Lo: 106.7),   {noi18n}
+    (N: 'Đà Nẵng'; La: 16.05; Lo: 108.2), (N: 'Hải Phòng'; La: 20.86; Lo: 106.68),   {noi18n}
+    (N: 'Cần Thơ'; La: 10.03; Lo: 105.78), (N: 'Huế'; La: 16.46; Lo: 107.59),   {noi18n}
+    (N: 'Nha Trang'; La: 12.24; Lo: 109.19), (N: 'Đà Lạt'; La: 11.94; Lo: 108.44),   {noi18n}
+    (N: 'Vũng Tàu'; La: 10.35; Lo: 107.08), (N: 'Biên Hòa'; La: 10.95; Lo: 106.82),   {noi18n}
+    (N: 'Thủ Dầu Một'; La: 10.98; Lo: 106.65), (N: 'Quy Nhơn'; La: 13.77; Lo: 109.22),   {noi18n}
+    (N: 'Buôn Ma Thuột'; La: 12.67; Lo: 108.04), (N: 'Vinh'; La: 18.68; Lo: 105.68),   {noi18n}
+    (N: 'Thanh Hóa'; La: 19.81; Lo: 105.78), (N: 'Hạ Long'; La: 20.95; Lo: 107.08),   {noi18n}
+    (N: 'Bắc Ninh'; La: 21.19; Lo: 106.07), (N: 'Thái Nguyên'; La: 21.59; Lo: 105.85),   {noi18n}
+    (N: 'Phú Quốc'; La: 10.22; Lo: 103.96), (N: 'Cà Mau'; La: 9.18; Lo: 105.15));   {noi18n}
+  DAYS: array[0..2] of string = ('all', 'work', 'weekend');
+
+{ ───────── TBgLoad ───────── }
+
+constructor TBgLoad.Create(const AFile: string; AW, AH: Integer);
+begin
+  FFile := AFile;
+  FW := AW;
+  FH := AH;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TBgLoad.Execute;
+var
+  r: TRaster;
+  e, t: string;
+begin
+  try
+    // video và WebP: nhờ ffmpeg lấy một khung hình (chưa có ffmpeg thì khung xem trước ghi tên tệp)
+    Ok := (TvMediaKind(FFile) = 'i') and RasterLoad(FFile, FW, FH, r, e);
+    if not Ok and FFmpegReady then
+    begin
+      t := TempName('.png');
+      if GrabFrame(FFile, IfThen(TvMediaKind(FFile) = 'v', 1, 0), '', 1920, 1080, t, e) or
+        GrabFrame(FFile, 0, '', 1920, 1080, t, e) then
+        Ok := RasterLoad(t, 0, 0, r, e);
+      SysUtils.DeleteFile(t);
+    end;
+    if Ok then
+      Img := RasterCover(r, FW, FH);
+  except
+    Ok := False;
+  end;
+end;
+
+{ ───────── TTvPreview ───────── }
+
+constructor TTvPreview.Create(AOwner: TComponent; AProf: TTvProfile);
+begin
+  inherited Create(AOwner);
+  FProf := AProf;
+  FLogoRev := -1;
+  ControlStyle := ControlStyle + [csOpaque];
+  FBmp := TBitmap.Create;
+  FMask := TBitmap.Create;
+  FStart := GetTickCount64;
+  FTick := TTimer.Create(Self);
+  FTick.Interval := 200;
+  FTick.OnTimer := @Tick;
+  FTick.Enabled := True;
+end;
+
+destructor TTvPreview.Destroy;
+begin
+  FTick.Enabled := False;
+  if FLoad <> nil then
+  begin
+    FLoad.WaitFor;
+    FLoad.Free;
+  end;
+  FBmp.Free;
+  FMask.Free;
+  inherited Destroy;
+end;
+
+procedure TTvPreview.ShowSlide(I: Integer);
+var
+  n: Integer;
+  now64: QWord;
+begin
+  n := Length(FProf.MediaFiles);
+  now64 := GetTickCount64;
+  if (I >= 0) and (I < n) then
+    FStart := now64 - QWord(I) * QWord(FProf.Int('slideSec')) * 1000;
+  FSig := '';
+end;
+
+{ phần màn hình 16:9 lớn nhất nằm giữa control, chừa viền TV }
+function TTvPreview.ScreenRect: TRect;
+var
+  w, h: Integer;
+begin
+  w := Max(32, ClientWidth - S(24));
+  h := Max(18, ClientHeight - S(24));
+  if w * 9 > h * 16 then
+    w := h * 16 div 9
+  else
+    h := w * 9 div 16;
+  Result := Bounds((ClientWidth - w) div 2, (ClientHeight - h) div 2, w, h);
+end;
+
+procedure TTvPreview.Resize;
+begin
+  inherited Resize;
+  FSig := '';
+end;
+
+procedure TTvPreview.Tick(Sender: TObject);
+var
+  r: TRect;
+  m, n: TStringArray;
+  sec, k: Integer;
+  key, sg, nt: string;
+begin
+  if not IsVisible then
+    Exit;
+  r := ScreenRect;
+  sec := (GetTickCount64 - FStart) div 1000;
+  key := '';
+  if FProf.Str('bgMode') = 'media' then
+  begin
+    m := FProf.MediaFiles;
+    if Length(m) > 0 then
+      key := m[(sec div Max(1, FProf.Int('slideSec'))) mod Length(m)];
+  end;
+  if key <> '' then
+    key := Format('%s|%dx%d', [key, r.Width, r.Height]);
+  if (FLoad <> nil) and FLoad.Finished then
+  begin
+    FLoad.WaitFor;
+    FBgKey := FWantKey;
+    FBgOk := FLoad.Ok;
+    FBg := FLoad.Img;
+    FreeAndNil(FLoad);
+  end;
+  if key = '' then
+    FBgKey := ''
+  else if (key <> FBgKey) and (FLoad = nil) then
+  begin
+    FWantKey := key;
+    FLoad := TBgLoad.Create(FProf.MediaDir + Copy(key, 1, Pos('|', key) - 1), r.Width, r.Height);
+  end;
+  nt := '';
+  n := FProf.ActiveNotices(Now);
+  if Length(n) > 0 then
+  begin
+    k := ((GetTickCount64 div 1000) div Max(1, FProf.Int('noticeSec'))) mod Length(n);
+    nt := n[k];
+  end;
+  sg := Format('%d|%dx%d|%s|%s|%s', [FProf.Rev, r.Width, r.Height, FormatDateTime('yymmddhhnn', Now), FBgKey, nt]);
+  if sg <> FSig then
+  begin
+    FSig := sg;
+    Build(r.Width, r.Height, nt);
+    Invalidate;
+  end;
+end;
+
+procedure RasterToBmp(const R: TRaster; B: TBitmap);
+var
+  raw: TRawImage;
+begin
+  raw.Init;
+  raw.Description.Init_BPP32_B8G8R8_BIO_TTB(R.W, R.H);
+  raw.Data := @R.Px[0];
+  raw.DataSize := R.W * R.H * 4;
+  B.LoadFromRawImage(raw, False);
+end;
+
+{ làm nhòe một kênh – hai lượt trung bình trượt, gần giống bóng chữ của TV }
+procedure BlurMask(var M: array of Byte; W, H, Rad: Integer);
+var
+  t: array of Byte;
+  x, y, k, sum, pass: Integer;
+begin
+  if Rad < 1 then
+    Exit;
+  t := nil;
+  SetLength(t, W * H);
+  for pass := 1 to 2 do
+  begin
+    for y := 0 to H - 1 do
+    begin
+      sum := 0;
+      for k := -Rad to Rad do
+        sum := sum + M[y * W + EnsureRange(k, 0, W - 1)];
+      for x := 0 to W - 1 do
+      begin
+        t[y * W + x] := sum div (2 * Rad + 1);
+        sum := sum + M[y * W + Min(W - 1, x + Rad + 1)] - M[y * W + Max(0, x - Rad)];
+      end;
+    end;
+    for x := 0 to W - 1 do
+    begin
+      sum := 0;
+      for k := -Rad to Rad do
+        sum := sum + t[EnsureRange(k, 0, H - 1) * W + x];
+      for y := 0 to H - 1 do
+      begin
+        M[y * W + x] := sum div (2 * Rad + 1);
+        sum := sum + t[Min(H - 1, y + Rad + 1) * W + x] - t[Max(0, y - Rad) * W + x];
+      end;
+    end;
+  end;
+end;
+
+{ dựng một khung hình – mọi số đo theo màn hình 1920 × 1080 như SaverView.kt, nhân tỉ lệ F }
+procedure TTvPreview.Build(W, H: Integer; const ANotice: string);
+type
+  TItem = record
+    Kind: Char;                // 't' chữ, 'i' ảnh, 'w' biểu tượng thời tiết
+    T: string;
+    Head, Bold, Shade: Boolean;
+    Px, X, Y, IW: Integer;     // X, Y, IW theo điểm ảnh khung xem trước
+    Col: TColor;
+    Img: TRaster;
+  end;
+var
+  its: array of TItem;
+  base, logo, qrImg: TRaster;
+  F: Double;
+  qrTop, qrW: Integer;
+
+  function U(V: Double): Integer;
+  begin
+    Result := Round(V * F);
+  end;
+
+  procedure SetFont(C: TCanvas; const It: TItem);
+  begin
+    // TV dùng bản SemiBold – trên Windows đó là một họ phông riêng
+    if It.Head and BrandFontsOk then
+      C.Font.Name := FontHead + ' SemiBold'   {noi18n}
+    else if It.Head then
+      C.Font.Name := UIFontHead
+    else
+      C.Font.Name := UIFontBody;
+    C.Font.Height := -Max(4, Round(It.Px * F));
+    if It.Bold then
+      C.Font.Style := [fsBold]
+    else
+      C.Font.Style := [];
+    C.Font.Quality := fqAntialiased;
+  end;
+
+  { thêm chữ trong ô rộng BW bắt đầu ở X; Al 0 trái, 1 giữa, 2 phải; tự xuống dòng, quá MaxL dòng thì "…". Trả về Y kế tiếp }
+  function AddText(const T: string; Head, Bold: Boolean; Px: Integer; Col: TColor; Al, X, BW, Y, MaxL: Integer;
+    Spacing: Double = 1; Shade: Boolean = True): Integer;
+  var
+    it: TItem;
+    rest, ln, wd: string;
+    n, q, tw, lh: Integer;
+  begin
+    it.Kind := 't';
+    it.Head := Head;
+    it.Bold := Bold;
+    it.Shade := Shade;
+    it.Px := Px;
+    it.Col := Col;
+    it.Img.Px := nil;
+    SetFont(FBmp.Canvas, it);
+    lh := FBmp.Canvas.TextHeight('Ậg');   {noi18n}
+    rest := Trim(StringReplace(StringReplace(T, #13, '', [rfReplaceAll]), #10, ' ', [rfReplaceAll]));
+    n := 0;
+    while (rest <> '') and (n < MaxL) do
+    begin
+      Inc(n);
+      ln := rest;
+      if FBmp.Canvas.TextWidth(ln) > BW then
+      begin
+        if n = MaxL then
+        begin
+          while (ln <> '') and (FBmp.Canvas.TextWidth(ln + '…') > BW) do   {noi18n}
+            ln := UTF8Copy(ln, 1, UTF8Length(ln) - 1);
+          ln := TrimRight(ln) + '…';   {noi18n}
+          rest := '';
+        end
+        else
+        begin
+          ln := '';
+          while True do
+          begin
+            q := PosEx(' ', rest, Length(ln) + 2);
+            if q = 0 then
+              q := Length(rest) + 1;
+            wd := Copy(rest, 1, q - 1);
+            if (FBmp.Canvas.TextWidth(wd) > BW) or (q > Length(rest)) then
+              Break;
+            ln := wd;
+          end;
+          if ln = '' then      // một từ dài hơn cả dòng – cắt theo chữ
+          begin
+            ln := wd;
+            while (UTF8Length(ln) > 1) and (FBmp.Canvas.TextWidth(ln) > BW) do
+              ln := UTF8Copy(ln, 1, UTF8Length(ln) - 1);
+          end;
+          rest := TrimLeft(Copy(rest, Length(ln) + 1, MaxInt));
+        end;
+      end
+      else
+        rest := '';
+      tw := FBmp.Canvas.TextWidth(ln);
+      it.T := ln;
+      it.IW := tw;
+      it.X := X + IfThen(Al = 0, 0, IfThen(Al = 1, (BW - tw) div 2, BW - tw));
+      it.Y := Y;
+      SetLength(its, Length(its) + 1);
+      its[High(its)] := it;
+      Y := Y + Round(lh * Spacing);
+    end;
+    Result := Y;
+  end;
+
+  procedure AddImg(const R: TRaster; X, Y: Integer);
+  begin
+    SetLength(its, Length(its) + 1);
+    with its[High(its)] do
+    begin
+      Kind := 'i';
+      Img := R;
+      IW := R.W;
+    end;
+    its[High(its)].X := X;
+    its[High(its)].Y := Y;
+  end;
+
+  procedure Shift(From, DX, DY: Integer);
+  var
+    i: Integer;
+  begin
+    for i := From to High(its) do
+    begin
+      its[i].X := its[i].X + DX;
+      its[i].Y := its[i].Y + DY;
+    end;
+  end;
+
+  function Brand(Al, X, BW, Y, LogoH, LogoW: Integer): Integer;
+  var
+    k: Double;
+  begin
+    if FLogo.W > 0 then
+    begin
+      k := Min(LogoW * F / FLogo.W, LogoH * F / FLogo.H);
+      logo := RasterScale(FLogo, Max(1, Round(FLogo.W * k)), Max(1, Round(FLogo.H * k)));
+      AddImg(logo, X + IfThen(Al = 0, 0, (BW - logo.W) div 2), Y);
+      Y := Y + logo.H;
+    end;
+    if FProf.Str('company') <> '' then
+      Y := AddText(FProf.Str('company'), True, False, IfThen(Al = 0, 52, 76), clWhite, Al, X, BW, Y + U(22), 2);
+    if FProf.Str('slogan') <> '' then
+      Y := AddText(FProf.Str('slogan'), False, False, IfThen(Al = 0, 32, 38), RGBToColor($E2, $E8, $F0), Al, X, BW, Y + U(12), 2);
+    Result := Y;
+  end;
+
+  function ClockBlock(Al, X, BW, Y, Px: Integer): Integer;
+  begin
+    if FProf.Bool('clock') then
+      Y := AddText(TvClockText(Now, FProf.Bool('clock24')), True, False, Px, clWhite, Al, X, BW, Y, 1);
+    if FProf.Bool('date') then
+      Y := AddText(TvDateText(Now, FProf.Str('lang')), False, True, 40, clWhite, Al, X, BW, Y + U(14), 1);
+    if FProf.Bool('lunar') then
+      Y := AddText(TvLunarText(Now, FProf.Str('lang')), False, False, 32, RGBToColor($E2, $E8, $F0), Al, X, BW, Y + U(10), 1);
+    Result := Y;
+  end;
+
+  { khối mã QR, căn đáy ở Bottom, mép phải ở Right; trả về bề rộng }
+  function QrBlock(Right, Bottom: Integer): Integer;
+  var
+    m: TQrMatrix;
+    n, i, j, side, pad, first, y, lw: Integer;
+    lb: string;
+  begin
+    Result := 0;
+    if FProf.QrText = '' then
+      Exit;
+    m := QrEncode(FProf.QrText);
+    n := Length(m);
+    if n = 0 then
+      Exit;
+    side := U(210);
+    pad := Max(2, U(14));
+    qrImg := RasterNew(n * 4, n * 4);
+    for j := 0 to n * 4 - 1 do
+      for i := 0 to n * 4 - 1 do
+        if m[j div 4][i div 4] then
+          qrImg.Px[j * n * 4 + i] := $FF000000
+        else
+          qrImg.Px[j * n * 4 + i] := $FFFFFFFF;
+    qrImg := RasterScale(qrImg, side, side);
+    lb := FProf.Str('qrLabel');
+    if (lb = '') and (FProf.Str('qr') = 'wifi') then
+      lb := 'Wi-Fi: ' + FProf.Str('ssid');   {noi18n}
+    first := Length(its);
+    AddImg(qrImg, pad, pad);
+    y := side + 2 * pad;
+    lw := side + 2 * pad;
+    if lb <> '' then
+    begin
+      y := AddText(lb, False, True, 28, clWhite, 1, 0, U(420), y + U(16), 2);
+      for i := first + 1 to High(its) do
+        lw := Max(lw, its[i].IW);
+      for i := first + 1 to High(its) do
+        its[i].X := its[i].X - (U(420) - lw) div 2;
+      its[first].X := (lw - side) div 2;
+    end;
+    Shift(first, Right - lw, Bottom - y);
+    qrTop := its[first].Y - pad;
+    qrW := its[first].X - pad;
+    Result := lw;
+  end;
+
+  procedure Weather(MaxSky: Integer);
+  var
+    first, i, tw, h1: Integer;
+    sk: string;
+    it: TItem;
+  begin
+    if not FProf.Bool('weather') then
+      Exit;
+    first := Length(its);
+    // số liệu thật do TV tự lấy – ở đây chỉ minh họa vị trí và cỡ chữ
+    h1 := AddText('29°', True, False, 60, clWhite, 0, U(106), W, 0, 1);   {noi18n}
+    sk := IfThen(FProf.Str('lang') = 'en', 'Partly cloudy', 'Ít mây');   {noi18n}
+    if FProf.Str('place') <> '' then
+      sk := FProf.Str('place') + ' · ' + sk;   {noi18n}
+    h1 := AddText(sk, False, False, 30, RGBToColor($E2, $E8, $F0), 0, U(106), MaxSky, h1 + U(6), 3);
+    tw := 0;
+    for i := first to High(its) do
+      tw := Max(tw, its[i].X + its[i].IW);
+    it := its[first];
+    it.Kind := 'w';
+    it.X := 0;
+    it.Y := (h1 - U(84)) div 2;
+    it.IW := U(84);
+    SetLength(its, Length(its) + 1);
+    its[High(its)] := it;
+    Shift(first, W - U(96) - tw, U(64));
+  end;
+
+var
+  i, j, x, y, a, edge, c1, c2, first, bot, nLines, nh, barH, qw: Integer;
+  t: Double;
+  mask: array of Byte;
+  li: TLazIntfImage;
+  acc: LongWord;
+  lerr: string;
+begin
+  F := W / 1920;
+  its := nil;
+  FBmp.SetSize(W, H);
+  if FLogoRev <> FProf.Rev then
+  begin
+    FLogoRev := FProf.Rev;
+    FLogo.W := 0;
+    if FProf.HasLogo then
+      if not RasterLoad(FProf.LogoFile, 0, 0, FLogo, lerr) then
+        FLogo.W := 0;
+  end;
+
+  // nền
+  if (FBgKey <> '') and FBgOk and (FBg.W = W) and (FBg.H = H) then
+  begin
+    base := FBg;
+    base.Px := Copy(FBg.Px);
+    a := FProf.Int('dim') * 255 div 100;
+    edge := Min(225, a + 90);
+    for y := 0 to H - 1 do
+    begin
+      // tối ở hai mép trên dưới, giữa theo mức làm tối
+      i := 255 - Round(a + (edge - a) * Abs(2 * y / Max(1, H - 1) - 1));
+      for x := 0 to W - 1 do
+      begin
+        c1 := base.Px[y * W + x];
+        base.Px[y * W + x] := $FF000000 or LongWord((c1 shr 16 and 255) * i div 255) shl 16 or
+          LongWord((c1 shr 8 and 255) * i div 255) shl 8 or LongWord((c1 and 255) * i div 255);
+      end;
+    end;
+  end
+  else
+  begin
+    base := RasterNew(W, H);
+    c1 := HexRgb(FProf.Str('color1'), 0);
+    c2 := HexRgb(FProf.Str('color2'), 0);
+    for y := 0 to H - 1 do
+      for x := 0 to W - 1 do
+      begin
+        t := (x * W + y * H) / (Int64(W) * W + Int64(H) * H);
+        base.Px[y * W + x] := $FF000000 or
+          LongWord(Round((c1 shr 16 and 255) * (1 - t) + (c2 shr 16 and 255) * t)) shl 16 or
+          LongWord(Round((c1 shr 8 and 255) * (1 - t) + (c2 shr 8 and 255) * t)) shl 8 or
+          LongWord(Round((c1 and 255) * (1 - t) + (c2 and 255) * t));
+      end;
+    if (FBgKey <> '') and not FBgOk then
+      AddText(Copy(FBgKey, 1, Pos('|', FBgKey) - 1), False, False, 30, RGBToColor($E2, $E8, $F0), 1, 0, W, U(16), 1);
+  end;
+
+  // bố cục
+  if FProf.Str('layout') = 'float' then
+  begin
+    first := Length(its);
+    i := Brand(1, U(96), W - 2 * U(96), 0, 170, 620);
+    y := ClockBlock(1, U(96), W - 2 * U(96), i + U(30), 150);
+    Shift(first, 0, (U(64) + H - U(60) - y) div 2);
+  end
+  else
+  begin
+    bot := H - U(60);
+    if ANotice <> '' then
+    begin
+      first := Length(its);
+      i := U(96) + U(28) + U(8) + U(26);
+      nh := AddText(ANotice, False, True, 38, clWhite, 0, i, W - U(96) - U(32) - i, 0, 2, 1.15, False);
+      nLines := Length(its) - first;
+      if nLines = 0 then
+        nh := 0;
+      barH := Max(nh, U(48)) + 2 * U(22);
+      Shift(first, 0, bot - barH + (barH - nh) div 2);
+      RasterFill(base, U(96), bot - barH, W - 2 * U(96), barH, U(18), $8C0B1220);
+      acc := $FF000000 or HexRgb(FProf.Str('accent'), $3D9BFF);
+      RasterFill(base, U(96) + U(28), bot - barH + (barH - U(48)) div 2, Max(2, U(8)), U(48), Max(1, U(4)), acc);
+      bot := bot - barH - U(40);
+    end;
+    qw := QrBlock(W - U(96), bot);
+    if FProf.Str('layout') = 'center' then
+    begin
+      Weather(U(370));
+      first := Length(its);
+      i := Brand(1, (W - U(1240)) div 2, U(1240), 0, 240, 680);
+      y := ClockBlock(1, (W - U(1240)) div 2, U(1240), i + U(48), 170);
+      // vùng trong lề, như Gravity.CENTER + bottomMargin
+      Shift(first, 0, U(64) + (H - U(64) - U(60) - IfThen(FProf.NoticeCount = 0, 0, U(90)) - y) div 2);
+    end
+    else
+    begin
+      Weather(W);
+      Brand(0, U(96), U(1150), U(64), 170, 620);
+      first := Length(its);
+      y := ClockBlock(0, U(96), W - 2 * U(96) - qw, 0, 170);
+      Shift(first, 0, bot - y);
+    end;
+    if qw > 0 then
+      RasterFill(base, qrW, qrTop, U(210) + 2 * Max(2, U(14)), U(210) + 2 * Max(2, U(14)), U(16), $FFFFFFFF);
+  end;
+  for i := 0 to High(its) do
+    if its[i].Kind = 'i' then
+      RasterBlend(base, its[i].Img, its[i].X, its[i].Y);
+
+  // bóng chữ: vẽ chữ trắng lên nền đen, làm nhòe rồi tối nền theo đó
+  FMask.PixelFormat := pf24bit;
+  FMask.SetSize(W, H);
+  FMask.Canvas.Brush.Color := clBlack;
+  FMask.Canvas.FillRect(0, 0, W, H);
+  FMask.Canvas.Brush.Style := bsClear;
+  FMask.Canvas.Font.Color := clWhite;
+  for i := 0 to High(its) do
+    if (its[i].Kind = 't') and its[i].Shade then
+    begin
+      SetFont(FMask.Canvas, its[i]);
+      FMask.Canvas.TextOut(its[i].X, its[i].Y + Max(1, U(2)), its[i].T);
+    end;
+  mask := nil;
+  SetLength(mask, W * H);
+  li := FMask.CreateIntfImage;
+  try
+    for y := 0 to H - 1 do
+      for x := 0 to W - 1 do
+        mask[y * W + x] := li.Colors[x, y].green shr 8;
+  finally
+    li.Free;
+  end;
+  BlurMask(mask, W, H, Max(1, U(5)));
+  for j := 0 to W * H - 1 do
+    if mask[j] > 0 then
+    begin
+      i := 255 - mask[j] * 153 div 255;
+      c1 := base.Px[j];
+      base.Px[j] := $FF000000 or LongWord((c1 shr 16 and 255) * i div 255) shl 16 or
+        LongWord((c1 shr 8 and 255) * i div 255) shl 8 or LongWord((c1 and 255) * i div 255);
+    end;
+
+  RasterToBmp(base, FBmp);
+  FBmp.Canvas.Brush.Style := bsClear;
+  for i := 0 to High(its) do
+    if its[i].Kind = 't' then
+    begin
+      SetFont(FBmp.Canvas, its[i]);
+      FBmp.Canvas.Font.Color := its[i].Col;
+      FBmp.Canvas.TextOut(its[i].X, its[i].Y, its[i].T);
+    end
+    else if its[i].Kind = 'w' then
+      DrawIcon(FBmp.Canvas, 'cloud-sun', 'W', its[i].X, its[i].Y, its[i].IW);
+end;
+
+procedure TTvPreview.Paint;
+var
+  r, b: TRect;
+begin
+  r := ScreenRect;
+  Canvas.Brush.Color := ClrBg;
+  Canvas.FillRect(ClientRect);
+  b := r;
+  InflateRect(b, S(8), S(8));
+  Canvas.Brush.Color := ClrNavy;
+  Canvas.Pen.Color := ClrNavy;
+  Canvas.RoundRect(b.Left, b.Top, b.Right, b.Bottom, S(14), S(14));
+  if (FBmp.Width = r.Width) and (FBmp.Height = r.Height) then
+    Canvas.Draw(r.Left, r.Top, FBmp)
+  else if FBmp.Width > 0 then
+    Canvas.StretchDraw(r, FBmp);
+end;
+
+{ ───────── TTvView: dựng ───────── }
+
+constructor TTvView.Create(AOwner: TComponent; AMode: TMode);
+begin
+  inherited Create(AOwner, AMode);
+  P := TTvProfile.Create(IncludeTrailingPathDelimiter(DataDir) + 'tv');
+  Link := TTvLink.Create;
+  FAdd := TStringList.Create;
+  AddBtn(_('Tạo mới'), 'file-plus', bkLight, @NewClick);
+  AddBtn(_('Mở hồ sơ'), 'folder-open', bkLight, @OpenClick);
+  AddBtn(_('Lưu hồ sơ'), 'save', bkPrimary, @SaveClick);
+
+  PL := TScrollBox.Create(Self);
+  PL.Parent := Work;
+  PL.Align := alLeft;
+  PL.BorderStyle := bsNone;
+  PL.Color := clWhite;
+  PL.HorzScrollBar.Visible := False;
+  PL.VertScrollBar.Tracking := True;
+  PR := TPanel.Create(Self);
+  PR.Parent := Work;
+  PR.Align := alClient;
+  PR.BevelOuter := bvNone;
+  PR.Color := ClrBg;
+  BuildLeft;
+  BuildRight;
+  Work.OnResize := @Relayout;
+  LoadUi;
+  FProgTimer := TTimer.Create(Self);
+  FProgTimer.Interval := 200;
+  FProgTimer.OnTimer := @ProgTick;
+end;
+
+destructor TTvView.Destroy;
+begin
+  if FProgTimer <> nil then
+    FProgTimer.Enabled := False;
+  if Link <> nil then
+    Link.Cancel;
+  CancelJob;
+  FreeAndNil(Preview);         // luồng đọc ảnh nền xong trước khi bỏ hồ sơ
+  FAdd.Free;
+  Link.Free;
+  P.Free;
+  inherited Destroy;
+end;
+
+function TTvView.Row(K: TRowKind; H: Integer): TPanel;
+begin
+  Result := TPanel.Create(Self);
+  Result.Parent := PL;
+  Result.BevelOuter := bvNone;
+  Result.Color := clWhite;
+  Result.SetBounds(S(16), 0, S(380), H);
+  SetLength(FRows, Length(FRows) + 1);
+  FRows[High(FRows)].Box := Result;
+  FRows[High(FRows)].Kind := K;
+end;
+
+procedure TTvView.Bind(C: TControl; const Key: string);
+begin
+  SetLength(FBinds, Length(FBinds) + 1);
+  FBinds[High(FBinds)].C := C;
+  FBinds[High(FBinds)].Key := Key;
+end;
+
+function TTvView.Cap(B: TWinControl; const T: string; X, Y, W: Integer; Col: TColor): TLabel;
+begin
+  Result := TLabel.Create(Self);
+  Result.Parent := B;
+  Result.ShowAccelChar := False;
+  Result.AutoSize := False;
+  Result.WordWrap := True;
+  Result.Caption := T;
+  Result.Font.Color := Col;
+  Result.SetBounds(X, Y, W, S(20));
+end;
+
+procedure TTvView.RowHead(const T, AIcon: string);
+var
+  b: TPanel;
+  im: TImage;
+  l: TLabel;
+begin
+  b := Row(rkAlways, S(46));
+  im := TImage.Create(Self);
+  im.Parent := b;
+  im.SetBounds(0, S(16), S(20), S(20));
+  im.Stretch := True;
+  if LoadIcon(AIcon, 'B', S(20)) <> nil then
+    im.Picture.Assign(LoadIcon(AIcon, 'B', S(20)));
+  l := Cap(b, T, S(28), S(14), S(340), ClrInk);
+  l.Font.Style := [fsBold];
+  l.Font.Size := FS(12);
+  l.Height := S(26);
+end;
+
+procedure TTvView.RowEdit(K: TRowKind; const T, Key: string; MaxLen: Integer);
+var
+  b: TPanel;
+  e: TEdit;
+begin
+  b := Row(K, S(62));
+  Cap(b, T, 0, 0, S(370), ClrText);
+  e := TEdit.Create(Self);
+  e.Parent := b;
+  e.MaxLength := MaxLen;
+  e.SetBounds(0, S(20), S(370), S(34));
+  e.OnChange := @Edited;
+  Bind(e, Key);
+end;
+
+procedure TTvView.RowCombo(K: TRowKind; const T, Key: string; const Vals, Names: array of string);
+var
+  b: TPanel;
+  c: TTdkCombo;
+  i: Integer;
+begin
+  b := Row(K, S(62));
+  Cap(b, T, 0, 0, S(370), ClrText);
+  c := TTdkCombo.Create(Self);
+  c.Parent := b;
+  c.SetBounds(0, S(20), S(370), S(34));
+  Bind(c, Key);
+  SetLength(FBinds[High(FBinds)].Vals, Length(Vals));
+  for i := 0 to High(Vals) do
+  begin
+    FBinds[High(FBinds)].Vals[i] := Vals[i];
+    c.Items.Add(Names[i]);
+  end;
+  c.OnChange := @Edited;
+end;
+
+procedure TTvView.RowSpin(K: TRowKind; const T, Key: string; Lo, Hi, Step: Integer);
+var
+  b: TPanel;
+  c: TTdkSpin;
+begin
+  b := Row(K, S(42));
+  Cap(b, T, 0, S(7), S(230), ClrText);
+  c := TTdkSpin.Create(Self);
+  c.Parent := b;
+  c.MinValue := Lo;
+  c.MaxValue := Hi;
+  c.Increment := Step;
+  c.SetBounds(S(240), 0, S(130), S(34));
+  c.OnChange := @Edited;
+  Bind(c, Key);
+end;
+
+procedure TTvView.RowCheck(K: TRowKind; const T1, K1, T2, K2: string);
+var
+  b: TPanel;
+
+  procedure One(const T, Key: string; X: Integer);
+  var
+    c: TCheckBox;
+  begin
+    if Key = '' then
+      Exit;
+    c := TCheckBox.Create(Self);
+    c.Parent := b;
+    c.Caption := T;
+    c.SetBounds(X, 0, S(180), S(26));
+    c.OnChange := @Edited;
+    Bind(c, Key);
+  end;
+
+begin
+  b := Row(K, S(32));
+  One(T1, K1, 0);
+  One(T2, K2, S(190));
+end;
+
+procedure TTvView.RowColor(K: TRowKind; const T1, K1, T2, K2: string);
+var
+  b: TPanel;
+
+  procedure One(const T, Key: string; X: Integer);
+  var
+    c: TPaintBox;
+  begin
+    if Key = '' then
+      Exit;
+    Cap(b, T, X, 0, S(180), ClrText);
+    c := TPaintBox.Create(Self);
+    c.Parent := b;
+    c.SetBounds(X, S(20), S(180), S(34));
+    c.Cursor := crHandPoint;
+    c.OnPaint := @SwatchPaint;
+    c.OnClick := @SwatchClick;
+    Bind(c, Key);
+  end;
+
+begin
+  b := Row(K, S(62));
+  One(T1, K1, 0);
+  One(T2, K2, S(190));
+end;
+
+function TTvView.MkBtn(B: TWinControl; const T, AIcon: string; Kind: TBtnKind; Ev: TNotifyEvent): TTdkButton;
+begin
+  Result := TTdkButton.Create(Self);
+  Result.Parent := B;
+  Result.Kind := Kind;
+  Result.Icon := AIcon;
+  Result.Caption := T;
+  Result.OnClick := Ev;
+  Result.FitWidth;
+end;
+
+procedure TTvView.BuildLeft;
+var
+  b: TPanel;
+  bt: TTdkButton;
+  i: Integer;
+begin
+  RowHead(_('Thương hiệu'), 'badge-check');
+  b := Row(rkAlways, S(66));
+  bt := MkBtn(b, _('Chọn logo…'), 'image', bkLight, @LogoClick);
+  bt.SetBounds(0, 0, bt.Width, bt.Height);
+  BtnLogoDel := MkBtn(b, _('Bỏ logo'), 'trash-2', bkLight, @LogoDelClick);
+  BtnLogoDel.SetBounds(bt.Width + S(8), 0, BtnLogoDel.Width, BtnLogoDel.Height);
+  LLogo := Cap(b, '', 0, bt.Height + S(5), S(370), ClrMuted);
+  RowEdit(rkAlways, _('Tên công ty / tên hiển thị'), 'company', 80);
+  RowEdit(rkAlways, _('Câu giới thiệu'), 'slogan', 160);
+  RowCombo(rkAlways, _('Bố cục'), 'layout', ['corner', 'center', 'float'],
+    [_('Góc màn hình – logo trên, giờ dưới'), _('Giữa màn hình'), _('Di chuyển – chống lưu ảnh trên TV OLED')]);
+  RowColor(rkAlways, _('Màu nhấn'), 'accent', '', '');
+
+  RowHead(_('Nền'), 'palette');
+  RowCombo(rkAlways, _('Loại nền'), 'bgMode', ['gradient', 'media'], [_('Màu chuyển'), _('Ảnh và video')]);
+  RowColor(rkGradient, _('Màu trên trái'), 'color1', _('Màu dưới phải'), 'color2');
+  b := Row(rkMedia, S(190));
+  LstMedia := TListBox.Create(Self);
+  LstMedia.Parent := b;
+  LstMedia.SetBounds(0, 0, S(370), S(142));
+  LstMedia.OnClick := @MediaPick;
+  WrapBox(LstMedia);
+  bt := MkBtn(b, _('Thêm ảnh, video…'), 'plus', bkLight, @MediaAddClick);
+  bt.SetBounds(0, S(148), bt.Width, bt.Height);
+  BtnMediaDel := MkBtn(b, _('Bỏ mục đang chọn'), 'trash-2', bkLight, @MediaDelClick);
+  BtnMediaDel.SetBounds(bt.Width + S(8), S(148), BtnMediaDel.Width, BtnMediaDel.Height);
+  RowSpin(rkMedia, _('Mỗi ảnh hiện (giây)'), 'slideSec', 5, 600, 1);
+  RowSpin(rkMedia, _('Làm tối nền (%)'), 'dim', 0, 80, 5);
+  RowCheck(rkMedia, _('Ảnh trôi chậm'), 'motion', _('Trộn thứ tự'), 'shuffle');
+
+  RowHead(_('Giờ, lịch, thời tiết'), 'clock');
+  RowCheck(rkAlways, _('Đồng hồ'), 'clock', _('Kiểu 24 giờ'), 'clock24');
+  RowCheck(rkAlways, _('Ngày dương lịch'), 'date', _('Ngày âm lịch'), 'lunar');
+  RowCheck(rkAlways, _('Thời tiết'), 'weather', '', '');
+  b := Row(rkWeather, S(62));
+  Cap(b, _('Địa điểm'), 0, 0, S(370), ClrText);
+  CCity := TTdkCombo.Create(Self);
+  CCity.Parent := b;
+  CCity.SetBounds(0, S(20), S(370), S(34));
+  for i := 0 to High(CITY) do
+    CCity.Items.Add(CITY[i].N);
+  CCity.Items.Add(_('Nơi khác…'));
+  CCity.OnChange := @CityChange;
+  RowEdit(rkWeather, _('Tên hiển thị của địa điểm'), 'place', 60);
+  RowEdit(rkPlace, _('Vĩ độ (VD 10.78)'), 'lat', 10);
+  RowEdit(rkPlace, _('Kinh độ (VD 106.70)'), 'lon', 10);
+  b := Row(rkWeather, S(44));
+  Cap(b, _('TV tự lấy thời tiết từ MET Norway; nhiệt độ trong khung xem trước chỉ để minh họa.'), 0, 0, S(370), ClrMuted).Height := S(40);
+  RowCombo(rkAlways, _('Ngôn ngữ trên màn hình TV'), 'lang', ['vi', 'en'], ['Tiếng Việt', 'English']);   {noi18n}
+
+  RowHead(_('Thông báo'), 'bell');
+  b := Row(rkAlways, S(150));
+  LstNotice := TListBox.Create(Self);
+  LstNotice.Parent := b;
+  LstNotice.SetBounds(0, 0, S(370), S(102));
+  LstNotice.OnClick := @NoticePick;
+  WrapBox(LstNotice);
+  bt := MkBtn(b, _('Thêm thông báo'), 'plus', bkLight, @NoticeAddClick);
+  bt.SetBounds(0, S(108), bt.Width, bt.Height);
+  BtnNoticeDel := MkBtn(b, _('Xóa thông báo'), 'trash-2', bkLight, @NoticeDelClick);
+  BtnNoticeDel.SetBounds(bt.Width + S(8), S(108), BtnNoticeDel.Width, BtnNoticeDel.Height);
+  b := Row(rkNotice, S(164));
+  Cap(b, _('Nội dung'), 0, 0, S(370), ClrText);
+  ENotice := TMemo.Create(Self);
+  ENotice.Parent := b;
+  ENotice.WantReturns := False;
+  ENotice.MaxLength := 300;
+  ENotice.ScrollBars := ssNone;
+  ENotice.SetBounds(0, S(20), S(370), S(76));
+  ENotice.OnChange := @NoticeEdited;
+  Cap(b, _('Từ giờ'), 0, S(104), S(80), ClrText);
+  Cap(b, _('Đến giờ'), S(90), S(104), S(80), ClrText);
+  Cap(b, _('Ngày hiện'), S(180), S(104), S(190), ClrText);
+  EFrom := TEdit.Create(Self);
+  EFrom.Parent := b;
+  EFrom.TextHint := '08:00';
+  EFrom.SetBounds(0, S(124), S(80), S(34));
+  EFrom.OnChange := @NoticeEdited;
+  ETo := TEdit.Create(Self);
+  ETo.Parent := b;
+  ETo.TextHint := '17:00';
+  ETo.SetBounds(S(90), S(124), S(80), S(34));
+  ETo.OnChange := @NoticeEdited;
+  CDays := TTdkCombo.Create(Self);
+  CDays.Parent := b;
+  CDays.SetBounds(S(180), S(124), S(190), S(34));
+  CDays.Items.Add(_('Mọi ngày'));
+  CDays.Items.Add(_('Thứ Hai – Thứ Sáu'));
+  CDays.Items.Add(_('Thứ Bảy, Chủ nhật'));
+  CDays.OnChange := @NoticeEdited;
+  RowSpin(rkNotice, _('Mỗi thông báo hiện (giây)'), 'noticeSec', 4, 120, 1);
+
+  RowHead(_('Mã QR'), 'qr-code');
+  RowCombo(rkAlways, _('Hiện mã QR'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
+  RowEdit(rkQrLink, _('Link'), 'qrLink', 500);
+  RowEdit(rkQrWifi, _('Tên Wi-Fi'), 'ssid', 64);
+  RowEdit(rkQrWifi, _('Mật khẩu Wi-Fi'), 'wifiPass', 64);
+  RowEdit(rkQrAny, _('Chữ dưới mã'), 'qrLabel', 60);
+  b := Row(rkQrWifi, S(60));
+  Cap(b, _('Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách.'), 0, 0, S(370),
+    ClrMuted).Height := S(56);
+  Row(rkAlways, S(16));
+end;
+
+procedure TTvView.BuildRight;
+var
+  l: TLabel;
+  sl: TStringList;
+begin
+  PSend := TPanel.Create(Self);
+  PSend.Parent := PR;
+  PSend.Align := alBottom;
+  PSend.Height := S(150);
+  PSend.BevelOuter := bvNone;
+  PSend.Color := clWhite;
+  l := Cap(PSend, _('Gửi sang TV'), S(16), S(10), S(300), ClrInk);
+  LSend := l;
+  l.Font.Style := [fsBold];
+  l.Font.Size := FS(12);
+  l.Height := S(26);
+  LAddr := Cap(PSend, _('Địa chỉ TV'), S(16), S(40), S(200), ClrText);
+  LPin := Cap(PSend, _('Mã PIN'), S(236), S(40), S(100), ClrText);
+  EAddr := TEdit.Create(Self);
+  EAddr.Parent := PSend;
+  EAddr.TextHint := '192.168.1.20';
+  EAddr.SetBounds(S(16), S(60), S(210), S(34));
+  EPin := TEdit.Create(Self);
+  EPin.Parent := PSend;
+  EPin.TextHint := '123456';
+  EPin.SetBounds(S(236), S(60), S(100), S(34));
+  BtnSend := MkBtn(PSend, _('Gửi sang TV'), 'send', bkPrimary, @SendClick);
+  BtnSend.Hint := _('Gửi sang TV');
+  BtnSend.ShowHint := True;
+  BtnFetch := MkBtn(PSend, _('Lấy từ TV'), 'download', bkLight, @FetchClick);
+  BtnFetch.Hint := _('Lấy từ TV: đưa hồ sơ đang dùng trên TV về đây để sửa');
+  BtnFetch.ShowHint := True;
+  LProg := Cap(PSend, _('Mở app tTVKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình. Máy tính và TV cần chung mạng.'), S(16), S(100),
+    S(600), ClrMuted);
+  LProg.Height := S(44);
+  PR.OnResize := @SendResize;
+  Preview := TTvPreview.Create(nil, P);
+  Preview.Parent := PR;
+  Preview.Align := alClient;
+  if FileExists(AddrFile) then
+  begin
+    sl := TStringList.Create;
+    try
+      try
+        sl.LoadFromFile(AddrFile);
+        EAddr.Text := Trim(sl.Text);
+      except
+      end;
+    finally
+      sl.Free;
+    end;
+  end;
+end;
+
+{ cửa sổ thấp: khung gửi chỉ còn nhãn + ô nhập, nhường chỗ cho khung xem trước }
+procedure TTvView.SendResize(Sender: TObject);
+var
+  x, y, h, k, aw, pw: Integer;
+  low: Boolean;
+begin
+  low := PR.ClientHeight < S(520);
+  LSend.Visible := not low;
+  LProg.Visible := not low;
+  y := IfThen(low, S(6), S(40));
+  h := IfThen(low, S(70), S(150));
+  if PSend.Height <> h then
+    PSend.Height := h;
+  LAddr.Top := y;
+  LPin.Top := y;
+  // chật ngang: nút phụ rồi nút gửi thu còn biểu tượng, ô địa chỉ co lại – không để nút rơi ra ngoài
+  for k := 0 to 2 do
+  begin
+    BtnFetch.IconOnly := k >= 1;
+    BtnFetch.FitWidth;
+    BtnSend.IconOnly := k = 2;
+    BtnSend.FitWidth;
+    pw := IfThen(k = 2, S(80), S(100));
+    aw := PSend.ClientWidth - S(16) - S(10) - pw - S(10) - BtnSend.Width - S(8) - BtnFetch.Width - S(16);
+    if aw >= S(150) then
+      Break;
+  end;
+  aw := EnsureRange(aw, S(80), S(210));
+  EAddr.SetBounds(S(16), y + S(20), aw, S(34));
+  LAddr.Width := aw;
+  x := S(16) + aw + S(10);
+  LPin.Left := x;
+  EPin.SetBounds(x, y + S(20), pw, S(34));
+  x := x + pw + S(10);
+  BtnSend.SetBounds(x, y + S(20), BtnSend.Width, BtnSend.Height);
+  BtnFetch.SetBounds(x + BtnSend.Width + S(8), y + S(20), BtnFetch.Width, BtnFetch.Height);
+  LProg.Width := Max(S(200), PSend.ClientWidth - S(32));
+end;
+
+procedure TTvView.Relayout(Sender: TObject);
+var
+  i, y, pos0: Integer;
+  on: Boolean;
+  q: string;
+begin
+  PL.Width := S(420);
+  pos0 := PL.VertScrollBar.Position;
+  y := S(2) - pos0;
+  q := P.Str('qr');
+  for i := 0 to High(FRows) do
+  begin
+    case FRows[i].Kind of
+      rkGradient: on := P.Str('bgMode') = 'gradient';
+      rkMedia: on := P.Str('bgMode') = 'media';
+      rkQrLink: on := q = 'link';
+      rkQrWifi: on := q = 'wifi';
+      rkQrAny: on := q <> 'none';
+      rkWeather: on := P.Bool('weather');
+      rkPlace: on := P.Bool('weather') and (CCity.ItemIndex = High(CITY) + 1);
+      rkNotice: on := LstNotice.ItemIndex >= 0;
+    else
+      on := True;
+    end;
+    FRows[i].Box.Visible := on;
+    if on then
+    begin
+      FRows[i].Box.Top := y;
+      y := y + FRows[i].Box.Height;
+    end;
+  end;
+end;
+
+{ ───────── nạp / ghi giá trị ───────── }
+
+procedure TTvView.LoadUi;
+var
+  i, k: Integer;
+  c: TControl;
+  key: string;
+begin
+  FLock := True;
+  try
+    for i := 0 to High(FBinds) do
+    begin
+      c := FBinds[i].C;
+      key := FBinds[i].Key;
+      if (key = 'lat') or (key = 'lon') then
+        TEdit(c).Text := FormatFloat('0.####', P.Num(key), DotFmt)
+      else if c is TEdit then
+        TEdit(c).Text := P.Str(key)
+      else if c is TTdkSpin then
+        TTdkSpin(c).Value := P.Int(key)
+      else if c is TCheckBox then
+        TCheckBox(c).Checked := P.Bool(key)
+      else if c is TTdkCombo then
+        TTdkCombo(c).ItemIndex := Max(0, AnsiIndexStr(P.Str(key), FBinds[i].Vals))
+      else
+        c.Invalidate;
+    end;
+    k := High(CITY) + 1;
+    for i := 0 to High(CITY) do
+      if SameValue(CITY[i].La, P.Num('lat'), 0.001) and SameValue(CITY[i].Lo, P.Num('lon'), 0.001) then
+        k := i;
+    CCity.ItemIndex := k;
+  finally
+    FLock := False;
+  end;
+  BtnLogoDel.Visible := P.HasLogo;
+  LLogo.Caption := IfThen(P.HasLogo, _('Đã có logo.'), _('PNG nền trong suốt là đẹp nhất.'));
+  LoadMediaList(False);
+  LoadNotices(IfThen(P.NoticeCount > 0, 0, -1));
+  Relayout(nil);
+end;
+
+procedure TTvView.LoadMediaList(Keep: Boolean);
+var
+  m: TStringArray;
+  i, k: Integer;
+begin
+  k := LstMedia.ItemIndex;
+  m := P.MediaFiles;
+  LstMedia.Items.BeginUpdate;
+  try
+    LstMedia.Items.Clear;
+    for i := 0 to High(m) do
+      LstMedia.Items.Add(m[i] + '   ·   ' + HumanBytes(FileSizeOf(P.MediaDir + m[i])));
+  finally
+    LstMedia.Items.EndUpdate;
+  end;
+  if Keep and (k >= 0) then
+    LstMedia.ItemIndex := Min(k, LstMedia.Items.Count - 1);
+  BtnMediaDel.Enabled := LstMedia.ItemIndex >= 0;
+end;
+
+function NoticeTitle(P: TTvProfile; I: Integer): string;
+begin
+  Result := StringReplace(P.Notice(I).Get('text', ''), LineEnding, ' ', [rfReplaceAll]);
+  if Trim(Result) = '' then
+    Result := _('(chưa có nội dung)');
+end;
+
+procedure TTvView.LoadNotices(Sel: Integer);
+var
+  i: Integer;
+begin
+  LstNotice.Items.BeginUpdate;
+  try
+    LstNotice.Items.Clear;
+    for i := 0 to P.NoticeCount - 1 do
+      LstNotice.Items.Add(NoticeTitle(P, i));
+  finally
+    LstNotice.Items.EndUpdate;
+  end;
+  LstNotice.ItemIndex := Min(Sel, LstNotice.Items.Count - 1);
+  LoadNoticeFields;
+end;
+
+procedure TTvView.LoadNoticeFields;
+var
+  k: Integer;
+begin
+  k := LstNotice.ItemIndex;
+  BtnNoticeDel.Enabled := k >= 0;
+  if k < 0 then
+    Exit;
+  FLock := True;
+  try
+    ENotice.Text := P.Notice(k).Get('text', '');
+    EFrom.Text := P.Notice(k).Get('from', '');
+    ETo.Text := P.Notice(k).Get('to', '');
+    CDays.ItemIndex := Max(0, AnsiIndexStr(P.Notice(k).Get('days', 'all'), DAYS));
+  finally
+    FLock := False;
+  end;
+end;
+
+procedure TTvView.Edited(Sender: TObject);
+var
+  i: Integer;
+  v: Double;
+  key: string;
+begin
+  if FLock then
+    Exit;
+  for i := 0 to High(FBinds) do
+    if FBinds[i].C = Sender then
+    begin
+      key := FBinds[i].Key;
+      if (key = 'lat') or (key = 'lon') then
+      begin
+        if TryStrToFloat(StringReplace(Trim(TEdit(Sender).Text), ',', '.', []), v, DotFmt) and
+          (Abs(v) <= IfThen(key = 'lat', 90, 180)) then
+          P.SetNum(key, v);
+      end
+      else if Sender is TEdit then
+        P.SetStr(key, TEdit(Sender).Text)
+      else if Sender is TTdkSpin then
+        P.SetInt(key, TTdkSpin(Sender).Value)
+      else if Sender is TCheckBox then
+        P.SetBool(key, TCheckBox(Sender).Checked)
+      else if (Sender is TTdkCombo) and (TTdkCombo(Sender).ItemIndex >= 0) then
+        P.SetStr(key, FBinds[i].Vals[TTdkCombo(Sender).ItemIndex]);
+      if (key = 'bgMode') or (key = 'qr') or (key = 'weather') then
+        Relayout(nil);
+      Exit;
+    end;
+end;
+
+procedure TTvView.SwatchPaint(Sender: TObject);
+var
+  i: Integer;
+  b: TPaintBox;
+  h: string;
+begin
+  b := TPaintBox(Sender);
+  h := '#000000';
+  for i := 0 to High(FBinds) do
+    if FBinds[i].C = Sender then
+      h := P.Str(FBinds[i].Key);
+  b.Canvas.Brush.Color := clWhite;
+  b.Canvas.Pen.Color := ClrLine;
+  b.Canvas.RoundRect(0, 0, b.Width, b.Height, S(8), S(8));
+  b.Canvas.Brush.Color := HexToColor(h);
+  b.Canvas.Pen.Color := ClrLine;
+  b.Canvas.RoundRect(S(6), S(6), S(46), b.Height - S(6), S(6), S(6));
+  b.Canvas.Brush.Style := bsClear;
+  b.Canvas.Font.Name := UIFontBody;
+  b.Canvas.Font.Size := FS(9);
+  b.Canvas.Font.Color := ClrText;
+  b.Canvas.TextOut(S(56), (b.Height - b.Canvas.TextHeight('Ag')) div 2, UpperCase(h));
+end;
+
+procedure TTvView.SwatchClick(Sender: TObject);
+var
+  d: TColorDialog;
+  i: Integer;
+  c: LongInt;
+begin
+  for i := 0 to High(FBinds) do
+    if FBinds[i].C = Sender then
+    begin
+      d := TColorDialog.Create(nil);
+      try
+        d.Title := _('Chọn màu');
+        d.Color := HexToColor(P.Str(FBinds[i].Key));
+        if d.Execute then
+        begin
+          c := ColorToRGB(d.Color);
+          P.SetStr(FBinds[i].Key, Format('#%.2X%.2X%.2X', [Red(c), Green(c), Blue(c)]));
+          TControl(Sender).Invalidate;
+        end;
+      finally
+        d.Free;
+      end;
+      Exit;
+    end;
+end;
+
+procedure TTvView.CityChange(Sender: TObject);
+var
+  k: Integer;
+begin
+  k := CCity.ItemIndex;
+  if FLock or (k < 0) then
+    Exit;
+  if k <= High(CITY) then
+  begin
+    P.SetStr('place', CITY[k].N);
+    P.SetNum('lat', CITY[k].La);
+    P.SetNum('lon', CITY[k].Lo);
+    LoadUi;
+  end
+  else
+    Relayout(nil);
+end;
+
+{ ───────── hồ sơ ───────── }
+
+function TTvView.ReplaceOk: Boolean;
+begin
+  Result := P.Saved or
+    (MessageDlg(AppName, _('Bản đang soạn chưa lưu ra hồ sơ. Thay bằng bản khác?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes);
+end;
+
+procedure TTvView.NewClick(Sender: TObject);
+begin
+  if Busy or not ReplaceOk then
+    Exit;
+  P.Clear;
+  P.MarkSaved;
+  FFile := '';
+  LoadUi;
+  SetStatus(_('Đã tạo hồ sơ mới.'));
+end;
+
+procedure TTvView.OpenProfile(const FN: string);
+var
+  e: string;
+begin
+  if Busy or not ReplaceOk then
+    Exit;
+  Screen.Cursor := crHourGlass;
+  try
+    if not P.LoadZip(FN, e) then
+    begin
+      Screen.Cursor := crDefault;
+      Fail(e);
+      Exit;
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  P.MarkSaved;
+  FFile := FN;
+  RecentAdd(mdTv, FN);
+  LoadUi;
+  Preview.ShowSlide(0);
+  SetStatus(Format(_('Đã mở %s'), [FN]));
+end;
+
+procedure TTvView.OpenClick(Sender: TObject);
+var
+  fn: string;
+begin
+  if AskOpen(_('Hồ sơ tTVKit') + ' (*.zip)|*.zip', fn) then
+    OpenProfile(fn);
+end;
+
+procedure TTvView.SaveClick(Sender: TObject);
+var
+  fn, e, d: string;
+begin
+  if Busy then
+  begin
+    Info(_('Đang có việc chạy – chờ xong rồi thử lại.'));
+    Exit;
+  end;
+  d := FFile;
+  if d = '' then
+    d := SafeFileName(IfThen(P.Str('company') <> '', P.Str('company'), 'tTVKit')) + '.zip';
+  if not AskSave(d, _('Hồ sơ tTVKit') + ' (*.zip)|*.zip', fn) then
+    Exit;
+  if LowerCase(ExtractFileExt(fn)) <> '.zip' then
+    fn := fn + '.zip';
+  Screen.Cursor := crHourGlass;
+  try
+    if not P.SaveZip(fn, e) then
+    begin
+      Screen.Cursor := crDefault;
+      Fail(e);
+      Exit;
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  P.MarkSaved;
+  FFile := fn;
+  RecentAdd(mdTv, fn);
+  SetStatus(Format(_('Đã lưu %s'), [fn]));
+end;
+
+procedure TTvView.LogoClick(Sender: TObject);
+var
+  fn, e: string;
+begin
+  if not AskOpen(_('Ảnh') + '|*.png;*.jpg;*.jpeg;*.bmp', fn) then
+    Exit;
+  if not P.SetLogo(fn, e) then
+    Fail(e);
+  LoadUi;
+end;
+
+procedure TTvView.LogoDelClick(Sender: TObject);
+begin
+  P.DeleteLogo;
+  LoadUi;
+end;
+
+procedure TTvView.MediaAddClick(Sender: TObject);
+var
+  d: TOpenDialog;
+begin
+  d := TOpenDialog.Create(nil);
+  try
+    d.Filter := _('Ảnh và video') + '|*.jpg;*.jpeg;*.png;*.webp;*.mp4;*.webm;*.mkv;*.mov;*.m4v';
+    d.Options := d.Options + [ofAllowMultiSelect, ofFileMustExist];
+    if d.Execute then
+      AddFiles(d.Files);
+  finally
+    d.Free;
+  end;
+end;
+
+procedure TTvView.MediaDelClick(Sender: TObject);
+var
+  m: TStringArray;
+  k: Integer;
+begin
+  k := LstMedia.ItemIndex;
+  m := P.MediaFiles;
+  if (k < 0) or (k > High(m)) then
+    Exit;
+  P.DeleteMedia(m[k]);
+  LoadMediaList(True);
+  Preview.ShowSlide(LstMedia.ItemIndex);
+end;
+
+procedure TTvView.MediaPick(Sender: TObject);
+begin
+  BtnMediaDel.Enabled := LstMedia.ItemIndex >= 0;
+  Preview.ShowSlide(LstMedia.ItemIndex);
+end;
+
+procedure TTvView.NoticeAddClick(Sender: TObject);
+begin
+  if P.NoticeCount >= 50 then
+  begin
+    Info(_('Tối đa 50 thông báo.'));
+    Exit;
+  end;
+  P.NoticeAdd('');
+  LoadNotices(P.NoticeCount - 1);
+  Relayout(nil);
+  if ENotice.CanFocus then
+    ENotice.SetFocus;
+end;
+
+procedure TTvView.NoticeDelClick(Sender: TObject);
+var
+  k: Integer;
+begin
+  k := LstNotice.ItemIndex;
+  if k < 0 then
+    Exit;
+  P.NoticeDelete(k);
+  LoadNotices(Min(k, P.NoticeCount - 1));
+  Relayout(nil);
+end;
+
+procedure TTvView.NoticePick(Sender: TObject);
+begin
+  LoadNoticeFields;
+  Relayout(nil);
+end;
+
+procedure TTvView.NoticeEdited(Sender: TObject);
+var
+  k: Integer;
+
+  { "8:5", "8h30", "17" → "08:05", "08:30", "17:00"; sai → '' (không giới hạn) }
+  function TimeOf(const T: string): string;
+  var
+    q, h, m: Integer;
+    v: string;
+  begin
+    Result := '';
+    v := StringReplace(LowerCase(Trim(T)), 'h', ':', []);
+    q := Pos(':', v);
+    m := 0;
+    if q = 0 then
+      q := Length(v) + 1;
+    if not TryStrToInt(Copy(v, 1, q - 1), h) then
+      Exit;
+    if (Copy(v, q + 1, 9) <> '') and not TryStrToInt(Copy(v, q + 1, 9), m) then
+      Exit;
+    if (h >= 0) and (h < 24) and (m >= 0) and (m < 60) then
+      Result := Format('%.2d:%.2d', [h, m]);
+  end;
+
+begin
+  k := LstNotice.ItemIndex;
+  if FLock or (k < 0) then
+    Exit;
+  P.NoticeSet(k, 'text', ENotice.Text);
+  P.NoticeSet(k, 'from', TimeOf(EFrom.Text));
+  P.NoticeSet(k, 'to', TimeOf(ETo.Text));
+  P.NoticeSet(k, 'days', DAYS[Max(0, CDays.ItemIndex)]);
+  if LstNotice.Items[k] <> NoticeTitle(P, k) then
+  begin
+    LstNotice.Items[k] := NoticeTitle(P, k);
+    LstNotice.ItemIndex := k;
+  end;
+end;
+
+{ ───────── việc nền ───────── }
+
+function TTvView.StartJob(W: TWorkProc; const Msg: string; Done: TJobDone): Boolean;
+begin
+  FSrcErr := '';
+  Result := RunWork(W, Msg, Done);
+  if Result then
+  begin
+    PL.Enabled := False;       // hồ sơ đang được đọc / ghi ở luồng khác
+    BtnSend.Enabled := False;
+    BtnFetch.Enabled := False;
+  end;
+end;
+
+procedure TTvView.EndJob;
+begin
+  PL.Enabled := True;
+  BtnSend.Enabled := True;
+  BtnFetch.Enabled := True;
+  FSending := False;
+end;
+
+procedure TTvView.AddFiles(L: TStrings);
+begin
+  if Busy then
+  begin
+    Info(_('Đang có việc chạy – chờ xong rồi thử lại.'));
+    Exit;
+  end;
+  FAdd.Assign(L);
+  StartJob(@WorkAdd, _('Đang thêm ảnh, video'), @AddDone);
+end;
+
+procedure TTvView.WorkAdd;
+var
+  i: Integer;
+  e: string;
+begin
+  for i := 0 to FAdd.Count - 1 do
+    if not P.AddMedia(FAdd[i], e) then
+      FSrcErr := FSrcErr + e + LineEnding;
+end;
+
+procedure TTvView.AddDone(Ok: Boolean; const Err: string);
+begin
+  EndJob;
+  if Length(P.MediaFiles) > 0 then
+    P.SetStr('bgMode', 'media');
+  LoadUi;
+  Preview.ShowSlide(0);
+  if Err + FSrcErr <> '' then
+    Fail(Trim(Err + LineEnding + FSrcErr));
+end;
+
+function TTvView.AddrFile: string;
+begin
+  Result := P.Dir + 'tv.txt';
+end;
+
+{ kiểm địa chỉ + PIN; nhớ địa chỉ cho lần sau (không nhớ mã PIN) }
+function TTvView.Target: Boolean;
+var
+  e: string;
+  sl: TStringList;
+begin
+  Result := Link.SetTarget(EAddr.Text, EPin.Text, e);
+  if not Result then
+  begin
+    Fail(e);
+    Exit;
+  end;
+  sl := TStringList.Create;
+  try
+    try
+      sl.Text := Copy(Link.Base, 8, 200);
+      sl.SaveToFile(AddrFile);
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure TTvView.SendClick(Sender: TObject);
+begin
+  if Busy or not Target then
+    Exit;
+  FTmp := TempName('.zip');
+  FSending := StartJob(@WorkSend, _('Đang gửi sang TV'), @SendDone);
+end;
+
+procedure TTvView.WorkSend;
+var
+  e: string;
+begin
+  try
+    if not (P.SaveZip(FTmp, e) and Link.Send(FTmp, e)) then
+    begin
+      FSrcErr := e;
+      Exit;
+    end;
+    // gửi xong thì cho TV chiếu thử luôn; bước này hỏng không ảnh hưởng hồ sơ đã nhận
+    Link.ShowPreview(e);
+  finally
+    SysUtils.DeleteFile(FTmp);
+  end;
+end;
+
+procedure TTvView.SendDone(Ok: Boolean; const Err: string);
+begin
+  EndJob;
+  if Err + FSrcErr <> '' then
+  begin
+    SetStatus(_('Chưa gửi được sang TV.'));
+    LProg.Caption := _('Chưa gửi được sang TV.');
+    Fail(Trim(Err + LineEnding + FSrcErr));
+  end
+  else
+  begin
+    SetStatus(_('Đã gửi – TV đang chiếu thử màn hình mới.'));
+    LProg.Caption := _('Đã gửi – TV đang chiếu thử màn hình mới.');
+  end;
+end;
+
+procedure TTvView.FetchClick(Sender: TObject);
+begin
+  if Busy or not ReplaceOk or not Target then
+    Exit;
+  FTmp := TempName('.zip');
+  StartJob(@WorkFetch, _('Đang lấy hồ sơ từ TV'), @FetchDone);
+end;
+
+procedure TTvView.WorkFetch;
+var
+  e: string;
+begin
+  try
+    if not (Link.Fetch(FTmp, e) and P.LoadZip(FTmp, e)) then
+      FSrcErr := e;
+  finally
+    SysUtils.DeleteFile(FTmp);
+  end;
+end;
+
+procedure TTvView.FetchDone(Ok: Boolean; const Err: string);
+begin
+  EndJob;
+  LoadUi;
+  if Err + FSrcErr <> '' then
+  begin
+    SetStatus(_('Chưa lấy được hồ sơ từ TV.'));
+    Fail(Trim(Err + LineEnding + FSrcErr));
+    Exit;
+  end;
+  FFile := '';
+  Preview.ShowSlide(0);
+  SetStatus(_('Đã lấy hồ sơ từ TV – sửa xong bấm Gửi sang TV.'));
+end;
+
+procedure TTvView.ProgTick(Sender: TObject);
+begin
+  if FSending and Busy then
+    LProg.Caption := Format(_('Đang gửi sang TV: %d%%'), [Link.Percent]);
+end;
+
+{ ───────── TModeView ───────── }
+
+function TTvView.Accepts(const FN: string): Boolean;
+begin
+  Result := (LowerCase(ExtractFileExt(FN)) = '.zip') or (TvMediaKind(FN) <> #0);
+end;
+
+procedure TTvView.OpenFile(const FN: string);
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    L.Add(FN);
+    OpenFiles(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTvView.OpenFiles(Files: TStrings);
+var
+  i: Integer;
+  L: TStringList;
+begin
+  for i := 0 to Files.Count - 1 do
+    if LowerCase(ExtractFileExt(Files[i])) = '.zip' then
+    begin
+      OpenProfile(Files[i]);
+      Exit;
+    end;
+  L := TStringList.Create;
+  try
+    for i := 0 to Files.Count - 1 do
+      if TvMediaKind(Files[i]) <> #0 then
+        L.Add(Files[i]);
+    if L.Count > 0 then
+      AddFiles(L);
+  finally
+    L.Free;
+  end;
+end;
+
+function TTvView.HandleKey(Key: Word; Shift: TShiftState): Boolean;
+begin
+  Result := True;
+  if (Key = VK_S) and (Shift = [ssCtrl]) then
+    SaveClick(nil)
+  else if (Key = VK_O) and (Shift = [ssCtrl]) then
+    OpenClick(nil)
+  else
+    Result := inherited HandleKey(Key, Shift);
+end;
+
+function TTvView.CanLeave: Boolean;
+begin
+  // bản nháp tự lưu – đóng app không mất gì, chỉ hỏi khi đang gửi / nhận dở
+  if not Busy then
+    Exit(True);
+  Result := MessageDlg(AppName, _('Đang có việc chạy. Dừng việc đó và rời chế độ này?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+  if Result then
+  begin
+    Link.Cancel;
+    CancelJob;
+    EndJob;
+  end;
+end;
+
+end.

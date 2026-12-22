@@ -27,6 +27,17 @@
 | Nhập danh sách · Xuất danh sách | Import list · Export list | |
 
 
+## Màn hình TV (tTVKit)
+
+| Tiếng Việt (nguồn) | English | Ghi chú |
+|---|---|---|
+| Soạn màn hình TV | Design TV screens | tên chế độ tTVKit |
+| Hồ sơ (tTVKit) | Profile | file `.zip` dùng chung với app trên TV |
+| Câu giới thiệu | Tagline | |
+| Màu nhấn | Accent color | |
+| Gửi sang TV · Lấy từ TV | Send to TV · Get from TV | |
+| Ngày âm lịch | Vietnamese lunar date | |
+
 Chuẩn dịch cho `lang/*.po`. Ưu tiên từ người dùng phổ thông quen trên YouTube Studio / TikTok / các app tải video;
 thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao diện dùng lời dễ hiểu.
 

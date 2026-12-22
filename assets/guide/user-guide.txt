@@ -9,7 +9,7 @@ LI	**First use:** the app offers to download **ffmpeg** (about 130 MB, once) –
 LI	**Portable on USB:** create an empty `portable.txt` next to `tDesKit.exe` → data is stored in the `data\` folder next to it.
 LI	**Change the install folder (Windows):** Settings › License & updates › **Install folder** › **Move…** – pick a new folder (empty, or the app creates a `tDesKit` subfolder), the app copies the whole folder (settings, ffmpeg), reopens from the new place, deletes the old one and fixes Desktop / Start menu shortcuts. If this computer accepts connections, click **Open firewall…** in tRemote once more (the firewall rule is tied to the exe path).
 H2	2-home-screen	2. Home screen
-P	Click a card to open a mode; **Home** (or Esc) goes back, each mode keeps its work. Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – presenting).
+P	Click a card to open a mode; **Home** (or Esc) goes back, each mode keeps its work. Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – presenting), **Ctrl+4** (tTVKit – TV screens).
 P	**Header:** click the **logo / app name** (top left) to open **About**. On the right: **version button** · **Language** (VI / EN) · **Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
 P	The **version button** always shows the version in use; its colour shows the update status:
 LI	**green** ✓ – you have the latest version (click for About);
@@ -61,7 +61,19 @@ OL	4.	While presenting, a **"Presenting – N viewers" banner** at the bottom of
 LI	One shared encoder serves every viewer – more viewers do not load the presenting computer more. A viewer on a slow network catches up within ~2 seconds without slowing the others.
 LI	Presenting and remote control share the connection port: you can still turn remote control on / off in tRemote while presenting.
 LI	Close chats, passwords and private windows before presenting.
-H2	6-command-line	6. Command line
+H2	6-ttvkit--design-tv-screens	6. tTVKit – Design TV screens
+P	Design a branded screensaver for **Android TV / Google TV** on the PC, preview it, then send it to the TV. The TV needs the **tTVKit** app (a separate Android app, Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.
+OL	1.	Open tDesKit › **tTVKit** (Ctrl+4). The left column has 5 parts: **Brand** (logo, name, tagline, layout, accent color), **Background** (gradient or photos and videos), **Time, date, weather**, **Notices** (with hours and days), **QR code** (link or guest Wi-Fi).
+OL	2.	The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
+OL	3.	On the TV, open the tTVKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click **Send to TV** – the TV previews the new screen as soon as it is received.
+OL	4.	**Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo, photos and videos – open it here or in the tTVKit app; for several identical TVs, send the same profile to each TV in turn.
+LI	Sending **replaces everything** on that TV: settings, logo and photos. To keep the old version, click **Get from TV**, then **Save profile** first.
+LI	The current design is saved on this PC automatically and is still there next time. The PIN is never saved.
+LI	Photos larger than 4K are reduced and rotated upright when added. Videos and WebP photos need ffmpeg to appear in the preview; without it they can still be sent, and the preview only shows the file name.
+LI	The temperature in the preview is a sample – the TV gets the real weather itself (source: MET Norway).
+LI	The PC and the TV connect directly on the local network without encryption: send only on a network you trust, and use only a guest Wi-Fi in the QR code.
+LI	The preview is close to the TV but does not show slow photo motion, transitions or the moving block of the *Moving* layout.
+H2	7-command-line	7. Command line
 P	`tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
 C	tDesKit-cli --host [--password <pw>] [--fixed-password <fixed pw>] [--port 47590] [--name <name>] [--alias <alias>]
 C	tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID – verified automatically)
@@ -75,10 +87,13 @@ C	tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt
 C	tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
 C	tDesKit-cli --service-install [--fixed-password <fixed pw>]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+C	tDesKit-cli --tv-check profile.zip                                             (check a tTVKit profile)
+C	tDesKit-cli --tv-send profile.zip --tv 192.168.1.20 --pin 123456 [--preview]   (send to the TV)
+C	tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456                (get the profile from the TV)
 C	tDesKit-cli --selftest-crypto
 /C
 P	`--host` is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow access; the password comes from `--password` or the `TDK_PASSWORD` environment variable (otherwise a one-time password is generated and printed).
-H2	7-faq	7. FAQ
+H2	8-faq	8. FAQ
 LI	**Not found / cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked and clicked **Open firewall…** (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and `ping` the other computer.
 LI	**Do I need Internet / an account?** No. This version connects directly on the local network / VPN.
 LI	**Controlling a computer elsewhere (outside the local network)?** For now, put both computers on the same network with a VPN (company VPN, Tailscale, ZeroTier, WireGuard…) and type the other computer's **VPN IP address** (ID / alias lookup only works within the same subnet). **Do not forward port 47590** on your router. Direct Internet connections by ID (rendezvous server + end-to-end encrypted relay) are on the roadmap.

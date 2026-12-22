@@ -146,6 +146,7 @@ jobs:
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --help > /dev/null
           ./bin/tDesKit-cli --selftest-crypto
+          ./bin/tDesKit-cli --tv-selftest
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
           export DISPLAY=:99
@@ -288,6 +289,7 @@ jobs:
           file bin/tDesKit-cli
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --selftest-crypto
+          ./bin/tDesKit-cli --tv-selftest
           TDK_DATA=$PWD/out ./bin/tDesKit-cli --screens || true   # máy CI không có màn hình – chỉ cần không treo
       - name: Đóng gói
         run: |
@@ -358,6 +360,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "--version mã thoát $LASTEXITCODE" }
           ./bin/tDesKit-cli.exe --selftest-crypto
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm mã hóa lỗi' }
+          ./bin/tDesKit-cli.exe --tv-selftest
+          if ($LASTEXITCODE -ne 0) { throw 'tự kiểm tTVKit lỗi' }
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
       # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
@@ -416,7 +420,7 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory -Force shots | Out-Null
           $env:TDK_DATA = "$PWD\out\data"
-          foreach ($m in @('', 'tremote', 'trecord', 'tshare')) {
+          foreach ($m in @('', 'tremote', 'trecord', 'tshare', 'ttvkit')) {
             $env:TDK_OPEN = $m
             $p = Start-Process ./bin/tDesKit.exe -PassThru
             Start-Sleep -Seconds 7

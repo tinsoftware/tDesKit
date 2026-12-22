@@ -24,7 +24,8 @@ with pixel-exact regions. One window, 2 modes that work today: **tRemote** remot
 ## 2. Home screen
 
 Click a card to open a mode; **Home** (or Esc) goes back, each mode keeps its work.
-Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – presenting).
+Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – presenting),
+**Ctrl+4** (tTVKit – TV screens).
 
 **Header:** click the **logo / app name** (top left) to open **About**. On the right: **version button** · **Language** (VI / EN) ·
 **Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
@@ -145,7 +146,29 @@ control, clipboard or files.
 - Presenting and remote control share the connection port: you can still turn remote control on / off in tRemote while presenting.
 - Close chats, passwords and private windows before presenting.
 
-## 6. Command line
+## 6. tTVKit – Design TV screens
+
+Design a branded screensaver for **Android TV / Google TV** on the PC, preview it, then send it to the TV. The TV needs the **tTVKit** app
+(a separate Android app, Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.
+
+1. Open tDesKit › **tTVKit** (Ctrl+4). The left column has 5 parts: **Brand** (logo, name, tagline, layout, accent color), **Background**
+   (gradient or photos and videos), **Time, date, weather**, **Notices** (with hours and days), **QR code** (link or guest Wi-Fi).
+2. The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
+3. On the TV, open the tTVKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click
+   **Send to TV** – the TV previews the new screen as soon as it is received.
+4. **Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo,
+   photos and videos – open it here or in the tTVKit app; for several identical TVs, send the same profile to each TV in turn.
+
+- Sending **replaces everything** on that TV: settings, logo and photos. To keep the old version, click **Get from TV**, then **Save profile** first.
+- The current design is saved on this PC automatically and is still there next time. The PIN is never saved.
+- Photos larger than 4K are reduced and rotated upright when added. Videos and WebP photos need ffmpeg to appear in the preview; without
+  it they can still be sent, and the preview only shows the file name.
+- The temperature in the preview is a sample – the TV gets the real weather itself (source: MET Norway).
+- The PC and the TV connect directly on the local network without encryption: send only on a network you trust, and use only a guest Wi-Fi
+  in the QR code.
+- The preview is close to the TV but does not show slow photo motion, transitions or the moving block of the *Moving* layout.
+
+## 7. Command line
 
 `tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
 
@@ -162,13 +185,16 @@ tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt" 
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
 tDesKit-cli --service-install [--fixed-password <fixed pw>]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+tDesKit-cli --tv-check profile.zip                                             (check a tTVKit profile)
+tDesKit-cli --tv-send profile.zip --tv 192.168.1.20 --pin 123456 [--preview]   (send to the TV)
+tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456                (get the profile from the TV)
 tDesKit-cli --selftest-crypto
 ```
 
 `--host` is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow
 access; the password comes from `--password` or the `TDK_PASSWORD` environment variable (otherwise a one-time password is generated and printed).
 
-## 7. FAQ
+## 8. FAQ
 
 - **Not found / cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked and clicked
   **Open firewall…** (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and `ping` the other computer.

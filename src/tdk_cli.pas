@@ -16,12 +16,13 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore;
 
 const
-  CMDS: array[0..18] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..22] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
-    '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status');
+    '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
+    '--tv-check', '--tv-send', '--tv-get', '--tv-selftest');
 
 var
   StopFlag: Boolean = False;
@@ -63,7 +64,7 @@ end;
 { tham số vị trí thứ N sau lệnh (bỏ qua --tên giá trị) }
 function Pos1(N: Integer): string;
 const
-  FLAGS = ' --trust --view-only --json --mic --no-cursor --unattended ';
+  FLAGS = ' --trust --view-only --json --mic --no-cursor --unattended --preview ';
 var
   i, k: Integer;
 begin
@@ -132,6 +133,10 @@ begin
   WriteLn(_('Quay màn hình:'));
   WriteLn('  --record-screen <tệp.mp4|.mkv> [--monitor N | --region X,Y,W,H] [--canvas WxH] [--fit fit|fill|stretch]');   {noi18n}
   WriteLn('                  [--fps 30] [--quality 0|1|2] [--seconds N] [--mic] [--no-cursor]');   {noi18n}
+  WriteLn;
+  WriteLn(_('Màn hình TV (tTVKit):'));
+  WriteLn('  --tv-check <hồ sơ.zip>       ', _('kiểm tra hồ sơ và in tóm tắt'));   {noi18n}
+  WriteLn('  --tv-send <hồ sơ.zip> --tv <IP[:cổng]> --pin <6 số> [--preview]   --tv-get <hồ sơ.zip> --tv <IP> --pin <6 số>');   {noi18n}
   WriteLn;
   WriteLn(_('Khác:'));
   WriteLn('  --install-ffmpeg   --selftest-crypto   --capabilities   --find-app <khoá>   --version   --help');   {noi18n}
@@ -778,6 +783,55 @@ begin
   end;
 end;
 
+{ hồ sơ tTVKit: --tv-check | --tv-send | --tv-get }
+function CmdTv(const Cmd: string): Integer;
+var
+  p: TTvProfile;
+  L: TTvLink;
+  fn, d, err: string;
+  ok: Boolean;
+begin
+  Result := 1;
+  fn := Pos1(1);
+  if (fn = '') or ((Cmd <> '--tv-get') and not FileExists(fn)) then
+  begin
+    WriteLn(StdErr, _('Không thấy file hồ sơ.'));
+    Exit(2);
+  end;
+  d := TempName('');
+  p := TTvProfile.Create(d);
+  L := TTvLink.Create;
+  try
+    ok := True;
+    err := '';
+    if Cmd <> '--tv-get' then
+      ok := p.LoadZip(fn, err);
+    if ok and (Cmd <> '--tv-check') then
+      ok := L.SetTarget(Opt('--tv', ''), Opt('--pin', ''), err);
+    // gửi bản đã chuẩn hoá, không gửi nguyên file của người dùng
+    if ok and (Cmd = '--tv-send') then
+      ok := p.SaveZip(IncludeTrailingPathDelimiter(d) + 'gui.zip', err) and
+        L.Send(IncludeTrailingPathDelimiter(d) + 'gui.zip', err) and (not Flag('--preview') or L.ShowPreview(err));
+    if ok and (Cmd = '--tv-get') then
+    begin
+      ok := L.Fetch(IncludeTrailingPathDelimiter(d) + 'nhan.zip', err) and
+        p.LoadZip(IncludeTrailingPathDelimiter(d) + 'nhan.zip', err) and p.SaveZip(fn, err);
+    end;
+    if ok then
+    begin
+      WriteLn(Format('company=%s layout=%s bg=%s logo=%s media=%d notices=%d qr=%s', [p.Str('company'), p.Str('layout'),   {noi18n}
+        p.Str('bgMode'), BoolToStr(p.HasLogo, 'yes', 'no'), Length(p.MediaFiles), p.NoticeCount, p.Str('qr')]));   {noi18n}
+      Result := 0;
+    end
+    else
+      WriteLn(StdErr, err);
+  finally
+    L.Free;
+    p.Free;
+    TvRemoveDir(d);
+  end;
+end;
+
 function RunCli: Integer;
 var
   a, e1, e2: string;
@@ -816,6 +870,18 @@ begin
   else if a = '--id' then Result := CmdId
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
+  else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
+  else if a = '--tv-selftest' then
+  begin
+    e1 := TvSelfTest;
+    if e1 = '' then
+      WriteLn('tv OK')   {noi18n}
+    else
+    begin
+      WriteLn(StdErr, 'tv FAIL: ', e1);   {noi18n}
+      Result := 1;
+    end;
+  end
   else if a = '--record-screen' then Result := CmdRecordScreen
   else if a = '--install-ffmpeg' then
   begin

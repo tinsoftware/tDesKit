@@ -9,7 +9,7 @@ LI	**Lần đầu dùng** app hỏi tải **ffmpeg** (khoảng 130 MB, một l�
 LI	**Mang theo USB:** tạo file trống `portable.txt` cạnh `tDesKit.exe` → dữ liệu lưu ở thư mục `data\` bên cạnh.
 LI	**Đổi chỗ cài (Windows):** Cài đặt › Bản quyền & cập nhật › **Thư mục cài** › **Di chuyển…** – chọn thư mục mới (trống, hoặc app tự tạo thư mục con `tDesKit`), app chép cả thư mục (cấu hình, ffmpeg) sang, mở lại ở chỗ mới, xoá chỗ cũ và sửa lối tắt Desktop / Start menu. Máy đang nhận kết nối thì vào tRemote bấm **Mở tường lửa…** một lần nữa (luật tường lửa gắn với đường dẫn exe).
 H2	2-màn-hình-chính	2. Màn hình chính
-P	Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – trình chiếu).
+P	Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – trình chiếu), **Ctrl+4** (tTVKit – soạn màn hình TV).
 P	**Thanh đầu:** bấm **logo / tên app** (góc trái) để mở **Giới thiệu**. Bên phải: **nút phiên bản** · **Ngôn ngữ** (VI / EN) · **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
 P	**Nút phiên bản** luôn hiện số bản đang dùng, màu cho biết tình trạng cập nhật:
 LI	**xanh lá** ✓ – đang dùng bản mới nhất (bấm để xem Giới thiệu);
@@ -61,7 +61,19 @@ OL	4.	Khi đang trình chiếu, mép dưới màn hình có **dải báo "Đang 
 LI	Một bộ mã hoá dùng chung cho mọi người xem – thêm người xem không làm máy trình chiếu nặng thêm. Người xem mạng chậm tự bắt lại hình sau ~2 giây, không làm chậm người khác.
 LI	Trình chiếu và điều khiển từ xa dùng chung cổng nhận kết nối: đang trình chiếu vẫn bật / tắt nhận điều khiển ở tRemote được.
 LI	Đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi trình chiếu.
-H2	6-dòng-lệnh	6. Dòng lệnh
+H2	6-ttvkit--soạn-màn-hình-tv	6. tTVKit – Soạn màn hình TV
+P	Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app **tTVKit** (app Android riêng, từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.
+OL	1.	Mở tDesKit › **tTVKit** (Ctrl+4). Cột trái có 5 phần: **Thương hiệu** (logo, tên, câu giới thiệu, bố cục, màu nhấn), **Nền** (màu chuyển hoặc ảnh và video), **Giờ, lịch, thời tiết**, **Thông báo** (đặt được giờ và ngày hiện), **Mã QR** (link hoặc Wi-Fi cho khách).
+OL	2.	Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
+OL	3.	Trên TV, mở app tTVKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận xong sẽ chiếu thử luôn.
+OL	4.	**Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở lại được ở đây hoặc trong app tTVKit; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
+LI	Gửi sang TV **thay toàn bộ** cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm **Lấy từ TV** rồi **Lưu hồ sơ** trước.
+LI	Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu.
+LI	Ảnh lớn hơn 4K được thu nhỏ và xoay đúng chiều khi thêm. Video và ảnh WebP cần ffmpeg để hiện trong khung xem trước; không có ffmpeg vẫn gửi được, khung xem trước chỉ ghi tên file.
+LI	Nhiệt độ trong khung xem trước là số minh họa – TV tự lấy thời tiết thật (nguồn MET Norway).
+LI	Máy tính và TV nối thẳng với nhau trong mạng nội bộ, không mã hóa đường truyền: chỉ gửi trong mạng bạn tin cậy, và chỉ dùng Wi-Fi dành cho khách trong mã QR.
+LI	Hiện vẽ gần giống TV, chưa có: ảnh trôi chậm, chuyển cảnh, khối di chuyển của bố cục *Di chuyển*.
+H2	7-dòng-lệnh	7. Dòng lệnh
 P	`tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
 C	tDesKit-cli --host [--password <mk>] [--fixed-password <mk cố định>] [--port 47590] [--name <tên>] [--alias <alias>]
 C	tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số – tự xác minh)
@@ -75,10 +87,13 @@ C	tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt
 C	tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 C	tDesKit-cli --service-install [--fixed-password <mk cố định>]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
+C	tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)
+C	tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (gửi sang TV)
+C	tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
 C	tDesKit-cli --selftest-crypto
 /C
 P	`--host` dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD` (không có thì app tạo mật khẩu một lần và in ra).
-H2	7-hỏi-đáp	7. Hỏi đáp
+H2	8-hỏi-đáp	8. Hỏi đáp
 LI	**Không tìm thấy / không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối* và bấm **Mở tường lửa…** (nếu app báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và `ping` địa chỉ máy kia.
 LI	**Có cần Internet / tài khoản không?** Không. Bản này chỉ kết nối trực tiếp trong mạng nội bộ / VPN.
 LI	**Điều khiển máy ở nơi khác (ngoài mạng nội bộ)?** Hiện dùng một VPN đưa hai máy vào chung mạng (VPN công ty, Tailscale, ZeroTier, WireGuard…) rồi nhập **địa chỉ IP VPN** của máy kia (tìm theo ID / alias chỉ chạy trong cùng mạng con). **Không mở cổng 47590 ra Internet** trên router. Kết nối thẳng qua Internet bằng ID (máy chủ hẹn gặp + chuyển tiếp mã hóa đầu cuối) nằm trong lộ trình.

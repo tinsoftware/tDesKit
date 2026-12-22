@@ -8,13 +8,13 @@ unit tdk_modes;
 interface
 
 type
-  TMode = (mdRemote, mdRecord, mdShare);
+  TMode = (mdRemote, mdRecord, mdShare, mdTv);
 
 const
-  MODE_KEYS: array[TMode] of string = ('tremote', 'trecord', 'tshare');
-  MODE_NAMES: array[TMode] of string = ('tRemote', 'tRecord', 'tShare');
+  MODE_KEYS: array[TMode] of string = ('tremote', 'trecord', 'tshare', 'ttvkit');
+  MODE_NAMES: array[TMode] of string = ('tRemote', 'tRecord', 'tShare', 'tTVKit');
   { biểu tượng Lucide (scripts/gen_assets.py, màu D + B) }
-  MODE_ICONS: array[TMode] of string = ('screen-share', 'circle-dot', 'presentation');
+  MODE_ICONS: array[TMode] of string = ('screen-share', 'circle-dot', 'presentation', 'tv');
 
 { "Điều khiển từ xa", "Quay màn hình" (đã dịch) }
 function ModeTitle(M: TMode): string;
@@ -45,6 +45,7 @@ begin
     mdRemote: Result := _('Điều khiển từ xa');
     mdRecord: Result := _('Quay màn hình');
     mdShare: Result := _('Trình chiếu & chia sẻ');
+    mdTv: Result := _('Soạn màn hình TV');
   end;
 end;
 
@@ -54,6 +55,7 @@ begin
     mdRemote: Result := _('Xem và điều khiển máy tính khác trong mạng nội bộ, hoặc cho phép máy khác điều khiển máy này. Mã hóa đầu cuối, có mật khẩu và xác nhận.');
     mdRecord: Result := _('Quay toàn màn hình, một màn hình hoặc vùng chọn chính xác X, Y, rộng, cao; khung xuất 16:9, 9:16, 1:1 không méo hình.');
     mdShare: Result := _('Trình chiếu màn hình cho nhiều người cùng xem trong mạng nội bộ bằng mã tham gia; xem trình chiếu của máy khác.');
+    mdTv: Result := _('Soạn màn hình chờ mang thương hiệu cho Android TV / Google TV: logo, nền, đồng hồ, thông báo, mã QR – xem trước ngay trên PC rồi gửi sang TV.');
   end;
 end;
 
@@ -79,7 +81,12 @@ function ModeOfFile(const FileName: string; out M: TMode): Boolean;
 begin
   Result := FileKindOf(FileName) = fkVideo;
   if Result then
-    M := mdRecord;
+    M := mdRecord
+  else if LowerCase(ExtractFileExt(FileName)) = '.zip' then
+  begin
+    M := mdTv;                 // hồ sơ tTVKit – chế độ duy nhất dùng .zip
+    Result := True;
+  end;
 end;
 
 function ModeOfKey(const Key: string; out M: TMode): Boolean;

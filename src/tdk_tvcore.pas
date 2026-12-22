@@ -1,0 +1,2021 @@
+{ tDesKit – lõi thẻ tTVKit: soạn màn hình chờ thương hiệu cho Android TV / Google TV chạy app tTVKit.
+  - TTvProfile: hồ sơ .zip của tTVKit (config.json + logo.png + media/) – bản nháp nằm trong một thư mục, sửa tới đâu ghi tới đó.
+    Khoá JSON, giá trị mặc định và giới hạn khớp Config.kt của tTVKit; khoá lạ (VD homeApps) giữ nguyên.
+  - TRaster: ảnh BGRA trong bộ nhớ + thu nhỏ, đọc JPEG / PNG / BMP, xoay theo EXIF.
+  - Âm lịch, khung giờ thông báo, mã QR (byte mode, mức M).
+  - TTvLink: gọi trang tùy chỉnh của tTVKit trong mạng nội bộ (mã PIN → token). Chỉ http trong LAN, như tTVKit.
+  Không phụ thuộc LCL. }
+unit tdk_tvcore;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Math, fpjson;
+
+type
+  TRaster = record
+    W, H: Integer;
+    Px: array of LongWord;      // $AARRGGBB (bộ nhớ B G R A)
+  end;
+
+  TLunarDay = record
+    Day, Month, Year: Integer;
+    Leap: Boolean;
+  end;
+
+  TQrMatrix = array of array of Boolean;
+
+  { TTvProfile }
+
+  TTvProfile = class
+  private
+    FDir: string;
+    FJson: TJSONObject;
+    FRev: Integer;
+    procedure Normalize;
+    procedure WriteJson;
+    procedure Changed;
+    procedure Touch;
+  public
+    constructor Create(const ADir: string);
+    destructor Destroy; override;
+    procedure Clear;
+    { đọc hồ sơ .zip – hỏng thì giữ nguyên bản đang có, trả về lý do }
+    function LoadZip(const FN: string; out Err: string): Boolean;
+    function SaveZip(const FN: string; out Err: string): Boolean;
+    function Str(const K: string): string;
+    function Int(const K: string): Integer;
+    function Num(const K: string): Double;
+    function Bool(const K: string): Boolean;
+    procedure SetStr(const K, V: string);
+    procedure SetInt(const K: string; V: Integer);
+    procedure SetNum(const K: string; V: Double);
+    procedure SetBool(const K: string; V: Boolean);
+    function NoticeCount: Integer;
+    function Notice(I: Integer): TJSONObject;
+    procedure NoticeAdd(const AText: string);
+    procedure NoticeDelete(I: Integer);
+    procedure NoticeSet(I: Integer; const K, V: string);
+    { thông báo đang trong khung giờ lúc T }
+    function ActiveNotices(T: TDateTime): TStringArray;
+    function MediaDir: string;
+    { bản nháp có khớp hồ sơ .zip đã mở / lưu gần nhất không – nhớ qua lần mở app sau }
+    function Saved: Boolean;
+    procedure MarkSaved;
+    function LogoFile: string;
+    function HasLogo: Boolean;
+    function MediaFiles: TStringArray;        // tên tệp, theo thứ tự TV sẽ chiếu
+    { thêm ảnh / video: ảnh quá 4K thì thu lại, xoay đúng chiều. Chạy được trong luồng nền. }
+    function AddMedia(const Src: string; out Err: string): Boolean;
+    procedure DeleteMedia(const Name: string);
+    function SetLogo(const Src: string; out Err: string): Boolean;
+    procedure DeleteLogo;
+    { nội dung mã QR trên màn hình; '' = không hiện }
+    function QrText: string;
+    property Dir: string read FDir;
+    property Rev: Integer read FRev;          // tăng mỗi lần đổi – khung xem trước dựa vào đây để vẽ lại
+  end;
+
+  { TTvLink }
+
+  TTvLink = class
+  private
+    FBase, FPin, FToken: string;
+    FStop: Boolean;
+    FSent, FTotal: Int64;
+    function Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
+    function EnsureLogin(out Err: string): Boolean;
+    function Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
+  public
+    { Addr: IP, IP:cổng hoặc cả link trong mã QR (http://…:8765/#123456). False nếu sai dạng. }
+    function SetTarget(const Addr, Pin: string; out Err: string): Boolean;
+    function Send(const ZipFile: string; out Err: string): Boolean;
+    function Fetch(const ZipFile: string; out Err: string): Boolean;
+    function ShowPreview(out Err: string): Boolean;
+    { dừng việc đang chạy (gọi từ luồng khác); SetTarget cho chạy lại }
+    procedure Cancel;
+    function Percent: Integer;
+    property Base: string read FBase;
+  end;
+
+const
+  TV_PORT = 8765;
+  TV_IMG_EXT = '.jpg .jpeg .png .webp';
+  TV_VID_EXT = '.mp4 .webm .mkv .mov .m4v';
+
+function TvMediaKind(const FN: string): Char;      // 'i' ảnh, 'v' video, #0 không nhận
+{ tên tệp an toàn, cùng quy tắc với tTVKit; '' nếu không phải ảnh / video }
+function TvSafeName(const FN: string): string;
+function HexRgb(const Hex: string; Def: LongWord): LongWord;
+
+function RasterNew(W, H: Integer): TRaster;
+{ đọc ảnh, đã xoay theo EXIF; MinW × MinH: cỡ tối thiểu cần có (JPEG lớn được giải nén thu nhỏ sẵn). WebP: không đọc được }
+function RasterLoad(const FN: string; MinW, MinH: Integer; out R: TRaster; out Err: string): Boolean;
+function RasterScale(const R: TRaster; W, H: Integer): TRaster;
+{ phủ kín W × H, cắt phần thừa ở giữa }
+function RasterCover(const R: TRaster; W, H: Integer): TRaster;
+procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
+procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
+
+function LunarOf(D, M, Y: Integer): TLunarDay;
+function TvDateText(T: TDateTime; const Lang: string): string;
+function TvLunarText(T: TDateTime; const Lang: string): string;
+function TvClockText(T: TDateTime; H24: Boolean): string;
+function NoticeActive(const AFrom, ATo, Days: string; Minute, Weekday: Integer): Boolean;
+function QrEncode(const S: string): TQrMatrix;       // rỗng nếu chữ quá dài
+
+{ xóa thư mục nháp do TTvProfile tạo (chỉ các tệp bên trong nó) }
+procedure TvRemoveDir(const D: string);
+
+{ '' nếu mọi phép thử đúng }
+function TvSelfTest: string;
+
+implementation
+
+uses
+  StrUtils, DateUtils, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
+  tdk_i18n;
+
+const
+  MAX_W = 3840;
+  MAX_H = 2160;
+  MAX_PROFILE = Int64(2000000000);
+
+function InExt(const FN, List: string): Boolean;
+var
+  e: string;
+begin
+  e := LowerCase(ExtractFileExt(FN));
+  Result := (e <> '') and (Pos(' ' + e + ' ', ' ' + List + ' ') > 0);
+end;
+
+function TvMediaKind(const FN: string): Char;
+begin
+  if InExt(FN, TV_IMG_EXT) then
+    Result := 'i'
+  else if InExt(FN, TV_VID_EXT) then
+    Result := 'v'
+  else
+    Result := #0;
+end;
+
+function TvSafeName(const FN: string): string;
+var
+  i, n: Integer;
+  b, e: string;
+begin
+  b := FN;
+  for i := Length(b) downto 1 do
+    if b[i] in ['/', '\'] then
+    begin
+      b := Copy(b, i + 1, MaxInt);
+      Break;
+    end;
+  for i := 1 to Length(b) do
+    if (b[i] < #128) and not (b[i] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-', ' ']) then
+      b[i] := '_';
+  while (b <> '') and (b[1] in ['.', ' ']) do
+    Delete(b, 1, 1);
+  e := ExtractFileExt(b);
+  // cắt phần tên, không cắt giữa một chữ UTF-8 – tTVKit giữ tối đa 100 ký tự
+  n := 90 - Length(e);
+  if Length(b) - Length(e) > n then
+  begin
+    while (n > 1) and (Ord(b[n + 1]) and $C0 = $80) do
+      Dec(n);
+    b := Copy(b, 1, n) + e;
+  end;
+  if (TvMediaKind(b) = #0) or (Trim(ChangeFileExt(b, '')) = '') then
+    b := '';
+  Result := b;
+end;
+
+function HexRgb(const Hex: string; Def: LongWord): LongWord;
+var
+  v: LongInt;
+begin
+  Result := Def;
+  if (Length(Hex) = 7) and (Hex[1] = '#') and TryStrToInt('$' + Copy(Hex, 2, 6), v) then
+    Result := LongWord(v);
+end;
+
+{ ───────── ảnh ───────── }
+
+function RasterNew(W, H: Integer): TRaster;
+begin
+  Result.W := Max(1, W);
+  Result.H := Max(1, H);
+  Result.Px := nil;
+  SetLength(Result.Px, Result.W * Result.H);
+end;
+
+function BE16(P: PByte): Integer; inline;
+begin
+  Result := P[0] shl 8 or P[1];
+end;
+
+{ hướng chụp trong EXIF (1..8) – ảnh điện thoại thường lưu nằm ngang kèm số này }
+function ExifOrientation(St: TStream): Integer;
+var
+  b: array of Byte;
+  n, i, len, tiff, ifd, cnt, k: Integer;
+  le: Boolean;
+
+  function R16(O: Integer): Integer;
+  begin
+    if (O < 0) or (O + 1 >= n) then
+      Exit(0);
+    if le then
+      Result := b[O] or b[O + 1] shl 8
+    else
+      Result := b[O] shl 8 or b[O + 1];
+  end;
+
+begin
+  Result := 1;
+  b := nil;
+  SetLength(b, Min(St.Size, 262144));
+  St.Position := 0;
+  n := St.Read(b[0], Length(b));
+  St.Position := 0;
+  i := 2;
+  while (i + 4 < n) and (b[i] = $FF) and (b[i + 1] <> $DA) do
+  begin
+    len := BE16(@b[i + 2]);
+    if (b[i + 1] = $E1) and (i + 18 < n) and (b[i + 4] = Ord('E')) and (b[i + 5] = Ord('x')) and (b[i + 6] = Ord('i')) then
+    begin
+      tiff := i + 10;
+      le := b[tiff] = Ord('I');
+      // độ dời của IFD0 – luôn nhỏ, chỉ cần 16 bit thấp
+      ifd := tiff + IfThen(le, R16(tiff + 4), R16(tiff + 6));
+      cnt := R16(ifd);
+      for k := 0 to Min(cnt, 200) - 1 do
+        if R16(ifd + 2 + k * 12) = $0112 then
+        begin
+          Result := R16(ifd + 2 + k * 12 + 8);
+          if (Result < 1) or (Result > 8) then
+            Result := 1;
+          Exit;
+        end;
+      Exit;
+    end;
+    i := i + 2 + Max(2, len);
+  end;
+end;
+
+function RasterOrient(const R: TRaster; O: Integer): TRaster;
+var
+  x, y, sx, sy: Integer;
+begin
+  if O <= 1 then
+    Exit(R);
+  if O >= 5 then
+    Result := RasterNew(R.H, R.W)
+  else
+    Result := RasterNew(R.W, R.H);
+  for y := 0 to Result.H - 1 do
+    for x := 0 to Result.W - 1 do
+    begin
+      case O of
+        2: begin sx := R.W - 1 - x; sy := y; end;
+        3: begin sx := R.W - 1 - x; sy := R.H - 1 - y; end;
+        4: begin sx := x; sy := R.H - 1 - y; end;
+        5: begin sx := y; sy := x; end;
+        6: begin sx := y; sy := R.H - 1 - x; end;
+        7: begin sx := R.W - 1 - y; sy := R.H - 1 - x; end;
+      else
+        begin sx := R.W - 1 - y; sy := x; end;
+      end;
+      Result.Px[y * Result.W + x] := R.Px[sy * R.W + sx];
+    end;
+end;
+
+function RasterLoad(const FN: string; MinW, MinH: Integer; out R: TRaster; out Err: string): Boolean;
+var
+  st: TMemoryStream;
+  rd: TFPCustomImageReader;
+  img: TFPMemoryImage;
+  sz: TPoint;
+  o, x, y, k: Integer;
+  c: TFPColor;
+  sig: array[0..3] of Byte;
+begin
+  Result := False;
+  Err := '';
+  R.W := 0;
+  R.H := 0;
+  R.Px := nil;
+  st := TMemoryStream.Create;
+  rd := nil;
+  img := nil;
+  try
+    try
+      st.LoadFromFile(FN);
+      FillChar(sig, SizeOf(sig), 0);
+      st.Read(sig, 4);
+      st.Position := 0;
+      o := 1;
+      // theo nội dung, không theo đuôi: nhiều ảnh .png thật ra là JPEG
+      if (sig[0] = $FF) and (sig[1] = $D8) then
+      begin
+        sz := TFPReaderJPEG.ImageSize(st);
+        o := ExifOrientation(st);
+        rd := TFPReaderJPEG.Create;
+        if o >= 5 then
+        begin
+          k := MinW; MinW := MinH; MinH := k;
+        end;
+        k := 0;
+        while (k < 3) and (MinW > 0) and (sz.X shr (k + 1) >= MinW) and (sz.Y shr (k + 1) >= MinH) do
+          Inc(k);
+        TFPReaderJPEG(rd).Scale := TJPEGScale(k);
+        sz.X := sz.X shr k;
+        sz.Y := sz.Y shr k;
+      end
+      else if (sig[0] = $89) and (sig[1] = $50) then
+      begin
+        sz := TFPReaderPNG.ImageSize(st);
+        rd := TFPReaderPNG.Create;
+      end
+      else if (sig[0] = $42) and (sig[1] = $4D) then
+      begin
+        sz := TFPReaderBMP.ImageSize(st);
+        rd := TFPReaderBMP.Create;
+      end
+      else
+      begin
+        Err := Format(_('Không đọc được ảnh %s – dùng JPG hoặc PNG.'), [ExtractFileName(FN)]);
+        Exit;
+      end;
+      if Int64(sz.X) * sz.Y > 60000000 then
+      begin
+        Err := Format(_('Ảnh %s quá lớn – thu nhỏ dưới 60 triệu điểm ảnh rồi thêm lại.'), [ExtractFileName(FN)]);
+        Exit;
+      end;
+      st.Position := 0;
+      img := TFPMemoryImage.Create(0, 0);
+      img.LoadFromStream(st, rd);
+      R := RasterNew(img.Width, img.Height);
+      for y := 0 to img.Height - 1 do
+        for x := 0 to img.Width - 1 do
+        begin
+          c := img.Colors[x, y];
+          R.Px[y * R.W + x] := LongWord(c.alpha shr 8) shl 24 or LongWord(c.red shr 8) shl 16 or
+            LongWord(c.green shr 8) shl 8 or LongWord(c.blue shr 8);
+        end;
+      R := RasterOrient(R, o);
+      Result := True;
+    except
+      on E: Exception do
+        Err := Format(_('Không đọc được ảnh %s – dùng JPG hoặc PNG.'), [ExtractFileName(FN)]) + LineEnding + E.Message;
+    end;
+  finally
+    img.Free;
+    rd.Free;
+    st.Free;
+  end;
+end;
+
+{ thu / phóng theo diện tích (trung bình có trọng số), tính cả độ trong suốt để viền logo không bị sẫm }
+function RasterScale(const R: TRaster; W, H: Integer): TRaster;
+type
+  TSpan = record
+    First: Integer;
+    Wt: array of Single;
+  end;
+  TSpans = array of TSpan;
+
+  function Spans(Src, Dst: Integer): TSpans;
+  var
+    i, k, a, b: Integer;
+    f, x0, x1, t: Double;
+  begin
+    Result := nil;
+    SetLength(Result, Dst);
+    f := Src / Dst;
+    for i := 0 to Dst - 1 do
+    begin
+      if f >= 1 then
+      begin
+        x0 := i * f;
+        x1 := (i + 1) * f;
+        a := Min(Src - 1, Trunc(x0));
+        b := Min(Src - 1, Ceil(x1) - 1);
+        if b < a then
+          b := a;
+        SetLength(Result[i].Wt, b - a + 1);
+        t := 0;
+        for k := a to b do
+        begin
+          Result[i].Wt[k - a] := Max(1e-6, Min(x1, k + 1) - Max(x0, k));
+          t := t + Result[i].Wt[k - a];
+        end;
+        for k := 0 to b - a do
+          Result[i].Wt[k] := Result[i].Wt[k] / t;
+      end
+      else
+      begin
+        x0 := EnsureRange((i + 0.5) * f - 0.5, 0, Src - 1);
+        a := Min(Trunc(x0), Max(0, Src - 2));
+        SetLength(Result[i].Wt, Min(2, Src));
+        if Src = 1 then
+          Result[i].Wt[0] := 1
+        else
+        begin
+          Result[i].Wt[1] := x0 - a;
+          Result[i].Wt[0] := 1 - (x0 - a);
+        end;
+      end;
+      Result[i].First := a;
+    end;
+  end;
+
+var
+  sx, sy: TSpans;
+  x, y, k, q: Integer;
+  p: LongWord;
+  t: array of Single;          // hàng trung gian: A, R*A, G*A, B*A
+  a, wa, wt: Single;
+  acc: array[0..3] of Single;
+begin
+  Result := RasterNew(W, H);
+  if (R.W = Result.W) and (R.H = Result.H) then
+  begin
+    Result.Px := Copy(R.Px);
+    Exit;
+  end;
+  if (R.W < 1) or (R.H < 1) then
+    Exit;
+  sx := Spans(R.W, Result.W);
+  sy := Spans(R.H, Result.H);
+  t := nil;
+  SetLength(t, Result.W * R.H * 4);
+  for y := 0 to R.H - 1 do
+    for x := 0 to Result.W - 1 do
+    begin
+      acc[0] := 0; acc[1] := 0; acc[2] := 0; acc[3] := 0;
+      for k := 0 to High(sx[x].Wt) do
+      begin
+        p := R.Px[y * R.W + sx[x].First + k];
+        wt := sx[x].Wt[k];
+        wa := wt * (p shr 24);
+        acc[0] := acc[0] + wa;
+        acc[1] := acc[1] + wa * (p shr 16 and 255);
+        acc[2] := acc[2] + wa * (p shr 8 and 255);
+        acc[3] := acc[3] + wa * (p and 255);
+      end;
+      q := (y * Result.W + x) * 4;
+      t[q] := acc[0]; t[q + 1] := acc[1]; t[q + 2] := acc[2]; t[q + 3] := acc[3];
+    end;
+  for y := 0 to Result.H - 1 do
+    for x := 0 to Result.W - 1 do
+    begin
+      acc[0] := 0; acc[1] := 0; acc[2] := 0; acc[3] := 0;
+      for k := 0 to High(sy[y].Wt) do
+      begin
+        q := ((sy[y].First + k) * Result.W + x) * 4;
+        wt := sy[y].Wt[k];
+        acc[0] := acc[0] + wt * t[q];
+        acc[1] := acc[1] + wt * t[q + 1];
+        acc[2] := acc[2] + wt * t[q + 2];
+        acc[3] := acc[3] + wt * t[q + 3];
+      end;
+      a := acc[0];
+      if a > 0.01 then
+        Result.Px[y * Result.W + x] := LongWord(EnsureRange(Round(a), 0, 255)) shl 24 or
+          LongWord(EnsureRange(Round(acc[1] / a), 0, 255)) shl 16 or
+          LongWord(EnsureRange(Round(acc[2] / a), 0, 255)) shl 8 or LongWord(EnsureRange(Round(acc[3] / a), 0, 255));
+    end;
+end;
+
+function RasterCover(const R: TRaster; W, H: Integer): TRaster;
+var
+  f: Double;
+  t: TRaster;
+  y, ox, oy: Integer;
+begin
+  f := Max(W / R.W, H / R.H);
+  t := RasterScale(R, Max(W, Round(R.W * f)), Max(H, Round(R.H * f)));
+  Result := RasterNew(W, H);
+  ox := (t.W - W) div 2;
+  oy := (t.H - H) div 2;
+  for y := 0 to H - 1 do
+    Move(t.Px[(y + oy) * t.W + ox], Result.Px[y * W], W * 4);
+end;
+
+function Mix(D, S: LongWord): LongWord; inline;
+var
+  a, i: LongWord;
+begin
+  a := S shr 24;
+  i := 255 - a;
+  Result := $FF000000 or
+    (((S shr 16 and 255) * a + (D shr 16 and 255) * i + 127) div 255) shl 16 or
+    (((S shr 8 and 255) * a + (D shr 8 and 255) * i + 127) div 255) shl 8 or
+    (((S and 255) * a + (D and 255) * i + 127) div 255);
+end;
+
+procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
+var
+  i, j: Integer;
+begin
+  for j := Max(0, -Y) to Min(Src.H, D.H - Y) - 1 do
+    for i := Max(0, -X) to Min(Src.W, D.W - X) - 1 do
+      D.Px[(Y + j) * D.W + X + i] := Mix(D.Px[(Y + j) * D.W + X + i], Src.Px[j * Src.W + i]);
+end;
+
+procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
+var
+  i, j: Integer;
+  dx, dy, e: Double;
+  c: LongWord;
+begin
+  Radius := Min(Radius, Min(W, H) div 2);
+  for j := Max(0, -Y) to Min(H, D.H - Y) - 1 do
+    for i := Max(0, -X) to Min(W, D.W - X) - 1 do
+    begin
+      c := Argb;
+      dx := Max(0, Max(Radius - i - 0.5, i + 0.5 - (W - Radius)));
+      dy := Max(0, Max(Radius - j - 0.5, j + 0.5 - (H - Radius)));
+      if (dx > 0) and (dy > 0) then
+      begin
+        e := Radius - Sqrt(dx * dx + dy * dy) + 0.5;
+        if e <= 0 then
+          Continue;
+        if e < 1 then
+          c := (c and $FFFFFF) or LongWord(Round((c shr 24) * e)) shl 24;
+      end;
+      D.Px[(Y + j) * D.W + X + i] := Mix(D.Px[(Y + j) * D.W + X + i], c);
+    end;
+end;
+
+procedure RasterSave(const R: TRaster; const FN: string; Png: Boolean);
+var
+  img: TFPMemoryImage;
+  wr: TFPCustomImageWriter;
+  x, y: Integer;
+  p: LongWord;
+begin
+  img := TFPMemoryImage.Create(R.W, R.H);
+  if Png then
+  begin
+    wr := TFPWriterPNG.Create;
+    TFPWriterPNG(wr).UseAlpha := True;
+    TFPWriterPNG(wr).WordSized := False;
+  end
+  else
+  begin
+    wr := TFPWriterJPEG.Create;
+    TFPWriterJPEG(wr).CompressionQuality := 90;
+  end;
+  try
+    for y := 0 to R.H - 1 do
+      for x := 0 to R.W - 1 do
+      begin
+        p := R.Px[y * R.W + x];
+        img.Colors[x, y] := FPColor((p shr 16 and 255) * 257, (p shr 8 and 255) * 257, (p and 255) * 257, (p shr 24) * 257);
+      end;
+    img.SaveToFile(FN, wr);
+  finally
+    wr.Free;
+    img.Free;
+  end;
+end;
+
+{ ───────── ngày giờ, âm lịch (thuật toán Hồ Ngọc Đức, như Lunar.kt) ───────── }
+
+function JulianDay(D, M, Y: Integer): Integer;
+var
+  a, yy, mm: Integer;
+begin
+  a := (14 - M) div 12;
+  yy := Y + 4800 - a;
+  mm := M + 12 * a - 3;
+  Result := D + (153 * mm + 2) div 5 + 365 * yy + yy div 4 - yy div 100 + yy div 400 - 32045;
+end;
+
+function NewMoon(K: Integer): Integer;
+var
+  t, t2, t3, dr, j, m, mp, f, c, dt: Double;
+begin
+  t := K / 1236.85;
+  t2 := t * t;
+  t3 := t2 * t;
+  dr := Pi / 180;
+  j := 2415020.75933 + 29.53058868 * K + 0.0001178 * t2 - 0.000000155 * t3 + 0.00033 * Sin((166.56 + 132.87 * t - 0.009173 * t2) * dr);
+  m := 359.2242 + 29.10535608 * K - 0.0000333 * t2 - 0.00000347 * t3;
+  mp := 306.0253 + 385.81691806 * K + 0.0107306 * t2 + 0.00001236 * t3;
+  f := 21.2964 + 390.67050646 * K - 0.0016528 * t2 - 0.00000239 * t3;
+  c := (0.1734 - 0.000393 * t) * Sin(m * dr) + 0.0021 * Sin(2 * dr * m) - 0.4068 * Sin(mp * dr) + 0.0161 * Sin(dr * 2 * mp)
+    - 0.0004 * Sin(dr * 3 * mp) + 0.0104 * Sin(dr * 2 * f) - 0.0051 * Sin(dr * (m + mp)) - 0.0074 * Sin(dr * (m - mp))
+    + 0.0004 * Sin(dr * (2 * f + m)) - 0.0004 * Sin(dr * (2 * f - m)) - 0.0006 * Sin(dr * (2 * f + mp))
+    + 0.0010 * Sin(dr * (2 * f - mp)) + 0.0005 * Sin(dr * (2 * mp + m));
+  if t < -11 then
+    dt := 0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3
+  else
+    dt := -0.000278 + 0.000265 * t + 0.000262 * t2;
+  Result := Floor(j + c - dt + 0.5 + 7 / 24);
+end;
+
+function SunLong(Jdn: Integer): Integer;
+var
+  t, t2, dr, m, l: Double;
+begin
+  t := (Jdn - 2451545.5 - 7 / 24) / 36525;
+  t2 := t * t;
+  dr := Pi / 180;
+  m := 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2;
+  l := 280.46645 + 36000.76983 * t + 0.0003032 * t2 + (1.914600 - 0.004817 * t - 0.000014 * t2) * Sin(dr * m)
+    + (0.019993 - 0.000101 * t) * Sin(dr * 2 * m) + 0.000290 * Sin(dr * 3 * m);
+  l := l * dr;
+  l := l - 2 * Pi * Floor(l / (2 * Pi));
+  Result := Floor(l / Pi * 6);
+end;
+
+function Month11(Y: Integer): Integer;
+var
+  k: Integer;
+begin
+  k := Floor((JulianDay(31, 12, Y) - 2415021) / 29.530588853);
+  Result := NewMoon(k);
+  if SunLong(Result) >= 9 then
+    Result := NewMoon(k - 1);
+end;
+
+function LeapOffset(A11: Integer): Integer;
+var
+  k, i, last, arc: Integer;
+begin
+  k := Floor((A11 - 2415021.076998695) / 29.530588853 + 0.5);
+  i := 1;
+  arc := SunLong(NewMoon(k + i));
+  repeat
+    last := arc;
+    Inc(i);
+    arc := SunLong(NewMoon(k + i));
+  until (arc = last) or (i >= 14);
+  Result := i - 1;
+end;
+
+function LunarOf(D, M, Y: Integer): TLunarDay;
+var
+  dn, k, start, a11, b11, ly, diff, off: Integer;
+begin
+  dn := JulianDay(D, M, Y);
+  k := Floor((dn - 2415021.076998695) / 29.530588853);
+  start := NewMoon(k + 1);
+  if start > dn then
+    start := NewMoon(k);
+  a11 := Month11(Y);
+  b11 := a11;
+  if a11 >= start then
+  begin
+    ly := Y;
+    a11 := Month11(Y - 1);
+  end
+  else
+  begin
+    ly := Y + 1;
+    b11 := Month11(Y + 1);
+  end;
+  diff := Floor((start - a11) / 29);
+  Result.Leap := False;
+  Result.Month := diff + 11;
+  if b11 - a11 > 365 then
+  begin
+    off := LeapOffset(a11);
+    if diff >= off then
+    begin
+      Result.Month := diff + 10;
+      Result.Leap := diff = off;
+    end;
+  end;
+  if Result.Month > 12 then
+    Dec(Result.Month, 12);
+  if (Result.Month >= 11) and (diff < 4) then
+    Dec(ly);
+  Result.Day := dn - start + 1;
+  Result.Year := ly;
+end;
+
+{ chữ trên màn hình TV theo ngôn ngữ của hồ sơ, không theo ngôn ngữ tDesKit – nên không qua _() }
+const
+  VI_DAYS: array[1..7] of string = ('Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy');   {noi18n}
+  EN_DAYS: array[1..7] of string = ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
+  EN_MONTHS: array[1..12] of string = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+    'October', 'November', 'December');
+  CAN: array[0..9] of string = ('Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý');   {noi18n}
+  CHI: array[0..11] of string = ('Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi');   {noi18n}
+
+function TvDateText(T: TDateTime; const Lang: string): string;
+var
+  y, m, d: Word;
+begin
+  DecodeDate(T, y, m, d);
+  if Lang = 'en' then
+    Result := Format('%s, %s %d, %d', [EN_DAYS[DayOfWeek(T)], EN_MONTHS[m], d, y])
+  else
+    Result := Format('%s, %.2d/%.2d/%d', [VI_DAYS[DayOfWeek(T)], d, m, y]);
+end;
+
+function TvLunarText(T: TDateTime; const Lang: string): string;
+var
+  y, m, d: Word;
+  l: TLunarDay;
+begin
+  DecodeDate(T, y, m, d);
+  l := LunarOf(d, m, y);
+  if Lang = 'en' then
+    Result := Format('Lunar %d/%d', [l.Day, l.Month]) + IfThen(l.Leap, ' (leap)', '')
+  else
+    Result := Format('Âm lịch %d/%d', [l.Day, l.Month]) + IfThen(l.Leap, ' nhuận', '') + ' · ' +   {noi18n}
+      CAN[(l.Year + 6) mod 10] + ' ' + CHI[(l.Year + 8) mod 12];
+end;
+
+function TvClockText(T: TDateTime; H24: Boolean): string;
+var
+  h, m, s, z: Word;
+begin
+  DecodeTime(T, h, m, s, z);
+  if H24 then
+    Result := Format('%.2d:%.2d', [h, m])
+  else
+    Result := Format('%d:%.2d %s', [IfThen(h mod 12 = 0, 12, h mod 12), m, IfThen(h < 12, 'AM', 'PM')]);
+end;
+
+function MinOfDay(const S: string): Integer;
+var
+  p, h, m: Integer;
+begin
+  Result := -1;
+  p := Pos(':', S);
+  if (p in [2, 3]) and (Length(S) = p + 2) and TryStrToInt(Copy(S, 1, p - 1), h) and TryStrToInt(Copy(S, p + 1, 2), m) and
+    (h in [0..23]) and (m in [0..59]) then
+    Result := h * 60 + m;
+end;
+
+function NoticeActive(const AFrom, ATo, Days: string; Minute, Weekday: Integer): Boolean;
+var
+  a, b, d: Integer;
+  night: Boolean;
+begin
+  a := MinOfDay(AFrom);
+  b := MinOfDay(ATo);
+  night := (a >= 0) and (b >= 0) and (a > b);
+  d := Weekday;
+  if night and (Minute < b) then
+    d := (Weekday + 5) mod 7 + 1;
+  if (Days = 'work') and (d > 5) then
+    Exit(False);
+  if (Days = 'weekend') and (d < 6) then
+    Exit(False);
+  if night then
+    Exit((Minute >= a) or (Minute < b));
+  Result := (Minute >= Max(a, 0)) and (Minute < IfThen(b >= 0, b, 1440));
+end;
+
+{ ───────── mã QR (ISO 18004, byte mode, mức sửa lỗi M, mặt nạ 0) ───────── }
+
+const
+  QR_EC: array[1..40] of Byte = (10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28,
+    28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28);
+  QR_BLK: array[1..40] of Byte = (1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28,
+    29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49);
+
+function QrRaw(V: Integer): Integer;
+var
+  n: Integer;
+begin
+  Result := (16 * V + 128) * V + 64;
+  if V >= 2 then
+  begin
+    n := V div 7 + 2;
+    Result := Result - ((25 * n - 10) * n - 55);
+    if V >= 7 then
+      Result := Result - 36;
+  end;
+end;
+
+function GfMul(X, Y: Integer): Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  for i := 7 downto 0 do
+  begin
+    Result := (Result shl 1) xor ((Result shr 7) * $11D);
+    Result := Result xor ((Y shr i and 1) * X);
+  end;
+end;
+
+function QrEncode(const S: string): TQrMatrix;
+var
+  v, n, cap, i, j, k, x, y, r, c, bitN, blk, ec, shortLen, shortBlk, step, cnt, vert, right: Integer;
+  bits: array of Byte;
+  data, outp, gen: array of Integer;
+  dat, ecc: array of array of Integer;
+  m, fn: TQrMatrix;
+  al: array of Integer;
+  w: LongInt;
+  dark: Boolean;
+
+  procedure Put(Val, Len: Integer);
+  var
+    q: Integer;
+  begin
+    for q := Len - 1 downto 0 do
+    begin
+      bits[bitN] := Val shr q and 1;
+      Inc(bitN);
+    end;
+  end;
+
+  procedure SetF(XX, YY: Integer; D: Boolean);
+  begin
+    if (XX < 0) or (YY < 0) or (XX >= n) or (YY >= n) then
+      Exit;
+    m[YY][XX] := D;
+    fn[YY][XX] := True;
+  end;
+
+begin
+  Result := nil;
+  v := 1;
+  while True do
+  begin
+    cap := QrRaw(v) div 8 - QR_EC[v] * QR_BLK[v];
+    if 4 + IfThen(v < 10, 8, 16) + Length(S) * 8 <= cap * 8 then
+      Break;
+    Inc(v);
+    if v > 40 then
+      Exit;
+  end;
+  bits := nil;
+  SetLength(bits, cap * 8 + 16);
+  bitN := 0;
+  Put(4, 4);
+  Put(Length(S), IfThen(v < 10, 8, 16));
+  for i := 1 to Length(S) do
+    Put(Ord(S[i]), 8);
+  bitN := Min(bitN + 4, cap * 8);
+  bitN := (bitN + 7) div 8 * 8;
+  data := nil;
+  SetLength(data, cap);
+  for i := 0 to cap - 1 do
+    if i * 8 < bitN then
+      for j := 0 to 7 do
+        data[i] := data[i] shl 1 or bits[i * 8 + j]
+    else
+      data[i] := IfThen((i - bitN div 8) mod 2 = 0, $EC, $11);
+
+  // Reed–Solomon theo từng khối rồi xen kẽ
+  blk := QR_BLK[v];
+  ec := QR_EC[v];
+  gen := nil;
+  SetLength(gen, ec);
+  gen[ec - 1] := 1;
+  r := 1;
+  for i := 1 to ec do
+  begin
+    for j := 0 to ec - 1 do
+    begin
+      gen[j] := GfMul(gen[j], r);
+      if j + 1 < ec then
+        gen[j] := gen[j] xor gen[j + 1];
+    end;
+    r := GfMul(r, 2);
+  end;
+  cnt := QrRaw(v) div 8;
+  shortBlk := blk - cnt mod blk;
+  shortLen := cnt div blk - ec;
+  dat := nil;
+  ecc := nil;
+  SetLength(dat, blk);
+  SetLength(ecc, blk);
+  k := 0;
+  for i := 0 to blk - 1 do
+  begin
+    SetLength(dat[i], shortLen + IfThen(i < shortBlk, 0, 1));
+    SetLength(ecc[i], ec);
+    for j := 0 to High(dat[i]) do
+    begin
+      dat[i][j] := data[k];
+      Inc(k);
+      r := dat[i][j] xor ecc[i][0];
+      for c := 0 to ec - 2 do
+        ecc[i][c] := ecc[i][c + 1];
+      ecc[i][ec - 1] := 0;
+      for c := 0 to ec - 1 do
+        ecc[i][c] := ecc[i][c] xor GfMul(gen[c], r);
+    end;
+  end;
+  outp := nil;
+  SetLength(outp, cnt);
+  k := 0;
+  for j := 0 to shortLen do
+    for i := 0 to blk - 1 do
+      if j <= High(dat[i]) then
+      begin
+        outp[k] := dat[i][j];
+        Inc(k);
+      end;
+  for j := 0 to ec - 1 do
+    for i := 0 to blk - 1 do
+    begin
+      outp[k] := ecc[i][j];
+      Inc(k);
+    end;
+
+  // khung cố định
+  n := v * 4 + 17;
+  m := nil;
+  fn := nil;
+  SetLength(m, n, n);
+  SetLength(fn, n, n);
+  for i := 0 to n - 1 do
+  begin
+    SetF(6, i, i mod 2 = 0);
+    SetF(i, 6, i mod 2 = 0);
+  end;
+  for k := 0 to 2 do
+  begin
+    x := IfThen(k = 1, n - 4, 3);
+    y := IfThen(k = 2, n - 4, 3);
+    for i := -4 to 4 do
+      for j := -4 to 4 do
+      begin
+        r := Max(Abs(i), Abs(j));
+        SetF(x + j, y + i, (r <> 2) and (r <> 4));
+      end;
+  end;
+  if v >= 2 then
+  begin
+    cnt := v div 7 + 2;
+    al := nil;
+    SetLength(al, cnt);
+    step := IfThen(v = 32, 26, (v * 4 + cnt * 2 + 1) div (cnt * 2 - 2) * 2);
+    al[0] := 6;
+    for i := cnt - 1 downto 1 do
+      al[i] := n - 7 - (cnt - 1 - i) * step;
+    for i := 0 to cnt - 1 do
+      for j := 0 to cnt - 1 do
+        if not (((i = 0) and (j = 0)) or ((i = 0) and (j = cnt - 1)) or ((i = cnt - 1) and (j = 0))) then
+          for y := -2 to 2 do
+            for x := -2 to 2 do
+              SetF(al[j] + x, al[i] + y, Max(Abs(x), Abs(y)) <> 1);
+  end;
+  if v >= 7 then
+  begin
+    w := v;
+    for i := 1 to 12 do
+      w := (w shl 1) xor ((w shr 11) * $1F25);
+    w := v shl 12 or w;
+    for i := 0 to 17 do
+    begin
+      SetF(n - 11 + i mod 3, i div 3, w shr i and 1 = 1);
+      SetF(i div 3, n - 11 + i mod 3, w shr i and 1 = 1);
+    end;
+  end;
+  // thông tin định dạng: mức M (00) + mặt nạ 0 = 0 → chỉ còn phần XOR cố định
+  w := $5412;
+  for i := 0 to 5 do
+    SetF(8, i, w shr i and 1 = 1);
+  SetF(8, 7, w shr 6 and 1 = 1);
+  SetF(8, 8, w shr 7 and 1 = 1);
+  SetF(7, 8, w shr 8 and 1 = 1);
+  for i := 9 to 14 do
+    SetF(14 - i, 8, w shr i and 1 = 1);
+  for i := 0 to 7 do
+    SetF(n - 1 - i, 8, w shr i and 1 = 1);
+  for i := 8 to 14 do
+    SetF(8, n - 15 + i, w shr i and 1 = 1);
+  SetF(8, n - 8, True);
+
+  // dữ liệu theo đường chữ chi
+  k := 0;
+  right := n - 1;
+  while right >= 1 do
+  begin
+    if right = 6 then
+      right := 5;
+    for vert := 0 to n - 1 do
+      for j := 0 to 1 do
+      begin
+        x := right - j;
+        if (right + 1) and 2 = 0 then
+          y := n - 1 - vert
+        else
+          y := vert;
+        if not fn[y][x] then
+        begin
+          dark := (k < Length(outp) * 8) and (outp[k shr 3] shr (7 - k and 7) and 1 = 1);
+          m[y][x] := dark xor ((x + y) mod 2 = 0);
+          Inc(k);
+        end;
+      end;
+    Dec(right, 2);
+  end;
+  Result := m;
+end;
+
+{ ───────── TTvProfile ───────── }
+
+constructor TTvProfile.Create(const ADir: string);
+var
+  sl: TStringList;
+  d: TJSONData;
+begin
+  FDir := IncludeTrailingPathDelimiter(ADir);
+  ForceDirectories(MediaDir);
+  d := nil;
+  if FileExists(FDir + 'config.json') then
+  begin
+    sl := TStringList.Create;
+    try
+      try
+        sl.LoadFromFile(FDir + 'config.json');
+        d := GetJSON(sl.Text);
+      except
+        d := nil;                // bản nháp hỏng → bắt đầu lại từ mặc định
+      end;
+    finally
+      sl.Free;
+    end;
+  end;
+  if d is TJSONObject then
+    FJson := TJSONObject(d)
+  else
+  begin
+    d.Free;
+    FJson := TJSONObject.Create;
+  end;
+  Normalize;
+end;
+
+destructor TTvProfile.Destroy;
+begin
+  FJson.Free;
+  inherited Destroy;
+end;
+
+function TTvProfile.MediaDir: string;
+begin
+  Result := FDir + 'media' + PathDelim;
+end;
+
+function TTvProfile.LogoFile: string;
+begin
+  Result := FDir + 'logo.png';
+end;
+
+function TTvProfile.HasLogo: Boolean;
+begin
+  Result := FileExists(LogoFile);
+end;
+
+{ như Config.from của tTVKit: thiếu / sai kiểu / ngoài khoảng → giá trị hợp lệ }
+procedure TTvProfile.Normalize;
+
+  procedure PutS(const K, Def: string; MaxLen: Integer);
+  var
+    v: string;
+    d: TJSONData;
+  begin
+    d := FJson.Find(K);
+    if (d <> nil) and (d.JSONType = jtString) then
+      v := d.AsString
+    else
+      v := Def;
+    if K <> 'wifiPass' then
+      v := Trim(v);
+    if Length(UTF8Decode(v)) > MaxLen then
+      v := UTF8Encode(Copy(UTF8Decode(v), 1, MaxLen));
+    FJson.Strings[K] := v;
+  end;
+
+  procedure PutHex(const K, Def: string);
+  begin
+    PutS(K, Def, 7);
+    if HexRgb(FJson.Strings[K], $FFFFFFFF) = $FFFFFFFF then
+      FJson.Strings[K] := Def;
+  end;
+
+  procedure PutPick(const K: string; const V: array of string);
+  begin
+    PutS(K, V[0], 20);
+    if AnsiIndexStr(FJson.Strings[K], V) < 0 then
+      FJson.Strings[K] := V[0];
+  end;
+
+  procedure PutN(const K: string; Def, Lo, Hi: Double; Whole: Boolean);
+  var
+    d: TJSONData;
+    x: Double;
+  begin
+    d := FJson.Find(K);
+    x := Def;
+    if (d <> nil) and (d.JSONType = jtNumber) then
+      x := EnsureRange(d.AsFloat, Lo, Hi);
+    if Whole then
+      FJson.Integers[K] := Trunc(x)
+    else
+      FJson.Floats[K] := x;
+  end;
+
+  procedure PutB(const K: string; Def: Boolean);
+  var
+    d: TJSONData;
+  begin
+    d := FJson.Find(K);
+    if (d = nil) or (d.JSONType <> jtBoolean) then
+      FJson.Booleans[K] := Def;
+  end;
+
+var
+  a, b: TJSONArray;
+  o, t: TJSONObject;
+  d: TJSONData;
+  i: Integer;
+  s: string;
+begin
+  PutS('company', '', 80);
+  PutS('slogan', '', 160);
+  PutHex('accent', '#3D9BFF');
+  PutPick('layout', ['corner', 'center', 'float']);
+  PutPick('bgMode', ['gradient', 'media']);
+  PutHex('color1', '#0F172A');
+  PutHex('color2', '#1D4ED8');
+  PutN('slideSec', 12, 5, 600, True);
+  PutB('motion', True);
+  PutB('shuffle', False);
+  PutN('dim', 30, 0, 80, True);
+  PutB('clock', True);
+  PutB('clock24', True);
+  PutB('date', True);
+  PutB('lunar', True);
+  PutPick('lang', ['vi', 'en']);
+  PutB('weather', False);
+  PutS('place', 'TP. Hồ Chí Minh', 60);   {noi18n}
+  PutN('lat', 10.78, -90, 90, False);
+  PutN('lon', 106.7, -180, 180, False);
+  PutN('noticeSec', 10, 4, 120, True);
+  PutPick('qr', ['none', 'link', 'wifi']);
+  PutS('qrLabel', '', 60);
+  PutS('qrLink', '', 500);
+  PutS('ssid', '', 64);
+  PutS('wifiPass', '', 64);
+  FJson.Delete('syncUrl');       // riêng từng TV, không nằm trong hồ sơ
+  b := TJSONArray.Create;
+  d := FJson.Find('notices');
+  if d is TJSONArray then
+  begin
+    a := TJSONArray(d);
+    for i := 0 to Min(a.Count, 50) - 1 do
+      if a[i] is TJSONObject then
+      begin
+        t := TJSONObject(a[i]);
+        o := TJSONObject.Create;
+        o.Add('text', t.Get('text', ''));
+        o.Add('from', t.Get('from', ''));
+        o.Add('to', t.Get('to', ''));
+        s := t.Get('days', 'all');
+        if (s <> 'work') and (s <> 'weekend') then
+          s := 'all';
+        o.Add('days', s);
+        b.Add(o);
+      end;
+  end;
+  FJson.Arrays['notices'] := b;
+end;
+
+procedure TTvProfile.WriteJson;
+var
+  st: TFileStream;
+  t: string;
+begin
+  t := FJson.FormatJSON;
+  st := TFileStream.Create(FDir + 'config.json', fmCreate);
+  try
+    if t <> '' then
+      st.WriteBuffer(t[1], Length(t));
+  finally
+    st.Free;
+  end;
+end;
+
+procedure TTvProfile.Touch;
+begin
+  Inc(FRev);
+  if FileExists(FDir + 'da-luu') then
+    DeleteFile(FDir + 'da-luu');
+end;
+
+function TTvProfile.Saved: Boolean;
+begin
+  Result := FileExists(FDir + 'da-luu') or not FileExists(FDir + 'config.json');
+end;
+
+procedure TTvProfile.MarkSaved;
+begin
+  WriteJson;
+  with TFileStream.Create(FDir + 'da-luu', fmCreate) do
+    Free;
+end;
+
+procedure TTvProfile.Changed;
+begin
+  WriteJson;
+  Touch;
+end;
+
+procedure WipeDir(const D: string);
+var
+  sr: TSearchRec;
+begin
+  if FindFirst(D + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Attr and faDirectory) = 0 then
+        DeleteFile(D + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+end;
+
+procedure TvRemoveDir(const D: string);
+var
+  b: string;
+begin
+  b := IncludeTrailingPathDelimiter(D);
+  WipeDir(b + 'nhap' + PathDelim + 'media' + PathDelim);
+  WipeDir(b + 'nhap' + PathDelim);
+  WipeDir(b + 'media' + PathDelim);
+  WipeDir(b);
+  RemoveDir(b + 'nhap' + PathDelim + 'media');
+  RemoveDir(b + 'nhap');
+  RemoveDir(b + 'media');
+  RemoveDir(b);
+end;
+
+procedure TTvProfile.Clear;
+begin
+  FJson.Clear;
+  Normalize;
+  WipeDir(MediaDir);
+  DeleteFile(LogoFile);
+  Changed;
+end;
+
+type
+  { giải nén đúng 3 loại mục, tên đã làm sạch – không bao giờ ghi ra ngoài thư mục tạm }
+  TProfileUnzip = class
+    Dir: string;
+    Total: Int64;
+    Got: Boolean;
+    procedure OnCreate(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
+    procedure OnDone(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
+  end;
+
+procedure TProfileUnzip.OnCreate(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
+var
+  n: string;
+begin
+  n := StringReplace(string(AItem.UTF8ArchiveFileName), '\', '/', [rfReplaceAll]);
+  Total := Total + AItem.Size;
+  if (AItem.Size < 0) or (Total > MAX_PROFILE) then
+    raise Exception.Create('too large');
+  if n = 'config.json' then
+  begin
+    Got := True;
+    AStream := TFileStream.Create(Dir + 'config.json', fmCreate);
+  end
+  else if n = 'logo.png' then
+    AStream := TFileStream.Create(Dir + 'logo.png', fmCreate)
+  else if StartsStr('media/', n) and (TvSafeName(n) <> '') then
+    AStream := TFileStream.Create(Dir + 'media' + PathDelim + TvSafeName(n), fmCreate)
+  else
+    AStream := TMemoryStream.Create;     // mục lạ: đọc rồi bỏ
+end;
+
+procedure TProfileUnzip.OnDone(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
+begin
+  FreeAndNil(AStream);
+end;
+
+function TTvProfile.LoadZip(const FN: string; out Err: string): Boolean;
+var
+  z: TUnZipper;
+  h: TProfileUnzip;
+  tmp: string;
+  sl: TStringList;
+  d: TJSONData;
+  sr: TSearchRec;
+begin
+  Result := False;
+  Err := '';
+  d := nil;
+  tmp := FDir + 'nhap' + PathDelim;
+  ForceDirectories(tmp + 'media');
+  WipeDir(tmp);
+  WipeDir(tmp + 'media' + PathDelim);
+  z := TUnZipper.Create;
+  h := TProfileUnzip.Create;
+  sl := TStringList.Create;
+  try
+    try
+      h.Dir := tmp;
+      z.UseUTF8 := True;
+      z.FileName := FN;
+      z.OnCreateStream := @h.OnCreate;
+      z.OnDoneStream := @h.OnDone;
+      z.UnZipAllFiles;
+      if not h.Got then
+        raise Exception.Create('config.json');
+      sl.LoadFromFile(tmp + 'config.json');
+      d := GetJSON(sl.Text);
+      if not (d is TJSONObject) then
+        raise Exception.Create('config.json');
+      FJson.Free;
+      FJson := TJSONObject(d);
+      d := nil;
+      Normalize;
+      WipeDir(MediaDir);
+      DeleteFile(LogoFile);
+      if FileExists(tmp + 'logo.png') then
+        RenameFile(tmp + 'logo.png', LogoFile);
+      if FindFirst(tmp + 'media' + PathDelim + '*', faAnyFile, sr) = 0 then
+      try
+        repeat
+          if (sr.Attr and faDirectory) = 0 then
+            RenameFile(tmp + 'media' + PathDelim + sr.Name, MediaDir + sr.Name);
+        until FindNext(sr) <> 0;
+      finally
+        FindClose(sr);
+      end;
+      Changed;
+      Result := True;
+    except
+      on E: Exception do
+        Err := Format(_('File %s không phải hồ sơ tTVKit hoặc đã hỏng.'), [ExtractFileName(FN)]);
+    end;
+  finally
+    d.Free;
+    sl.Free;
+    h.Free;
+    z.Free;
+    WipeDir(tmp + 'media' + PathDelim);
+    WipeDir(tmp);
+  end;
+end;
+
+function TTvProfile.SaveZip(const FN: string; out Err: string): Boolean;
+var
+  z: TZipper;
+  m: TStringArray;
+  i: Integer;
+
+  procedure Put(const Disk, Arc: string; Packed_: Boolean);
+  var
+    e: TZipFileEntry;
+  begin
+    e := z.Entries.AddFileEntry(Disk, Arc);
+    e.UTF8ArchiveFileName := Arc;
+    // ảnh / video đã nén sẵn
+    if Packed_ then
+      e.CompressionLevel := clnone;
+  end;
+
+begin
+  Result := False;
+  Err := '';
+  z := TZipper.Create;
+  try
+    try
+      WriteJson;
+      z.UseLanguageEncoding := True;
+      z.FileName := FN + '.tmp';
+      Put(FDir + 'config.json', 'config.json', False);
+      if HasLogo then
+        Put(LogoFile, 'logo.png', True);
+      m := MediaFiles;
+      for i := 0 to High(m) do
+        Put(MediaDir + m[i], 'media/' + m[i], True);
+      z.ZipAllFiles;
+      // ghi xong mới thay file cũ – mất điện giữa chừng không làm hỏng hồ sơ đang có
+      if FileExists(FN) and not DeleteFile(FN) then
+        raise Exception.Create(FN);
+      if not RenameFile(FN + '.tmp', FN) then
+        raise Exception.Create(FN);
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        DeleteFile(FN + '.tmp');
+        Err := _('Không ghi được hồ sơ.') + LineEnding + E.Message;
+      end;
+    end;
+  finally
+    z.Free;
+  end;
+end;
+
+function TTvProfile.Str(const K: string): string;
+begin
+  Result := FJson.Get(K, '');
+end;
+
+function TTvProfile.Int(const K: string): Integer;
+begin
+  Result := FJson.Get(K, 0);
+end;
+
+function TTvProfile.Num(const K: string): Double;
+begin
+  Result := FJson.Get(K, 0.0);
+end;
+
+function TTvProfile.Bool(const K: string): Boolean;
+begin
+  Result := FJson.Get(K, False);
+end;
+
+procedure TTvProfile.SetStr(const K, V: string);
+begin
+  if Str(K) = V then
+    Exit;
+  FJson.Strings[K] := V;
+  Changed;
+end;
+
+procedure TTvProfile.SetInt(const K: string; V: Integer);
+begin
+  if Int(K) = V then
+    Exit;
+  FJson.Integers[K] := V;
+  Changed;
+end;
+
+procedure TTvProfile.SetNum(const K: string; V: Double);
+begin
+  if Num(K) = V then
+    Exit;
+  FJson.Floats[K] := V;
+  Changed;
+end;
+
+procedure TTvProfile.SetBool(const K: string; V: Boolean);
+begin
+  if Bool(K) = V then
+    Exit;
+  FJson.Booleans[K] := V;
+  Changed;
+end;
+
+function TTvProfile.NoticeCount: Integer;
+begin
+  Result := FJson.Arrays['notices'].Count;
+end;
+
+function TTvProfile.Notice(I: Integer): TJSONObject;
+begin
+  Result := FJson.Arrays['notices'].Objects[I];
+end;
+
+procedure TTvProfile.NoticeAdd(const AText: string);
+begin
+  if NoticeCount < 50 then
+    FJson.Arrays['notices'].Add(TJSONObject.Create(['text', AText, 'from', '', 'to', '', 'days', 'all']));
+  Changed;
+end;
+
+procedure TTvProfile.NoticeDelete(I: Integer);
+begin
+  FJson.Arrays['notices'].Delete(I);
+  Changed;
+end;
+
+procedure TTvProfile.NoticeSet(I: Integer; const K, V: string);
+begin
+  if Notice(I).Get(K, '') = V then
+    Exit;
+  Notice(I).Strings[K] := V;
+  Changed;
+end;
+
+function TTvProfile.ActiveNotices(T: TDateTime): TStringArray;
+var
+  i, mi, wd: Integer;
+  o: TJSONObject;
+begin
+  Result := nil;
+  mi := HourOf(T) * 60 + MinuteOf(T);
+  wd := DayOfTheWeek(T);
+  for i := 0 to NoticeCount - 1 do
+  begin
+    o := Notice(i);
+    if (Trim(o.Get('text', '')) <> '') and NoticeActive(o.Get('from', ''), o.Get('to', ''), o.Get('days', 'all'), mi, wd) then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := Trim(o.Get('text', ''));
+    end;
+  end;
+end;
+
+function TTvProfile.MediaFiles: TStringArray;
+var
+  sr: TSearchRec;
+  L: TStringList;
+  i: Integer;
+begin
+  Result := nil;
+  L := TStringList.Create;
+  try
+    if FindFirst(MediaDir + '*', faAnyFile, sr) = 0 then
+    try
+      repeat
+        if ((sr.Attr and faDirectory) = 0) and (TvMediaKind(sr.Name) <> #0) then
+          L.Add(sr.Name);
+      until FindNext(sr) <> 0;
+    finally
+      FindClose(sr);
+    end;
+    L.Sort;
+    SetLength(Result, L.Count);
+    for i := 0 to L.Count - 1 do
+      Result[i] := L[i];
+  finally
+    L.Free;
+  end;
+end;
+
+{ thu vừa MaxW × MaxH, không phóng to }
+function FitDown(const R: TRaster; MaxW, MaxH: Integer): TRaster;
+var
+  f: Double;
+begin
+  f := Min(1, Min(MaxW / R.W, MaxH / R.H));
+  if f >= 1 then
+    Result := R
+  else
+    Result := RasterScale(R, Max(1, Round(R.W * f)), Max(1, Round(R.H * f)));
+end;
+
+procedure CopyRaw(const Src, Dst: string);
+var
+  a, b: TFileStream;
+begin
+  a := TFileStream.Create(Src, fmOpenRead or fmShareDenyNone);
+  try
+    b := TFileStream.Create(Dst, fmCreate);
+    try
+      if a.Size > 0 then
+        b.CopyFrom(a, a.Size);
+    finally
+      b.Free;
+    end;
+  finally
+    a.Free;
+  end;
+end;
+
+function TTvProfile.AddMedia(const Src: string; out Err: string): Boolean;
+var
+  n, b, e: string;
+  k: Integer;
+  r: TRaster;
+  st: TFileStream;
+  sz: Int64;
+begin
+  Result := False;
+  Err := '';
+  n := TvSafeName(Src);
+  if n = '' then
+  begin
+    Err := Format(_('Không dùng được %s – chọn ảnh JPG, PNG, WebP hoặc video MP4, WebM, MKV, MOV.'), [ExtractFileName(Src)]);
+    Exit;
+  end;
+  try
+    st := TFileStream.Create(Src, fmOpenRead or fmShareDenyNone);
+    try
+      sz := st.Size;
+    finally
+      st.Free;
+    end;
+    if sz > 1024 * 1024 * 1024 then
+    begin
+      Err := Format(_('%s lớn hơn 1 GB – TV không nhận.'), [ExtractFileName(Src)]);
+      Exit;
+    end;
+    r.W := 0;
+    e := LowerCase(ExtractFileExt(n));
+    if (TvMediaKind(n) = 'i') and (e <> '.webp') then
+    begin
+      if not RasterLoad(Src, MAX_W, MAX_H, r, Err) then
+        Exit;
+      // ảnh lớn được lưu lại thành JPG đã xoay đúng chiều; ảnh vừa thì chép nguyên
+      if (sz > 6 * 1024 * 1024) or (r.W > MAX_W) or (r.H > MAX_H) then
+      begin
+        n := ChangeFileExt(n, '.jpg');
+        r := FitDown(r, MAX_W, MAX_H);
+      end
+      else
+        r.W := 0;
+    end;
+    b := ChangeFileExt(n, '');
+    e := ExtractFileExt(n);
+    k := 1;
+    while FileExists(MediaDir + n) do
+    begin
+      Inc(k);
+      n := b + '-' + IntToStr(k) + e;
+    end;
+    if r.W > 0 then
+      RasterSave(r, MediaDir + n, False)
+    else
+      CopyRaw(Src, MediaDir + n);
+    Touch;
+    Result := True;
+  except
+    on Ex: Exception do
+    begin
+      DeleteFile(MediaDir + n);
+      Err := Format(_('Không thêm được %s.'), [ExtractFileName(Src)]) + LineEnding + Ex.Message;
+    end;
+  end;
+end;
+
+procedure TTvProfile.DeleteMedia(const Name: string);
+begin
+  DeleteFile(MediaDir + ExtractFileName(Name));
+  Touch;
+end;
+
+function TTvProfile.SetLogo(const Src: string; out Err: string): Boolean;
+var
+  r: TRaster;
+begin
+  Result := RasterLoad(Src, 1360, 480, r, Err);
+  if not Result then
+    Exit;
+  try
+    RasterSave(FitDown(r, 1360, 1360), LogoFile, True);
+    Touch;
+  except
+    on E: Exception do
+    begin
+      Err := E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+procedure TTvProfile.DeleteLogo;
+begin
+  DeleteFile(LogoFile);
+  Touch;
+end;
+
+function WifiEsc(const S: string): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to Length(S) do
+  begin
+    if S[i] in ['\', ';', ',', ':', '"'] then
+      Result := Result + '\';
+    Result := Result + S[i];
+  end;
+end;
+
+function TTvProfile.QrText: string;
+begin
+  Result := '';
+  if Str('qr') = 'link' then
+    Result := Str('qrLink')
+  else if (Str('qr') = 'wifi') and (Str('ssid') <> '') then
+  begin
+    if Str('wifiPass') = '' then
+      Result := 'WIFI:T:nopass;S:' + WifiEsc(Str('ssid')) + ';;'
+    else
+      Result := 'WIFI:T:WPA;S:' + WifiEsc(Str('ssid')) + ';P:' + WifiEsc(Str('wifiPass')) + ';;';
+  end;
+end;
+
+{ ───────── TTvLink ───────── }
+
+type
+  { bọc dữ liệu gửi đi để đếm phần trăm và dừng giữa chừng }
+  TSendStream = class(TStream)
+  private
+    FSrc: TStream;
+    FLink: TTvLink;
+  protected
+    function GetSize: Int64; override;
+  public
+    constructor Create(ASrc: TStream; ALink: TTvLink);
+    function Read(var Buffer; Count: LongInt): LongInt; override;
+    function Write(const Buffer; Count: LongInt): LongInt; override;
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
+constructor TSendStream.Create(ASrc: TStream; ALink: TTvLink);
+begin
+  inherited Create;
+  FSrc := ASrc;
+  FLink := ALink;
+end;
+
+function TSendStream.GetSize: Int64;
+begin
+  Result := FSrc.Size;
+end;
+
+function TSendStream.Read(var Buffer; Count: LongInt): LongInt;
+begin
+  if FLink.FStop then
+    raise Exception.Create('cancel');
+  Result := FSrc.Read(Buffer, Count);
+  FLink.FSent := FSrc.Position;
+end;
+
+function TSendStream.Write(const Buffer; Count: LongInt): LongInt;
+begin
+  Result := 0;
+end;
+
+function TSendStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  Result := FSrc.Seek(Offset, Origin);
+end;
+
+procedure TTvLink.Cancel;
+begin
+  FStop := True;
+end;
+
+function TTvLink.Percent: Integer;
+begin
+  if FTotal <= 0 then
+    Result := 0
+  else
+    Result := EnsureRange(FSent * 100 div FTotal, 0, 100);
+end;
+
+function TTvLink.SetTarget(const Addr, Pin: string; out Err: string): Boolean;
+var
+  a, h: string;
+  p, port, i: Integer;
+  bad: Boolean;
+begin
+  Result := False;
+  Err := '';
+  a := Trim(Addr);
+  FPin := '';
+  for i := 1 to Length(Pin) do
+    if Pin[i] in ['0'..'9'] then
+      FPin := FPin + Pin[i];
+  FToken := '';
+  FStop := False;
+  FSent := 0;
+  FTotal := 0;
+  if StartsText('http://', a) then
+    Delete(a, 1, 7);
+  p := Pos('#', a);
+  if p > 0 then
+  begin
+    if FPin = '' then
+      FPin := Trim(Copy(a, p + 1, 20));
+    a := Copy(a, 1, p - 1);
+  end;
+  p := Pos('/', a);
+  if p > 0 then
+    a := Copy(a, 1, p - 1);
+  port := TV_PORT;
+  p := Pos(':', a);
+  h := a;
+  if p > 0 then
+  begin
+    h := Copy(a, 1, p - 1);
+    if not TryStrToInt(Copy(a, p + 1, 10), port) then
+      port := 0;
+  end;
+  bad := h = '';
+  for i := 1 to Length(h) do
+    if not (h[i] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '-']) then
+      bad := True;
+  if bad or (port < 1) or (port > 65535) then
+  begin
+    Err := _('Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765.');
+    Exit;
+  end;
+  if Length(FPin) <> 6 then
+  begin
+    Err := _('Mã PIN gồm 6 số, hiện trên màn hình TV khi mở app tTVKit.');
+    Exit;
+  end;
+  FBase := 'http://' + h + ':' + IntToStr(port);
+  Result := True;
+end;
+
+{ trả về mã HTTP; 0 = không tới được TV (Err có lý do) }
+function TTvLink.Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
+var
+  c: TFPHTTPClient;
+  snd: TSendStream;
+begin
+  Result := 0;
+  Err := '';
+  snd := nil;
+  c := TFPHTTPClient.Create(nil);
+  try
+    c.ConnectTimeout := 6000;
+    c.IOTimeout := 120000;
+    c.AllowRedirect := False;
+    if FToken <> '' then
+      c.AddHeader('X-Token', FToken);
+    if Body <> nil then
+    begin
+      Body.Position := 0;
+      snd := TSendStream.Create(Body, Self);
+      c.RequestBody := snd;
+      FSent := 0;
+      FTotal := Body.Size;
+      c.AddHeader('Content-Type', 'application/octet-stream');
+    end;
+    try
+      c.HTTPMethod(Method, FBase + Path, Resp, []);
+      Result := c.ResponseStatusCode;
+    except
+      on E: Exception do
+      begin
+        Err := Format(_('Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tTVKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV.'),
+          [Copy(FBase, 8, 100)]) + LineEnding + E.Message;
+      end;
+    end;
+  finally
+    c.Free;
+    snd.Free;
+  end;
+end;
+
+function StatusErr(Code: Integer): string;
+begin
+  case Code of
+    401: Result := _('TV đã đổi mã PIN – nhập lại mã đang hiện trên TV.');
+    403: Result := _('Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV.');
+    413: Result := _('Hồ sơ quá lớn, TV không nhận.');
+    422: Result := _('TV báo hồ sơ bị hỏng – thử gửi lại.');
+    507: Result := _('TV hết chỗ trống – xóa bớt ảnh, video.');
+  else
+    Result := Format(_('TV trả lời lỗi %d – kiểm tra app tTVKit trên TV là bản mới.'), [Code]);
+  end;
+end;
+
+function TTvLink.EnsureLogin(out Err: string): Boolean;
+var
+  b: TStringStream;
+  r: TStringStream;
+  code: Integer;
+  d: TJSONData;
+begin
+  Result := FToken <> '';
+  if Result then
+    Exit;
+  b := TStringStream.Create('{"pin":"' + FPin + '"}');
+  r := TStringStream.Create('');
+  d := nil;
+  try
+    code := Call('POST', '/api/login', b, r, Err);
+    if code = 0 then
+      Exit;
+    if code <> 200 then
+    begin
+      Err := StatusErr(code);
+      Exit;
+    end;
+    try
+      d := GetJSON(r.DataString);
+      if d is TJSONObject then
+        FToken := TJSONObject(d).Get('token', '');
+    except
+      FToken := '';
+    end;
+    Result := FToken <> '';
+    if not Result then
+      Err := _('Máy ở địa chỉ này không phải TV đang mở tTVKit.');
+  finally
+    d.Free;
+    r.Free;
+    b.Free;
+  end;
+end;
+
+function TTvLink.Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
+var
+  code: Integer;
+begin
+  Result := False;
+  if not EnsureLogin(Err) then
+    Exit;
+  code := Call(Method, Path, Body, Resp, Err);
+  if (code >= 200) and (code < 300) then
+    Exit(True);
+  if code = 401 then
+    FToken := '';
+  if code <> 0 then
+    Err := StatusErr(code);
+end;
+
+function TTvLink.Send(const ZipFile: string; out Err: string): Boolean;
+var
+  f: TFileStream;
+  r: TMemoryStream;
+begin
+  f := TFileStream.Create(ZipFile, fmOpenRead or fmShareDenyNone);
+  r := TMemoryStream.Create;
+  try
+    Result := Ask('PUT', '/api/profile', f, r, Err);
+  finally
+    r.Free;
+    f.Free;
+  end;
+end;
+
+function TTvLink.Fetch(const ZipFile: string; out Err: string): Boolean;
+var
+  f: TFileStream;
+begin
+  f := TFileStream.Create(ZipFile, fmCreate);
+  try
+    Result := Ask('GET', '/api/profile', nil, f, Err);
+  finally
+    f.Free;
+  end;
+end;
+
+function TTvLink.ShowPreview(out Err: string): Boolean;
+var
+  r: TMemoryStream;
+begin
+  r := TMemoryStream.Create;
+  try
+    Result := Ask('POST', '/api/preview', nil, r, Err);
+  finally
+    r.Free;
+  end;
+end;
+
+function TvSelfTest: string;
+
+  procedure Lun(D, M, Y, LD, LM, LY: Integer; Leap: Boolean);
+  var
+    l: TLunarDay;
+  begin
+    l := LunarOf(D, M, Y);
+    if (l.Day <> LD) or (l.Month <> LM) or (l.Year <> LY) or (l.Leap <> Leap) then
+      Result := Result + Format('lunar %d/%d/%d -> %d/%d/%d; ', [D, M, Y, l.Day, l.Month, l.Year]);   {noi18n}
+  end;
+
+  procedure Chk(Ok: Boolean; const What: string);
+  begin
+    if not Ok then
+      Result := Result + What + '; ';
+  end;
+
+var
+  L: TTvLink;
+  e: string;
+begin
+  Result := '';
+  Lun(10, 2, 2024, 1, 1, 2024, False);
+  Lun(29, 1, 2025, 1, 1, 2025, False);
+  Lun(28, 1, 2025, 29, 12, 2024, False);
+  Lun(25, 7, 2025, 1, 6, 2025, True);
+  Lun(17, 2, 2026, 1, 1, 2026, False);
+  Lun(25, 9, 2026, 15, 8, 2026, False);
+  Lun(6, 2, 2027, 1, 1, 2027, False);
+  Chk(NoticeActive('08:00', '17:00', 'work', 540, 1), 'notice 1');
+  Chk(not NoticeActive('08:00', '17:00', 'work', 540, 6), 'notice 2');
+  Chk(NoticeActive('22:00', '06:00', 'work', 300, 6), 'notice 3');
+  Chk(not NoticeActive('22:00', '06:00', 'work', 300, 1), 'notice 4');
+  Chk(NoticeActive('', '', 'all', 0, 7), 'notice 5');
+  Chk(TvSafeName('a/../..\x:y?.JPG') = 'x_y_.JPG', 'name 1');
+  Chk(TvSafeName('../run.apk') = '', 'name 2');
+  Chk(TvSafeName('.jpg') = '', 'name 3');
+  Chk(Length(QrEncode('https://tinsoftware.net')) = 25, 'qr size');
+  L := TTvLink.Create;
+  try
+    Chk(L.SetTarget('http://192.168.1.20:9000/#123456', '', e) and (L.Base = 'http://192.168.1.20:9000'), 'target 1');
+    Chk(L.SetTarget('192.168.1.20', '12 34 56', e) and (L.Base = 'http://192.168.1.20:8765'), 'target 2');
+    Chk(not L.SetTarget('192.168.1.20', '12', e), 'target 3');
+    Chk(not L.SetTarget('a@b', '123456', e), 'target 4');
+  finally
+    L.Free;
+  end;
+end;
+
+end.

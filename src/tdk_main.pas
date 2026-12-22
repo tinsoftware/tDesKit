@@ -40,7 +40,7 @@ type
   private
     FActive: TMode;
     FHot: Integer;            // -1 = không
-    FCompact: Boolean;        // chật: chế độ đang mở cũng chỉ ghi tên ngắn
+    FCompact, FIconsOnly: Boolean;        // chật: chế độ đang mở cũng chỉ ghi tên ngắn
     FOnPick: TModePick;
     function SegText(M: TMode): string;
     function SegWidth(M: TMode): Integer;
@@ -54,6 +54,7 @@ type
     constructor Create(AOwner: TComponent); override;
     function NeededWidth(Compact: Boolean): Integer;
     procedure SetActive(M: TMode);
+    property IconsOnly: Boolean read FIconsOnly write FIconsOnly;
     property Compact: Boolean read FCompact write FCompact;
     property OnPick: TModePick read FOnPick write FOnPick;
   end;
@@ -155,7 +156,7 @@ var
 implementation
 
 uses
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_share, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_share, tdk_tv, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
   tkit_link, tdk_move;
 
 type
@@ -205,6 +206,7 @@ begin
     mdRemote: Result := TRemoteView;
     mdRecord: Result := TRecordView;
     mdShare: Result := TShareView;
+    mdTv: Result := TTvView;
   else
     Result := TRemoteView;
   end;
@@ -340,7 +342,9 @@ end;
 
 function TModeSwitch.SegText(M: TMode): string;
 begin
-  if (M = FActive) and not FCompact then
+  if FIconsOnly then
+    Result := ''               // chật hơn nữa: chỉ biểu tượng, tên chế độ nằm ở gợi ý
+  else if (M = FActive) and not FCompact then
     Result := MODE_NAMES[M] + ' · ' + ModeTitle(M)
   else
     Result := MODE_NAMES[M];
@@ -351,6 +355,8 @@ begin
   Canvas.Font.Name := UIFontBody;
   Canvas.Font.Size := FS(9);
   Canvas.Font.Style := [fsBold];
+  if FIconsOnly then
+    Exit(S(12) + S(18) + S(12));
   Result := S(12) + S(18) + S(8) + Canvas.TextWidth(SegText(M)) + S(14);
 end;
 
@@ -993,7 +999,7 @@ begin
   // tự kiểm tra bản mới khi mở app – tối đa 1 lần / ngày, im lặng nếu lỗi mạng
   if UpdateCheckDue and (GetEnvironmentVariable('TDK_OPEN') = '') and (GetEnvironmentVariable('TDK_DLG') = '') then
     StartCheck(True);
-  // kiểm thử / ảnh chụp: TDK_OPEN=tremote|trecord mở sẵn chế độ đó
+  // kiểm thử / ảnh chụp: TDK_OPEN=tremote|trecord|tshare|ttvkit mở sẵn chế độ đó
   if ModeOfKey(GetEnvironmentVariable('TDK_OPEN'), m) then
     OpenMode(m, '');
   // tKit Link: "tDesKit --mode tremote|trecord" mở thẳng chế độ (cap "mode")
@@ -1108,6 +1114,8 @@ begin
   Header.Canvas.Font.Name := UIFontBody;
   Header.Canvas.Font.Size := FS(8);
   k := Header.ClientWidth - HdrBar.Width - S(16) - (S(66) + Max(S(130), Header.Canvas.TextWidth(Header.SubTitle)) + S(24));
+  if Switch <> nil then
+    Switch.IconsOnly := False;
   if (Switch <> nil) and (k < Switch.NeededWidth(False)) and (FVerShort <> FVerFull) then
   begin
     FVerCompact := True;
@@ -1148,7 +1156,9 @@ begin
     Header.Canvas.Font.Size := FS(8);
     x := S(66) + Max(S(130), Header.Canvas.TextWidth(Header.SubTitle)) + S(24);
     k := Header.ClientWidth - HdrBar.Width - S(16) - x;
+    Switch.IconsOnly := False;
     Switch.Compact := Switch.NeededWidth(False) > k;
+    Switch.IconsOnly := Switch.NeededWidth(Switch.Compact) > k;
     Switch.SetBounds(x + Max(0, (k - Switch.NeededWidth(Switch.Compact)) div 2), (Header.Height - S(44)) div 2,
       Min(k, Switch.NeededWidth(Switch.Compact)), S(44));
   end;

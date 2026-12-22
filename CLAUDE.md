@@ -38,7 +38,7 @@
 ## Sản phẩm
 
 Một app, các chế độ đã chạy được (`tdk_modes` – không có thẻ / nút giả): **tRemote** điều khiển từ xa (+ truyền tệp, chế độ dịch vụ
-Windows) · **tRecord** quay màn hình (bản sơ bộ) · **tShare** trình chiếu cho nhiều người xem. Lộ trình, đề xuất SHARE tiếp theo và
+Windows) · **tRecord** quay màn hình (bản sơ bộ) · **tShare** trình chiếu cho nhiều người xem · **tTVKit** soạn màn hình chờ cho Android TV / Google TV. Lộ trình, đề xuất SHARE tiếp theo và
 phối hợp app tKit: `docs/prd.md`.
 
 ## Kiến trúc (src/)
@@ -65,6 +65,8 @@ phối hợp app tKit: `docs/prd.md`.
 | `tdk_winbanner` | dải báo Win32 thuần của tiến trình phụ dịch vụ (luôn nổi, nút Ngắt, tự chuyển sang desktop đang nhận nhập – hiện cả trên màn hình khoá) | không |
 | `tdk_xfer` | **truyền tệp** trong phiên: `TXferBook` (nhận OFFER / DATA / END → `.part` → đổi tên, kiểm cỡ / chỗ trống, tên an toàn, không ghi đè), `TXferSender` (luồng gửi khung 32 KB), `DirListJson` (duyệt, giới hạn gốc), `DefaultRecvDir` (Tải về\tDesKit; dịch vụ: Public) | không |
 | `tdk_share` | tShare: trình chiếu (màn hình, chất lượng, mã tham gia 6 số, lời mời, người xem, dải báo mép dưới) + xem trình chiếu (tìm máy có `present` trong gói tìm máy); dùng chung `AppHost` với tRemote | có |
+| `tdk_tvcore` | lõi thẻ tTVKit: hồ sơ `.zip` của app Android tTVKit (`TTvProfile` – khoá, mặc định, giới hạn khớp `Config.kt` của kho `tinsoftware/tTVKit`, **đổi một bên thì đổi cả hai**), ảnh BGRA (thu nhỏ, EXIF), âm lịch, khung giờ thông báo, mã QR, `TTvLink` gọi API trên TV (PIN → token, `PUT / GET /api/profile`, `/api/preview`); `TvSelfTest` chạy bằng `--tv-selftest` | không |
+| `tdk_tv` | tTVKit: cột cài đặt (hàng `Row…` tự gắn khoá hồ sơ), `TTvPreview` vẽ đúng tọa độ 1920 × 1080 của `SaverView.kt`, gửi / lấy hồ sơ; bản nháp `DataDir/tv`, không lưu mã PIN, không ghi mật khẩu Wi-Fi vào log | có |
 | `tdk_filesform` | cửa sổ **Tệp** của một phiên: thư mục máy kia (duyệt, Lấy về), Gửi tệp…, kéo thả, tiến độ từng lượt | có |
 | `tdk_view` | `TModeView` – khung chung mỗi chế độ (thanh nút, dòng trạng thái, việc nền `RunWork`, `NeedFF`) | có |
 | `tdk_remote` | tRemote: trái *Cho phép điều khiển máy này* (nhận kết nối, địa chỉ, mã nhận diện, mật khẩu một lần, quyền mặc định, không người trực, phiên đang kết nối, nhật ký), phải *Điều khiển máy khác* (địa chỉ, mật khẩu, chất lượng, chỉ xem, tìm máy, máy đã tin). `TAcceptForm` (Chấp nhận / Từ chối), `TSessionBadge`; **Sao chép lời mời** (tên máy, ID, mật khẩu, địa chỉ, link tải) / **Dán lời mời** (đọc dòng `ID:` + `Mật khẩu:` / `Password:`); tự tìm máy mỗi 10 giây (`TFindThread`, bỏ chính máy này); Windows: kiểm luật tường lửa cho đúng exe (`netsh … show rule verbose`) → nút **Mở tường lửa…** (UAC, TCP 47590 + UDP 47591, mạng Riêng / Tên miền); đồng bộ clipboard khi phiên cho phép (không gửi nội dung có từ trước phiên) | có |
