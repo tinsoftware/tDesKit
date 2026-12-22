@@ -1,0 +1,154 @@
+// tDesKit web – kiểm thử: node --test test/*.test.js (không cần mạng: basic.js tắt khi không có env.ASSETS)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/worker.js';
+import { SLUGS, SITE, TOOLS, PAGES } from '../src/page.js';
+import { ARTICLES, TOPICS, artPath, articleById, topicById, topicPath } from '../src/articles.js';
+import { ICONS } from '../src/icons.js';
+import { streamMbps } from '../public/js/bandwidth-core.js';
+import { readFileSync } from 'node:fs';
+
+const get = (path) => worker.fetch(new Request('https://tdeskit.tinsoftware.net' + path), {});
+
+test('trang chủ vi / en: canonical, hreflang, liên kết mọi công cụ, nút tải bản máy tính', async () => {
+  for (const [path, lang] of [['/', 'vi'], ['/en', 'en']]) {
+    const r = await get(path);
+    assert.equal(r.status, 200);
+    const h = await r.text();
+    assert.match(h, new RegExp(`<html lang="${lang}">`));
+    assert.ok(h.includes(`<link rel="canonical" href="${SITE}${path === '/' ? '/' : path}">`));
+    assert.ok(h.includes('hreflang="en"') && h.includes('hreflang="x-default"'));
+    for (const s of SLUGS) assert.ok(h.includes(`href="${lang === 'en' ? '/en' : ''}/${s}"`), s);
+    assert.ok(h.includes('tDesKit-releases/releases/latest'));
+    assert.ok(h.includes('"@type":"FAQPage"') && h.includes('"@type":"SoftwareApplication"'));
+    assert.ok(r.headers.get('content-security-policy').includes("default-src 'self'"));
+    assert.ok(!/camera giám sát|RTSP|tCamKit|tcc-/i.test(h), 'không còn nội dung tCamKit');
+  }
+});
+
+test('trang công cụ: tiêu đề riêng, HowTo, nạp đúng file JS, chữ giao diện, quyền micro / chia sẻ màn hình', async () => {
+  const js = { 'quay-man-hinh-online': 'recorder', 'tinh-bang-thong-dieu-khien-tu-xa': 'bandwidth' };
+  assert.deepEqual(TOOLS.map((x) => x.slug).sort(), Object.keys(js).sort());
+  for (const s of Object.keys(js)) {
+    for (const pre of ['', '/en']) {
+      const r = await get(`${pre}/${s}`);
+      assert.equal(r.status, 200, s);
+      const h = await r.text();
+      assert.ok(h.includes(`<script type="module" src="/js/${js[s]}.js">`), s);
+      assert.ok(h.includes('id="tdk-ui"'), s);
+      assert.ok(h.includes('"@type":"HowTo"'), s);
+      assert.ok(h.includes(`<link rel="canonical" href="${SITE}${pre}/${s}">`), s);
+      assert.ok(r.headers.get('permissions-policy').includes('display-capture=(self)'));
+    }
+  }
+  assert.match(await (await get('/quay-man-hinh-online')).text(), /<title>Quay màn hình online/);
+  assert.match(await (await get('/en/tinh-bang-thong-dieu-khien-tu-xa')).text(), /<title>Remote desktop &amp; screen sharing bandwidth/);
+});
+
+test('lõi tính băng thông: tăng theo độ phân giải, FPS, mức nét; không vượt trần hợp lý', () => {
+  const a = streamMbps(1, 3, 1, 0), b = streamMbps(3, 3, 1, 0), c = streamMbps(1, 4, 1, 0), d = streamMbps(1, 3, 2, 0), v = streamMbps(1, 3, 1, 2);
+  assert.ok(b.peak > a.peak && c.peak > a.peak && d.peak > a.peak && v.avg > a.avg);
+  assert.ok(a.peak <= 8.01 && a.avg < a.peak, JSON.stringify(a));   // 1080p30 Cân bằng: trần 8 Mbps như tdk_host
+  assert.ok(streamMbps(3, 4, 2, 2).peak < 100);
+});
+
+test('sitemap, robots, chính sách, đường dẫn lạ', async () => {
+  const sm = await (await get('/sitemap.xml')).text();
+  assert.equal((sm.match(/<url>/g) || []).length, (SLUGS.length + 1 + 1 + TOPICS.length + ARTICLES.length) * 2);
+  assert.match(await (await get('/robots.txt')).text(), /Sitemap: https:\/\/tdeskit\.tinsoftware\.net\/sitemap\.xml/);
+  const pv = await get('/privacy');
+  assert.equal(pv.status, 302);
+  assert.equal(pv.headers.get('location'), 'https://tinsoftware.net/app/tdeskit/privacy');
+  assert.equal((await get('/khong-co')).status, 404);
+  assert.equal((await get('/en/khong-co')).status, 301);
+  const st = await (await get('/api/v1/status')).json();
+  assert.equal(st.ok, true);
+  assert.equal(st.app, 'tDesKit');
+});
+
+test('trang Hỏi đáp: FAQPage, mẹo, không nạp JS công cụ', async () => {
+  for (const pg of PAGES) {
+    for (const pre of ['', '/en']) {
+      const r = await get(`${pre}/${pg.slug}`);
+      assert.equal(r.status, 200, pg.slug);
+      const h = await r.text();
+      assert.ok(h.includes(`<link rel="canonical" href="${SITE}${pre}/${pg.slug}">`));
+      assert.ok(h.includes('"@type":"BreadcrumbList"') && h.includes('"@type":"FAQPage"'));
+      assert.ok(!h.includes('type="module"'), 'trang nội dung không nạp công cụ');
+    }
+  }
+  const faq = await (await get('/hoi-dap-dieu-khien-tu-xa')).text();
+  assert.ok(faq.includes('Mẹo nhanh') && faq.includes('màn hình khoá'));
+});
+
+test('blog (TS-SKILL mục 5): /blog/<slug> · /blog/cat/<chuyên mục> · /en/blog/…, Article + FAQPage + Breadcrumb 4 cấp, hreflang ghép cặp', async () => {
+  const slugs = new Set(SLUGS);
+  const seen = { vi: new Set(), en: new Set() };
+  for (const tp of TOPICS) {
+    assert.ok(ICONS[tp.icon], tp.id);
+    assert.ok(ARTICLES.some((a) => a.topic === tp.id), `chuyên mục trống ${tp.id}`);
+    for (const lang of ['vi', 'en']) {
+      const path = topicPath(lang, tp);
+      assert.equal(path, (lang === 'en' ? '/en/blog/cat/' : '/blog/cat/') + tp.slug[lang]);
+      const h = await (await get(path)).text();
+      assert.ok(h.includes('"@type":"CollectionPage"') && h.includes(`<link rel="canonical" href="${SITE}${path}">`), path);
+      for (const a of ARTICLES.filter((x) => x.topic === tp.id)) assert.ok(h.includes(`href="${artPath(lang, a)}"`), `${path} → ${a.id}`);
+      // slug chuyên mục ngôn ngữ kia, /chuyen-muc/, /category/ → 301
+      for (const from of [(lang === 'en' ? '/en/blog/cat/' : '/blog/cat/') + tp.slug[lang === 'en' ? 'vi' : 'en'], (lang === 'en' ? '/en/blog/category/' : '/blog/chuyen-muc/') + tp.slug[lang]]) {
+        if (from === path) continue;
+        const r = await get(from);
+        assert.equal(r.status, 301, from); assert.equal(new URL(r.headers.get('location')).pathname, path, from);
+      }
+    }
+  }
+  for (const a of ARTICLES) {
+    assert.match(a.id, /^[a-z0-9-]+$/);
+    assert.ok(topicById(a.topic), `${a.id}: chuyên mục ${a.topic}`);
+    assert.ok(ICONS[a.icon], `biểu tượng ${a.icon}`);
+    for (const sl of a.tools) assert.ok(slugs.has(sl), `${a.id} → công cụ ${sl}`);
+    for (const id of a.related) assert.ok(articleById(id) && id !== a.id, `${a.id} → bài ${id}`);
+    for (const lang of ['vi', 'en']) {
+      const x = a[lang];
+      assert.match(x.slug, /^[a-z0-9-]+$/);
+      assert.ok(!seen[lang].has(x.slug), `slug trùng ${x.slug}`); seen[lang].add(x.slug);
+      assert.ok(x.title && x.desc && x.h1 && x.secs.length >= 3 && x.faq.length >= 2 && x.app, `${a.id} ${lang}`);
+      assert.ok(x.desc.length <= 230, `${a.id} ${lang}: mô tả quá dài (${x.desc.length})`);
+      const path = artPath(lang, a);
+      assert.equal(path, (lang === 'en' ? '/en/blog/' : '/blog/') + x.slug);
+      const r = await get(path);
+      assert.equal(r.status, 200, path);
+      const h = await r.text();
+      for (const k of ['"@type":"Article"', '"articleSection"', '"@type":"FAQPage"', '"@type":"BreadcrumbList"', '"position":4', 'property="og:type" content="article"', 'href="#s1"',
+        `<link rel="canonical" href="${SITE}${path}">`, `hreflang="vi" href="${SITE}${artPath('vi', a)}"`, `hreflang="en" href="${SITE}${artPath('en', a)}"`, `href="${topicPath(lang, topicById(a.topic))}"`])
+        assert.ok(h.includes(k), `${path}: ${k}`);
+      assert.ok(!h.includes('type="module"'));
+      const o = await get((lang === 'en' ? '/en/blog/' : '/blog/') + a[lang === 'en' ? 'vi' : 'en'].slug);
+      if (a.vi.slug !== a.en.slug) { assert.equal(o.status, 301); assert.equal(new URL(o.headers.get('location')).pathname, path); }
+    }
+  }
+  const hub = await (await get('/blog')).text();
+  assert.ok(hub.includes('"@type":"CollectionPage"'));
+  for (const a of ARTICLES) assert.ok(hub.includes(`href="${artPath('vi', a)}"`), a.id);
+  for (const tp of TOPICS) assert.ok(hub.includes(`href="${topicPath('vi', tp)}"`), tp.id);
+  assert.ok((await (await get('/en/blog')).text()).includes('hreflang="vi" href="' + SITE + '/blog"'));
+  assert.equal((await get('/blog/khong-co')).status, 404);
+  assert.equal((await get('/blog/cat/khong-co')).status, 404);
+  const home = await (await get('/en')).text();
+  assert.ok(home.includes(`href="${artPath('en', articleById('lan'))}"`) && home.includes('href="/en/blog"'));
+  const tool = await (await get('/tinh-bang-thong-dieu-khien-tu-xa')).text();
+  assert.ok(tool.includes(`href="${artPath('vi', articleById('lan'))}"`), 'công cụ có bài liên quan');
+  const sm = await (await get('/sitemap.xml')).text();
+  for (const a of ARTICLES) assert.ok(sm.includes(`<loc>${SITE}${artPath('en', a)}</loc><lastmod>`), a.id);
+  for (const tp of TOPICS) assert.ok(sm.includes(`<loc>${SITE}${topicPath('vi', tp)}</loc>`), tp.id);
+});
+
+test('/blog/cat (thiếu chuyên mục) → 301 về /blog', async () => {
+  const r = await get('/blog/cat');
+  assert.equal(r.status, 301);
+  assert.equal(new URL(r.headers.get('location')).pathname, '/blog');
+});
+
+test('wrangler run_worker_first có mọi trang', () => {
+  const w = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  for (const s of [...SLUGS, 'blog', 'blog/*']) assert.ok(w.includes(`"/${s}"`), s);
+});

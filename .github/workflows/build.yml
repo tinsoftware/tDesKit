@@ -137,6 +137,8 @@ jobs:
           mkdir -p lib/cli
           fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr > cli.log 2>&1 || { grep -E "Error:|Fatal:" cli.log | head -40 | sed 's/^/::error::/'; exit 1; }
           mv bin/tdkcli bin/tDesKit-cli
+      - name: Kiểm thử bản web (tdeskit.tinsoftware.net)
+        run: cd web && node --test test/*.test.js
       - name: Kiểm thử đầu-cuối (Xvfb)
         run: |
           set -x

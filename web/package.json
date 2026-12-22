@@ -1,0 +1,11 @@
+{
+  "name": "tdeskit-web",
+  "private": true,
+  "description": "tDesKit – bản web (Cloudflare Worker): tdeskit.tinsoftware.net",
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "test": "node --test test/*.test.js"
+  }
+}

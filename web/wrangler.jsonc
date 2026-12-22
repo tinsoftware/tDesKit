@@ -1,0 +1,17 @@
+// tDesKit – bản web (SEO + công cụ chạy trên trình duyệt). Triển khai: Cloudflare Workers Builds nối repo tinsoftware/tDesKit,
+// thư mục gốc web/, lệnh triển khai "npx wrangler deploy" (mỗi lần đẩy lên main). Tên Worker phải trùng Worker đã tạo trên Cloudflare.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "tdeskit",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-11-01",
+  "routes": [{ "pattern": "tdeskit.tinsoftware.net", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/en", "/en/*", "/api/*", "/privacy", "/terms", "/sitemap.xml", "/robots.txt", "/ads.txt",
+      "/quay-man-hinh-online", "/tinh-bang-thong-dieu-khien-tu-xa", "/hoi-dap-dieu-khien-tu-xa",
+      "/blog", "/blog/*", "/chuyen-muc", "/chuyen-muc/*", "/category", "/category/*"]
+  },
+  "observability": { "enabled": true }
+}

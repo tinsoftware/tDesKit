@@ -82,6 +82,22 @@ phối hợp app tKit: `docs/prd.md`.
 - **Windows:** unit `Windows` che `GetEnvironmentVariable`, `TCriticalSection` – viết `SysUtils.…` / `SyncObjs.…` khi unit có cả hai;
   không thêm `WinSock2` (đổi kiểu `TSocket`). Kiểm bằng `bash scripts/cross-win64.sh` trước khi đẩy.
 
+## Bản web (`web/`)
+
+Khuôn bản web tCamKit: Cloudflare Worker **`tdeskit`**, tên miền `tdeskit.tinsoftware.net`, JS thuần, không bước build (Workers Builds nối
+repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản phẩm tinsoftware.net `/app/tdeskit` có dòng **Web** trỏ về đây.
+
+- `web/src/worker.js` (định tuyến: `/` vi · `/en`, trang công cụ, `/blog` · `/blog/<slug>` · `/blog/cat/<chuyên mục>` · `/en/blog/…`,
+  `/robots.txt`, `/sitemap.xml` (hreflang), `/ads.txt`, `/api/v1/status`, `/privacy` `/terms` → trang tinsoftware.net), `page.js` (chữ trang,
+  công cụ `TOOLS`, trang Hỏi đáp `PAGES`, chữ giao diện `UI` → `<script id="tdk-ui">`; SEO: title / description, og (`public/og.png` 1200×630),
+  canonical + hreflang, JSON-LD WebApplication / SoftwareApplication / FAQPage / HowTo / BreadcrumbList / Article), `guides.js` (Hỏi đáp, mẹo),
+  `articles.js` (blog – **chỉ viết tính năng có thật**, đối chiếu `docs/huong-dan-su-dung.md`), `basic.js` (Quản trị = tVietCalendar ›
+  Quản trị › tDesKit › Thiết lập, `GET /api/site?id=tdk`: SEO, robots, sitemap, ads.txt, mã chèn, khu vực chèn), `icons.js` (Lucide).
+- Công cụ chạy trên trình duyệt (`public/js`): **Quay màn hình online** (`recorder.js` – getDisplayMedia + micro → MediaRecorder WebM / MP4,
+  không gửi đi), **Tính băng thông điều khiển từ xa** (`bandwidth.js` + lõi `bandwidth-core.js` theo trần bitrate thật của `HostVideoArgs` –
+  đổi CRF / trần ở `tdk_host` thì sửa cả lõi này). Header `Permissions-Policy: microphone=(self), display-capture=(self)`.
+- Kiểm thử: `cd web && node --test test/*.test.js` (CI job Linux); chạy thử `node web/scripts/serve.mjs 8799` hoặc `npx wrangler dev`.
+
 ## Quy ước mã
 
 - Giao diện dựng bằng code (không .lfm); DPI: `S()`, cỡ chữ `FS()` – không viết số pixel trần.
