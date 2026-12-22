@@ -30,7 +30,7 @@ msgstr ""
 msgid "Màn hình %d"
 msgstr ""
 
-#: src/tdk_capture.pas:97 src/tdk_cli.pas:185
+#: src/tdk_capture.pas:97 src/tdk_cli.pas:186
 msgid "chính"
 msgstr ""
 
@@ -102,155 +102,163 @@ msgstr ""
 msgid "kiểm tra hồ sơ và in tóm tắt"
 msgstr ""
 
-#: src/tdk_cli.pas:141
+#: src/tdk_cli.pas:142
 msgid "Khác:"
 msgstr ""
 
-#: src/tdk_cli.pas:152
+#: src/tdk_cli.pas:153
 msgid "Chưa có ffmpeg – đang tải…"
 msgstr ""
 
-#: src/tdk_cli.pas:155
+#: src/tdk_cli.pas:156
 msgid "Không tải được ffmpeg: "
 msgstr ""
 
-#: src/tdk_cli.pas:168 src/tdk_region.pas:81
+#: src/tdk_cli.pas:169 src/tdk_region.pas:81
 msgid "Không đọc được màn hình."
 msgstr ""
 
-#: src/tdk_cli.pas:224 src/tdk_cli.pas:225 src/tdk_cli.pas:378 src/tdk_remote.pas:897
+#: src/tdk_cli.pas:225 src/tdk_cli.pas:226 src/tdk_cli.pas:380 src/tdk_remote.pas:897
 msgid "Mật khẩu cố định cần ít nhất 10 ký tự."
 msgstr ""
 
-#: src/tdk_cli.pas:235
+#: src/tdk_cli.pas:236
 msgid "Đã cài và chạy dịch vụ tDesKit."
 msgstr ""
 
-#: src/tdk_cli.pas:253 src/tdk_remote.pas:1000
+#: src/tdk_cli.pas:254 src/tdk_remote.pas:1000
 msgid "Đã gỡ dịch vụ tDesKit."
 msgstr ""
 
-#: src/tdk_cli.pas:297 src/tdk_rdform.pas:331 src/tdk_remote.pas:163
+#: src/tdk_cli.pas:298 src/tdk_rdform.pas:331 src/tdk_remote.pas:163
 msgid "Ngắt"
 msgstr ""
 
-#: src/tdk_cli.pas:324
+#: src/tdk_cli.pas:325
 msgid "%s đang điều khiển máy này – tDesKit (dịch vụ)"
 msgstr ""
 
-#: src/tdk_cli.pas:355
+#: src/tdk_cli.pas:357
 msgid "Chỉ xem được, chưa điều khiển được: "
 msgstr ""
 
-#: src/tdk_cli.pas:364 src/tdk_remote.pas:738
+#: src/tdk_cli.pas:366 src/tdk_remote.pas:738
 msgid "Alias chỉ gồm a-z, 0-9, dấu gạch ngang, 3–32 ký tự, có ít nhất một chữ cái."
 msgstr ""
 
-#: src/tdk_cli.pas:370
+#: src/tdk_cli.pas:372
 msgid "Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:404
+#: src/tdk_cli.pas:407
 msgid "Đang trình chiếu – người xem vào bằng ID / địa chỉ + mã tham gia."
 msgstr ""
 
-#: src/tdk_cli.pas:405
+#: src/tdk_cli.pas:415 src/tdk_share.pas:421
+msgid "TV đang chiếu màn hình này."
+msgstr ""
+
+#: src/tdk_cli.pas:424
 msgid "Máy này đang nhận kết nối tDesKit."
 msgstr ""
 
-#: src/tdk_cli.pas:406 src/tdk_remote.pas:361
+#: src/tdk_cli.pas:425 src/tdk_remote.pas:361
 msgid "ID máy"
 msgstr ""
 
-#: src/tdk_cli.pas:407
+#: src/tdk_cli.pas:426
 msgid "Tên máy"
 msgstr ""
 
-#: src/tdk_cli.pas:409
+#: src/tdk_cli.pas:428
 msgid "Alias"
 msgstr ""
 
-#: src/tdk_cli.pas:414 src/tdk_remote.pas:358
+#: src/tdk_cli.pas:433 src/tdk_remote.pas:358
 msgid "Địa chỉ"
 msgstr ""
 
-#: src/tdk_cli.pas:414 src/tdk_remote.pas:590
+#: src/tdk_cli.pas:433 src/tdk_remote.pas:590
 msgid "cổng"
 msgstr ""
 
-#: src/tdk_cli.pas:415
+#: src/tdk_cli.pas:434
 msgid "Mã xác minh"
 msgstr ""
 
-#: src/tdk_cli.pas:417 src/tdk_remote.pas:464 src/tdk_remote.pas:764
+#: src/tdk_cli.pas:436 src/tdk_remote.pas:464 src/tdk_remote.pas:764
 msgid "Mật khẩu"
 msgstr ""
 
-#: src/tdk_cli.pas:418 src/tdk_cli.pas:759
+#: src/tdk_cli.pas:437 src/tdk_cli.pas:778
 msgid "Ctrl+C để dừng."
 msgstr ""
 
-#: src/tdk_cli.pas:478
+#: src/tdk_cli.pas:497
 msgid "Thiếu địa chỉ máy sau --connect."
 msgstr ""
 
-#: src/tdk_cli.pas:494
+#: src/tdk_cli.pas:513
 msgid "Dùng mật khẩu đã lưu cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:522
+#: src/tdk_cli.pas:541
 msgid "Máy mới – ID "
 msgstr ""
 
-#: src/tdk_cli.pas:522
+#: src/tdk_cli.pas:541
 msgid "mã xác minh: "
 msgstr ""
 
-#: src/tdk_cli.pas:523
+#: src/tdk_cli.pas:542
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr ""
 
-#: src/tdk_cli.pas:578
+#: src/tdk_cli.pas:597
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_cli.pas:659
+#: src/tdk_cli.pas:678
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_cli.pas:676
+#: src/tdk_cli.pas:695
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:719
+#: src/tdk_cli.pas:738
 msgid "--region cần dạng X,Y,W,H"
 msgstr ""
 
-#: src/tdk_cli.pas:730
+#: src/tdk_cli.pas:749
 msgid "Không có màn hình này – xem --screens."
 msgstr ""
 
-#: src/tdk_cli.pas:737
+#: src/tdk_cli.pas:756
 msgid "Vùng quay quá nhỏ."
 msgstr ""
 
-#: src/tdk_cli.pas:757
+#: src/tdk_cli.pas:776
 msgid "Đang quay"
 msgstr ""
 
-#: src/tdk_cli.pas:773
+#: src/tdk_cli.pas:792
 msgid "Đã lưu"
 msgstr ""
 
-#: src/tdk_cli.pas:798
-msgid "Không thấy file hồ sơ."
+#: src/tdk_cli.pas:824 src/tdk_tv.pas:1745
+msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr ""
 
 #: src/tdk_cli.pas:855
-msgid "Thiếu khoá app sau --find-app."
+msgid "Không thấy file hồ sơ."
 msgstr ""
 
 #: src/tdk_cli.pas:912
+msgid "Thiếu khoá app sau --find-app."
+msgstr ""
+
+#: src/tdk_cli.pas:970
 msgid "Tham số không hợp lệ – xem --help."
 msgstr ""
 
@@ -486,7 +494,7 @@ msgstr ""
 msgid "Máy này đang chạy trong phiên Remote Desktop – chỉ chụp được khi cửa sổ đó đang mở."
 msgstr ""
 
-#: src/tdk_host.pas:820 src/tdk_host.pas:1455
+#: src/tdk_host.pas:820 src/tdk_host.pas:1456
 msgid "Không đọc được màn hình của máy này."
 msgstr ""
 
@@ -542,35 +550,35 @@ msgstr ""
 msgid "%s (%s) lấy tệp: %s"
 msgstr ""
 
-#: src/tdk_host.pas:1443
+#: src/tdk_host.pas:1444
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:1448
+#: src/tdk_host.pas:1449
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr ""
 
-#: src/tdk_host.pas:1469
+#: src/tdk_host.pas:1474
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr ""
 
-#: src/tdk_host.pas:1498 src/tdk_share.pas:339
+#: src/tdk_host.pas:1503 src/tdk_share.pas:466
 msgid "Đã dừng trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:1793
+#: src/tdk_host.pas:1798
 msgid "Không tạo được cổng mạng."
 msgstr ""
 
-#: src/tdk_host.pas:1806
+#: src/tdk_host.pas:1811
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr ""
 
-#: src/tdk_host.pas:1814
+#: src/tdk_host.pas:1819
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr ""
 
-#: src/tdk_host.pas:1857
+#: src/tdk_host.pas:1862
 msgid "Đã dừng nhận kết nối"
 msgstr ""
 
@@ -702,163 +710,163 @@ msgstr ""
 msgid "Kích hoạt: Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro."
 msgstr ""
 
-#: src/tdk_main.pas:638 src/tdk_settings.pas:353
+#: src/tdk_main.pas:639 src/tdk_settings.pas:353
 msgid "Cỡ chữ & giao diện"
 msgstr ""
 
-#: src/tdk_main.pas:639 src/tdk_settings.pas:881
+#: src/tdk_main.pas:640 src/tdk_settings.pas:881
 msgid "Hướng dẫn sử dụng (F1)"
 msgstr ""
 
-#: src/tdk_main.pas:640
+#: src/tdk_main.pas:641
 msgid "Giới thiệu, kiểm tra bản mới, phím tắt"
 msgstr ""
 
-#: src/tdk_main.pas:641
+#: src/tdk_main.pas:642
 msgid "Cài đặt (Ctrl+,)"
 msgstr ""
 
-#: src/tdk_main.pas:651 src/tdk_settings.pas:345
+#: src/tdk_main.pas:652 src/tdk_settings.pas:345
 msgid "Theo hệ thống"
 msgstr ""
 
-#: src/tdk_main.pas:669
+#: src/tdk_main.pas:670
 msgid "Giới thiệu %s"
 msgstr ""
 
-#: src/tdk_main.pas:695
+#: src/tdk_main.pas:696
 msgid "Điều khiển máy tính khác trong mạng nội bộ, quay màn hình chính xác từng pixel"
 msgstr ""
 
-#: src/tdk_main.pas:698
+#: src/tdk_main.pas:699
 msgid "Tải, ghi live, xử lý & đăng video tự động"
 msgstr ""
 
-#: src/tdk_main.pas:699
+#: src/tdk_main.pas:700
 msgid "Dung lượng & phân quyền thư mục"
 msgstr ""
 
-#: src/tdk_main.pas:700
+#: src/tdk_main.pas:701
 msgid "Quét mạng & kiểm kê thiết bị cho IT"
 msgstr ""
 
-#: src/tdk_main.pas:701
+#: src/tdk_main.pas:702
 msgid "Dọn rác máy tính, rác AI & ứng dụng an toàn"
 msgstr ""
 
-#: src/tdk_main.pas:702
+#: src/tdk_main.pas:703
 msgid "Dựng video, karaoke, audio, ảnh"
 msgstr ""
 
-#: src/tdk_main.pas:718
+#: src/tdk_main.pas:719
 msgid "Bạn muốn làm gì?"
 msgstr ""
 
-#: src/tdk_main.pas:735
+#: src/tdk_main.pas:736
 msgid "Đang phát triển: chụp màn hình, ghi âm, truyền file, đồng bộ clipboard, dòng lệnh từ xa – mỗi phần chỉ hiện khi đã chạy được."
 msgstr ""
 
-#: src/tdk_main.pas:742
+#: src/tdk_main.pas:743
 msgid "Mở gần đây"
 msgstr ""
 
-#: src/tdk_main.pas:750
+#: src/tdk_main.pas:751
 msgid "Xóa danh sách"
 msgstr ""
 
-#: src/tdk_main.pas:959
+#: src/tdk_main.pas:960
 msgid "Chưa nhận ra loại file: %s"
 msgstr ""
 
-#: src/tdk_main.pas:975
+#: src/tdk_main.pas:976
 msgid "Đã mở bằng %s. Các file không hợp chế độ này được bỏ qua:"
 msgstr ""
 
-#: src/tdk_main.pas:996
+#: src/tdk_main.pas:997
 msgid "Đã chuyển %s từ %s tới %s."
 msgstr ""
 
-#: src/tdk_main.pas:997
+#: src/tdk_main.pas:998
 msgid "Windows: luật tường lửa gắn với đường dẫn cũ – vào tRemote bấm \"Mở tường lửa…\" một lần nữa nếu máy này nhận kết nối."
 msgstr ""
 
-#: src/tdk_main.pas:1237 src/tdk_settings.pas:601
+#: src/tdk_main.pas:1251 src/tdk_settings.pas:601
 msgid "Mở lại tDesKit ngay để áp dụng?"
 msgstr ""
 
-#: src/tdk_main.pas:1297
+#: src/tdk_main.pas:1311
 msgid "Có lỗi xảy ra: "
 msgstr ""
 
-#: src/tdk_main.pas:1298
+#: src/tdk_main.pas:1312
 msgid "Chi tiết đã ghi vào: "
 msgstr ""
 
-#: src/tdk_main.pas:1298
+#: src/tdk_main.pas:1312
 msgid "Gửi file này cho tinsoftware để sửa nhanh."
 msgstr ""
 
-#: src/tdk_main.pas:1356
+#: src/tdk_main.pas:1370
 msgid "Khởi động lại để cập nhật"
 msgstr ""
 
-#: src/tdk_main.pas:1357
+#: src/tdk_main.pas:1371
 msgid "Đã tải bản %s – bấm để khởi động lại và dùng bản mới (đang dùng %s)."
 msgstr ""
 
-#: src/tdk_main.pas:1363
+#: src/tdk_main.pas:1377
 msgid "Đang tải %s…"
 msgstr ""
 
-#: src/tdk_main.pas:1364
+#: src/tdk_main.pas:1378
 msgid "Đang tải bản %s ở nền (đang dùng %s)."
 msgstr ""
 
-#: src/tdk_main.pas:1373
+#: src/tdk_main.pas:1387
 msgid "Đang dùng bản mới nhất (%s) · kiểm tra lúc %s – bấm để xem Giới thiệu."
 msgstr ""
 
-#: src/tdk_main.pas:1379
+#: src/tdk_main.pas:1393
 msgid "Có bản %s"
 msgstr ""
 
-#: src/tdk_main.pas:1381
+#: src/tdk_main.pas:1395
 msgid "Có bản mới %s (đang dùng %s) – bấm để xem có gì mới và cập nhật."
 msgstr ""
 
-#: src/tdk_main.pas:1387
+#: src/tdk_main.pas:1401
 msgid "%s · đã cũ"
 msgstr ""
 
-#: src/tdk_main.pas:1388
+#: src/tdk_main.pas:1402
 msgid "Bấm để cập nhật."
 msgstr ""
 
-#: src/tdk_main.pas:1395
+#: src/tdk_main.pas:1409
 msgid "Phiên bản %s · chưa kiểm tra bản mới – bấm để kiểm tra ngay."
 msgstr ""
 
-#: src/tdk_main.pas:1452
+#: src/tdk_main.pas:1466
 msgid "Không kiểm tra được bản mới: "
 msgstr ""
 
-#: src/tdk_main.pas:1458
+#: src/tdk_main.pas:1472
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr ""
 
-#: src/tdk_main.pas:1474
+#: src/tdk_main.pas:1488
 msgid "Không tải được bản cập nhật: "
 msgstr ""
 
-#: src/tdk_main.pas:1520
+#: src/tdk_main.pas:1534
 msgid "Đang tải bản %s…"
 msgstr ""
 
-#: src/tdk_main.pas:1531
+#: src/tdk_main.pas:1545
 msgid "Đã tải bản mới – bấm nút \"Khởi động lại để cập nhật\" trên thanh đầu khi sẵn sàng."
 msgstr ""
 
-#: src/tdk_main.pas:1537
+#: src/tdk_main.pas:1551
 msgid "Không cài được bản cập nhật: "
 msgstr ""
 
@@ -1102,7 +1110,7 @@ msgstr ""
 msgid "Nhanh"
 msgstr ""
 
-#: src/tdk_rdform.pas:263 src/tdk_record.pas:261 src/tdk_remote.pas:476 src/tdk_share.pas:156
+#: src/tdk_rdform.pas:263 src/tdk_record.pas:261 src/tdk_remote.pas:476 src/tdk_share.pas:172
 msgid "Cân bằng"
 msgstr ""
 
@@ -1482,7 +1490,7 @@ msgstr ""
 msgid "Đổi"
 msgstr ""
 
-#: src/tdk_remote.pas:391 src/tdk_share.pas:179
+#: src/tdk_remote.pas:391 src/tdk_share.pas:195
 msgid "Sao chép lời mời"
 msgstr ""
 
@@ -1538,15 +1546,15 @@ msgstr ""
 msgid "Địa chỉ IP, ID 9 số hoặc alias"
 msgstr ""
 
-#: src/tdk_remote.pas:471 src/tdk_share.pas:148
+#: src/tdk_remote.pas:471 src/tdk_share.pas:164
 msgid "Chất lượng hình"
 msgstr ""
 
-#: src/tdk_remote.pas:475 src/tdk_share.pas:155
+#: src/tdk_remote.pas:475 src/tdk_share.pas:171
 msgid "Nhanh (mạng yếu, Wi-Fi)"
 msgstr ""
 
-#: src/tdk_remote.pas:477 src/tdk_share.pas:157
+#: src/tdk_remote.pas:477 src/tdk_share.pas:173
 msgid "Nét chữ (LAN có dây)"
 msgstr ""
 
@@ -1654,7 +1662,7 @@ msgstr ""
 msgid "Mật khẩu chỉ dùng một lần."
 msgstr ""
 
-#: src/tdk_remote.pas:770 src/tdk_share.pas:362
+#: src/tdk_remote.pas:770 src/tdk_share.pas:489
 msgid "Tải tDesKit"
 msgstr ""
 
@@ -2002,135 +2010,179 @@ msgstr ""
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · FFmpeg (LGPL / GPL, chạy như chương trình riêng)."
 msgstr ""
 
-#: src/tdk_share.pas:124
+#: src/tdk_share.pas:140
 msgid "Bắt đầu trình chiếu"
 msgstr ""
 
-#: src/tdk_share.pas:125
+#: src/tdk_share.pas:141
 msgid "Tìm trình chiếu trong mạng"
 msgstr ""
 
-#: src/tdk_share.pas:143
+#: src/tdk_share.pas:159
 msgid "Trình chiếu màn hình này"
 msgstr ""
 
-#: src/tdk_share.pas:144
+#: src/tdk_share.pas:160
 msgid "Nhiều người cùng xem màn hình này trong mạng nội bộ / VPN – họp nhóm, đào tạo, thuyết trình. Người xem chỉ xem, không điều khiển được."
 msgstr ""
 
-#: src/tdk_share.pas:147
+#: src/tdk_share.pas:163
 msgid "Màn hình"
 msgstr ""
 
-#: src/tdk_share.pas:160
+#: src/tdk_share.pas:176
 msgid "ID máy này · mã tham gia"
 msgstr ""
 
-#: src/tdk_share.pas:172
+#: src/tdk_share.pas:188
 msgid "Đổi mã"
 msgstr ""
 
-#: src/tdk_share.pas:175
+#: src/tdk_share.pas:191
 msgid "BẮT ĐẦU TRÌNH CHIẾU"
 msgstr ""
 
-#: src/tdk_share.pas:177
+#: src/tdk_share.pas:193
 msgid "Dừng trình chiếu"
 msgstr ""
 
-#: src/tdk_share.pas:180
+#: src/tdk_share.pas:196
 msgid "Tin nhắn mời gồm ID máy này, mã tham gia, cách xem – dán vào Zalo / email gửi người xem"
 msgstr ""
 
-#: src/tdk_share.pas:187
+#: src/tdk_share.pas:204 src/tdk_share.pas:221
+msgid "Chiếu lên TV"
+msgstr ""
+
+#: src/tdk_share.pas:207
+msgid "Mở app tDesKit trên TV, nhập địa chỉ và mã PIN đang hiện (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu."
+msgstr ""
+
+#: src/tdk_share.pas:210 src/tdk_tv.pas:1119
+msgid "Địa chỉ TV"
+msgstr ""
+
+#: src/tdk_share.pas:211 src/tdk_tv.pas:1120
+msgid "Mã PIN"
+msgstr ""
+
+#: src/tdk_share.pas:223
+msgid "Về tTVKit"
+msgstr ""
+
+#: src/tdk_share.pas:224
+msgid "Cho TV thôi xem và hiện lại màn hình tTVKit"
+msgstr ""
+
+#: src/tdk_share.pas:228
 msgid "Người xem"
 msgstr ""
 
-#: src/tdk_share.pas:194
+#: src/tdk_share.pas:235
 msgid "Ngắt người xem"
 msgstr ""
 
-#: src/tdk_share.pas:197
+#: src/tdk_share.pas:238
 msgid "Mẹo: đóng tin nhắn, mật khẩu và cửa sổ riêng tư trước khi trình chiếu; chọn \"Nét chữ\" khi trình chiếu tài liệu, mã nguồn."
 msgstr ""
 
-#: src/tdk_share.pas:201
+#: src/tdk_share.pas:242
 msgid "Xem trình chiếu"
 msgstr ""
 
-#: src/tdk_share.pas:202
+#: src/tdk_share.pas:243
 msgid "Máy đang trình chiếu trong mạng – bấm để chọn, nhập mã tham gia rồi bấm Xem"
 msgstr ""
 
-#: src/tdk_share.pas:210
+#: src/tdk_share.pas:251
 msgid "Tìm lại"
 msgstr ""
 
-#: src/tdk_share.pas:213
+#: src/tdk_share.pas:254
 msgid "ID 9 số, alias hoặc địa chỉ IP"
 msgstr ""
 
-#: src/tdk_share.pas:214 src/tdk_share.pas:359
+#: src/tdk_share.pas:255 src/tdk_share.pas:486
 msgid "Mã tham gia"
 msgstr ""
 
-#: src/tdk_share.pas:222
+#: src/tdk_share.pas:263
 msgid "Xem"
 msgstr ""
 
-#: src/tdk_share.pas:225
+#: src/tdk_share.pas:266
 msgid "Truyền tệp: trong cửa sổ điều khiển (tRemote) bấm nút Tệp, hoặc kéo thả tệp vào cửa sổ đó."
 msgstr ""
 
-#: src/tdk_share.pas:265
+#: src/tdk_share.pas:309
 msgid "Màn hình chính"
 msgstr ""
 
-#: src/tdk_share.pas:313
-msgid "Dịch vụ Windows của tDesKit đang giữ cổng nhận kết nối – gỡ hoặc dừng dịch vụ để trình chiếu."
-msgstr ""
-
-#: src/tdk_share.pas:327
+#: src/tdk_share.pas:339
 msgid "Đang trình chiếu – gửi lời mời (ID + mã tham gia) cho người xem."
 msgstr ""
 
-#: src/tdk_share.pas:357
-msgid "Mời xem trình chiếu tDesKit – %s"
+#: src/tdk_share.pas:362
+msgid "Dịch vụ Windows của tDesKit đang giữ cổng nhận kết nối – gỡ hoặc dừng dịch vụ để trình chiếu."
 msgstr ""
 
-#: src/tdk_share.pas:360
-msgid "Địa chỉ trong mạng"
+#: src/tdk_share.pas:407
+msgid "Đang đưa hình lên TV"
 msgstr ""
 
-#: src/tdk_share.pas:361
-msgid "Cách xem: mở tDesKit › tShare › Xem trình chiếu, nhập ID và mã tham gia (cùng mạng nội bộ / VPN)."
-msgstr ""
-
-#: src/tdk_share.pas:364
-msgid "Đã sao chép lời mời – dán vào tin nhắn gửi người xem."
-msgstr ""
-
-#: src/tdk_share.pas:406
-msgid "Nhập ID (hoặc địa chỉ) và mã tham gia của máy đang trình chiếu."
+#: src/tdk_share.pas:413 src/tdk_share.pas:426
+msgid "Chưa chiếu được lên TV."
 msgstr ""
 
 #: src/tdk_share.pas:435
-msgid "(chưa thấy máy nào đang trình chiếu – tìm lại sau ít giây)"
+msgid "Đang chuyển TV về tTVKit"
 msgstr ""
 
 #: src/tdk_share.pas:448
+msgid "TV đang hiện màn hình tTVKit."
+msgstr ""
+
+#: src/tdk_share.pas:452
+msgid "Chưa điều khiển được TV."
+msgstr ""
+
+#: src/tdk_share.pas:484
+msgid "Mời xem trình chiếu tDesKit – %s"
+msgstr ""
+
+#: src/tdk_share.pas:487
+msgid "Địa chỉ trong mạng"
+msgstr ""
+
+#: src/tdk_share.pas:488
+msgid "Cách xem: mở tDesKit › tShare › Xem trình chiếu, nhập ID và mã tham gia (cùng mạng nội bộ / VPN)."
+msgstr ""
+
+#: src/tdk_share.pas:491
+msgid "Đã sao chép lời mời – dán vào tin nhắn gửi người xem."
+msgstr ""
+
+#: src/tdk_share.pas:533
+msgid "Nhập ID (hoặc địa chỉ) và mã tham gia của máy đang trình chiếu."
+msgstr ""
+
+#: src/tdk_share.pas:562
+msgid "(chưa thấy máy nào đang trình chiếu – tìm lại sau ít giây)"
+msgstr ""
+
+#: src/tdk_share.pas:575
 msgid "Chưa trình chiếu."
 msgstr ""
 
-#: src/tdk_share.pas:480
+#: src/tdk_share.pas:607
 msgid "Người xem (%d)"
 msgstr ""
 
-#: src/tdk_share.pas:481
+#: src/tdk_share.pas:608
 msgid "Đang trình chiếu %s · %d người xem. Người xem chỉ xem, không điều khiển được."
 msgstr ""
 
-#: src/tdk_share.pas:489
+#: src/tdk_share.pas:616
 msgid "tDesKit · Đang trình chiếu màn hình này – %d người xem"
 msgstr ""
 
@@ -2154,412 +2206,516 @@ msgstr ""
 msgid "Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg) rồi mở lại."
 msgstr ""
 
-#: src/tdk_tv.pas:780
+#: src/tdk_tv.pas:789
 msgid "Tạo mới"
 msgstr ""
 
-#: src/tdk_tv.pas:781
+#: src/tdk_tv.pas:790
 msgid "Mở hồ sơ"
 msgstr ""
 
-#: src/tdk_tv.pas:782
+#: src/tdk_tv.pas:791
 msgid "Lưu hồ sơ"
 msgstr ""
 
-#: src/tdk_tv.pas:989
-msgid "Thương hiệu"
-msgstr ""
-
-#: src/tdk_tv.pas:991
-msgid "Chọn logo…"
-msgstr ""
-
-#: src/tdk_tv.pas:993
-msgid "Bỏ logo"
-msgstr ""
-
-#: src/tdk_tv.pas:996
-msgid "Tên công ty / tên hiển thị"
-msgstr ""
-
-#: src/tdk_tv.pas:997
-msgid "Câu giới thiệu"
-msgstr ""
-
-#: src/tdk_tv.pas:998
-msgid "Bố cục"
-msgstr ""
-
-#: src/tdk_tv.pas:999
-msgid "Góc màn hình – logo trên, giờ dưới"
-msgstr ""
-
-#: src/tdk_tv.pas:999
-msgid "Giữa màn hình"
-msgstr ""
-
-#: src/tdk_tv.pas:999
-msgid "Di chuyển – chống lưu ảnh trên TV OLED"
+#: src/tdk_tv.pas:793
+msgid "Cập nhật app TV"
 msgstr ""
 
 #: src/tdk_tv.pas:1000
-msgid "Màu nhấn"
+msgid "Thương hiệu"
 msgstr ""
 
 #: src/tdk_tv.pas:1002
-msgid "Nền"
-msgstr ""
-
-#: src/tdk_tv.pas:1003
-msgid "Loại nền"
-msgstr ""
-
-#: src/tdk_tv.pas:1003
-msgid "Màu chuyển"
-msgstr ""
-
-#: src/tdk_tv.pas:1003 src/tdk_tv.pas:1531
-msgid "Ảnh và video"
+msgid "Chọn logo…"
 msgstr ""
 
 #: src/tdk_tv.pas:1004
-msgid "Màu trên trái"
+msgid "Bỏ logo"
 msgstr ""
 
-#: src/tdk_tv.pas:1004
-msgid "Màu dưới phải"
+#: src/tdk_tv.pas:1007
+msgid "Tên công ty / tên hiển thị"
+msgstr ""
+
+#: src/tdk_tv.pas:1008
+msgid "Câu giới thiệu"
+msgstr ""
+
+#: src/tdk_tv.pas:1009
+msgid "Bố cục"
+msgstr ""
+
+#: src/tdk_tv.pas:1010
+msgid "Góc màn hình – logo trên, giờ dưới"
+msgstr ""
+
+#: src/tdk_tv.pas:1010
+msgid "Giữa màn hình"
+msgstr ""
+
+#: src/tdk_tv.pas:1010
+msgid "Di chuyển – chống lưu ảnh trên TV OLED"
 msgstr ""
 
 #: src/tdk_tv.pas:1011
-msgid "Thêm ảnh, video…"
+msgid "Màu nhấn"
 msgstr ""
 
 #: src/tdk_tv.pas:1013
-msgid "Bỏ mục đang chọn"
+msgid "Nền"
+msgstr ""
+
+#: src/tdk_tv.pas:1014
+msgid "Loại nền"
+msgstr ""
+
+#: src/tdk_tv.pas:1014
+msgid "Màu chuyển"
+msgstr ""
+
+#: src/tdk_tv.pas:1014 src/tdk_tv.pas:1535
+msgid "Ảnh và video"
 msgstr ""
 
 #: src/tdk_tv.pas:1015
-msgid "Mỗi ảnh hiện (giây)"
+msgid "Màu trên trái"
 msgstr ""
 
-#: src/tdk_tv.pas:1016
-msgid "Làm tối nền (%)"
-msgstr ""
-
-#: src/tdk_tv.pas:1017
-msgid "Ảnh trôi chậm"
-msgstr ""
-
-#: src/tdk_tv.pas:1017
-msgid "Trộn thứ tự"
-msgstr ""
-
-#: src/tdk_tv.pas:1019
-msgid "Giờ, lịch, thời tiết"
-msgstr ""
-
-#: src/tdk_tv.pas:1020
-msgid "Đồng hồ"
-msgstr ""
-
-#: src/tdk_tv.pas:1020
-msgid "Kiểu 24 giờ"
-msgstr ""
-
-#: src/tdk_tv.pas:1021
-msgid "Ngày dương lịch"
-msgstr ""
-
-#: src/tdk_tv.pas:1021
-msgid "Ngày âm lịch"
+#: src/tdk_tv.pas:1015
+msgid "Màu dưới phải"
 msgstr ""
 
 #: src/tdk_tv.pas:1022
-msgid "Thời tiết"
+msgid "Thêm ảnh, video…"
 msgstr ""
 
 #: src/tdk_tv.pas:1024
-msgid "Địa điểm"
+msgid "Bỏ mục đang chọn"
+msgstr ""
+
+#: src/tdk_tv.pas:1026
+msgid "Mỗi ảnh hiện (giây)"
+msgstr ""
+
+#: src/tdk_tv.pas:1027
+msgid "Làm tối nền (%)"
+msgstr ""
+
+#: src/tdk_tv.pas:1028
+msgid "Ảnh trôi chậm"
+msgstr ""
+
+#: src/tdk_tv.pas:1028
+msgid "Trộn thứ tự"
 msgstr ""
 
 #: src/tdk_tv.pas:1030
-msgid "Nơi khác…"
+msgid "Giờ, lịch, thời tiết"
+msgstr ""
+
+#: src/tdk_tv.pas:1031
+msgid "Đồng hồ"
+msgstr ""
+
+#: src/tdk_tv.pas:1031
+msgid "Kiểu 24 giờ"
 msgstr ""
 
 #: src/tdk_tv.pas:1032
-msgid "Tên hiển thị của địa điểm"
+msgid "Ngày dương lịch"
+msgstr ""
+
+#: src/tdk_tv.pas:1032
+msgid "Ngày âm lịch"
 msgstr ""
 
 #: src/tdk_tv.pas:1033
+msgid "Thời tiết"
+msgstr ""
+
+#: src/tdk_tv.pas:1035
+msgid "Địa điểm"
+msgstr ""
+
+#: src/tdk_tv.pas:1041
+msgid "Nơi khác…"
+msgstr ""
+
+#: src/tdk_tv.pas:1043
+msgid "Tên hiển thị của địa điểm"
+msgstr ""
+
+#: src/tdk_tv.pas:1044
 msgid "Vĩ độ (VD 10.78)"
 msgstr ""
 
-#: src/tdk_tv.pas:1034
+#: src/tdk_tv.pas:1045
 msgid "Kinh độ (VD 106.70)"
 msgstr ""
 
-#: src/tdk_tv.pas:1036
+#: src/tdk_tv.pas:1047
 msgid "TV tự lấy thời tiết từ MET Norway; nhiệt độ trong khung xem trước chỉ để minh họa."
 msgstr ""
 
-#: src/tdk_tv.pas:1037
+#: src/tdk_tv.pas:1048
 msgid "Ngôn ngữ trên màn hình TV"
 msgstr ""
 
-#: src/tdk_tv.pas:1039
+#: src/tdk_tv.pas:1050
 msgid "Thông báo"
 msgstr ""
 
-#: src/tdk_tv.pas:1046
+#: src/tdk_tv.pas:1057
 msgid "Thêm thông báo"
 msgstr ""
 
-#: src/tdk_tv.pas:1048
+#: src/tdk_tv.pas:1059
 msgid "Xóa thông báo"
 msgstr ""
 
-#: src/tdk_tv.pas:1051
+#: src/tdk_tv.pas:1062
 msgid "Nội dung"
 msgstr ""
 
-#: src/tdk_tv.pas:1059
+#: src/tdk_tv.pas:1070
 msgid "Từ giờ"
 msgstr ""
 
-#: src/tdk_tv.pas:1060
+#: src/tdk_tv.pas:1071
 msgid "Đến giờ"
 msgstr ""
 
-#: src/tdk_tv.pas:1061
+#: src/tdk_tv.pas:1072
 msgid "Ngày hiện"
 msgstr ""
 
-#: src/tdk_tv.pas:1075
+#: src/tdk_tv.pas:1086
 msgid "Mọi ngày"
 msgstr ""
 
-#: src/tdk_tv.pas:1076
+#: src/tdk_tv.pas:1087
 msgid "Thứ Hai – Thứ Sáu"
 msgstr ""
 
-#: src/tdk_tv.pas:1077
+#: src/tdk_tv.pas:1088
 msgid "Thứ Bảy, Chủ nhật"
 msgstr ""
 
-#: src/tdk_tv.pas:1079
+#: src/tdk_tv.pas:1090
 msgid "Mỗi thông báo hiện (giây)"
 msgstr ""
 
-#: src/tdk_tv.pas:1081
+#: src/tdk_tv.pas:1092
 msgid "Mã QR"
 msgstr ""
 
-#: src/tdk_tv.pas:1082
+#: src/tdk_tv.pas:1093
 msgid "Hiện mã QR"
 msgstr ""
 
-#: src/tdk_tv.pas:1082
+#: src/tdk_tv.pas:1093
 msgid "Không"
 msgstr ""
 
-#: src/tdk_tv.pas:1082 src/tdk_tv.pas:1083
+#: src/tdk_tv.pas:1093 src/tdk_tv.pas:1094
 msgid "Link"
 msgstr ""
 
-#: src/tdk_tv.pas:1082
+#: src/tdk_tv.pas:1093
 msgid "Wi-Fi cho khách"
 msgstr ""
 
-#: src/tdk_tv.pas:1084
+#: src/tdk_tv.pas:1095
 msgid "Tên Wi-Fi"
 msgstr ""
 
-#: src/tdk_tv.pas:1085
+#: src/tdk_tv.pas:1096
 msgid "Mật khẩu Wi-Fi"
 msgstr ""
 
-#: src/tdk_tv.pas:1086
+#: src/tdk_tv.pas:1097
 msgid "Chữ dưới mã"
 msgstr ""
 
-#: src/tdk_tv.pas:1088
+#: src/tdk_tv.pas:1099
 msgid "Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách."
 msgstr ""
 
-#: src/tdk_tv.pas:1104 src/tdk_tv.pas:1119 src/tdk_tv.pas:1120
+#: src/tdk_tv.pas:1114 src/tdk_tv.pas:1129 src/tdk_tv.pas:1130
 msgid "Gửi sang TV"
 msgstr ""
 
-#: src/tdk_tv.pas:1109
-msgid "Địa chỉ TV"
-msgstr ""
-
-#: src/tdk_tv.pas:1110
-msgid "Mã PIN"
-msgstr ""
-
-#: src/tdk_tv.pas:1122
+#: src/tdk_tv.pas:1132
 msgid "Lấy từ TV"
 msgstr ""
 
-#: src/tdk_tv.pas:1123
+#: src/tdk_tv.pas:1133
 msgid "Lấy từ TV: đưa hồ sơ đang dùng trên TV về đây để sửa"
 msgstr ""
 
-#: src/tdk_tv.pas:1125
-msgid "Mở app tTVKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình. Máy tính và TV cần chung mạng."
+#: src/tdk_tv.pas:1135
+msgid "Chiếu màn hình PC"
 msgstr ""
 
-#: src/tdk_tv.pas:1255
+#: src/tdk_tv.pas:1136
+msgid "Chiếu màn hình máy tính này lên TV (tShare)"
+msgstr ""
+
+#: src/tdk_tv.pas:1138
+msgid "Mở app tDesKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu. Máy tính và TV cần chung mạng."
+msgstr ""
+
+#: src/tdk_tv.pas:1259
 msgid "Đã có logo."
 msgstr ""
 
-#: src/tdk_tv.pas:1255
+#: src/tdk_tv.pas:1259
 msgid "PNG nền trong suốt là đẹp nhất."
 msgstr ""
 
-#: src/tdk_tv.pas:1285
+#: src/tdk_tv.pas:1289
 msgid "(chưa có nội dung)"
 msgstr ""
 
-#: src/tdk_tv.pas:1390
+#: src/tdk_tv.pas:1394
 msgid "Chọn màu"
 msgstr ""
 
-#: src/tdk_tv.pas:1428
+#: src/tdk_tv.pas:1432
 msgid "Bản đang soạn chưa lưu ra hồ sơ. Thay bằng bản khác?"
 msgstr ""
 
-#: src/tdk_tv.pas:1439
+#: src/tdk_tv.pas:1443
 msgid "Đã tạo hồ sơ mới."
 msgstr ""
 
-#: src/tdk_tv.pas:1464
+#: src/tdk_tv.pas:1468
 msgid "Đã mở %s"
 msgstr ""
 
-#: src/tdk_tv.pas:1471 src/tdk_tv.pas:1487
+#: src/tdk_tv.pas:1475 src/tdk_tv.pas:1491
 msgid "Hồ sơ tTVKit"
 msgstr ""
 
-#: src/tdk_tv.pas:1481 src/tdk_tv.pas:1657 src/tdk_view.pas:338 src/tdk_view.pas:352
+#: src/tdk_tv.pas:1485 src/tdk_tv.pas:1661 src/tdk_view.pas:338 src/tdk_view.pas:352
 msgid "Đang có việc chạy – chờ xong rồi thử lại."
 msgstr ""
 
-#: src/tdk_tv.pas:1505
+#: src/tdk_tv.pas:1509
 msgid "Đã lưu %s"
 msgstr ""
 
-#: src/tdk_tv.pas:1512
+#: src/tdk_tv.pas:1516
 msgid "Ảnh"
 msgstr ""
 
-#: src/tdk_tv.pas:1564
+#: src/tdk_tv.pas:1568
 msgid "Tối đa 50 thông báo."
 msgstr ""
 
-#: src/tdk_tv.pas:1661
+#: src/tdk_tv.pas:1665
 msgid "Đang thêm ảnh, video"
 msgstr ""
 
-#: src/tdk_tv.pas:1719
+#: src/tdk_tv.pas:1715 src/tdk_tv.pas:1781
+msgid "Đang cập nhật app trên TV"
+msgstr ""
+
+#: src/tdk_tv.pas:1765
+msgid "Chưa cập nhật được app trên TV."
+msgstr ""
+
+#: src/tdk_tv.pas:1776
+msgid "Chọn tệp APK có sẵn trên máy này để gửi sang TV?"
+msgstr ""
+
+#: src/tdk_tv.pas:1778
+msgid "App Android (*.apk)"
+msgstr ""
+
+#: src/tdk_tv.pas:1800
 msgid "Đang gửi sang TV"
 msgstr ""
 
-#: src/tdk_tv.pas:1744 src/tdk_tv.pas:1745
+#: src/tdk_tv.pas:1825 src/tdk_tv.pas:1826
 msgid "Chưa gửi được sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:1750 src/tdk_tv.pas:1751
+#: src/tdk_tv.pas:1831 src/tdk_tv.pas:1832
 msgid "Đã gửi – TV đang chiếu thử màn hình mới."
 msgstr ""
 
-#: src/tdk_tv.pas:1760
+#: src/tdk_tv.pas:1841
 msgid "Đang lấy hồ sơ từ TV"
 msgstr ""
 
-#: src/tdk_tv.pas:1781
+#: src/tdk_tv.pas:1862
 msgid "Chưa lấy được hồ sơ từ TV."
 msgstr ""
 
-#: src/tdk_tv.pas:1787
+#: src/tdk_tv.pas:1868
 msgid "Đã lấy hồ sơ từ TV – sửa xong bấm Gửi sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:1793
+#: src/tdk_tv.pas:1874
 msgid "Đang gửi sang TV: %d%%"
 msgstr ""
 
-#: src/tdk_tv.pas:1855 src/tdk_view.pas:530
+#: src/tdk_tv.pas:1936 src/tdk_view.pas:530
 msgid "Đang có việc chạy. Dừng việc đó và rời chế độ này?"
 msgstr ""
 
-#: src/tdk_tvcore.pas:351 src/tdk_tvcore.pas:375
+#: src/tdk_tvcore.pas:368 src/tdk_tvcore.pas:392
 msgid "Không đọc được ảnh %s – dùng JPG hoặc PNG."
 msgstr ""
 
-#: src/tdk_tvcore.pas:356
+#: src/tdk_tvcore.pas:373
 msgid "Ảnh %s quá lớn – thu nhỏ dưới 60 triệu điểm ảnh rồi thêm lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1367
+#: src/tdk_tvcore.pas:1384
 msgid "File %s không phải hồ sơ tTVKit hoặc đã hỏng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1422
+#: src/tdk_tvcore.pas:1439
 msgid "Không ghi được hồ sơ."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1602
+#: src/tdk_tvcore.pas:1619
 msgid "Không dùng được %s – chọn ảnh JPG, PNG, WebP hoặc video MP4, WebM, MKV, MOV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1614
+#: src/tdk_tvcore.pas:1631
 msgid "%s lớn hơn 1 GB – TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1650
+#: src/tdk_tvcore.pas:1667
 msgid "Không thêm được %s."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1817
+#: src/tdk_tvcore.pas:1834
 msgid "Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1822
-msgid "Mã PIN gồm 6 số, hiện trên màn hình TV khi mở app tTVKit."
+#: src/tdk_tvcore.pas:1847
+msgid "Nhập mã PIN 6 số đang hiện trên TV. TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã. Chỉ cần nhập một lần cho mỗi TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1860
-msgid "Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tTVKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV."
+#: src/tdk_tvcore.pas:1898
+msgid "Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tDesKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1873
-msgid "TV đã đổi mã PIN – nhập lại mã đang hiện trên TV."
+#: src/tdk_tvcore.pas:1911
+msgid "TV không còn ghép với máy này – nhập mã PIN đang hiện trên TV (TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã)."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1874
+#: src/tdk_tvcore.pas:1912
+msgid "App trên TV là bản cũ, chưa có tính năng này – cài bản tDesKit mới lên TV."
+msgstr ""
+
+#: src/tdk_tvcore.pas:1913
 msgid "Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1875
+#: src/tdk_tvcore.pas:1914
 msgid "Hồ sơ quá lớn, TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1876
+#: src/tdk_tvcore.pas:1915
 msgid "TV báo hồ sơ bị hỏng – thử gửi lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1877
+#: src/tdk_tvcore.pas:1916 src/tdk_tvcore.pas:2157
 msgid "TV hết chỗ trống – xóa bớt ảnh, video."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1879
-msgid "TV trả lời lỗi %d – kiểm tra app tTVKit trên TV là bản mới."
+#: src/tdk_tvcore.pas:1918
+msgid "TV trả lời lỗi %d – kiểm tra app tDesKit trên TV là bản mới."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1914
-msgid "Máy ở địa chỉ này không phải TV đang mở tTVKit."
+#: src/tdk_tvcore.pas:1955
+msgid "Máy ở địa chỉ này không phải TV đang mở tDesKit."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2065
+msgid "TV vào trễ: mã tham gia không còn đúng. Bấm chiếu lại."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2066
+msgid "Máy này đang khóa địa chỉ của TV vì nhập sai mã nhiều lần – chờ ít phút."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2067
+msgid "TV nối tới một máy khác, không phải máy này – kiểm tra địa chỉ mạng."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2068
+msgid "TV không giải mã được cỡ hình này – dừng trình chiếu rồi bấm Chiếu lên TV lại để tDesKit thu nhỏ cho vừa."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2070
+msgid "TV không nối ngược được về máy này. Cho phép tDesKit qua tường lửa Windows (mạng Riêng tư) và kiểm tra hai máy cùng mạng."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2140
+msgid "TV đã thoát khỏi màn hình trình chiếu."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2150
+msgid "Tệp APK không mới hơn bản đang chạy trên TV."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2151
+msgid "Tệp này không phải app tDesKit cho Android TV."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2152
+msgid "Tệp APK ký bằng khóa khác với bản trên TV nên không cập nhật đè được – chỉ dùng bản phát hành chính thức."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2153
+msgid "Tệp APK bị hỏng."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2154
+msgid "TV đang cập nhật – chờ xong rồi thử lại."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2155
+msgid "Việc cài đã bị hủy trên TV."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2156
+msgid "TV chặn cài ứng dụng. Trên TV, cho phép tDesKit cài ứng dụng không rõ nguồn gốc rồi thử lại."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2159
+msgid "TV không cài được bản mới."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2268
+msgid "Chưa tải được thông tin bản mới của app TV (chưa có bản phát hành, hoặc máy này không vào được github.com)."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2292
+msgid "Thông tin bản mới của app TV không đúng dạng."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2302
+msgid "Tải bản mới của app TV không trọn vẹn – thử lại."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2312
+msgid "TV đang hỏi việc cài bản mới – dùng remote làm theo hộp thoại trên TV."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2314
+msgid "Đã cập nhật app trên TV: %s → %s."
+msgstr ""
+
+#: src/tdk_tvcore.pas:2316
+msgid "TV đã nhận bản mới và đang cài. Cài xong, mở lại app tDesKit trên TV nếu nó chưa tự mở."
 msgstr ""
 
 #: src/tdk_ui.pas:171

@@ -139,15 +139,27 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Trình chiếu và điều khiển từ xa dùng chung cổng nhận kết nối: đang trình chiếu vẫn bật / tắt nhận điều khiển ở tRemote được.</li>
 <li>Đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi trình chiếu.</li>
 </ol>
+<p><strong>Chiếu lên TV</strong> (Android TV / Google TV đã cài app tDesKit):</p>
+<ol>
+<li>Mở app tDesKit trên TV. Trong tShare trên máy tính, nhập <strong>địa chỉ TV</strong> và <strong>mã PIN</strong> đang hiện, bấm <strong>Chiếu lên TV</strong>. Lần sau không cần PIN.</li>
+<li>TV hiện màn hình máy tính sau vài giây. Bấm <strong>Dừng trình chiếu</strong> thì TV tự về tTVKit; bấm <strong>Về tTVKit</strong> thì chỉ TV thôi xem, người khác vẫn xem.</li>
+<li>TV cũng tự vào xem được: trên TV chọn <strong>Xem trình chiếu (tShare)</strong>, chọn máy tính, nhập mã tham gia bằng remote.</li>
+<li>Chỉ có hình, <strong>chưa có tiếng</strong>. Hình tối đa 1920×1080, 20 hình/giây.</li>
+<li>TV nối ngược về máy tính ở cổng 47590: lần đầu Windows hỏi tường lửa thì chọn <strong>Cho phép</strong> (mạng Riêng tư).</li>
+</ol>
 <h2 id="6-ttvkit--soạn-màn-hình-tv">6. tTVKit – Soạn màn hình TV</h2>
-<p>Soạn màn hình chờ mang thương hiệu cho <strong>Android TV / Google TV</strong> ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app <strong>tTVKit</strong> (app Android riêng, từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.</p>
+<p>Soạn màn hình chờ mang thương hiệu cho <strong>Android TV / Google TV</strong> ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app <strong>tDesKit cho Android TV</strong> (từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.</p>
 <ol>
 <li>Mở tDesKit › <strong>tTVKit</strong> (Ctrl+4). Cột trái có 5 phần: <strong>Thương hiệu</strong> (logo, tên, câu giới thiệu, bố cục, màu nhấn), <strong>Nền</strong> (màu chuyển hoặc ảnh và video), <strong>Giờ, lịch, thời tiết</strong>, <strong>Thông báo</strong> (đặt được giờ và ngày hiện), <strong>Mã QR</strong> (link hoặc Wi-Fi cho khách).</li>
 <li>Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.</li>
-<li>Trên TV, mở app tTVKit: màn hình hiện <strong>địa chỉ</strong> và <strong>mã PIN</strong> 6 số. Nhập vào khung <strong>Gửi sang TV</strong> rồi bấm <strong>Gửi sang TV</strong> – TV nhận xong sẽ chiếu thử luôn.</li>
-<li><strong>Lấy từ TV</strong> đưa hồ sơ đang dùng trên TV về máy tính để sửa. <strong>Lưu hồ sơ</strong> ghi ra một file <code>.zip</code> gồm cài đặt, logo, ảnh, video – mở lại được ở đây hoặc trong app tTVKit; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.</li>
+<li>Trên TV, mở app tDesKit: màn hình hiện <strong>địa chỉ</strong> và <strong>mã PIN</strong> 6 số. Nhập vào khung <strong>Gửi sang TV</strong> rồi bấm <strong>Gửi sang TV</strong> – TV nhận xong sẽ hiện luôn. PIN chỉ cần nhập <strong>lần đầu cho mỗi TV</strong>; sau đó để trống ô PIN.</li>
+<li><strong>Lấy từ TV</strong> đưa hồ sơ đang dùng trên TV về máy tính để sửa. <strong>Lưu hồ sơ</strong> ghi ra một file <code>.zip</code> gồm cài đặt, logo, ảnh, video – mở lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.</li>
 <li>Gửi sang TV <strong>thay toàn bộ</strong> cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm <strong>Lấy từ TV</strong> rồi <strong>Lưu hồ sơ</strong> trước.</li>
-<li>Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu.</li>
+<li>Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu; máy tính giữ một khóa ghép riêng cho từng TV (mã hóa trên máy này). Muốn hủy ghép: trên TV chọn <strong>Quên máy tính, điện thoại đã ghép</strong>.</li>
+<li>Đã soạn màn hình rồi thì mở app tDesKit trên TV là hiện tTVKit ngay. Bấm <strong>OK</strong> hoặc <strong>Back</strong> trên remote để ra bảng chọn (địa chỉ, mã PIN, tShare).</li>
+<li>PC điều khiển được TV khi app tDesKit <strong>đang mở</strong> trên TV. Khi TV đang ở app khác, hoặc đang hiện màn hình chờ của Android, TV không nhận lệnh.</li>
+<li><strong>Chiếu màn hình PC</strong> đưa màn hình máy tính lên TV – xem mục 5.</li>
+<li><strong>Cập nhật app TV</strong> tải bản mới nhất của app tDesKit cho Android TV rồi gửi sang TV đã ghép. Không vào được Internet thì chọn tệp APK có sẵn. TV có thể hỏi xác nhận – dùng remote làm theo. App trên TV cũng tự kiểm tra bản mới mỗi ngày.</li>
 <li>Ảnh lớn hơn 4K được thu nhỏ và xoay đúng chiều khi thêm. Video và ảnh WebP cần ffmpeg để hiện trong khung xem trước; không có ffmpeg vẫn gửi được, khung xem trước chỉ ghi tên file.</li>
 <li>Nhiệt độ trong khung xem trước là số minh họa – TV tự lấy thời tiết thật (nguồn MET Norway).</li>
 <li>Máy tính và TV nối thẳng với nhau trong mạng nội bộ, không mã hóa đường truyền: chỉ gửi trong mạng bạn tin cậy, và chỉ dùng Wi-Fi dành cho khách trong mã QR.</li>

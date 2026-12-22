@@ -19,10 +19,10 @@ uses
   tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore;
 
 const
-  CMDS: array[0..22] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..23] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
-    '--tv-check', '--tv-send', '--tv-get', '--tv-selftest');
+    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-selftest');
 
 var
   StopFlag: Boolean = False;
@@ -119,7 +119,7 @@ begin
   WriteLn;
   WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
   WriteLn('  --service-install [--fixed-password <mk>] | --service-uninstall | --service-status   (Windows, ' + _('quyền quản trị') + ')');   {noi18n}
-  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N]]');   {noi18n}
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]]');   {noi18n}
   WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
   WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
   WriteLn('  --connect <IP[:cổng] | ID 9 số | alias> [--password <mk>] [--fp <mã xác minh> | --trust] [--view-only]');   {noi18n}
@@ -137,6 +137,7 @@ begin
   WriteLn(_('Màn hình TV (tTVKit):'));
   WriteLn('  --tv-check <hồ sơ.zip>       ', _('kiểm tra hồ sơ và in tóm tắt'));   {noi18n}
   WriteLn('  --tv-send <hồ sơ.zip> --tv <IP[:cổng]> --pin <6 số> [--preview]   --tv-get <hồ sơ.zip> --tv <IP> --pin <6 số>');   {noi18n}
+  WriteLn('  --tv-update [tệp.apk] --tv <IP[:cổng]> [--pin <6 số>]');   {noi18n}
   WriteLn;
   WriteLn(_('Khác:'));
   WriteLn('  --install-ffmpeg   --selftest-crypto   --capabilities   --find-app <khoá>   --version   --help');   {noi18n}
@@ -337,6 +338,7 @@ end;
 function CmdHost: Integer;
 var
   srv: THostServer;
+  tv: TTvLink;
   o: THostOpts;
   err, pass, s, why: string;
   t0: QWord;
@@ -395,13 +397,30 @@ begin
     srv.SetSessionPassword(pass);
     // --present <mã tham gia>: trình chiếu cho nhiều người xem (chỉ xem, một bộ mã hoá dùng chung)
     if Opt('--present', '') <> '' then
-      if not srv.StartPresent(Opt('--present', ''), StrToIntDef(Opt('--present-screen', '0'), 0), StrToIntDef(Opt('--quality', '1'), 1), err) then
+      if not srv.StartPresent(Opt('--present', ''), StrToIntDef(Opt('--present-screen', '0'), 0), StrToIntDef(Opt('--quality', '1'), 1), err, Opt('--tv', '') <> '') then
       begin
         WriteLn(StdErr, err);
         Exit(1);
       end
       else
+      begin
         WriteLn(_('Đang trình chiếu – người xem vào bằng ID / địa chỉ + mã tham gia.'));
+        // --tv <IP>: bảo TV (app tDesKit trên Android TV) vào xem luôn
+        if Opt('--tv', '') <> '' then
+        begin
+          tv := TTvLink.Create;
+          try
+            if tv.SetTarget(Opt('--tv', ''), Opt('--pin', ''), err) and
+              tv.CastShare(Opt('--tv-back', ''), o.Port, Opt('--present', ''), Fingerprint(srv.Identity.Pk), err) then
+              WriteLn(_('TV đang chiếu màn hình này.'))
+            else
+              WriteLn(StdErr, err);
+          finally
+            tv.Free;
+          end;
+          Flush(Output);
+        end;
+      end;
     WriteLn(_('Máy này đang nhận kết nối tDesKit.'));
     WriteLn('  ', _('ID máy'), ':         ', FormatId(DeviceId(srv.Identity.Pk)));
     WriteLn('  ', _('Tên máy'), ':        ', o.Name);
@@ -783,6 +802,44 @@ begin
   end;
 end;
 
+{ --tv-update [tệp.apk] --tv <IP> [--pin]: cập nhật app tDesKit trên TV; không có tệp thì tải bản phát hành mới nhất }
+function CmdTvUpdate: Integer;
+var
+  L: TTvLink;
+  apk, cur, ver, d, err: string;
+  ask, ok: Boolean;
+begin
+  Result := 1;
+  apk := Pos1(1);
+  d := TempName('');
+  ForceDirectories(d);
+  L := TTvLink.Create;
+  try
+    ok := L.SetTarget(Opt('--tv', ''), Opt('--pin', ''), err) and L.AppVersionOnTv(cur, err);
+    if ok and (apk = '') then
+    begin
+      ok := FetchTvApp(cur, d, ver, apk, err);
+      if ok and (apk = '') then
+      begin
+        WriteLn(Format(_('App trên TV đã là bản mới nhất (%s).'), [cur]));
+        Exit(0);
+      end;
+    end;
+    if ok then
+      ok := L.PushApp(apk, ver, ask, err);
+    if not ok then
+    begin
+      WriteLn(StdErr, err);
+      Exit;
+    end;
+    WriteLn(TvUpdateResult(cur, ver, ask));
+    Result := 0;
+  finally
+    L.Free;
+    TvRemoveDir(d);
+  end;
+end;
+
 { hồ sơ tTVKit: --tv-check | --tv-send | --tv-get }
 function CmdTv(const Cmd: string): Integer;
 var
@@ -870,6 +927,7 @@ begin
   else if a = '--id' then Result := CmdId
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
+  else if a = '--tv-update' then Result := CmdTvUpdate
   else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
   else if a = '--tv-selftest' then
   begin

@@ -84,17 +84,27 @@ type
   TTvLink = class
   private
     FBase, FPin, FToken: string;
+    FFromStore: Boolean;       // FToken lấy từ khóa ghép đã lưu
     FStop: Boolean;
     FSent, FTotal: Int64;
     function Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
+    function PairKey: string;
+    procedure DropToken;
     function EnsureLogin(out Err: string): Boolean;
     function Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
+    function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
   public
     { Addr: IP, IP:cổng hoặc cả link trong mã QR (http://…:8765/#123456). False nếu sai dạng. }
     function SetTarget(const Addr, Pin: string; out Err: string): Boolean;
     function Send(const ZipFile: string; out Err: string): Boolean;
     function Fetch(const ZipFile: string; out Err: string): Boolean;
     function ShowPreview(out Err: string): Boolean;
+    { bảo TV vào xem trình chiếu của máy này. Host rỗng = TV nối ngược về địa chỉ nó thấy máy này gọi tới. Mã tham gia được
+      mã hóa bằng khóa công khai của TV. Chờ tới khi TV lên hình; False nếu TV báo lỗi. }
+    function CastShare(const Host: string; Port: Integer; const Code, Fp: string; out Err: string): Boolean;
+    { cập nhật app trên TV: bản đang chạy; gửi tệp APK rồi chờ TV cài. Asking = TV đang hiện hộp hỏi, cần bấm trên TV. }
+    function AppVersionOnTv(out Ver: string; out Err: string): Boolean;
+    function PushApp(const Apk: string; out NewVer: string; out Asking: Boolean; out Err: string): Boolean;
     { dừng việc đang chạy (gọi từ luồng khác); SetTarget cho chạy lại }
     procedure Cancel;
     function Percent: Integer;
@@ -131,13 +141,20 @@ function QrEncode(const S: string): TQrMatrix;       // rỗng nếu chữ quá 
 procedure TvRemoveDir(const D: string);
 
 { '' nếu mọi phép thử đúng }
+{ tải bản app TV mới nhất (Release của kho tTVKit) về Dir nếu mới hơn Cur. Ver = bản mới nhất; Apk = '' khi Cur đã mới nhất.
+  False nếu không hỏi / tải được. }
+function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
+function TvUpdateResult(const OldVer, NewVer: string; Asking: Boolean): string;
+{ địa chỉ TV dùng gần nhất – chung cho thẻ tTVKit và tShare }
+function LoadTvAddr: string;
+procedure SaveTvAddr(const Addr: string);
 function TvSelfTest: string;
 
 implementation
 
 uses
   StrUtils, DateUtils, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
-  tdk_i18n;
+  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto;
 
 const
   MAX_W = 3840;
@@ -1817,13 +1834,34 @@ begin
     Err := _('Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765.');
     Exit;
   end;
-  if Length(FPin) <> 6 then
+  FBase := 'http://' + h + ':' + IntToStr(port);
+  FFromStore := False;
+  if FPin = '' then
   begin
-    Err := _('Mã PIN gồm 6 số, hiện trên màn hình TV khi mở app tTVKit.');
+    // TV đã ghép trước đó: dùng khóa ghép, không cần PIN
+    FToken := SavedPassword(PairKey);
+    FFromStore := FToken <> '';
+  end;
+  if (Length(FPin) <> 6) and (FToken = '') then
+  begin
+    Err := _('Nhập mã PIN 6 số đang hiện trên TV. TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã. Chỉ cần nhập một lần cho mỗi TV.');
     Exit;
   end;
-  FBase := 'http://' + h + ':' + IntToStr(port);
   Result := True;
+end;
+
+{ khóa ghép TV lưu mã hóa cùng chỗ với mật khẩu máy đã tin (saved_pass.dat) }
+function TTvLink.PairKey: string;
+begin
+  Result := 'tv:' + LowerCase(Copy(FBase, 8, 200));   {noi18n}
+end;
+
+procedure TTvLink.DropToken;
+begin
+  FToken := '';
+  if FFromStore or (SavedPassword(PairKey) <> '') then
+    ForgetPassword(PairKey);
+  FFromStore := False;
 end;
 
 { trả về mã HTTP; 0 = không tới được TV (Err có lý do) }
@@ -1857,7 +1895,7 @@ begin
     except
       on E: Exception do
       begin
-        Err := Format(_('Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tTVKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV.'),
+        Err := Format(_('Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tDesKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV.'),
           [Copy(FBase, 8, 100)]) + LineEnding + E.Message;
       end;
     end;
@@ -1870,13 +1908,14 @@ end;
 function StatusErr(Code: Integer): string;
 begin
   case Code of
-    401: Result := _('TV đã đổi mã PIN – nhập lại mã đang hiện trên TV.');
+    401: Result := _('TV không còn ghép với máy này – nhập mã PIN đang hiện trên TV (TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã).');
+    404: Result := _('App trên TV là bản cũ, chưa có tính năng này – cài bản tDesKit mới lên TV.');
     403: Result := _('Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV.');
     413: Result := _('Hồ sơ quá lớn, TV không nhận.');
     422: Result := _('TV báo hồ sơ bị hỏng – thử gửi lại.');
     507: Result := _('TV hết chỗ trống – xóa bớt ảnh, video.');
   else
-    Result := Format(_('TV trả lời lỗi %d – kiểm tra app tTVKit trên TV là bản mới.'), [Code]);
+    Result := Format(_('TV trả lời lỗi %d – kiểm tra app tDesKit trên TV là bản mới.'), [Code]);
   end;
 end;
 
@@ -1910,8 +1949,10 @@ begin
       FToken := '';
     end;
     Result := FToken <> '';
+    if Result then
+      SavePassword(PairKey, FToken);
     if not Result then
-      Err := _('Máy ở địa chỉ này không phải TV đang mở tTVKit.');
+      Err := _('Máy ở địa chỉ này không phải TV đang mở tDesKit.');
   finally
     d.Free;
     r.Free;
@@ -1930,7 +1971,7 @@ begin
   if (code >= 200) and (code < 300) then
     Exit(True);
   if code = 401 then
-    FToken := '';
+    DropToken;
   if code <> 0 then
     Err := StatusErr(code);
 end;
@@ -1971,6 +2012,347 @@ begin
     Result := Ask('POST', '/api/preview', nil, r, Err);
   finally
     r.Free;
+  end;
+end;
+
+function TTvLink.AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
+var
+  b, r: TStringStream;
+  d: TJSONData;
+begin
+  Result := False;
+  O := nil;
+  Code := 0;
+  if not EnsureLogin(Err) then
+    Exit;
+  b := nil;
+  if Body <> '' then
+    b := TStringStream.Create(Body);
+  r := TStringStream.Create('');
+  try
+    Code := Call(Method, Path, b, r, Err);
+    if Code = 401 then
+      DropToken;
+    if (Code < 200) or (Code > 299) then
+    begin
+      if Code <> 0 then
+        Err := StatusErr(Code);
+      Exit;
+    end;
+    d := nil;
+    try
+      d := GetJSON(r.DataString);
+    except
+    end;
+    if d is TJSONObject then
+      O := TJSONObject(d)
+    else
+    begin
+      d.Free;
+      O := TJSONObject.Create;
+    end;
+    Result := True;
+  finally
+    r.Free;
+    b.Free;
+  end;
+end;
+
+{ lý do TV báo về → câu cho người dùng trên máy tính }
+function ShareErrText(const E: string): string;
+begin
+  case E of
+    'code': Result := _('TV vào trễ: mã tham gia không còn đúng. Bấm chiếu lại.');
+    'blocked': Result := _('Máy này đang khóa địa chỉ của TV vì nhập sai mã nhiều lần – chờ ít phút.');
+    'identity': Result := _('TV nối tới một máy khác, không phải máy này – kiểm tra địa chỉ mạng.');
+    'decoder': Result := _('TV không giải mã được cỡ hình này – dừng trình chiếu rồi bấm Chiếu lên TV lại để tDesKit thu nhỏ cho vừa.');
+  else
+    Result := _('TV không nối ngược được về máy này. Cho phép tDesKit qua tường lửa Windows (mạng Riêng tư) và kiểm tra hai máy cùng mạng.');
+  end;
+end;
+
+function TTvLink.CastShare(const Host: string; Port: Integer; const Code, Fp: string; out Err: string): Boolean;
+var
+  o, cmd: TJSONObject;
+  http, n: Integer;
+  sk, pk, tv, k, st: string;
+  t0: QWord;
+begin
+  Result := False;
+  for n := 1 to 2 do
+  begin
+    if not AskJson('GET', '/api/share', '', o, http, Err) then
+      Exit;
+    try
+      tv := HexToBin(o.Get('key', ''));
+    finally
+      o.Free;
+    end;
+    if Length(tv) <> 32 then
+    begin
+      Err := StatusErr(404);
+      Exit;
+    end;
+    sk := RandomBytes(32);
+    pk := X25519Public(sk);
+    k := X25519Shared(sk, tv);
+    if k = '' then
+    begin
+      Err := StatusErr(400);
+      Exit;
+    end;
+    k := HmacSha256(k, BCat(['tdk tv share', pk, tv]));   {noi18n}
+    cmd := TJSONObject.Create(['host', Host, 'port', Port, 'code', Code, 'fp', Fp]);   {noi18n}
+    try
+      st := AeadSeal(k, StringOfChar(#0, 12), cmd.AsJSON, '');
+    finally
+      cmd.Free;
+    end;
+    if AskJson('POST', '/api/share', '{"k":"' + BinToHexStr(pk) + '","d":"' + BinToHexStr(st) + '"}', o, http, Err) then
+    begin
+      o.Free;
+      Break;
+    end;
+    if (http <> 409) or (n = 2) then   // 409: app trên TV vừa mở lại, khóa đã đổi
+      Exit;
+  end;
+  t0 := GetTickCount64;
+  while not FStop and (GetTickCount64 - t0 < 25000) do
+  begin
+    Sleep(400);
+    if not AskJson('GET', '/api/share', '', o, http, Err) then
+      Exit;
+    try
+      st := o.Get('state', '');
+      k := o.Get('error', '');
+    finally
+      o.Free;
+    end;
+    if st = 'playing' then
+      Exit(True);
+    if st = 'error' then
+    begin
+      Err := ShareErrText(k);
+      Exit;
+    end;
+    if (st = 'idle') and (GetTickCount64 - t0 > 5000) then
+    begin
+      Err := _('TV đã thoát khỏi màn hình trình chiếu.');
+      Exit;
+    end;
+  end;
+  Err := ShareErrText('');
+end;
+
+function UpdErrText(const E: string): string;
+begin
+  case E of
+    'old': Result := _('Tệp APK không mới hơn bản đang chạy trên TV.');
+    'app': Result := _('Tệp này không phải app tDesKit cho Android TV.');
+    'key': Result := _('Tệp APK ký bằng khóa khác với bản trên TV nên không cập nhật đè được – chỉ dùng bản phát hành chính thức.');
+    'file': Result := _('Tệp APK bị hỏng.');
+    'busy': Result := _('TV đang cập nhật – chờ xong rồi thử lại.');
+    'cancelled': Result := _('Việc cài đã bị hủy trên TV.');
+    'blocked': Result := _('TV chặn cài ứng dụng. Trên TV, cho phép tDesKit cài ứng dụng không rõ nguồn gốc rồi thử lại.');
+    'disk': Result := _('TV hết chỗ trống – xóa bớt ảnh, video.');
+  else
+    Result := _('TV không cài được bản mới.');
+  end;
+end;
+
+function TTvLink.AppVersionOnTv(out Ver: string; out Err: string): Boolean;
+var
+  o: TJSONObject;
+  code: Integer;
+begin
+  Ver := '';
+  Result := AskJson('GET', '/api/app', '', o, code, Err);
+  if not Result then
+    Exit;
+  Ver := o.Get('version', '');
+  o.Free;
+end;
+
+function TTvLink.PushApp(const Apk: string; out NewVer: string; out Asking: Boolean; out Err: string): Boolean;
+var
+  f: TFileStream;
+  r: TStringStream;
+  o: TJSONObject;
+  d: TJSONData;
+  old, st, e, x: string;
+  code: Integer;
+  t0: QWord;
+begin
+  Result := False;
+  Asking := False;
+  NewVer := '';
+  if not AppVersionOnTv(old, Err) then
+    Exit;
+  f := TFileStream.Create(Apk, fmOpenRead or fmShareDenyNone);
+  r := TStringStream.Create('');
+  try
+    code := Call('PUT', '/api/update', f, r, Err);
+    if code = 422 then
+    begin
+      e := '';
+      d := nil;
+      try
+        d := GetJSON(r.DataString);
+        if d is TJSONObject then
+          e := TJSONObject(d).Get('error', '');
+      except
+      end;
+      d.Free;
+      Err := UpdErrText(e);
+      Exit;
+    end;
+    if code <> 200 then
+    begin
+      if code <> 0 then
+        Err := StatusErr(code);
+      Exit;
+    end;
+  finally
+    r.Free;
+    f.Free;
+  end;
+  // app trên TV tự tắt khi thay bản: mất kết nối lúc này là bình thường; app mở lại thì đọc được số bản mới
+  t0 := GetTickCount64;
+  while not FStop and (GetTickCount64 - t0 < 90000) do
+  begin
+    Sleep(1500);
+    if not AskJson('GET', '/api/app', '', o, code, x) then
+      Continue;
+    try
+      NewVer := o.Get('version', '');
+      st := o.Get('state', '');
+      e := o.Get('error', '');
+    finally
+      o.Free;
+    end;
+    if NewVer <> old then
+      Exit(True);
+    NewVer := '';
+    if st = 'error' then
+    begin
+      Err := UpdErrText(e);
+      Exit;
+    end;
+    if st = 'confirm' then
+    begin
+      Asking := True;
+      Exit(True);
+    end;
+  end;
+  // TV đã nhận và đang cài nhưng app chưa tự mở lại – không coi là lỗi
+  Result := not FStop;
+end;
+
+function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
+const
+  URL = 'https://github.com/tinsoftware/tTVKit/releases/latest/download/tDesKit-TV-update.json';   {noi18n}
+var
+  js, fn, u, o: string;
+  sl: TStringList;
+  d: TJSONData;
+  a: TJSONObject;
+  sha: string;
+begin
+  Result := False;
+  Ver := '';
+  Apk := '';
+  Err := '';
+  js := IncludeTrailingPathDelimiter(Dir) + 'tv-update.json';
+  if RunCapture(CurlExe, ['-sS', '-L', '-f', '-m', '30', '-A', AppName + '/' + AppVersion, '-o', js, URL], o, 40000) <> 0 then
+  begin
+    Err := _('Chưa tải được thông tin bản mới của app TV (chưa có bản phát hành, hoặc máy này không vào được github.com).');
+    Exit;
+  end;
+  u := '';
+  sha := '';
+  d := nil;
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile(js);
+      d := GetJSON(sl.Text);
+      Ver := TJSONObject(d).Get('version', '');
+      a := TJSONObject(d).Arrays['assets'].Objects[0];
+      u := a.Get('url', '');
+      sha := LowerCase(a.Get('sha256', ''));
+    except
+    end;
+  finally
+    d.Free;
+    sl.Free;
+    SysUtils.DeleteFile(js);
+  end;
+  if (Ver = '') or (Length(sha) <> 64) or not StartsText('https://', u) then
+  begin
+    Err := _('Thông tin bản mới của app TV không đúng dạng.');
+    Exit;
+  end;
+  if CompareVersion(Ver, Cur) <= 0 then
+    Exit(True);
+  fn := IncludeTrailingPathDelimiter(Dir) + 'tDesKit-TV.apk';
+  if (RunCapture(CurlExe, ['-sS', '-L', '-f', '-m', '600', '-A', AppName + '/' + AppVersion, '-o', fn, u], o, 610000) <> 0) or
+    (Sha256File(fn) <> sha) then
+  begin
+    SysUtils.DeleteFile(fn);
+    Err := _('Tải bản mới của app TV không trọn vẹn – thử lại.');
+    Exit;
+  end;
+  Apk := fn;
+  Result := True;
+end;
+
+function TvUpdateResult(const OldVer, NewVer: string; Asking: Boolean): string;
+begin
+  if Asking then
+    Result := _('TV đang hỏi việc cài bản mới – dùng remote làm theo hộp thoại trên TV.')
+  else if NewVer <> '' then
+    Result := Format(_('Đã cập nhật app trên TV: %s → %s.'), [OldVer, NewVer])
+  else
+    Result := _('TV đã nhận bản mới và đang cài. Cài xong, mở lại app tDesKit trên TV nếu nó chưa tự mở.');
+end;
+
+function TvAddrFile: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'tv' + PathDelim + 'tv.txt';
+end;
+
+function LoadTvAddr: string;
+var
+  sl: TStringList;
+begin
+  Result := '';
+  sl := TStringList.Create;
+  try
+    if FileExists(TvAddrFile) then
+    try
+      sl.LoadFromFile(TvAddrFile);
+      Result := Trim(sl.Text);
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure SaveTvAddr(const Addr: string);
+var
+  sl: TStringList;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Text := Addr;
+    try
+      ForceDirectories(ExtractFileDir(TvAddrFile));
+      sl.SaveToFile(TvAddrFile);
+    except
+    end;
+  finally
+    sl.Free;
   end;
 end;
 
@@ -2018,6 +2400,7 @@ begin
     Chk(L.SetTarget('192.168.1.20', '12 34 56', e) and (L.Base = 'http://192.168.1.20:8765'), 'target 2');
     Chk(not L.SetTarget('192.168.1.20', '12', e), 'target 3');
     Chk(not L.SetTarget('a@b', '123456', e), 'target 4');
+    Chk(not L.SetTarget('192.0.2.1', '', e), 'target 5');   // chưa ghép thì bắt buộc PIN
   finally
     L.Free;
   end;

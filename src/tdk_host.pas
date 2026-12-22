@@ -108,7 +108,7 @@ type
     function EmitVideo(const S: string): Boolean; override;
     procedure EmitError(const M: string); override;
   public
-    constructor Create(const R: TCapRect; AFps, AQuality, AScreen: Integer);
+    constructor Create(const R: TCapRect; AFps, AQuality, AScreen, AMaxW: Integer);
     destructor Destroy; override;
     procedure Subscribe(AConn: TSecConn);
     procedure Unsubscribe(AConn: TSecConn);
@@ -216,7 +216,7 @@ type
     function PopLog(out S: string): Boolean;
     function ActiveCount: Integer;
     { trình chiếu màn hình Screen cho nhiều người xem (chỉ xem, vào bằng mã tham gia Code, không cần bấm Chấp nhận) }
-    function StartPresent(const Code: string; Screen, Quality: Integer; out Err: string): Boolean;
+    function StartPresent(const Code: string; Screen, Quality: Integer; out Err: string; ForTv: Boolean = False): Boolean;
     procedure StopPresent;
     function Presenting: Boolean;
     function ViewerCount: Integer;
@@ -1322,11 +1322,11 @@ begin
   end;
 end;
 
-constructor TSharePump.Create(const R: TCapRect; AFps, AQuality, AScreen: Integer);
+constructor TSharePump.Create(const R: TCapRect; AFps, AQuality, AScreen, AMaxW: Integer);
 begin
   FViewers := TList.Create;
   FVLock := SyncObjs.TCriticalSection.Create;
-  inherited Create(nil, R, AFps, AQuality, 1920, AScreen);
+  inherited Create(nil, R, AFps, AQuality, AMaxW, AScreen);
 end;
 
 destructor TSharePump.Destroy;
@@ -1431,10 +1431,11 @@ end;
 
 { ---------------- THostServer: trình chiếu ---------------- }
 
-function THostServer.StartPresent(const Code: string; Screen, Quality: Integer; out Err: string): Boolean;
+function THostServer.StartPresent(const Code: string; Screen, Quality: Integer; out Err: string; ForTv: Boolean): Boolean;
 var
   lst: TMonitorList;
   e: string;
+  mw: Integer;
 begin
   Result := False;
   Err := '';
@@ -1465,7 +1466,11 @@ begin
   FLock.Enter;
   FPresentKey := PassKey(LowerCase(Trim(Code)), FId.Salt);
   FLock.Leave;
-  FShare := TSharePump.Create(MonitorRect(lst[Screen]), 20, Quality, Screen);
+  // nhiều TV chỉ giải mã được tới 1920×1080: màn hình 16:10 hoặc dọc phải thu nhỏ vừa cả chiều cao
+  mw := 1920;
+  if ForTv and (lst[Screen].H > 0) then
+    mw := Min(mw, Int64(1080) * lst[Screen].W div lst[Screen].H);
+  FShare := TSharePump.Create(MonitorRect(lst[Screen]), 20, Quality, Screen, mw);
   AddLog(_('Bắt đầu trình chiếu màn hình này.'));
   Result := True;
 end;

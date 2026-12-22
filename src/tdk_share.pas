@@ -3,6 +3,7 @@
     (ngắt từng người). Một bộ mã hoá dùng chung (TSharePump) – thêm người xem không tốn thêm CPU; người xem chỉ xem, không điều khiển,
     không clipboard / tệp; vào thẳng bằng mã (người trình chiếu đã chủ động bật). Dải báo luôn nổi "Đang trình chiếu – N người xem" + Dừng.
   - Xem trình chiếu (phải): máy đang trình chiếu trong mạng (tìm tự động, gói tìm máy có "present"), ID / địa chỉ + mã → cửa sổ xem.
+  - Chiếu lên TV: TV đang mở app tDesKit (Android TV) tự vào xem – máy này gửi địa chỉ + mã tham gia qua TTvLink.CastShare.
   Dùng chung máy chủ nhận kết nối với tRemote (AppHost – một cổng 47590). }
 unit tdk_share;
 
@@ -12,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Math, Controls, Graphics, ExtCtrls, StdCtrls, Forms, Dialogs, LCLType, Clipbrd,
-  tdk_ui, tdk_combo, tdk_modes, tdk_view, tdk_host, tdk_client, tdk_remote;
+  tdk_ui, tdk_combo, tdk_field, tdk_modes, tdk_view, tdk_host, tdk_client, tdk_remote, tdk_tvcore;
 
 type
   TShareView = class(TModeView)
@@ -20,9 +21,12 @@ type
     PL, PR: TScrollBox;
     CScreen, CQuality: TTdkCombo;
     LCode, LState, LId, LViewers: TLabel;
-    BtnStart, BtnStop, BtnNewCode, BtnInvite, BtnKickV, BtnWatch, BtnFind: TTdkButton;
+    BtnStart, BtnStop, BtnNewCode, BtnInvite, BtnKickV, BtnWatch, BtnFind, BtnCast, BtnTvBack: TTdkButton;
     LstViewers, LstShows: TListBox;
-    EAddr, ECode: TEdit;
+    EAddr, ECode, ETv, ETvPin: TEdit;
+    Link: TTvLink;
+    FCastErr: string;
+    FCastStarted: Boolean;     // trình chiếu vừa bật chỉ để chiếu lên TV – TV không nhận thì tắt lại
     FCode: string;
     FTick: TTimer;
     FBadge: TSessionBadge;
@@ -35,6 +39,14 @@ type
     function Sec(P: TWinControl; const Cap: string; Y: Integer): Integer;
     function Lbl(P: TWinControl; const Cap: string; X, Y, W: Integer; C: TColor): TLabel;
     procedure StartClick(Sender: TObject);
+    function StartPresenting(ForTv: Boolean): Boolean;
+    procedure CastClick(Sender: TObject);
+    procedure WorkCast;
+    procedure CastDone(Ok: Boolean; const Err: string);
+    function TvTarget: Boolean;
+    procedure TvBackClick(Sender: TObject);
+    procedure WorkTvBack;
+    procedure TvBackDone(Ok: Boolean; const Err: string);
     procedure StopClick(Sender: TObject);
     procedure NewCodeClick(Sender: TObject);
     procedure InviteClick(Sender: TObject);
@@ -50,6 +62,8 @@ type
   public
     constructor Create(AOwner: TComponent; AMode: TMode); override;
     destructor Destroy; override;
+    { gọi từ thẻ tTVKit: chiếu màn hình này lên TV Addr (PIN trống = TV đã ghép) }
+    procedure CastTo(const Addr, Pin: string);
   end;
 
 implementation
@@ -118,9 +132,11 @@ end;
 constructor TShareView.Create(AOwner: TComponent; AMode: TMode);
 var
   y: Integer;
+  l: TLabel;
 begin
   inherited Create(AOwner, AMode);
   FCode := NewJoinCode;
+  Link := TTvLink.Create;
   AddBtn(_('Bắt đầu trình chiếu'), 'monitor-up', bkPrimary, @StartClick);
   AddBtn(_('Tìm trình chiếu trong mạng'), 'scan-search', bkLight, @FindClick);
 
@@ -184,6 +200,31 @@ begin
   LState := Lbl(PL, '', S(20), y, S(520), ClrMuted);
   LState.Height := S(40);
   y := y + S(46);
+  // chiếu lên TV
+  l := Lbl(PL, _('Chiếu lên TV'), S(20), y, S(400), ClrText);
+  l.Font.Style := [fsBold];
+  y := y + S(24);
+  Lbl(PL, _('Mở app tDesKit trên TV, nhập địa chỉ và mã PIN đang hiện (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu.'),
+    S(20), y, S(520), ClrMuted).Height := S(40);
+  y := y + S(44);
+  Lbl(PL, _('Địa chỉ TV'), S(20), y, S(160), ClrText);
+  Lbl(PL, _('Mã PIN'), S(190), y, S(80), ClrText);
+  ETv := TEdit.Create(Self);
+  ETv.Parent := PL;
+  ETv.TextHint := '192.168.1.20';
+  ETv.SetBounds(S(20), y + S(22), S(160), S(34));
+  ETv.Text := LoadTvAddr;
+  ETvPin := TEdit.Create(Self);
+  ETvPin.Parent := PL;
+  ETvPin.TextHint := '123456';
+  ETvPin.SetBounds(S(190), y + S(22), S(80), S(34));
+  BtnCast := Btn(PL, _('Chiếu lên TV'), 'tv', bkPrimary, @CastClick);
+  BtnCast.SetBounds(S(280), y + S(22), BtnCast.Width, BtnCast.Height);
+  BtnTvBack := Btn(PL, _('Về tTVKit'), 'image', bkLight, @TvBackClick);
+  BtnTvBack.Hint := _('Cho TV thôi xem và hiện lại màn hình tTVKit');
+  BtnTvBack.ShowHint := True;
+  BtnTvBack.SetBounds(BtnCast.Left + BtnCast.Width + S(8), y + S(22), BtnTvBack.Width, BtnTvBack.Height);
+  y := y + S(72);
   LViewers := Lbl(PL, _('Người xem'), S(20), y, S(400), ClrText);
   LViewers.Font.Style := [fsBold];
   y := y + S(24);
@@ -214,11 +255,11 @@ begin
   Lbl(PR, _('Mã tham gia'), S(300), y, S(160), ClrText);
   EAddr := TEdit.Create(Self);
   EAddr.Parent := PR;
-  EAddr.SetBounds(S(28), y + S(28), S(250), S(22));
+  EAddr.SetBounds(S(20), y + S(22), S(266), S(34));
   ECode := TEdit.Create(Self);
   ECode.Parent := PR;
-  ECode.SetBounds(S(308), y + S(28), S(160), S(22));
-  y := y + S(66);
+  ECode.SetBounds(S(300), y + S(22), S(176), S(34));
+  y := y + S(70);
   BtnWatch := Btn(PR, _('Xem'), 'eye', bkPrimary, @WatchClick);
   BtnWatch.SetBounds(S(20), y, BtnWatch.Width, BtnWatch.Height);
   y := y + S(52);
@@ -243,7 +284,10 @@ begin
     FFinder.WaitFor;
     FreeAndNil(FFinder);
   end;
-  inherited Destroy;
+  if Link <> nil then
+    Link.Cancel;
+  inherited Destroy;   // chờ việc nền xong rồi mới bỏ Link
+  FreeAndNil(Link);
 end;
 
 procedure TShareView.WorkResize(Sender: TObject);
@@ -290,14 +334,19 @@ begin
 end;
 
 procedure TShareView.StartClick(Sender: TObject);
+begin
+  if not AppHost.Presenting and StartPresenting(False) then
+    SetStatus(_('Đang trình chiếu – gửi lời mời (ID + mã tham gia) cho người xem.'));
+end;
+
+function TShareView.StartPresenting(ForTv: Boolean): Boolean;
 var
   h: THostServer;
   o: THostOpts;
   err: string;
 begin
+  Result := False;
   h := AppHost;
-  if h.Presenting then
-    Exit;
   if not CaptureSupported(err) then
   begin
     Fail(err);
@@ -316,7 +365,7 @@ begin
     h.SetSessionPassword('');
     FStartedServer := True;
   end;
-  if not h.StartPresent(FCode, CScreen.ItemIndex, CQuality.ItemIndex, err) then
+  if not h.StartPresent(FCode, CScreen.ItemIndex, CQuality.ItemIndex, err, ForTv) then
   begin
     if FStartedServer then
       h.Stop;
@@ -324,7 +373,85 @@ begin
     Exit;
   end;
   UpdateUi;
-  SetStatus(_('Đang trình chiếu – gửi lời mời (ID + mã tham gia) cho người xem.'));
+  Result := True;
+end;
+
+{ ── chiếu lên TV ── }
+
+function TShareView.TvTarget: Boolean;
+var
+  e: string;
+begin
+  Result := Link.SetTarget(ETv.Text, ETvPin.Text, e);
+  if Result then
+    SaveTvAddr(Copy(Link.Base, 8, 200))
+  else
+    Fail(e);
+end;
+
+procedure TShareView.CastTo(const Addr, Pin: string);
+begin
+  ETv.Text := Addr;
+  ETvPin.Text := Pin;
+  CastClick(nil);
+end;
+
+procedure TShareView.CastClick(Sender: TObject);
+begin
+  if Busy or not TvTarget then
+    Exit;
+  FCastStarted := not AppHost.Presenting;
+  if FCastStarted and not StartPresenting(True) then
+    Exit;
+  FCastErr := '';
+  RunWork(@WorkCast, _('Đang đưa hình lên TV'), @CastDone);
+end;
+
+procedure TShareView.WorkCast;
+begin
+  if not Link.CastShare('', AppHost.Opts.Port, FCode, Fingerprint(AppHost.Identity.Pk), FCastErr) and (FCastErr = '') then
+    FCastErr := _('Chưa chiếu được lên TV.');
+end;
+
+procedure TShareView.CastDone(Ok: Boolean; const Err: string);
+begin
+  if Err + FCastErr = '' then
+  begin
+    ETvPin.Text := '';   // đã ghép, lần sau không cần
+    SetStatus(_('TV đang chiếu màn hình này.'));
+    Exit;
+  end;
+  if FCastStarted and AppHost.Presenting and (AppHost.ViewerCount = 0) then
+    StopClick(nil);
+  SetStatus(_('Chưa chiếu được lên TV.'));
+  Fail(Trim(Err + LineEnding + FCastErr));
+end;
+
+procedure TShareView.TvBackClick(Sender: TObject);
+begin
+  if Busy or not TvTarget then
+    Exit;
+  FCastErr := '';
+  RunWork(@WorkTvBack, _('Đang chuyển TV về tTVKit'), @TvBackDone);
+end;
+
+procedure TShareView.WorkTvBack;
+begin
+  Link.ShowPreview(FCastErr);
+end;
+
+procedure TShareView.TvBackDone(Ok: Boolean; const Err: string);
+begin
+  if Err + FCastErr = '' then
+  begin
+    ETvPin.Text := '';
+    SetStatus(_('TV đang hiện màn hình tTVKit.'));
+  end
+  else
+  begin
+    SetStatus(_('Chưa điều khiển được TV.'));
+    Fail(Trim(Err + LineEnding + FCastErr));
+  end;
 end;
 
 procedure TShareView.StopClick(Sender: TObject);

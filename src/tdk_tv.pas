@@ -80,12 +80,15 @@ type
     FFile, FTmp, FSrcErr: string;
     FAdd: TStringList;
     FSending: Boolean;
+    FOnCast: TNotifyEvent;
+    FApk, FUpdMsg: string;     // tệp APK người dùng chọn ('' = tải bản mới nhất) · kết quả cập nhật
+    FUpdPick: Boolean;         // không có bản mới để tải → hỏi chọn tệp APK
     LstMedia, LstNotice: TListBox;
     ENotice: TMemo;
     EFrom, ETo, EAddr, EPin: TEdit;
     CDays, CCity: TTdkCombo;
     LLogo: TLabel;
-    BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch: TTdkButton;
+    BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch, BtnCast: TTdkButton;
     LProg, LSend, LAddr, LPin: TLabel;
     FProgTimer: TTimer;
     function Row(K: TRowKind; H: Integer): TPanel;
@@ -136,7 +139,10 @@ type
     procedure AddFiles(L: TStrings);
     procedure OpenProfile(const FN: string);
     function ReplaceOk: Boolean;
-    function AddrFile: string;
+    procedure CastClick(Sender: TObject);
+    procedure UpdateClick(Sender: TObject);
+    procedure WorkUpdate;
+    procedure UpdateDone(Ok: Boolean; const Err: string);
     function Target: Boolean;
   public
     constructor Create(AOwner: TComponent; AMode: TMode); override;
@@ -146,6 +152,9 @@ type
     function Accepts(const FN: string): Boolean; override;
     function HandleKey(Key: Word; Shift: TShiftState): Boolean; override;
     function CanLeave: Boolean; override;
+    function TvAddr: string;
+    function TvPin: string;
+    property OnCast: TNotifyEvent read FOnCast write FOnCast;
   end;
 
 implementation
@@ -780,6 +789,8 @@ begin
   AddBtn(_('Tạo mới'), 'file-plus', bkLight, @NewClick);
   AddBtn(_('Mở hồ sơ'), 'folder-open', bkLight, @OpenClick);
   AddBtn(_('Lưu hồ sơ'), 'save', bkPrimary, @SaveClick);
+  AddGap;
+  AddBtn(_('Cập nhật app TV'), 'cloud-download', bkLight, @UpdateClick);
 
   PL := TScrollBox.Create(Self);
   PL.Parent := Work;
@@ -1093,7 +1104,6 @@ end;
 procedure TTvView.BuildRight;
 var
   l: TLabel;
-  sl: TStringList;
 begin
   PSend := TPanel.Create(Self);
   PSend.Parent := PR;
@@ -1122,26 +1132,17 @@ begin
   BtnFetch := MkBtn(PSend, _('Lấy từ TV'), 'download', bkLight, @FetchClick);
   BtnFetch.Hint := _('Lấy từ TV: đưa hồ sơ đang dùng trên TV về đây để sửa');
   BtnFetch.ShowHint := True;
-  LProg := Cap(PSend, _('Mở app tTVKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình. Máy tính và TV cần chung mạng.'), S(16), S(100),
+  BtnCast := MkBtn(PSend, _('Chiếu màn hình PC'), 'monitor-up', bkLight, @CastClick);
+  BtnCast.Hint := _('Chiếu màn hình máy tính này lên TV (tShare)');
+  BtnCast.ShowHint := True;
+  LProg := Cap(PSend, _('Mở app tDesKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu. Máy tính và TV cần chung mạng.'), S(16), S(100),
     S(600), ClrMuted);
   LProg.Height := S(44);
   PR.OnResize := @SendResize;
   Preview := TTvPreview.Create(nil, P);
   Preview.Parent := PR;
   Preview.Align := alClient;
-  if FileExists(AddrFile) then
-  begin
-    sl := TStringList.Create;
-    try
-      try
-        sl.LoadFromFile(AddrFile);
-        EAddr.Text := Trim(sl.Text);
-      except
-      end;
-    finally
-      sl.Free;
-    end;
-  end;
+  EAddr.Text := LoadTvAddr;
 end;
 
 { cửa sổ thấp: khung gửi chỉ còn nhãn + ô nhập, nhường chỗ cho khung xem trước }
@@ -1164,10 +1165,12 @@ begin
   begin
     BtnFetch.IconOnly := k >= 1;
     BtnFetch.FitWidth;
+    BtnCast.IconOnly := k >= 1;
+    BtnCast.FitWidth;
     BtnSend.IconOnly := k = 2;
     BtnSend.FitWidth;
     pw := IfThen(k = 2, S(80), S(100));
-    aw := PSend.ClientWidth - S(16) - S(10) - pw - S(10) - BtnSend.Width - S(8) - BtnFetch.Width - S(16);
+    aw := PSend.ClientWidth - S(16) - S(10) - pw - S(10) - BtnSend.Width - S(8) - BtnFetch.Width - S(8) - BtnCast.Width - S(16);
     if aw >= S(150) then
       Break;
   end;
@@ -1180,6 +1183,7 @@ begin
   x := x + pw + S(10);
   BtnSend.SetBounds(x, y + S(20), BtnSend.Width, BtnSend.Height);
   BtnFetch.SetBounds(x + BtnSend.Width + S(8), y + S(20), BtnFetch.Width, BtnFetch.Height);
+  BtnCast.SetBounds(BtnFetch.Left + BtnFetch.Width + S(8), y + S(20), BtnCast.Width, BtnCast.Height);
   LProg.Width := Max(S(200), PSend.ClientWidth - S(32));
 end;
 
@@ -1682,33 +1686,110 @@ begin
     Fail(Trim(Err + LineEnding + FSrcErr));
 end;
 
-function TTvView.AddrFile: string;
-begin
-  Result := P.Dir + 'tv.txt';
-end;
-
-{ kiểm địa chỉ + PIN; nhớ địa chỉ cho lần sau (không nhớ mã PIN) }
+{ kiểm địa chỉ + PIN (TV đã ghép thì để trống PIN); nhớ địa chỉ cho lần sau, không nhớ PIN }
 function TTvView.Target: Boolean;
 var
   e: string;
-  sl: TStringList;
 begin
   Result := Link.SetTarget(EAddr.Text, EPin.Text, e);
-  if not Result then
-  begin
+  if Result then
+    SaveTvAddr(Copy(Link.Base, 8, 200))
+  else
     Fail(e);
+end;
+
+{ chuyển sang tShare và đưa màn hình máy này lên TV đang nhập ở đây }
+procedure TTvView.CastClick(Sender: TObject);
+begin
+  if not Busy and Assigned(FOnCast) then
+    FOnCast(Self);
+end;
+
+{ ── cập nhật app tDesKit trên TV ── }
+
+procedure TTvView.UpdateClick(Sender: TObject);
+begin
+  if Busy or not Target then
+    Exit;
+  FApk := '';
+  StartJob(@WorkUpdate, _('Đang cập nhật app trên TV'), @UpdateDone);
+end;
+
+procedure TTvView.WorkUpdate;
+var
+  cur, ver, apk, d, e: string;
+  ask: Boolean;
+begin
+  FUpdMsg := '';
+  FUpdPick := False;
+  d := TempName('');
+  ForceDirectories(d);
+  try
+    if not Link.AppVersionOnTv(cur, e) then
+    begin
+      FSrcErr := e;
+      Exit;
+    end;
+    apk := FApk;
+    if apk = '' then
+    begin
+      if not FetchTvApp(cur, d, ver, apk, e) then
+      begin
+        FUpdPick := True;
+        FUpdMsg := e;
+        Exit;
+      end;
+      if apk = '' then
+      begin
+        FUpdPick := True;
+        FUpdMsg := Format(_('App trên TV đã là bản mới nhất (%s).'), [cur]);
+        Exit;
+      end;
+    end;
+    if Link.PushApp(apk, ver, ask, e) then
+      FUpdMsg := TvUpdateResult(cur, ver, ask)
+    else
+      FSrcErr := e;
+  finally
+    TvRemoveDir(d);
+  end;
+end;
+
+procedure TTvView.UpdateDone(Ok: Boolean; const Err: string);
+var
+  fn: string;
+begin
+  EndJob;
+  if Err + FSrcErr <> '' then
+  begin
+    SetStatus(_('Chưa cập nhật được app trên TV.'));
+    Fail(Trim(Err + LineEnding + FSrcErr));
     Exit;
   end;
-  sl := TStringList.Create;
-  try
-    try
-      sl.Text := Copy(Link.Base, 8, 200);
-      sl.SaveToFile(AddrFile);
-    except
-    end;
-  finally
-    sl.Free;
+  SetStatus(FUpdMsg);
+  if not FUpdPick then
+  begin
+    Info(FUpdMsg);
+    Exit;
   end;
+  // máy không vào mạng được, hoặc muốn cài bản riêng: chọn tệp APK có sẵn
+  if MessageDlg(AppName, FUpdMsg + LineEnding + LineEnding + _('Chọn tệp APK có sẵn trên máy này để gửi sang TV?'), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  if AskOpen(_('App Android (*.apk)') + '|*.apk', fn) and Target then
+  begin
+    FApk := fn;
+    StartJob(@WorkUpdate, _('Đang cập nhật app trên TV'), @UpdateDone);
+  end;
+end;
+
+function TTvView.TvAddr: string;
+begin
+  Result := EAddr.Text;
+end;
+
+function TTvView.TvPin: string;
+begin
+  Result := EPin.Text;
 end;
 
 procedure TTvView.SendClick(Sender: TObject);

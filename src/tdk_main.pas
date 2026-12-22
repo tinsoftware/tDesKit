@@ -111,6 +111,7 @@ type
     UpdZip: string;
     procedure BuildUI;
     procedure GoHome(Sender: TObject);
+    procedure TvCast(Sender: TObject);
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure LayoutHeader;
@@ -1039,6 +1040,8 @@ begin
     v.Parent := Self;
     v.Align := alClient;
     v.OnHome := @GoHome;
+    if v is TTvView then
+      TTvView(v).OnCast := @TvCast;
     Views[AMode] := v;
   end;
   Body.Visible := False;
@@ -1051,6 +1054,17 @@ begin
   LayoutHeader;
   if FileName <> '' then
     v.OpenFile(FileName);
+end;
+
+{ nút "Chiếu màn hình PC" ở thẻ tTVKit: phần trình chiếu nằm ở tShare (có dải báo, danh sách người xem) }
+procedure TMainForm.TvCast(Sender: TObject);
+var
+  a, p: string;
+begin
+  a := TTvView(Sender).TvAddr;
+  p := TTvView(Sender).TvPin;
+  OpenMode(mdShare, '');
+  (ActiveView as TShareView).CastTo(a, p);
 end;
 
 procedure TMainForm.GoHome(Sender: TObject);

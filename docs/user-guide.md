@@ -146,21 +146,36 @@ control, clipboard or files.
 - Presenting and remote control share the connection port: you can still turn remote control on / off in tRemote while presenting.
 - Close chats, passwords and private windows before presenting.
 
+**Show on TV** (Android TV / Google TV with the tDesKit app installed):
+
+1. Open the tDesKit app on the TV. In tShare on the PC, enter the **TV address** and the **PIN** it shows, then click **Show on TV**. No PIN is needed next time.
+2. The TV shows the PC screen after a few seconds. **Stop presenting** returns the TV to tTVKit; **Back to tTVKit** only stops the TV, other viewers keep watching.
+3. The TV can also join by itself: choose **Watch a presentation (tShare)** on the TV, pick the computer and enter the join code with the remote.
+
+- Picture only, **no sound yet**. Up to 1920×1080 at 20 frames per second.
+- The TV connects back to the PC on port 47590: if Windows Firewall asks the first time, choose **Allow** (Private networks).
+
 ## 6. tTVKit – Design TV screens
 
-Design a branded screensaver for **Android TV / Google TV** on the PC, preview it, then send it to the TV. The TV needs the **tTVKit** app
-(a separate Android app, Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.
+Design a branded screensaver for **Android TV / Google TV** on the PC, preview it, then send it to the TV. The TV needs the
+**tDesKit app for Android TV** (Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.
 
 1. Open tDesKit › **tTVKit** (Ctrl+4). The left column has 5 parts: **Brand** (logo, name, tagline, layout, accent color), **Background**
    (gradient or photos and videos), **Time, date, weather**, **Notices** (with hours and days), **QR code** (link or guest Wi-Fi).
 2. The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
-3. On the TV, open the tTVKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click
-   **Send to TV** – the TV previews the new screen as soon as it is received.
+3. On the TV, open the tDesKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click
+   **Send to TV** – the TV shows the new screen as soon as it is received. The PIN is only needed **the first time for each TV**; leave it empty afterwards.
 4. **Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo,
-   photos and videos – open it here or in the tTVKit app; for several identical TVs, send the same profile to each TV in turn.
+   photos and videos – open it here or on the TV; for several identical TVs, send the same profile to each TV in turn.
 
 - Sending **replaces everything** on that TV: settings, logo and photos. To keep the old version, click **Get from TV**, then **Save profile** first.
-- The current design is saved on this PC automatically and is still there next time. The PIN is never saved.
+- The current design is saved on this PC automatically and is still there next time. The PIN is never saved; the PC keeps a separate
+  pairing key for each TV (encrypted on this PC). To unpair, choose **Forget paired computers and phones** on the TV.
+- Once a screen has been designed, opening tDesKit on the TV shows tTVKit right away. Press **OK** or **Back** on the remote for the menu (address, PIN, tShare).
+- The PC can control the TV while the tDesKit app is **open** on it – not while the TV is in another app or showing the Android screensaver.
+- **Show PC screen** puts the computer screen on the TV – see section 5.
+- **Update TV app** downloads the latest tDesKit app for Android TV and sends it to the paired TV. Without Internet access, choose an APK file you
+  already have. The TV may ask for confirmation – follow it with the remote. The TV app also checks for new versions once a day.
 - Photos larger than 4K are reduced and rotated upright when added. Videos and WebP photos need ffmpeg to appear in the preview; without
   it they can still be sent, and the preview only shows the file name.
 - The temperature in the preview is a sample – the TV gets the real weather itself (source: MET Norway).
