@@ -161,7 +161,7 @@ jobs:
           ./bin/tDesKit-cli --screens | grep -q $'^0\t1280x800'
           # Remote Desktop: máy được điều khiển (dòng lệnh) + máy điều khiển qua 127.0.0.1
           TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --host --password 'Mat-Khau-1' --fixed-password 'Co-Dinh-12345' --alias may-thu --seconds 70 > out-host.log 2>&1 &
-          sleep 2
+          for i in $(seq 1 30); do grep -qE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' out-host.log && break; sleep 0.5; done
           FP=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' out-host.log | head -1)
           test -n "$FP"
           ./bin/tDesKit-cli --discover | grep -q "$FP"
