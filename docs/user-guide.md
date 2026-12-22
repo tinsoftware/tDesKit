@@ -176,11 +176,13 @@ control, clipboard or files.
 Design a branded screensaver for **Android TV / Google TV** on the PC, preview it, then send it to the TV. The TV needs the
 **tDesKit app for Android TV** (Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.
 
-1. Open tDesKit › **tTVKit** (Ctrl+4). The left column has 5 parts: **Brand** (logo, name, tagline, layout, accent color), **Background**
-   (gradient or photos and videos), **Time, date, weather**, **Notices** (with hours and days), **QR code** (link or guest Wi-Fi).
+1. Open tDesKit › **tTVKit** (Ctrl+4). The left column holds **Brand** (logo, name, tagline, layout), **Fonts and colors**, **Background**
+   (gradient with a pattern, or photos and videos), **Time, date, weather**, **Notices** (with hours and days), **QR code** (link or guest Wi-Fi) and
+   **Apps on the TV**.
 2. The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
 3. On the TV, open the tDesKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click
    **Send to TV** – the TV shows the new screen as soon as it is received. The PIN is only needed **the first time for each TV**; leave it empty afterwards.
+   The app remembers the last TV and fills it in next time; the arrow next to the address lists the TVs used before.
 4. **Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo,
    photos and videos – open it here or on the TV; for several identical TVs, send the same profile to each TV in turn.
 
@@ -190,10 +192,17 @@ Design a branded screensaver for **Android TV / Google TV** on the PC, preview i
 - Once a screen has been designed, opening tDesKit on the TV shows tTVKit right away. Press **OK** or **Back** on the remote for the menu (address, PIN, tShare).
 - The PC can control the TV while the tDesKit app is **open** on it – not while the TV is in another app or showing the Android screensaver.
 - **Ready-made layouts** (top of the left column) switch the arrangement in one click: minimal, reception, meeting room, office, shop, family,
-  lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches.
+  lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches;
+  the cycle includes **Your layout**, which returns to the screen you designed.
 - **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock, Wi-Fi QR code – shown in the order you turn
   them on. When space runs out, the app names the ones left out. Enter **own dates** one per line, day first: `24/12/2026 Opening day`, `28/12 Lan's birthday`;
   add `âm` after the date for a lunar date.
+- **Fonts and colors:** 6 font sets with full Vietnamese support, 10 color themes, or pick your own text, clock and accent colors.
+- **Background patterns** (when the background type is *Gradient*): waves, hills, honeycomb, dots, rays, bokeh, starry sky, polygons, blossoms. They follow the background and accent colors.
+- **Clock style:** digital, analog, LED, flip cards; turn on **Show seconds** if needed.
+- **Apps on the TV:** click **Get the app list from the TV**, tick the apps you use most (YouTube, Apple TV…), use **Move earlier** to reorder, then **Send to TV**. While the TV
+  shows tTVKit, press **down** for the app row, left / right to choose, **OK** to open, **Back** to close.
+- Fonts, text colors, patterns, clock styles and the app row need TV app **0.5.0** or later.
 - **Scrolling text** (under Notices) joins the notices into one line that keeps moving on the TV.
 - **Show PC screen** puts the computer screen on the TV – see section 5.
 - **Update TV app** downloads the latest tDesKit app for Android TV and sends it to the paired TV. Without Internet access, choose an APK file you
@@ -203,6 +212,7 @@ Design a branded screensaver for **Android TV / Google TV** on the PC, preview i
 - The temperature in the preview is a sample – the TV gets the real weather itself (source: MET Norway).
 - The PC and the TV connect directly on the local network without encryption: send only on a network you trust, and use only a guest Wi-Fi
   in the QR code.
+- **Input tool (Unikey, EVKey…) not working?** Windows blocks it when tDesKit runs as administrator. Close the app and open it normally, or run the input tool as administrator.
 - The preview is close to the TV but does not show slow photo motion, transitions or the moving block of the *Moving* layout.
 
 ## 7. Command line

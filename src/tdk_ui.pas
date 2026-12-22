@@ -325,6 +325,7 @@ procedure RegisterBrandFonts;
 type
   TAddFontMemResourceEx = function(pbFont: Pointer; cbFont: DWORD; pdv: Pointer; pcFonts: PDWORD): THandle; stdcall;
 const
+  TvFontRes: array[0..5] of string = ('FONT_TV_MODERN', 'FONT_TV_MODERNBOLD', 'FONT_TV_SERIF', 'FONT_TV_ROUND', 'FONT_TV_HAND', 'FONT_TV_POSTER');
   Names: array[0..3] of string = (ResFontBody, ResFontBodyBold, ResFontHead, ResFontHeadBold);
 var
   i: Integer;
@@ -352,6 +353,16 @@ begin
       Inc(ok);
   end;
   GFontsOk := ok = Length(Names);
+  // phông của màn hình tTVKit – chỉ dùng trong khung xem trước
+  for i := 0 to High(TvFontRes) do
+  begin
+    hr := FindResource(HInstance, PChar(TvFontRes[i]), PChar(10));
+    if hr <> 0 then
+    begin
+      cnt := 0;
+      f(LockResource(LoadResource(HInstance, hr)), SizeofResource(HInstance, hr), nil, @cnt);
+    end;
+  end;
 end;
 {$ELSE}
 begin

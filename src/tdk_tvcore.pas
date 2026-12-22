@@ -12,7 +12,7 @@ unit tdk_tvcore;
 interface
 
 uses
-  Classes, SysUtils, Math, fpjson;
+  Classes, SysUtils, Math, fpjson, tdk_tvdecor;
 
 type
   TRaster = record
@@ -79,6 +79,15 @@ type
     function HasWidget(const Id: string): Boolean;
     procedure SetWidget(const Id: string; V: Boolean);
     procedure ApplyPreset(I: Integer);
+    { app hiện trên TV, theo thứ tự chọn (tên gói Android) }
+    function Apps: TStringArray;
+    procedure SetApps(const A: TStringArray);
+    { bộ màu mẫu }
+    procedure ApplyTheme(I: Integer);
+    function ThemeIndex: Integer;
+    function SoftColor: LongWord;
+    { hồ sơ dùng phông, đồng hồ, hình nền… mà app TV trước bản TV_DECOR_VER chưa vẽ được }
+    function NeedsDecor: Boolean;
     { bố cục mẫu đang khớp; -1 = tự chỉnh }
     function PresetIndex: Integer;
     property Json: TJSONObject read FJson;    // chỉ đọc
@@ -111,6 +120,11 @@ type
     function CastShare(const Host: string; Port: Integer; const Code, Fp: string; out Err: string): Boolean;
     { cập nhật app trên TV: bản đang chạy; gửi tệp APK rồi chờ TV cài. Asking = TV đang hiện hộp hỏi, cần bấm trên TV. }
     function AppVersionOnTv(out Ver: string; out Err: string): Boolean;
+    { tên TV (app TV từ 0.5.0) và các app cài trên TV: mỗi dòng "tên gói<Tab>tên app" }
+    function TvName: string;
+    function AppsOnTv(L: TStrings; out Err: string): Boolean;
+    { TV ở địa chỉ này đã ghép – không cần PIN }
+    function Paired(const Addr: string): Boolean;
     function PushApp(const Apk: string; out NewVer: string; out Asking: Boolean; out Err: string): Boolean;
     { dừng việc đang chạy (gọi từ luồng khác); SetTarget cho chạy lại }
     procedure Cancel;
@@ -120,6 +134,7 @@ type
 
 const
   TV_PORT = 8765;
+  TV_DECOR_VER = '0.5.0';
   TV_IMG_EXT = '.jpg .jpeg .png .webp';
   TV_CAN: array[0..9] of string = ('Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý');   {noi18n}
   TV_CHI: array[0..11] of string = ('Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi');   {noi18n}
@@ -138,6 +153,8 @@ function RasterScale(const R: TRaster; W, H: Integer): TRaster;
 function RasterCover(const R: TRaster; W, H: Integer): TRaster;
 procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
 procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
+{ tô đa giác khử răng cưa, chẵn lẻ khi có nhiều đường; tọa độ nhân K rồi cộng OX, OY }
+procedure RasterPoly(var D: TRaster; const P: array of TTvPts; OX, OY, K: Double; Argb: LongWord);
 
 { số ngày Julius; tiết khí của ngày (0 = Xuân phân) }
 function TvJulian(D, M, Y: Integer): Integer;
@@ -145,7 +162,7 @@ function TvTerm(Jd: Integer): Integer;
 function LunarOf(D, M, Y: Integer): TLunarDay;
 function TvDateText(T: TDateTime; const Lang: string): string;
 function TvLunarText(T: TDateTime; const Lang: string): string;
-function TvClockText(T: TDateTime; H24: Boolean): string;
+function TvClockText(T: TDateTime; H24: Boolean; Sec: Boolean = False): string;
 function NoticeActive(const AFrom, ATo, Days: string; Minute, Weekday: Integer): Boolean;
 { nội dung mã QR kết nối Wi-Fi; '' nếu chưa có tên mạng }
 function TvWifiText(const Ssid, Pass: string): string;
@@ -160,9 +177,12 @@ function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
 function TvUpdateResult(const OldVer, NewVer: string; Asking: Boolean): string;
 { địa chỉ TV dùng gần nhất – chung cho thẻ tTVKit và tShare }
 function LoadTvAddr: string;
-procedure SaveTvAddr(const Addr: string);
+procedure SaveTvAddr(const Addr: string; const Name: string = '');
+{ các TV đã dùng, mới nhất trước: mỗi dòng "địa chỉ<Tab>tên TV" }
+procedure LoadTvList(L: TStrings);
+procedure ForgetTv(const Addr: string);
 { '' nếu mọi phép thử đúng. Golden: tệp kết quả mẫu của widget (tests/tv-widgets.txt), '' = bỏ qua }
-function TvSelfTest(const Golden: string = ''): string;
+function TvSelfTest(const Golden: string = ''; const Decor: string = ''): string;
 
 implementation
 
@@ -585,6 +605,92 @@ begin
     end;
 end;
 
+procedure RasterPoly(var D: TRaster; const P: array of TTvPts; OX, OY, K: Double; Argb: LongWord);
+const
+  SUB = 4;
+var
+  y, y0, y1, sy, i, j, n, m, x, xa, xb, a: Integer;
+  lo, hi, yy, ax, ay, bx, by, xl, xr, t: Double;
+  xs: array of Double;
+  cov: array of Double;
+begin
+  lo := 1e9;
+  hi := -1e9;
+  m := 0;
+  for i := 0 to High(P) do
+  begin
+    m := m + Length(P[i]) div 2;
+    for j := 0 to Length(P[i]) div 2 - 1 do
+    begin
+      lo := Min(lo, P[i][j * 2 + 1] * K + OY);
+      hi := Max(hi, P[i][j * 2 + 1] * K + OY);
+    end;
+  end;
+  y0 := Max(0, Floor(lo));
+  y1 := Min(D.H - 1, Floor(hi));
+  xs := nil;
+  cov := nil;
+  SetLength(xs, m);
+  SetLength(cov, D.W + 1);
+  a := Argb shr 24;
+  for y := y0 to y1 do
+  begin
+    FillChar(cov[0], Length(cov) * SizeOf(Double), 0);
+    for sy := 0 to SUB - 1 do
+    begin
+      yy := y + (sy + 0.5) / SUB;
+      n := 0;
+      for i := 0 to High(P) do
+      begin
+        m := Length(P[i]) div 2;
+        for j := 0 to m - 1 do
+        begin
+          ay := P[i][j * 2 + 1] * K + OY;
+          by := P[i][(j + 1) mod m * 2 + 1] * K + OY;
+          if (ay <= yy) = (by <= yy) then
+            Continue;
+          ax := P[i][j * 2] * K + OX;
+          bx := P[i][(j + 1) mod m * 2] * K + OX;
+          t := ax + (yy - ay) / (by - ay) * (bx - ax);
+          x := n;
+          while (x > 0) and (xs[x - 1] > t) do
+          begin
+            xs[x] := xs[x - 1];
+            Dec(x);
+          end;
+          xs[x] := t;
+          Inc(n);
+        end;
+      end;
+      for i := 0 to n div 2 - 1 do
+      begin
+        xl := Max(0, xs[i * 2]);
+        xr := Min(D.W, xs[i * 2 + 1]);
+        if xr <= xl then
+          Continue;
+        xa := Floor(xl);
+        xb := Min(D.W - 1, Floor(xr));
+        if xa = xb then
+          cov[xa] := cov[xa] + xr - xl
+        else
+        begin
+          cov[xa] := cov[xa] + xa + 1 - xl;
+          for x := xa + 1 to xb - 1 do
+            cov[x] := cov[x] + 1;
+          cov[xb] := cov[xb] + xr - xb;
+        end;
+      end;
+    end;
+    for x := 0 to D.W - 1 do
+      if cov[x] > 0 then
+      begin
+        i := Round(a * Min(1, cov[x] / SUB));
+        if i > 0 then
+          D.Px[y * D.W + x] := Mix(D.Px[y * D.W + x], (Argb and $FFFFFF) or LongWord(i) shl 24);
+      end;
+  end;
+end;
+
 procedure RasterSave(const R: TRaster; const FN: string; Png: Boolean);
 var
   img: TFPMemoryImage;
@@ -781,15 +887,19 @@ begin
       TV_CAN[(l.Year + 6) mod 10] + ' ' + TV_CHI[(l.Year + 8) mod 12];
 end;
 
-function TvClockText(T: TDateTime; H24: Boolean): string;
+function TvClockText(T: TDateTime; H24: Boolean; Sec: Boolean): string;
 var
   h, m, s, z: Word;
+  t2: string;
 begin
   DecodeTime(T, h, m, s, z);
+  t2 := '';
+  if Sec then
+    t2 := Format(':%.2d', [s]);
   if H24 then
-    Result := Format('%.2d:%.2d', [h, m])
+    Result := Format('%.2d:%.2d', [h, m]) + t2
   else
-    Result := Format('%d:%.2d %s', [IfThen(h mod 12 = 0, 12, h mod 12), m, IfThen(h < 12, 'AM', 'PM')]);
+    Result := Format('%d:%.2d%s %s', [IfThen(h mod 12 = 0, 12, h mod 12), m, t2, IfThen(h < 12, 'AM', 'PM')]);
 end;
 
 function MinOfDay(const S: string): Integer;
@@ -1219,6 +1329,17 @@ begin
   PutS('welcome', '', 120);
   PutS('quotes', '', 3000);
   PutS('dates', '', 3000);
+  PutPick('font', TV_FONTS);
+  PutHex('textColor', '#FFFFFF');
+  PutHex('clockColor', '#FFFFFF');
+  PutPick('clockStyle', TV_CLOCKS);
+  PutB('clockSec', False);
+  PutPick('bgStyle', TV_BACKS);
+  d := FJson.Find('homeApps');
+  if d is TJSONArray then
+    for i := TJSONArray(d).Count - 1 downto 0 do
+      if (TJSONArray(d)[i].JSONType <> jtString) or (i > 199) then
+        TJSONArray(d).Delete(i);
   for i := 1 to 4 do
   begin
     PutS('world' + IntToStr(i), IfThen(i = 1, 'tokyo', IfThen(i = 2, 'london', IfThen(i = 3, 'newyork', ''))), 20);
@@ -1358,6 +1479,74 @@ begin
     FJson.Booleans['ticker'] := Ticker;
   end;
   Changed;
+end;
+
+function TTvProfile.Apps: TStringArray;
+var
+  d: TJSONData;
+  i: Integer;
+begin
+  Result := nil;
+  d := FJson.Find('homeApps');
+  if not (d is TJSONArray) then
+    Exit;
+  SetLength(Result, TJSONArray(d).Count);
+  for i := 0 to High(Result) do
+    Result[i] := TJSONArray(d).Strings[i];
+end;
+
+procedure TTvProfile.SetApps(const A: TStringArray);
+var
+  j: TJSONArray;
+  t: string;
+begin
+  j := TJSONArray.Create;
+  for t in A do
+    j.Add(t);
+  FJson.Arrays['homeApps'] := j;
+  Changed;
+end;
+
+procedure TTvProfile.ApplyTheme(I: Integer);
+var
+  t: TTvTheme;
+begin
+  t := TvThemes[I];
+  SetStr('accent', t.Accent);
+  SetStr('color1', t.Color1);
+  SetStr('color2', t.Color2);
+  SetStr('textColor', t.Text);
+  SetStr('clockColor', t.Clock);
+end;
+
+function TTvProfile.ThemeIndex: Integer;
+var
+  t: TTvThemes;
+  i: Integer;
+begin
+  t := TvThemes;
+  Result := -1;
+  for i := 0 to High(t) do
+    if SameText(Str('accent'), t[i].Accent) and SameText(Str('color1'), t[i].Color1) and SameText(Str('color2'), t[i].Color2) and
+      SameText(Str('textColor'), t[i].Text) and SameText(Str('clockColor'), t[i].Clock) then
+      Exit(i);
+end;
+
+{ chữ phụ nhạt hơn chữ chính một chút – như Config.softColor }
+function TTvProfile.SoftColor: LongWord;
+var
+  v: LongWord;
+begin
+  v := HexRgb(Str('textColor'), $FFFFFF);
+  if v = $FFFFFF then
+    Exit($E2E8F0);
+  Result := ((v shr 16 and 255) * 9 div 10) shl 16 or ((v shr 8 and 255) * 9 div 10) shl 8 or (v and 255) * 9 div 10;
+end;
+
+function TTvProfile.NeedsDecor: Boolean;
+begin
+  Result := (Str('font') <> TV_FONTS[0]) or (Str('clockStyle') <> TV_CLOCKS[0]) or Bool('clockSec') or
+    (Str('bgStyle') <> TV_BACKS[0]) or not SameText(Str('textColor'), '#FFFFFF') or not SameText(Str('clockColor'), '#FFFFFF');
 end;
 
 function TTvProfile.PresetIndex: Integer;
@@ -1775,15 +1964,23 @@ begin
       n := b + '-' + IntToStr(k) + e;
     end;
     if r.W > 0 then
-      RasterSave(r, MediaDir + n, False)
+    begin
+      RasterSave(r, MediaDir + n + '.part', False);
+      if not RenameFile(MediaDir + n + '.part', MediaDir + n) then
+        raise Exception.Create(n);
+    end
     else
-      CopyRaw(Src, MediaDir + n);
+    begin
+      CopyRaw(Src, MediaDir + n + '.part');
+      if not RenameFile(MediaDir + n + '.part', MediaDir + n) then
+        raise Exception.Create(n);
+    end;
     Touch;
     Result := True;
   except
     on Ex: Exception do
     begin
-      DeleteFile(MediaDir + n);
+      DeleteFile(MediaDir + n + '.part');
       Err := Format(_('Không thêm được %s.'), [ExtractFileName(Src)]) + LineEnding + Ex.Message;
     end;
   end;
@@ -1913,6 +2110,21 @@ begin
     Result := EnsureRange(FSent * 100 div FTotal, 0, 100);
 end;
 
+function TvOfLine(const T: string): string;
+begin
+  Result := Trim(Copy(T, 1, Pos(#9, T + #9) - 1));
+  if AnsiEndsStr(':' + IntToStr(TV_PORT), Result) then
+    SetLength(Result, Length(Result) - 5);
+end;
+
+{ khóa ghép TV lưu mã hóa cùng chỗ với mật khẩu máy đã tin (saved_pass.dat) }
+function PairKeyOf(const Addr: string): string;
+begin
+  Result := 'tv:' + LowerCase(Trim(Addr));   {noi18n}
+  if Pos(':', Addr) = 0 then
+    Result := Result + ':' + IntToStr(TV_PORT);
+end;
+
 function TTvLink.SetTarget(const Addr, Pin: string; out Err: string): Boolean;
 var
   a, h: string;
@@ -1976,10 +2188,9 @@ begin
   Result := True;
 end;
 
-{ khóa ghép TV lưu mã hóa cùng chỗ với mật khẩu máy đã tin (saved_pass.dat) }
 function TTvLink.PairKey: string;
 begin
-  Result := 'tv:' + LowerCase(Copy(FBase, 8, 200));   {noi18n}
+  Result := PairKeyOf(Copy(FBase, 8, 200));
 end;
 
 procedure TTvLink.DropToken;
@@ -2286,6 +2497,48 @@ begin
   end;
 end;
 
+function TTvLink.TvName: string;
+var
+  o: TJSONObject;
+  code: Integer;
+  e: string;
+begin
+  Result := '';
+  if AskJson('GET', '/api/app', '', o, code, e) then
+  try
+    Result := Trim(o.Get('name', ''));
+  finally
+    o.Free;
+  end;
+end;
+
+function TTvLink.AppsOnTv(L: TStrings; out Err: string): Boolean;
+var
+  o: TJSONObject;
+  code, i: Integer;
+  d: TJSONData;
+begin
+  Result := AskJson('GET', '/api/state', '', o, code, Err);
+  if not Result then
+    Exit;
+  try
+    L.Clear;
+    d := o.Find('apps');
+    if d is TJSONArray then
+      for i := 0 to TJSONArray(d).Count - 1 do
+        if TJSONArray(d)[i] is TJSONObject then
+          with TJSONObject(TJSONArray(d)[i]) do
+            L.Add(Get('pkg', '') + #9 + StringReplace(Get('label', ''), #9, ' ', [rfReplaceAll]));
+  finally
+    o.Free;
+  end;
+end;
+
+function TTvLink.Paired(const Addr: string): Boolean;
+begin
+  Result := (Trim(Addr) <> '') and (SavedPassword(PairKeyOf(Addr)) <> '');
+end;
+
 function TTvLink.AppVersionOnTv(out Ver: string; out Err: string): Boolean;
 var
   o: TJSONObject;
@@ -2447,39 +2700,89 @@ begin
   Result := IncludeTrailingPathDelimiter(DataDir) + 'tv' + PathDelim + 'tv.txt';
 end;
 
-function LoadTvAddr: string;
+procedure LoadTvList(L: TStrings);
 var
-  sl: TStringList;
+  i: Integer;
 begin
-  Result := '';
-  sl := TStringList.Create;
+  L.Clear;
+  if FileExists(TvAddrFile) then
   try
-    if FileExists(TvAddrFile) then
-    try
-      sl.LoadFromFile(TvAddrFile);
-      Result := Trim(sl.Text);
-    except
-    end;
-  finally
-    sl.Free;
+    L.LoadFromFile(TvAddrFile);
+  except
+    L.Clear;
+  end;
+  for i := L.Count - 1 downto 0 do
+    if Trim(L[i]) = '' then
+      L.Delete(i);
+end;
+
+procedure WriteTvList(L: TStrings);
+begin
+  try
+    ForceDirectories(ExtractFileDir(TvAddrFile));
+    L.SaveToFile(TvAddrFile);
+  except
   end;
 end;
 
-procedure SaveTvAddr(const Addr: string);
+function LoadTvAddr: string;
 var
-  sl: TStringList;
+  L: TStringList;
 begin
-  sl := TStringList.Create;
+  Result := '';
+  L := TStringList.Create;
   try
-    sl.Text := Addr;
-    try
-      ForceDirectories(ExtractFileDir(TvAddrFile));
-      sl.SaveToFile(TvAddrFile);
-    except
-    end;
+    LoadTvList(L);
+    if L.Count > 0 then
+      Result := TvOfLine(L[0]);
   finally
-    sl.Free;
+    L.Free;
   end;
+end;
+
+{ đưa lên đầu danh sách; Name rỗng thì giữ tên đã biết }
+procedure SaveTvAddr(const Addr: string; const Name: string);
+var
+  L: TStringList;
+  i: Integer;
+  n: string;
+begin
+  L := TStringList.Create;
+  try
+    LoadTvList(L);
+    n := StringReplace(Name, #9, ' ', [rfReplaceAll]);
+    for i := L.Count - 1 downto 0 do
+      if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
+      begin
+        if n = '' then
+          n := Copy(L[i], Pos(#9, L[i] + #9) + 1, 100);
+        L.Delete(i);
+      end;
+    L.Insert(0, TvOfLine(Addr) + #9 + n);
+    while L.Count > 12 do
+      L.Delete(12);
+    WriteTvList(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure ForgetTv(const Addr: string);
+var
+  L: TStringList;
+  i: Integer;
+begin
+  L := TStringList.Create;
+  try
+    LoadTvList(L);
+    for i := L.Count - 1 downto 0 do
+      if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
+        L.Delete(i);
+    WriteTvList(L);
+  finally
+    L.Free;
+  end;
+  ForgetPassword(PairKeyOf(Addr));
 end;
 
 { mỗi mẫu: "@ năm tháng ngày phút lệch-UTC", dòng JSON, các nét vẽ, "dropped …" }
@@ -2541,7 +2844,7 @@ begin
   end;
 end;
 
-function TvSelfTest(const Golden: string): string;
+function TvSelfTest(const Golden: string; const Decor: string): string;
 
   procedure Lun(D, M, Y, LD, LM, LY: Integer; Leap: Boolean);
   var
@@ -2565,6 +2868,8 @@ begin
   Result := '';
   if Golden <> '' then
     Result := CheckGolden(Golden);
+  if Decor <> '' then
+    Result := Result + TvDecorTest(Decor);
   Lun(10, 2, 2024, 1, 1, 2024, False);
   Lun(29, 1, 2025, 1, 1, 2025, False);
   Lun(28, 1, 2025, 29, 12, 2024, False);

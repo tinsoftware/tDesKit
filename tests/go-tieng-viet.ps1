@@ -1,4 +1,5 @@
-# Mở thẻ tTVKit rồi gõ như bộ gõ (Unikey, EVKey…): gõ chữ, phím lùi, chữ có dấu gửi dạng Unicode – ô nhập phải nhận đúng.
+# 1. Mở thẻ tTVKit khi ảnh nền còn bị chương trình khác khóa (đang chép dở) – thả khóa ra thì khung xem trước phải tự hiện ảnh.
+# 2. Gõ như bộ gõ (Unikey, EVKey…): gõ chữ, phím lùi, chữ có dấu gửi dạng Unicode – ô nhập phải nhận đúng.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Threading;
@@ -49,6 +50,14 @@ public static class K {
 '@
 $env:TDK_DATA = "$PWD\out\ime"; New-Item -ItemType Directory -Force $env:TDK_DATA | Out-Null
 $env:TDK_OPEN = 'ttvkit'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+New-Item -ItemType Directory -Force "$PWD\out\ime\tv\media" | Out-Null
+[IO.File]::WriteAllText("$PWD\out\ime\tv\config.json", '{"bgMode":"media"}')
+$jpg = "$PWD\out\ime\tv\media\anh nen copy.jpg"
+$m = New-Object Drawing.Bitmap 3000, 2000
+$g = [Drawing.Graphics]::FromImage($m); $g.Clear([Drawing.Color]::FromArgb(230, 0, 0)); $g.Dispose()
+$m.Save($jpg, [Drawing.Imaging.ImageFormat]::Jpeg); $m.Dispose()
+$lock = [IO.File]::Open($jpg, 'Open', 'ReadWrite', 'None')
 $p = Start-Process ./bin/tDesKit.exe -PassThru
 try {
   $e = @()
@@ -65,9 +74,15 @@ try {
   $t = [K]::Text($h)
   Write-Host "Ô nhập nhận được: $t"
   if ($t -ne 'công ty v' + 'iệt nam') { throw "Gõ tiếng Việt sai: '$t'" }
+  $lock.Close()
+  Start-Sleep 8
 } finally {
-  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $lock.Close()
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object Drawing.Bitmap $b.Width, $b.Height
   [Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size); $m.Save("$PWD\out\ime.png")
+  $n = 0; for ($y = 0; $y -lt $b.Height; $y += 8) { for ($x = 0; $x -lt $b.Width; $x += 8) { $c = $m.GetPixel($x, $y); if ($c.R -gt 60 -and $c.G -lt 25 -and $c.B -lt 25) { $n++ } } }
   Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 }
+$k = [int](6400 * $n / ($b.Width * $b.Height))
+Write-Host "Ảnh nền chiếm $k% màn hình"
+if ($k -lt 8) { throw 'Khung xem trước không hiện ảnh nền sau khi tệp được thả khóa' }

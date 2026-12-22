@@ -154,7 +154,7 @@ jobs:
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --help > /dev/null
           ./bin/tDesKit-cli --selftest-crypto
-          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt
+          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
           export DISPLAY=:99
@@ -319,7 +319,7 @@ jobs:
           file bin/tDesKit-cli
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --selftest-crypto
-          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt
+          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
           TDK_DATA=$PWD/out ./bin/tDesKit-cli --screens || true   # máy CI không có màn hình – chỉ cần không treo
       - name: Đóng gói
         run: |
@@ -390,15 +390,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "--version mã thoát $LASTEXITCODE" }
           ./bin/tDesKit-cli.exe --selftest-crypto
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm mã hóa lỗi' }
-          ./bin/tDesKit-cli.exe --tv-selftest tests/tv-widgets.txt
+          ./bin/tDesKit-cli.exe --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm tTVKit lỗi' }
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
-      - name: Gõ tiếng Việt trong ô nhập (Windows)
-        run: ./tests/go-tieng-viet.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: anh-windows, path: out/*.png, if-no-files-found: ignore }
       # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
       - name: Kiểm thử Remote Desktop + quay màn hình (Windows)
         run: |
@@ -429,6 +424,11 @@ jobs:
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
           Get-Content out/host.txt
           $global:LASTEXITCODE = 0
+      - name: Gõ tiếng Việt trong ô nhập (Windows)
+        run: ./tests/go-tieng-viet.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-windows, path: out/*.png, if-no-files-found: ignore }
       - name: Kiểm thử kết nối qua Internet bằng ID (máy chủ chuyển tiếp chạy thử, WinHTTP WebSocket)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8

@@ -163,11 +163,13 @@ Nhiều người cùng xem màn hình của bạn trong mạng nội bộ / VPN 
 Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app
 **tDesKit cho Android TV** (từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.
 
-1. Mở tDesKit › **tTVKit** (Ctrl+4). Cột trái có 5 phần: **Thương hiệu** (logo, tên, câu giới thiệu, bố cục, màu nhấn), **Nền** (màu
-   chuyển hoặc ảnh và video), **Giờ, lịch, thời tiết**, **Thông báo** (đặt được giờ và ngày hiện), **Mã QR** (link hoặc Wi-Fi cho khách).
+1. Mở tDesKit › **tTVKit** (Ctrl+4). Cột trái có các phần: **Thương hiệu** (logo, tên, câu giới thiệu, bố cục), **Phông chữ, màu sắc**,
+   **Nền** (màu chuyển kèm họa tiết, hoặc ảnh và video), **Giờ, lịch, thời tiết**, **Thông báo** (đặt được giờ và ngày hiện), **Mã QR** (link hoặc Wi-Fi
+   cho khách), **App trên TV**.
 2. Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
 3. Trên TV, mở app tDesKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận
-   xong sẽ hiện luôn. PIN chỉ cần nhập **lần đầu cho mỗi TV**; sau đó để trống ô PIN.
+   xong sẽ hiện luôn. PIN chỉ cần nhập **lần đầu cho mỗi TV**; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại;
+   mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng.
 4. **Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở
    lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
 
@@ -177,9 +179,16 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
 - Đã soạn màn hình rồi thì mở app tDesKit trên TV là hiện tTVKit ngay. Bấm **OK** hoặc **Back** trên remote để ra bảng chọn (địa chỉ, mã PIN, tShare).
 - PC điều khiển được TV khi app tDesKit **đang mở** trên TV. Khi TV đang ở app khác, hoặc đang hiện màn hình chờ của Android, TV không nhận lệnh.
 - **Bố cục mẫu** (đầu cột bên trái) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển.
-  Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được.
+  Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được; vòng chuyển có mục
+  **Bản của bạn** để quay về đúng màn hình bạn đã soạn.
 - **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi – hiện theo thứ tự bạn bật.
   Hết chỗ thì app báo tên widget không hiện. **Ngày riêng** ghi mỗi dòng một ngày: `24/12/2026 Khai trương`, `15/8 âm Giỗ ông`, `28/12 Sinh nhật Lan`.
+- **Phông chữ, màu sắc:** 6 bộ phông có đủ dấu tiếng Việt, 10 bộ màu có sẵn, hoặc tự chọn màu chữ, màu đồng hồ, màu nhấn.
+- **Họa tiết nền** (khi Loại nền là *Màu chuyển*): sóng, đồi núi, tổ ong, chấm bi, tia sáng, đốm sáng, trời sao, khối đa giác, hoa mai – hoa đào. Màu theo màu nền và màu nhấn.
+- **Kiểu đồng hồ:** số, kim, đèn LED, thẻ lật; bật **Hiện giây** nếu cần.
+- **App trên TV:** bấm **Lấy danh sách app từ TV**, đánh dấu app hay dùng (YouTube, Apple TV…), **Đưa lên trước** để đổi thứ tự, rồi **Gửi sang TV**. Trên TV, đang xem
+  tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
+- Phông, màu chữ, họa tiết, kiểu đồng hồ và hàng app cần app trên TV từ bản **0.5.0**.
 - **Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.
 - **Chiếu màn hình PC** đưa màn hình máy tính lên TV – xem mục 5.
 - **Cập nhật app TV** tải bản mới nhất của app tDesKit cho Android TV rồi gửi sang TV đã ghép. Không vào được Internet thì chọn tệp APK có sẵn.
@@ -189,6 +198,7 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
 - Nhiệt độ trong khung xem trước là số minh họa – TV tự lấy thời tiết thật (nguồn MET Norway).
 - Máy tính và TV nối thẳng với nhau trong mạng nội bộ, không mã hóa đường truyền: chỉ gửi trong mạng bạn tin cậy, và chỉ dùng Wi-Fi dành
   cho khách trong mã QR.
+- **Không gõ được tiếng Việt?** Nếu tDesKit chạy bằng quyền quản trị thì Windows chặn Unikey, EVKey. Đóng app rồi mở lại bình thường, hoặc chạy bộ gõ bằng quyền quản trị.
 - Hiện vẽ gần giống TV, chưa có: ảnh trôi chậm, chuyển cảnh, khối di chuyển của bố cục *Di chuyển*.
 
 ## 7. Dòng lệnh

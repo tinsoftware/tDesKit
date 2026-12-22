@@ -80,6 +80,9 @@ function DiskFreeOf(const Dir: string; out Total: Int64): Int64;
 function EnsureDir(const D: string): Boolean;
 function CurlExe: string;
 
+{ Windows: app đang chạy bằng quyền quản trị trong khi các app khác chạy quyền thường – Windows chặn bộ gõ (Unikey…) gửi chữ vào }
+function AboveUser: Boolean;
+
 implementation
 
 uses
@@ -690,6 +693,28 @@ begin
   {$ENDIF}
   {$ENDIF}
 end;
+
+function AboveUser: Boolean;
+{$IFDEF WINDOWS}
+var
+  h: THandle;
+  t, n: DWORD;
+begin
+  Result := False;
+  h := 0;
+  if not OpenProcessToken(GetCurrentProcess, TOKEN_QUERY, h) then
+    Exit;
+  t := 0;
+  n := 0;
+  // 18 = TokenElevationType, 2 = TokenElevationTypeFull: UAC đang bật và tiến trình này đã được nâng quyền
+  Result := GetTokenInformation(h, TTokenInformationClass(18), @t, SizeOf(t), n) and (t = 2);
+  CloseHandle(h);
+end;
+{$ELSE}
+begin
+  Result := False;
+end;
+{$ENDIF}
 
 initialization
   // số của ffmpeg / yt-dlp / JSON luôn dùng dấu chấm thập phân – Windows tiếng Việt (dấu phẩy) đọc sai thời lượng, tiến độ…
