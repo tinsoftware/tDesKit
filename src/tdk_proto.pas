@@ -39,6 +39,13 @@ const
   M_BYE = 11;          // hai chiều: lý do
   M_PERMS = 12;        // H→C: JSON {control, clipboard} – máy được điều khiển đổi / thu hồi quyền
   M_ERROR = 13;        // H→C: lỗi (VD không quay được màn hình)
+  // mở rộng tương thích ngược (máy cũ bỏ qua loại tin lạ) – chỉ dùng khi máy kia báo khả năng trong M_ACCEPT "caps" (tdk_xfer)
+  M_FILE_OFFER = 14;   // hai chiều: JSON {id, name, size} – bắt đầu gửi tệp
+  M_FILE_DATA = 15;    // hai chiều: [id u32][dữ liệu ≤ 32 KB]
+  M_FILE_END = 16;     // hai chiều: JSON {id, cancel?}
+  M_FILE_ACK = 17;     // hai chiều: JSON {id, ok, err, path} – bên nhận báo đã lưu
+  M_FILE_LIST = 18;    // C→H JSON {path} · H→C JSON {path, parent, items[{n, d, s, t}], err}
+  M_FILE_GET = 19;     // C→H JSON {path} – xin lấy tệp; máy được điều khiển gửi lại bằng OFFER / DATA / END
 
   { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
   IN_MOVE = 1;         // x u16, y u16
@@ -47,6 +54,7 @@ const
   IN_KEY = 4;          // mã phím ảo (kiểu Windows / LCL VK_*) u16, nhấn u8
   IN_TEXT = 5;         // chữ UTF-8 (đã qua bộ gõ của máy điều khiển, VD tiếng Việt)
   IN_RELEASE = 6;      // nhả mọi phím / nút đang giữ
+  IN_SAS = 7;          // Ctrl+Alt+Del – chỉ máy chạy chế độ dịch vụ (khả năng "sas" trong M_ACCEPT)
 
 type
   { kênh TCP; sau bắt tay mọi tin mã hóa }

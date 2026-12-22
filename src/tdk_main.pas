@@ -155,7 +155,7 @@ var
 implementation
 
 uses
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_share, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
   tkit_link, tdk_move;
 
 type
@@ -204,6 +204,7 @@ begin
   case M of
     mdRemote: Result := TRemoteView;
     mdRecord: Result := TRecordView;
+    mdShare: Result := TShareView;
   else
     Result := TRemoteView;
   end;

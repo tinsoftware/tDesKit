@@ -44,7 +44,7 @@ type
   TKitTranslate = function(const S: string): string;
 
 const
-  KIT_APPS: array[0..4] of TKitAppDef = (
+  KIT_APPS: array[0..5] of TKitAppDef = (
     (Key: 'tfa'; Name: 'tFolderAudit'; Exe: 'tFolderAudit'; Cli: 'tFolderAudit-cli'; CliUnix: 'tfolderaudit-cli';
      Repo: 'tinsoftware/tFolderAudit-releases'; Page: 'https://tinsoftware.net/app/tfolderaudit'),
     (Key: 'tnk'; Name: 'tNetKit'; Exe: 'tNetKit'; Cli: 'tNetKit-cli'; CliUnix: 'tnkcli';
@@ -54,7 +54,9 @@ const
     (Key: 'tck'; Name: 'tCleanKit'; Exe: 'tCleanKit'; Cli: 'tCleanKit-cli'; CliUnix: 'tcleankit-cli';
      Repo: 'tinsoftware/tCleanKit-releases'; Page: 'https://tinsoftware.net/app/tcleankit'),
     (Key: 'tmk'; Name: 'tMediaKit'; Exe: 'tMediaKit'; Cli: 'tMediaKit-cli'; CliUnix: 'tMediaKit-cli';
-     Repo: 'tinsoftware/tMediaKit-releases'; Page: 'https://tinsoftware.net/app/tmediakit'));
+     Repo: 'tinsoftware/tMediaKit-releases'; Page: 'https://tinsoftware.net/app/tmediakit'),
+    (Key: 'tdk'; Name: 'tDesKit'; Exe: 'tDesKit'; Cli: 'tDesKit-cli'; CliUnix: 'tDesKit-cli';
+     Repo: 'tinsoftware/tDesKit-releases'; Page: 'https://tinsoftware.net/app/tdeskit'));
 
 var
   KitHttpGet: TKitHttpGet = nil;      // app nối hàm tải HTTPS của mình (bắt buộc cho KitInstall)
@@ -585,6 +587,10 @@ begin
     Result := _('Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…).')
   else if SameText(Key, 'tck') then
     Result := _('Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác.')
+  else if SameText(Key, 'tmk') then
+    Result := _('Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy.')
+  else if SameText(Key, 'tdk') then
+    Result := _('Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình.')
   else
     Result := '';
 end;

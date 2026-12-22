@@ -200,7 +200,26 @@ jobs:
           test -s out/f/saved_pass.dat && ! grep -q 'Co-Dinh' out/f/saved_pass.dat
           TDK_DATA=$PWD/out/f ./bin/tDesKit-cli --connect 127.0.0.1 --seconds 2 | grep -q '^state active'
           TDK_DATA=$PWD/out/f ./bin/tDesKit-cli --connect "$ID" --seconds 2 | grep -q '^state active'
+          # truyền tệp trong phiên: gửi 3 MB, liệt kê thư mục, lấy tệp về – đúng từng byte
+          head -c 3000000 /dev/urandom > out/big.bin
+          TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 2 --send out/big.bin --get "$PWD/README.md" --ls "$PWD/docs" > out-xf.txt || true
+          cat out-xf.txt
+          grep -q '^sent ok big.bin 3000000' out-xf.txt && grep -q '^received ok README.md' out-xf.txt && grep -q '"n" : "prd.md"' out-xf.txt
+          cmp out/big.bin ~/Downloads/tDesKit/big.bin
+          cmp README.md ~/Downloads/tDesKit/README.md
           cat out-host.log
+          # Trình chiếu (tShare): 2 người xem cùng lúc, một bộ mã hoá dùng chung, người xem không điều khiển được
+          TDK_DATA=$PWD/out/p ./bin/tDesKit-cli --host --port 47600 --password 'Mat-Khau-2' --present 'ma-xem-1' --seconds 25 > out-pr.log 2>&1 &
+          sleep 3
+          PFP=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' out-pr.log | head -1)
+          (TDK_DATA=$PWD/out/v1 ./bin/tDesKit-cli --connect 127.0.0.1:47600 --password 'ma-xem-1' --fp "$PFP" --seconds 5 --save out/v1.h264 > out-v1.txt) &
+          sleep 1
+          TDK_DATA=$PWD/out/v2 ./bin/tDesKit-cli --connect 127.0.0.1:47600 --password 'ma-xem-1' --fp "$PFP" --seconds 5 --save out/v2.h264 > out-v2.txt
+          sleep 2
+          cat out-v1.txt out-v2.txt
+          grep -q 'control=no' out-v1.txt && grep -q 'control=no' out-v2.txt
+          test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/v1.h264)" = 'h264'
+          test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/v2.h264)" = 'h264'
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'
@@ -369,12 +388,33 @@ jobs:
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
           Get-Content out/host.txt
           $global:LASTEXITCODE = 0
+      - name: Kiểm thử chế độ dịch vụ Windows (truy cập không người trực, truyền tệp)
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TDK_DATA = "$PWD\out\h"
+          ./bin/tDesKit-cli.exe --service-install --fixed-password 'Co-Dinh-12345'
+          if ($LASTEXITCODE -ne 0) { throw 'Không cài được dịch vụ' }
+          Start-Sleep -Seconds 8
+          $st = ./bin/tDesKit-cli.exe --service-status
+          Write-Host "service: $st"
+          $env:TDK_DATA = "$PWD\out\c2"
+          $o = ./bin/tDesKit-cli.exe --connect 127.0.0.1 --password 'Co-Dinh-12345' --trust --seconds 8 --send README.md 2>&1
+          $o
+          Get-Content "$env:ProgramData\tDesKit\service\service.log" -ErrorAction SilentlyContinue
+          $ok = ($o -match '^state active') -and ($o -match '^sent ok README.md')
+          $k = 0
+          if ($o | Select-String 'kbps=(\d+)') { $k = [int](($o | Select-String 'kbps=(\d+)').Matches[0].Groups[1].Value) }
+          if (-not (Test-Path "$env:PUBLIC\Downloads\tDesKit\README.md")) { $ok = $false }
+          ./bin/tDesKit-cli.exe --service-uninstall
+          if (-not $ok) { throw 'Chế độ dịch vụ: không vào được phiên / không nhận được tệp' }
+          if ($k -lt 100) { Write-Host "::warning::Chế độ dịch vụ: vào được nhưng ít hình (kbps=$k) – runner CI có thể không có phiên console" }
+          $global:LASTEXITCODE = 0
       - name: Chụp ảnh giao diện (màn hình chính + 2 chế độ – lỗi thì ghi crash.log và CI báo đỏ)
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory -Force shots | Out-Null
           $env:TDK_DATA = "$PWD\out\data"
-          foreach ($m in @('', 'tremote', 'trecord')) {
+          foreach ($m in @('', 'tremote', 'trecord', 'tshare')) {
             $env:TDK_OPEN = $m
             $p = Start-Process ./bin/tDesKit.exe -PassThru
             Start-Sleep -Seconds 7

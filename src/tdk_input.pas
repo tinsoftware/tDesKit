@@ -27,13 +27,16 @@ procedure InjectKey(Vk: Integer; Down: Boolean);
 procedure InjectText(const Utf8: string);
 { nhả mọi phím / nút đang giữ (mất kết nối, đổi quyền) }
 procedure InjectReleaseAll;
+{ Ctrl+Alt+Del (Secure Attention Sequence): chỉ chế độ dịch vụ Windows – SendSAS của sas.dll (Windows cho dịch vụ gọi khi chính sách
+  SoftwareSASGeneration bật – trình cài dịch vụ của tDesKit bật mức "Dịch vụ"). False nếu không làm được }
+function InjectSAS: Boolean;
 
 implementation
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}dynlibs, ctypes,{$ENDIF}
-  SyncObjs, tdk_i18n;
+  SyncObjs, tdk_i18n, tdk_capture;
 
 var
   Lock: TCriticalSection;
@@ -83,6 +86,7 @@ function MapVirtualKeyW_(code, mapType: UINT): UINT; stdcall; external 'user32.d
 
 procedure SendOne(var I: TInp);
 begin
+  AttachInputDesktop;   // chế độ dịch vụ: gửi phím / chuột vào desktop đang hiện (kể cả màn hình khoá, UAC)
   SendInput_(1, @I, SizeOf(TInp));
 end;
 
@@ -649,6 +653,32 @@ begin
   finally
     Lock.Leave;
   end;
+end;
+
+function InjectSAS: Boolean;
+{$IFDEF WINDOWS}
+type
+  TSendSAS = procedure(AsUser: BOOL); stdcall;
+var
+  h: THandle;
+  f: TSendSAS;
+{$ENDIF}
+begin
+  Result := False;
+  {$IFDEF WINDOWS}
+  if not ServiceAgentMode then
+    Exit;
+  h := LoadLibrary('sas.dll');
+  if h = 0 then
+    Exit;
+  Pointer(f) := GetProcAddress(h, 'SendSAS');
+  if Assigned(f) then
+  begin
+    f(False);
+    Result := True;
+  end;
+  FreeLibrary(h);
+  {$ENDIF}
 end;
 
 initialization

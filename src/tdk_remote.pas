@@ -30,6 +30,10 @@ type
     property OnStop: TNotifyEvent read FOnStop write FOnStop;
   end;
 
+{ máy chủ nhận kết nối dùng chung cả app (tRemote điều khiển + tShare trình chiếu – một cổng 47590) }
+function AppHost: THostServer;
+
+type
   TRemoteView = class(TModeView)
   private
     PL: TScrollBox;   // cột trái cuộn được – màn hình thấp (1366×768, cỡ chữ lớn) không mất phần dưới
@@ -38,14 +42,16 @@ type
     FOpts: THostOpts;
     FPass: string;
     XListen, XControl, XClip, XUnattended: TCheckBox;
-    LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed: TLabel;
+    LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed, LSvc: TLabel;
     BtnName, BtnFw, BtnPaste: TTdkButton;
     FFinder: TThread;
     FFindTick: QWord;
     FFindManual: Boolean;
     FMyId: string;
     FFwOk: Integer;   // -1 chưa kiểm · 0 thiếu luật tường lửa · 1 có (Windows)
-    BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm: TTdkButton;
+    BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm, BtnSvc: TTdkButton;
+    FSvc: Integer;          // trạng thái dịch vụ Windows (SvcState), -2 = chưa đọc
+    FSvcTick: QWord;
     LstSess: TListBox;
     MemoLog: TMemo;
     EAddr, EPass: TEdit;
@@ -89,6 +95,9 @@ type
     procedure FindDone(Ok: Boolean; const Err: string);
     procedure AddrKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure AddrChange(Sender: TObject);
+    procedure SvcClick(Sender: TObject);
+    procedure SvcRefresh;
+    procedure SvcSync;
     procedure Poll(Sender: TObject);
     procedure AskAccept(AId: Integer);
     procedure ShowInfo;
@@ -106,7 +115,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc;
 
 {$IFDEF WINDOWS}
 function FirewallRuleOk: Boolean; forward;
@@ -312,7 +321,7 @@ var
 begin
   inherited Create(AOwner, AMode);
   FHostAddrs := TStringList.Create;
-  FServer := THostServer.Create;
+  FServer := AppHost;
   FOpts := LoadHostOpts;
   FPass := NewSessionPassword;
   CheckMoved;
@@ -409,6 +418,18 @@ begin
   BtnFixed.SetBounds(S(44), y, BtnFixed.Width, BtnFixed.Height);
   LFixed := Lbl(PL, '', BtnFixed.Left + BtnFixed.Width + S(10), y + S(6), S(300), ClrMuted);
   y := y + S(44);
+  // Windows: dịch vụ – nhận kết nối bằng mật khẩu cố định cả khi màn hình khoá / đăng nhập / UAC / RDP ngắt / chưa ai đăng nhập
+  BtnSvc := Btn(PL, _('Chạy như dịch vụ Windows…'), 'server', bkLight, @SvcClick);
+  BtnSvc.Hint := _('Kết nối được cả khi màn hình khoá, ở màn hình đăng nhập, hộp UAC, sau khi Remote Desktop ngắt hoặc máy vừa khởi động lại – cần quyền quản trị để cài');
+  BtnSvc.ShowHint := True;
+  BtnSvc.SetBounds(S(44), y, BtnSvc.Width, BtnSvc.Height);
+  LSvc := Lbl(PL, '', BtnSvc.Left + BtnSvc.Width + S(10), y + S(6), S(260), ClrMuted);
+  {$IFNDEF WINDOWS}
+  BtnSvc.Visible := False;
+  LSvc.Visible := False;
+  {$ELSE}
+  y := y + S(44);
+  {$ENDIF}
   LSess := Lbl(PL, _('Đang kết nối tới máy này'), S(20), y, S(300), ClrText);
   LSess.Font.Style := [fsBold];
   y := y + S(24);
@@ -504,6 +525,7 @@ begin
   FTick.OnTimer := @Poll;
   FTick.Enabled := True;
   FFwOk := -1;
+  FSvc := -2;
   StartFind(False);   // tự tìm máy trong mạng ngay khi mở
 end;
 
@@ -516,7 +538,6 @@ begin
     FFinder.WaitFor;
     FreeAndNil(FFinder);
   end;
-  FServer.Free;
   FHostAddrs.Free;
   inherited Destroy;
 end;
@@ -590,6 +611,8 @@ begin
       t := _('Tường lửa: đã cho phép tDesKit (mạng Riêng). Mạng đang là Công cộng thì đổi sang Riêng.');
   end;
   BtnFw.Visible := XListen.Checked and (FFwOk = 0);
+  if FSvc = 1 then
+    t := _('Máy này đang nhận kết nối qua dịch vụ Windows (mật khẩu cố định) – mật khẩu một lần tạm không dùng.');
   {$ENDIF}
   LState.Caption := t;
   LState.Font.Color := IfThen(t <> '', ClrWarn, ClrMuted);
@@ -600,7 +623,10 @@ var
   err: string;
 begin
   if FServer.Running then
+  begin
+    FServer.SetSessionPassword(FPass);   // đang chạy vì tShare trình chiếu → bật thêm nhận điều khiển
     Exit;
+  end;
   FOpts.AllowControl := XControl.Checked;
   FOpts.AllowClipboard := XClip.Checked;
   FOpts.Unattended := XUnattended.Checked;
@@ -618,6 +644,12 @@ end;
 
 procedure TRemoteView.StopListen;
 begin
+  if FServer.Presenting then
+  begin
+    FServer.SetSessionPassword('');   // vẫn đang trình chiếu (tShare): chỉ tắt nhận điều khiển
+    SetStatus(_('Đã tắt nhận điều khiển – máy này vẫn đang trình chiếu (tShare).'));
+    Exit;
+  end;
   if FServer.Running then
     FServer.Stop;
   SetStatus(_('Đã tắt nhận kết nối.'));
@@ -875,6 +907,101 @@ begin
   FServer.SetFixedKey(LoadFixedKey);
   ShowInfo;
   SetStatus(_('Đã đặt mật khẩu cố định – chỉ lưu dạng đã băm và mã hóa trên máy này.'));
+  // dịch vụ giữ bản sao mật khẩu cố định → cập nhật (hỏi quyền quản trị)
+  if (FSvc >= 0) and (MessageDlg(AppName, _('Dịch vụ Windows đang dùng mật khẩu cố định cũ. Cập nhật dịch vụ ngay? (cần quyền quản trị)'),
+    mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
+    SvcSync;
+end;
+
+{ ---------- dịch vụ Windows ---------- }
+
+procedure TRemoteView.SvcRefresh;
+var
+  old: Integer;
+begin
+  FSvcTick := GetTickCount64;
+  old := FSvc;
+  FSvc := SvcState;
+  case FSvc of
+    -1: LSvc.Caption := _('Chưa cài.');
+    0: LSvc.Caption := _('Đã cài · đang dừng.');
+    1: LSvc.Caption := _('Đang chạy – nhận kết nối bằng mật khẩu cố định.');
+  else
+    LSvc.Caption := _('Đang khởi động…');
+  end;
+  if (FSvc = 1) <> (old = 1) then
+    ShowInfo;
+  if FSvc >= 0 then
+    BtnSvc.Caption := _('Dịch vụ Windows…')
+  else
+    BtnSvc.Caption := _('Chạy như dịch vụ Windows…');
+  // dịch vụ đang chạy giữ cổng nhận kết nối → bản giao diện không tự nhận (tránh tranh cổng)
+  if (FSvc = 1) and FServer.Running then
+    FServer.Stop
+  else if (FSvc <> 1) and XListen.Checked and not FServer.Running then
+    StartListen;
+end;
+
+procedure TRemoteView.SvcSync;
+var
+  outp: string;
+  code: Integer;
+begin
+  Screen.Cursor := crHourGlass;
+  try
+    if not RunCliElevated('--service-install --from-data "' + ExcludeTrailingPathDelimiter(DataDir) + '"', outp, code) then   {noi18n}
+    begin
+      Fail(_('Chưa cài được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị).'));
+      Exit;
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  if (code = 0) and (outp = 'ok') then
+    SetStatus(_('Dịch vụ tDesKit đang chạy – kết nối được bằng mật khẩu cố định cả khi màn hình khoá hoặc chưa ai đăng nhập.'))
+  else
+    Fail(IfThen(outp <> '', outp, Format(_('Cài dịch vụ lỗi (mã %d).'), [code])));
+  SvcRefresh;
+end;
+
+procedure TRemoteView.SvcClick(Sender: TObject);
+var
+  outp: string;
+  code, r: Integer;
+begin
+  SvcRefresh;
+  if FSvc < 0 then
+  begin
+    if not HasFixedPassword then
+    begin
+      Fail(_('Đặt mật khẩu cố định trước (dịch vụ chỉ nhận kết nối bằng mật khẩu cố định).'));
+      Exit;
+    end;
+    if MessageDlg(_('Chạy như dịch vụ Windows'),
+      _('tDesKit sẽ cài một dịch vụ Windows (cần quyền quản trị) để máy này nhận kết nối bằng mật khẩu cố định cả khi:') + LineEnding +
+      '  • ' + _('màn hình đang khoá, ở màn hình đăng nhập hoặc đang hiện hộp UAC') + LineEnding +
+      '  • ' + _('phiên Remote Desktop đã ngắt, hoặc máy vừa khởi động lại chưa ai đăng nhập') + LineEnding + LineEnding +
+      _('Khi có người kết nối, máy này vẫn luôn hiện dải báo có nút Ngắt. Mật khẩu một lần tạm không dùng khi dịch vụ đang chạy.') +
+      LineEnding + _('Gỡ bất cứ lúc nào bằng nút này.'), mtConfirmation, [mbOK, mbCancel], 0) <> mrOK then
+      Exit;
+    SvcSync;
+    Exit;
+  end;
+  r := QuestionDlg(_('Dịch vụ Windows'), LSvc.Caption + LineEnding + LineEnding +
+    _('Cập nhật: chép lại mật khẩu cố định, tên, alias hiện tại sang dịch vụ. Gỡ: dừng và xoá dịch vụ.'), mtInformation,
+    [mrYes, _('Cập nhật'), mrNo, _('Gỡ dịch vụ'), mrCancel, _('Đóng')], 0);
+  if r = mrYes then
+    SvcSync
+  else if r = mrNo then
+  begin
+    if not RunCliElevated('--service-uninstall', outp, code) then   {noi18n}
+      Fail(_('Chưa gỡ được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị).'))
+    else if outp = 'ok' then
+      SetStatus(_('Đã gỡ dịch vụ tDesKit.'))
+    else
+      Fail(outp);
+    SvcRefresh;
+  end;
 end;
 
 procedure TRemoteView.KickClick(Sender: TObject);
@@ -1109,6 +1236,10 @@ var
   i, pid, act: Integer;
 begin
   FindPoll;
+  {$IFDEF WINDOWS}
+  if (FSvc = -2) or (GetTickCount64 - FSvcTick > 4000) then
+    SvcRefresh;
+  {$ENDIF}
   while FServer.PopLog(s) do
     MemoLog.Lines.Add(s);
   if not FServer.Running then
@@ -1140,7 +1271,9 @@ begin
     begin
       FSessIds[i] := a[i].Id;
       s := a[i].Name + '  (' + a[i].Addr + ')  · ';
-      if a[i].State = ssWaiting then
+      if a[i].Viewer then
+        s := s + _('xem trình chiếu')   // dải báo riêng ở tShare
+      else if a[i].State = ssWaiting then
         s := s + _('chờ chấp nhận')
       else
       begin
@@ -1197,5 +1330,18 @@ begin
     Clipboard.AsText := clip;
   end;
 end;
+
+var
+  GHost: THostServer = nil;
+
+function AppHost: THostServer;
+begin
+  if GHost = nil then
+    GHost := THostServer.Create;
+  Result := GHost;
+end;
+
+finalization
+  FreeAndNil(GHost);
 
 end.

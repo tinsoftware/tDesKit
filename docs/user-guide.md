@@ -24,7 +24,7 @@ with pixel-exact regions. One window, 2 modes that work today: **tRemote** remot
 ## 2. Home screen
 
 Click a card to open a mode; **Home** (or Esc) goes back, each mode keeps its work.
-Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
+Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord), **Ctrl+3** (tShare – presenting).
 
 **Header:** click the **logo / app name** (top left) to open **About**. On the right: **version button** · **Language** (VI / EN) ·
 **Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
@@ -66,6 +66,17 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
   **Unattended access**. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret.
   The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.
 - After 5 wrong passwords that address is locked for 1 minute (longer on repeat).
+- **Windows service mode** (always-on computers nobody sits at – servers, build machines, remote PCs): set a fixed password, then click
+  **Run as a Windows service…** (Windows asks for administrator rights – click Yes). tDesKit installs a Windows service so this computer
+  accepts fixed-password connections **even when the screen is locked, at the sign-in screen, during a UAC prompt, after a Remote Desktop
+  session disconnects or after a restart before anyone signs in**. The controlling side gets a **Ctrl+Alt+Del** button (unlock, sign in,
+  Task Manager).
+  - While someone is connected this computer always shows a **banner with a Disconnect button** (also on the lock screen).
+  - While the service runs, one-time passwords are paused (the service holds the connection port). Changing the fixed password offers to
+    update the service.
+  - Click **Windows service…** › **Remove service** to uninstall (restores the Ctrl+Alt+Del policy and firewall rules).
+  - Files sent to a computer running the service are saved in `C:\Users\Public\Downloads\tDesKit`; browsing / downloading is limited to
+    `C:\Users\Public`.
 - **The controlling side sees no picture** (message *Windows does not allow capture*…): this computer is **locked**, showing a **UAC** /
   Ctrl+Alt+Del dialog, the screen is off / asleep, or the computer is used through **Windows Remote Desktop** with that window
   minimized / closed. Windows does not let normal programs capture these screens (a security limit). Unlock / answer the dialog on
@@ -94,6 +105,11 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 - **Typing Vietnamese / accented text:** use the input method (Unikey, EVKey…) **on the controlling computer** – composed text is sent as is.
   Shortcuts (Ctrl+C, F5…) are sent as keys.
 - You can control several computers at once – one window each.
+- **File transfer:** in the session window click **Files** – the top shows the other computer's folders (double-click to open a folder,
+  **Download to this computer** for the selected files), the bottom shows the progress of each file. **Send files to the other computer…**
+  or **drag files** onto the session window / Files window. Downloads go to `Downloads\tDesKit` on this computer (**Open download
+  folder**), sent files to `Downloads\tDesKit` on the other computer. Only while the session has control; files travel in the
+  end-to-end encrypted channel.
 - Windows does not allow simulating **Ctrl+Alt+Del** or the admin prompt (UAC) – a Windows security limit.
 
 ## 4. tRecord – Screen recorder (preview)
@@ -111,7 +127,25 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 - MP4 files are fragmented: if the computer shuts down suddenly, what was recorded still opens.
 - Not in this preview yet: pause / resume, system audio, webcam, live annotation, global hotkeys.
 
-## 5. Command line
+## 5. tShare – Present to many viewers
+
+Many people watch your screen on the local network / VPN – team meetings, training, talks, classes. Viewers can **only watch** – no
+control, clipboard or files.
+
+1. Open tDesKit › **tShare** (Ctrl+3). Choose the **Screen** and **Picture quality** (*Sharp text* for documents and code).
+2. Click **START PRESENTING**. The app shows **this computer's ID** and a 6-digit **join code** (click **New code** before starting for
+   a different code).
+3. Click **Copy invitation** and send it to viewers. They open tDesKit › tShare › **Watch a presentation**, pick your computer under
+   *Computers presenting on the network* (or type the ID / address), enter the join code and click **Watch**.
+4. While presenting, a **"Presenting – N viewers" banner** at the bottom of the screen has a Disconnect button (stops presenting). The
+   **Viewers** list lets you **Disconnect viewer** one by one.
+
+- One shared encoder serves every viewer – more viewers do not load the presenting computer more. A viewer on a slow network catches up
+  within ~2 seconds without slowing the others.
+- Presenting and remote control share the connection port: you can still turn remote control on / off in tRemote while presenting.
+- Close chats, passwords and private windows before presenting.
+
+## 6. Command line
 
 `tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
 
@@ -123,6 +157,10 @@ tDesKit-cli --connect 432374671 --seconds 10           (uses the saved fixed pas
 tDesKit-cli --discover
 tDesKit-cli --id          (print this computer's ID)   ·   tDesKit-cli --new-id   (create a new ID)
 tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
+tDesKit-cli --connect 432374671 --password <pw> --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
+tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
+tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
+tDesKit-cli --service-install [--fixed-password <fixed pw>]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto
 ```
@@ -130,7 +168,7 @@ tDesKit-cli --selftest-crypto
 `--host` is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow
 access; the password comes from `--password` or the `TDK_PASSWORD` environment variable (otherwise a one-time password is generated and printed).
 
-## 6. FAQ
+## 7. FAQ
 
 - **Not found / cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked and clicked
   **Open firewall…** (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and `ping` the other computer.
@@ -138,6 +176,8 @@ access; the password comes from `--password` or the `TDK_PASSWORD` environment v
 - **Controlling a computer elsewhere (outside the local network)?** For now, put both computers on the same network with a VPN (company VPN,
   Tailscale, ZeroTier, WireGuard…) and type the other computer's **VPN IP address** (ID / alias lookup only works within the same subnet).
   **Do not forward port 47590** on your router. Direct Internet connections by ID (rendezvous server + end-to-end encrypted relay) are on the roadmap.
+- **What if the other computer is locked / at the sign-in screen?** Install **Windows service mode** on that computer (section 3) – without
+  the service Windows does not let normal programs capture or control the lock screen, UAC or Ctrl+Alt+Del.
 - **Choppy picture?** Choose *Fast* quality, use a cable instead of Wi-Fi, or make the session window smaller.
 - **Privacy:** screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control /
   record computers you own or whose user agrees.

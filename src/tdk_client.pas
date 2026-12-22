@@ -11,7 +11,7 @@ unit tdk_client;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer;
 
 type
   TClientState = (csConnecting, csVerify, csAuth, csWaiting, csActive, csClosed);
@@ -73,6 +73,11 @@ type
     FScreens: TMonitorList;
     FScreen: Integer;
     FCanControl, FCanClip, FUsedFixed: Boolean;
+    FCaps: string;
+    FXfer: TXferBook;
+    FSenders: TList;
+    FListReply: string;
+    FListNew: Boolean;
     FDecoder: TDecoder;
     FSave: TFileStream;
     FClipIn: string;
@@ -83,6 +88,8 @@ type
     FStatBytes: Int64;
     FPermsChanged: Boolean;
     FUserStop: Boolean;
+    function SendMsg(T: Byte; const P: string): Boolean;
+    procedure HandleFile(T: Byte; const P: string);
     procedure SetState(S: TClientState; const E: string = '');
     procedure Push(T: Byte; const P: string);
     function PopOut(out M: TOutMsg): Boolean;
@@ -119,6 +126,17 @@ type
     procedure SendKey(Vk: Integer; Down: Boolean);
     procedure SendText(const S: string);
     procedure SendReleaseAll;
+    { Ctrl+Alt+Del – chỉ khi máy kia có khả năng "sas" (chế độ dịch vụ Windows) }
+    procedure SendSAS;
+    { khả năng máy kia báo trong M_ACCEPT ("file,svc,sas") }
+    function HasCap(const C: string): Boolean;
+    { truyền tệp (khả năng "file"): gửi tệp sang máy kia (lưu ở Tải về\tDesKit bên đó) · duyệt thư mục · lấy tệp về RecvDir }
+    procedure SendFiles(Paths: TStrings);
+    procedure RequestList(const Path: string);
+    procedure RequestFile(const Path: string);
+    function PopList(out Json: string): Boolean;
+    function Transfers: TXferItems;
+    function RecvDir: string;
     procedure SendClip(const S: string);
     procedure SetScreen(I: Integer);
     procedure SetQuality(Q: Integer);
@@ -149,6 +167,7 @@ type
   TFoundHost = record
     Addr, Name, Id, Alias, Fp, OS, Ver: string;
     Port: Integer;
+    Present: Boolean;         // máy đang trình chiếu (tShare)
   end;
   TFoundHosts = array of TFoundHost;
 
@@ -162,6 +181,11 @@ implementation
 uses
   {$IFDEF UNIX}Unix,{$ENDIF}
   fpjson, jsonparser, tdk_netif, tdk_sys, tdk_tools, tdk_crypto, tdk_i18n;
+
+function JsonQ(const S: string): string;
+begin
+  Result := '"' + StringToJSONString(S) + '"';
+end;
 
 function LocalMachineName: string;
 begin
@@ -418,10 +442,21 @@ begin
 end;
 
 destructor TRemoteClient.Destroy;
+var
+  i: Integer;
 begin
   Disconnect;
   if not Finished and not Suspended then
     WaitFor;
+  if FSenders <> nil then
+    for i := 0 to FSenders.Count - 1 do
+    begin
+      TXferSender(FSenders[i]).Cancel;
+      TXferSender(FSenders[i]).WaitFor;
+      TXferSender(FSenders[i]).Free;
+    end;
+  FreeAndNil(FSenders);
+  FreeAndNil(FXfer);
   FreeAndNil(FDecoder);
   FreeAndNil(FSave);
   FreeAndNil(FConn);
@@ -629,6 +664,132 @@ begin
     Push(M_INPUT, Chr(IN_RELEASE));
 end;
 
+function TRemoteClient.SendMsg(T: Byte; const P: string): Boolean;
+begin
+  Result := (FConn <> nil) and not FConn.Closed and FConn.Send(T, P);
+end;
+
+function TRemoteClient.RecvDir: string;
+begin
+  Result := DefaultRecvDir(False);
+end;
+
+procedure TRemoteClient.SendFiles(Paths: TStrings);
+var
+  i: Integer;
+  id: LongWord;
+begin
+  if not HasCap('file') or not CanControl then
+    Exit;
+  FLock.Enter;
+  try
+    if FXfer = nil then
+      FXfer := TXferBook.Create(DefaultRecvDir(False));
+    if FSenders = nil then
+      FSenders := TList.Create;
+  finally
+    FLock.Leave;
+  end;
+  for i := 0 to Paths.Count - 1 do
+    if FileExists(Paths[i]) then
+    begin
+      id := FXfer.NewId;
+      FXfer.AddUpload(id, ExtractFileName(Paths[i]), Paths[i], FileSizeOf(Paths[i]));
+      FSenders.Add(TXferSender.Create(FXfer, @SendMsg, Paths[i], id));
+    end;
+end;
+
+procedure TRemoteClient.RequestList(const Path: string);
+begin
+  if HasCap('file') then
+    Push(M_FILE_LIST, '{"path":' + JsonQ(Path) + '}');   {noi18n}
+end;
+
+procedure TRemoteClient.RequestFile(const Path: string);
+begin
+  if not HasCap('file') then
+    Exit;
+  FLock.Enter;
+  if FXfer = nil then
+    FXfer := TXferBook.Create(DefaultRecvDir(False));
+  FLock.Leave;
+  Push(M_FILE_GET, '{"path":' + JsonQ(Path) + '}');   {noi18n}
+end;
+
+function TRemoteClient.PopList(out Json: string): Boolean;
+begin
+  FLock.Enter;
+  Result := FListNew;
+  Json := FListReply;
+  FListNew := False;
+  FLock.Leave;
+end;
+
+function TRemoteClient.Transfers: TXferItems;
+begin
+  if FXfer = nil then
+    Result := nil
+  else
+    Result := FXfer.Snapshot;
+end;
+
+procedure TRemoteClient.HandleFile(T: Byte; const P: string);
+var
+  id: LongWord;
+  err, path: string;
+  d: TJSONData;
+begin
+  if T = M_FILE_LIST then
+  begin
+    FLock.Enter;
+    FListReply := P;
+    FListNew := True;
+    FLock.Leave;
+    Exit;
+  end;
+  FLock.Enter;
+  if FXfer = nil then
+    FXfer := TXferBook.Create(DefaultRecvDir(False));
+  FLock.Leave;
+  case T of
+    M_FILE_OFFER:
+      if not FXfer.OnOffer(P, id, err) then
+        SendMsg(M_FILE_ACK, Format('{"id":%d,"ok":false,"err":%s}', [id, JsonQ(err)]));   {noi18n}
+    M_FILE_DATA:
+      FXfer.OnData(P);
+    M_FILE_END:
+      if FXfer.OnEnd(P, id, path, err) then
+        SendMsg(M_FILE_ACK, Format('{"id":%d,"ok":true}', [id]))   {noi18n}
+      else if id <> 0 then
+        SendMsg(M_FILE_ACK, Format('{"id":%d,"ok":false,"err":%s}', [id, JsonQ(err)]));   {noi18n}
+    M_FILE_ACK:
+      try
+        d := GetJSON(AsUtf8(P));
+        try
+          if d is TJSONObject then
+            FXfer.Finish(TJSONObject(d).Get('id', Int64(0)), TJSONObject(d).Get('ok', False),
+              TJSONObject(d).Get('err', ''), TJSONObject(d).Get('path', ''));
+        finally
+          d.Free;
+        end;
+      except
+      end;
+  end;
+end;
+
+procedure TRemoteClient.SendSAS;
+begin
+  if CanControl and HasCap('sas') then
+    Push(M_INPUT, Chr(IN_SAS));
+end;
+
+function TRemoteClient.HasCap(const C: string): Boolean;
+begin
+  FLock.Enter;
+  Result := Pos(',' + C + ',', FCaps) > 0;
+  FLock.Leave;
+end;
+
 procedure TRemoteClient.SendClip(const S: string);
 begin
   if CanClip and (S <> '') and (Length(S) <= 1024 * 1024) then
@@ -690,6 +851,7 @@ begin
       FHostVer := o.Get('ver', '');
       FCanControl := o.Get('control', False);
       FCanClip := o.Get('clipboard', False);
+      FCaps := ',' + o.Get('caps', '') + ',';
       FScreens := nil;
       a := o.Get('screens', TJSONArray(nil));
       if a <> nil then
@@ -1039,6 +1201,7 @@ begin
             FLock.Leave;
           end;
         M_PERMS: ParsePerms(p);
+        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST: HandleFile(t, p);
         M_ERROR:
           begin
             FLock.Enter;
@@ -1152,6 +1315,7 @@ begin
           OS := o.Get('os', '');
           Ver := o.Get('ver', '');
           Port := o.Get('port', TDK_PORT);
+          Present := o.Get('present', False);
         end;
       finally
         d.Free;

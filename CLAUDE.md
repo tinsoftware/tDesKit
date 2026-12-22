@@ -27,14 +27,19 @@
   - Quyền (điều khiển, clipboard) **kiểm ở máy được điều khiển với từng tin**, thu hồi được giữa phiên; mất kết nối → nhả mọi phím.
   - Sai mật khẩu 5 lần → khoá địa chỉ đó 1 phút, tăng gấp đôi tới ~1 giờ; mỗi lần sai trả lời chậm ~1 giây.
   - Không log mật khẩu, khoá, nội dung clipboard / màn hình. Không vượt cơ chế cấp quyền của hệ điều hành (UAC, Ctrl+Alt+Del,
-    quyền Ghi màn hình / Trợ năng của macOS).
+    quyền Ghi màn hình / Trợ năng của macOS). Màn hình khoá / đăng nhập / UAC / Ctrl+Alt+Del chỉ qua **chế độ dịch vụ Windows** do chủ
+    máy tự cài bằng quyền quản trị (`tdk_winsvc` – cơ chế dịch vụ + `SendSAS` chính thức của Windows): chỉ mật khẩu cố định, luôn có
+    dải báo `tdk_winbanner`, gỡ là trả lại chính sách / tường lửa như cũ; dịch vụ chạy LocalSystem nên **không** cho duyệt / lấy tệp ngoài
+    `C:\Users\Public`.
+  - Người xem trình chiếu (tShare) **chỉ xem** – không nhập, không clipboard, không tệp; vào bằng mã tham gia khi chủ máy đang trình chiếu.
 - **Giấy phép:** ffmpeg / ffprobe chạy như **chương trình riêng**, app tự tải về `tools/` (Linux: gói hệ thống) – không đóng gói, không
   liên kết vào exe. Mã hóa (X25519, ChaCha20-Poly1305, SHA-256, PBKDF2) viết thuần Pascal theo RFC, có kiểm thử vector chuẩn.
 
 ## Sản phẩm
 
-Một app, các chế độ đã chạy được (`tdk_modes` – không có thẻ / nút giả): **tRemote** điều khiển từ xa · **tRecord** quay màn hình
-(bản sơ bộ). Lộ trình và phạm vi: `docs/prd.md`.
+Một app, các chế độ đã chạy được (`tdk_modes` – không có thẻ / nút giả): **tRemote** điều khiển từ xa (+ truyền tệp, chế độ dịch vụ
+Windows) · **tRecord** quay màn hình (bản sơ bộ) · **tShare** trình chiếu cho nhiều người xem. Lộ trình, đề xuất SHARE tiếp theo và
+phối hợp app tKit: `docs/prd.md`.
 
 ## Kiến trúc (src/)
 
@@ -48,13 +53,19 @@ Một app, các chế độ đã chạy được (`tdk_modes` – không có th�
 | `tdk_netif` | `LocalNets`: địa chỉ IPv4 + quảng bá từng card mạng (Windows `GetIpAddrTable` – không đọc chữ `ipconfig` theo ngôn ngữ; Linux `ip -4 -o addr`). Tìm máy gửi quảng bá riêng từng mạng con – Windows gửi 255.255.255.255 chỉ ra một card | không |
 | `tdk_capture` | **Capture Engine**: `ListMonitors` (Windows EnumDisplayMonitors – nhận biết DPI per-monitor; Linux `xrandr --listmonitors`, dự phòng `xdpyinfo`), `VirtualDesktop`, `CaptureInputArgs` (gdigrab / x11grab / avfoundation theo vùng toạ độ desktop ảo, có thể âm), `CaptureSupported` (Wayland → báo chưa hỗ trợ), `DesktopReady` (Windows: phiên RDP ngắt `WTSConnectState`, màn hình khoá / UAC / Ctrl+Alt+Del = `OpenInputDesktop` khác "Default", chạy trong RDP `SM_REMOTESESSION`), `EnableDpiAwareness` | không |
 | `tdk_input` | **Input Engine**: Windows `SendInput` (toạ độ tuyệt đối desktop ảo, `KEYEVENTF_UNICODE` cho chữ, phím mở rộng); Linux XTest nạp động (`libX11.so.6`, `libXtst.so.6`) – phím ảo → keysym, chữ ngoài bàn phím gán tạm vào **các mã phím trống xoay vòng** (+ làm nóng một lần lúc nạp); macOS: chưa có. Nhớ phím / nút đang giữ → `InjectReleaseAll` | không |
-| `tdk_host` | **máy được điều khiển**: `THostServer` (nghe TCP 47590, `TListenThread`, `TDiscoveryThread` trả lời `TDK?1` ở UDP 47591 (tên, ID, alias, mã xác minh, cổng), khoá dò mật khẩu `RecordFail` / `IsBlocked`), `TSessionThread` (bắt tay → mật khẩu một lần / cố định → chờ `Decide` hoặc vào thẳng → `M_ACCEPT` → nhận `M_INPUT` / `M_CONFIG` / `M_CLIP` / `M_PING`), `TVideoPump` (ffmpeg quay vùng → H.264 `ultrafast` + `zerolatency`, CRF có trần bitrate theo chất lượng, `repeat-headers`, `-flush_packets 1` → `M_VIDEO`; **không bỏ cuộc**: chưa chụp được / ffmpeg dừng giữa chừng → báo lý do (`DesktopReady`, "access denied") qua `M_ERROR` rồi thử lại mỗi 3 giây, chụp được thì gửi lại `M_VIDEO_START`), `HostVideoArgs`, `remote.json` (`LoadHostOpts` / `SaveHostOpts`, mật khẩu cố định = khoá PBKDF2 mã hóa bằng khoá máy), `LocalAddresses` | không |
+| `tdk_host` | **máy được điều khiển** (+ `TSharePump` / `TShareViewer`: một ffmpeg cho mọi người xem trình chiếu, người xem mới bắt đầu ở SPS / khung khoá, hàng đợi riêng – chậm > 4 MB thì bỏ bớt bắt lại; `StartPresent` / `StopPresent`, mã tham gia = PassKey; phiên người xem `Viewer`; `HandleFile` truyền tệp; `HostCaps` → `caps` trong `M_ACCEPT`): `THostServer` (nghe TCP 47590, `TListenThread`, `TDiscoveryThread` trả lời `TDK?1` ở UDP 47591 (tên, ID, alias, mã xác minh, cổng), khoá dò mật khẩu `RecordFail` / `IsBlocked`), `TSessionThread` (bắt tay → mật khẩu một lần / cố định → chờ `Decide` hoặc vào thẳng → `M_ACCEPT` → nhận `M_INPUT` / `M_CONFIG` / `M_CLIP` / `M_PING`), `TVideoPump` (ffmpeg quay vùng → H.264 `ultrafast` + `zerolatency`, CRF có trần bitrate theo chất lượng, `repeat-headers`, `-flush_packets 1` → `M_VIDEO`; **không bỏ cuộc**: chưa chụp được / ffmpeg dừng giữa chừng → báo lý do (`DesktopReady`, "access denied") qua `M_ERROR` rồi thử lại mỗi 3 giây, chụp được thì gửi lại `M_VIDEO_START`), `HostVideoArgs`, `remote.json` (`LoadHostOpts` / `SaveHostOpts`, mật khẩu cố định = khoá PBKDF2 mã hóa bằng khoá máy), `LocalAddresses` | không |
 | `tdk_client` | **máy điều khiển**: `TRemoteClient` (`ResolveTarget`: ID 9 số / alias → tìm UDP trong LAN; **gõ ID** → `ExpectId`, khoá máy kia phải ra đúng ID, không hỏi xác minh; alias / IP → máy mới vẫn hỏi (ID trong gói tìm máy chưa xác thực); luồng nhận: bắt tay → so mã xác minh với máy đã tin / `ExpectFp` / chờ `AnswerTrust` → 1–2 bằng chứng mật khẩu (như gõ / chữ thường) → chờ chấp nhận → `M_VIDEO` vào `TDecoder`), `TClientSender` (hàng đợi gửi riêng, gộp rê chuột, ping 2 giây → RTT), `TDecoder` (ffmpeg H.264 stdin → BGRA stdout, giữ khung mới nhất), `DiscoverHosts` | không |
 | `tdk_recorder` | **Screen Recorder** (lõi): `RecordArgs` (vùng quay → `CanvasFilter` Vừa khung / Lấp đầy / Kéo giãn, chiều chẵn, libx264, MP4 phân mảnh / MKV, micro mặc định), `RATIO_PRESETS`, `TScreenRecorder` (dừng bằng phím `q`) | không |
 | `tdk_cli` | bản dòng lệnh: `--host [--alias] --connect <IP / ID / alias> --discover --id --new-id --screens --record-screen --install-ffmpeg --selftest-crypto --capabilities --find-app` | không |
 | `tdk_sys`, `tdk_i18n`, `tdk_assets`, `tdk_tools` (tải ffmpeg), `tdk_media`, `tdk_recent`, `tdk_update`, `tdk_license`, `tkit_*` | khung chung (chép từ tCamKit) | không |
 | `tkit_link`, `tkit_license`, `tkit_ed25519`, `tkit_sha256` | lõi chung tKit – **chép y nguyên** từ tFolderAudit (bản gốc), không sửa ở đây | không |
-| `tdk_kitlink` | tKit Link: `KitRegisterSelf('tdk', …, TDK_CAPS)`; **`tdk` chưa có trong `KIT_APPS`** (bản gốc tFolderAudit) → app tKit khác chưa tìm được tDesKit cho tới khi thêm dòng ở bản gốc rồi chép `tkit_link.pas` + skill sang mọi app | không |
+| `tdk_kitlink` | tKit Link: `KitRegisterSelf('tdk', …, TDK_CAPS)`; `tdk` **đã có trong `KIT_APPS`** (bản gốc tFolderAudit sau 1.0.25) – app tKit khác tìm / mở / tự cài được tDesKit khi chép `tkit_link.pas` mới | không |
+| `tdk_capproc` | `TCapProc` – chạy ffmpeg đọc stdout / stderr qua ống; chế độ dịch vụ tự gọi `CreateProcessW` với `lpDesktop` (FPC 3.2.2 TProcess bỏ qua `Desktop` trên Windows) | không |
+| `tdk_winsvc` | **chế độ dịch vụ Windows**: `SvcInstall` (chép host.key + remote.json sang `%ProgramData%\tDesKit\service\` chỉ SYSTEM + Administrators, `svc.ini` thư mục ffmpeg, chính sách `SoftwareSASGeneration` = 1 – ghi giá trị cũ, luật tường lửa cho tDesKit-cli, dịch vụ tự chạy + tự khởi động lại khi lỗi), `SvcUninstall`, `SvcState`, `SvcRunDispatcher` (`--service`: theo dõi `WTSGetActiveConsoleSessionId`, mở `--service-agent` trong phiên console bằng token LocalSystem – DuplicateTokenEx + TokenSessionId + CreateProcessAsUserW, gắn Job KILL_ON_JOB_CLOSE), `SvcAgentPrepare` (`ServiceAgentMode`, TDK_DATA / TDK_FFMPEG_DIR của dịch vụ), `RunCliElevated` (giao diện gọi cài / gỡ qua UAC, kết quả qua `--result-file`) | không |
+| `tdk_winbanner` | dải báo Win32 thuần của tiến trình phụ dịch vụ (luôn nổi, nút Ngắt, tự chuyển sang desktop đang nhận nhập – hiện cả trên màn hình khoá) | không |
+| `tdk_xfer` | **truyền tệp** trong phiên: `TXferBook` (nhận OFFER / DATA / END → `.part` → đổi tên, kiểm cỡ / chỗ trống, tên an toàn, không ghi đè), `TXferSender` (luồng gửi khung 32 KB), `DirListJson` (duyệt, giới hạn gốc), `DefaultRecvDir` (Tải về\tDesKit; dịch vụ: Public) | không |
+| `tdk_share` | tShare: trình chiếu (màn hình, chất lượng, mã tham gia 6 số, lời mời, người xem, dải báo mép dưới) + xem trình chiếu (tìm máy có `present` trong gói tìm máy); dùng chung `AppHost` với tRemote | có |
+| `tdk_filesform` | cửa sổ **Tệp** của một phiên: thư mục máy kia (duyệt, Lấy về), Gửi tệp…, kéo thả, tiến độ từng lượt | có |
 | `tdk_view` | `TModeView` – khung chung mỗi chế độ (thanh nút, dòng trạng thái, việc nền `RunWork`, `NeedFF`) | có |
 | `tdk_remote` | tRemote: trái *Cho phép điều khiển máy này* (nhận kết nối, địa chỉ, mã nhận diện, mật khẩu một lần, quyền mặc định, không người trực, phiên đang kết nối, nhật ký), phải *Điều khiển máy khác* (địa chỉ, mật khẩu, chất lượng, chỉ xem, tìm máy, máy đã tin). `TAcceptForm` (Chấp nhận / Từ chối), `TSessionBadge`; **Sao chép lời mời** (tên máy, ID, mật khẩu, địa chỉ, link tải) / **Dán lời mời** (đọc dòng `ID:` + `Mật khẩu:` / `Password:`); tự tìm máy mỗi 10 giây (`TFindThread`, bỏ chính máy này); Windows: kiểm luật tường lửa cho đúng exe (`netsh … show rule verbose`) → nút **Mở tường lửa…** (UAC, TCP 47590 + UDP 47591, mạng Riêng / Tên miền); đồng bộ clipboard khi phiên cho phép (không gửi nội dung có từ trước phiên) | có |
 | `tdk_rdform` | cửa sổ một phiên: `TRemoteCanvas` vẽ khung BGRA (`LoadFromRawImage`), vừa cửa sổ / 1:1, toàn màn hình (Ctrl+Alt+Enter), đổi màn hình / chất lượng, gửi clipboard, kết nối lại; phím ký tự (không Ctrl / Alt / Win) gửi dạng **chữ** qua `UTF8KeyPress` (bộ gõ tiếng Việt máy điều khiển), phím khác gửi mã phím ảo; mất tiêu điểm → nhả phím | có |
@@ -84,7 +95,9 @@ Một app, các chế độ đã chạy được (`tdk_modes` – không có th�
 - **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')` (≤ 255 byte); sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
   `lang/en.po`** theo `docs/thuat-ngu.md`. Chuỗi kỹ thuật: `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
 - **Tên trùng:** Pascal không phân biệt hoa thường – biến cục bộ không trùng thuộc tính / phương thức (`Start` của TThread, `Top`, `Name`…).
-- Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán.
+- Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán. **Ngoại lệ:** thêm
+  loại tin mới mà máy cũ bỏ qua được (VD `M_FILE_*`, `IN_SAS`) thì không tăng – máy được điều khiển báo khả năng trong `caps` của `M_ACCEPT`
+  (`file`, `svc`, `sas`, `present`), máy điều khiển chỉ dùng khi thấy (`HasCap`).
 
 ## Kiểm tra
 
@@ -98,4 +111,6 @@ Một app, các chế độ đã chạy được (`tdk_modes` – không có th�
 - CI: `.github/workflows/build.yml` – assets, Linux (build + kiểm thử đầu-cuối Xvfb: mã hóa, sai mật khẩu, sai mã nhận diện, H.264,
   click đúng toạ độ, gõ tiếng Việt vào ô GTK, quay vùng 9:16 / 1:1), ARM64 (dòng lệnh), Windows (build, chạy thử, quay + Remote Desktop
   thử nghiệm – chỉ cảnh báo, ảnh 3 màn hình, zip, Release).
+- CI Windows cài thử **chế độ dịch vụ** (`--service-install`, kết nối 127.0.0.1 bằng mật khẩu cố định, gửi tệp vào Public\Downloads, gỡ);
+  màn hình khoá / UAC thật chỉ thử được trên máy thật (CI không khoá màn hình được).
 - **Chưa kiểm được trong CI:** Windows ↔ máy thật (DPI hỗn hợp, nhiều màn hình, bộ gõ Unikey / EVKey, tường lửa), mạng Wi-Fi, iMac Boot Camp.

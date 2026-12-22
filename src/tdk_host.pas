@@ -12,7 +12,7 @@ unit tdk_host;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer;
 
 type
   THostOpts = record
@@ -39,6 +39,7 @@ type
     Control, Clipboard, ViewOnly: Boolean;
     Kbps: Integer;
     Screen: Integer;
+    Viewer: Boolean;          // người xem trình chiếu (chỉ xem, mã tham gia)
   end;
   TSessionInfos = array of TSessionInfo;
 
@@ -50,9 +51,10 @@ type
     FConn: TSecConn;
     FRect: TCapRect;
     FFps, FQuality, FMaxW, FScreen: Integer;
-    FProc: TProcess;
+    FProc: TCapProc;
     FStopFlag: Boolean;
-    FErr, FLastMsg: string;
+    FErr, FLastMsg, FDesk: string;
+    FDeskSwitch: Boolean;
     function Launch(out OW, OH: Integer; out Enc: string): Boolean;
     procedure ReadErr;
     function Stream: Boolean;
@@ -60,9 +62,57 @@ type
     procedure Nap(Ms: Integer);
   protected
     procedure Execute; override;
+    { nơi nhận hình: một phiên (mặc định) hoặc nhiều người xem (TSharePump) }
+    function Alive: Boolean; virtual;
+    function EmitStart(const J: string): Boolean; virtual;
+    function EmitVideo(const S: string): Boolean; virtual;
+    procedure EmitError(const M: string); virtual;
   public
     constructor Create(AConn: TSecConn; const R: TCapRect; AFps, AQuality, AMaxW, AScreen: Integer);
     procedure StopPump;
+  end;
+
+  THostOutMsg = record
+    T: Byte;
+    P: string;
+  end;
+
+  { người xem trình chiếu: hàng đợi gửi riêng – mạng chậm thì bỏ bớt, bắt lại ở khung khoá sau }
+  TShareViewer = class(TThread)
+  private
+    FConn: TSecConn;
+    FLock: SyncObjs.TCriticalSection;
+    FEv: TEvent;
+    FQ: array of THostOutMsg;
+    FBytes: Int64;
+    FSynced, FDead: Boolean;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AConn: TSecConn);
+    destructor Destroy; override;
+    procedure Put(T: Byte; const P: string);
+    procedure Feed(const S: string);
+    procedure Restart(const VStart: string);
+  end;
+
+  { một bộ mã hoá dùng chung cho mọi người xem (thay vì mỗi người một ffmpeg) }
+  TSharePump = class(TVideoPump)
+  private
+    FViewers: TList;
+    FVLock: SyncObjs.TCriticalSection;
+    FVStart: string;
+  protected
+    function Alive: Boolean; override;
+    function EmitStart(const J: string): Boolean; override;
+    function EmitVideo(const S: string): Boolean; override;
+    procedure EmitError(const M: string); override;
+  public
+    constructor Create(const R: TCapRect; AFps, AQuality, AScreen: Integer);
+    destructor Destroy; override;
+    procedure Subscribe(AConn: TSecConn);
+    procedure Unsubscribe(AConn: TSecConn);
+    function ViewerCount: Integer;
   end;
 
   TSessionThread = class(TThread)
@@ -78,6 +128,11 @@ type
     FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen: Integer;
     FLastBytes: Int64;
     FLastTick: QWord;
+    FViewer: Boolean;         // phiên người xem trình chiếu
+    FXfer: TXferBook;         // tệp nhận / gửi trong phiên (tdk_xfer)
+    FSenders: TList;          // TXferSender đang gửi tệp máy kia xin lấy
+    function SendMsg(T: Byte; const P: string): Boolean;
+    procedure HandleFile(T: Byte; const P: string);
     procedure StartPump;
     procedure StopPumpWait;
     procedure HandleInput(const P: string);
@@ -130,7 +185,8 @@ type
     FDisco: TDiscoveryThread;
     FSessions: TList;
     FNextId: Integer;
-    FSessKey, FFixedKey: string;
+    FSessKey, FFixedKey, FPresentKey: string;
+    FShare: TSharePump;
     FFails: array of TFailRec;
     FLog, FClipIn: TStringList;
     FRunning: Boolean;
@@ -159,6 +215,11 @@ type
     function PopClip(out S: string): Boolean;
     function PopLog(out S: string): Boolean;
     function ActiveCount: Integer;
+    { trình chiếu màn hình Screen cho nhiều người xem (chỉ xem, vào bằng mã tham gia Code, không cần bấm Chấp nhận) }
+    function StartPresent(const Code: string; Screen, Quality: Integer; out Err: string): Boolean;
+    procedure StopPresent;
+    function Presenting: Boolean;
+    function ViewerCount: Integer;
     property Running: Boolean read FRunning;
     property Identity: THostIdentity read FId;
     property Opts: THostOpts read FOpts;
@@ -184,7 +245,7 @@ implementation
 uses
   {$IFDEF UNIX}Unix, BaseUnix,{$ENDIF}
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Math, fpjson, jsonparser, tdk_netif, tdk_sys, tdk_tools, tdk_crypto, tdk_input, tdk_i18n, tdk_brand;
+  Math, StrUtils, fpjson, jsonparser, tdk_netif, tdk_sys, tdk_tools, tdk_crypto, tdk_input, tdk_i18n, tdk_brand;
 
 function DefaultHostOpts: THostOpts;
 begin
@@ -444,6 +505,15 @@ begin
   Result := Concat(Result, ['-flush_packets', '1', '-f', 'h264', 'pipe:1']);
 end;
 
+{ khả năng của máy này gửi kèm M_ACCEPT (mở rộng tương thích ngược – máy cũ bỏ qua):
+  sas = gửi được Ctrl+Alt+Del (chế độ dịch vụ) · file = nhận / gửi tệp · svc = đang chạy chế độ dịch vụ }
+function HostCaps: string;
+begin
+  Result := 'file';   {noi18n}
+  if ServiceAgentMode then
+    Result := Result + ',svc,sas';   {noi18n}
+end;
+
 { ---------------- TVideoPump ---------------- }
 
 constructor TVideoPump.Create(AConn: TSecConn; const R: TCapRect; AFps, AQuality, AMaxW, AScreen: Integer);
@@ -458,14 +528,31 @@ begin
   inherited Create(False);
 end;
 
+function TVideoPump.Alive: Boolean;
+begin
+  Result := not FConn.Closed;
+end;
+
+function TVideoPump.EmitStart(const J: string): Boolean;
+begin
+  Result := FConn.Send(M_VIDEO_START, J);
+end;
+
+function TVideoPump.EmitVideo(const S: string): Boolean;
+begin
+  Result := FConn.Send(M_VIDEO, S);
+end;
+
+procedure TVideoPump.EmitError(const M: string);
+begin
+  FConn.Send(M_ERROR, M);
+end;
+
 procedure TVideoPump.StopPump;
 begin
   FStopFlag := True;
   if FProc <> nil then
-  try
-    FProc.Terminate(0);
-  except
-  end;
+    FProc.Kill;
 end;
 
 procedure TVideoPump.ReadErr;
@@ -476,9 +563,9 @@ var
 begin
   if FProc = nil then
     Exit;
-  while FProc.Stderr.NumBytesAvailable > 0 do
+  while FProc.ErrAvail > 0 do
   begin
-    n := FProc.Stderr.Read(buf, SizeOf(buf));
+    n := FProc.ErrRead(buf, SizeOf(buf));
     if n <= 0 then
       Break;
     SetLength(s, n);
@@ -494,7 +581,7 @@ var
   t0: QWord;
 begin
   t0 := GetTickCount64;
-  while not FStopFlag and not Terminated and not FConn.Closed and (GetTickCount64 - t0 < QWord(Ms)) do
+  while not FStopFlag and not Terminated and Alive and (GetTickCount64 - t0 < QWord(Ms)) do
     Sleep(50);
 end;
 
@@ -504,13 +591,14 @@ begin
   if Msg = FLastMsg then
     Exit;
   FLastMsg := Msg;
-  FConn.Send(M_ERROR, Msg);
+  EmitError(Msg);
 end;
 
 { chạy ffmpeg: Windows thử Desktop Duplication (ddagrab – pixel thật) trước, không được thì gdigrab; True khi đã có byte hình đầu }
 function TVideoPump.Launch(out OW, OH: Integer; out Enc: string): Boolean;
 var
   args: TStringArray;
+  e: string;
   i, modes, attempt: Integer;
   useDda: Boolean;
   t0: QWord;
@@ -527,29 +615,32 @@ begin
   begin
     useDda := (modes = 2) and (attempt = 1);
     args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, OW, OH, useDda, FScreen);
-    FProc := TProcess.Create(nil);
-    FProc.Executable := FFmpegExe;
+    // chế độ dịch vụ: chạy ffmpeg trên desktop đang nhận nhập (Default / Winlogon – màn hình khoá, đăng nhập, UAC)
+    if ServiceAgentMode then
+    begin
+      FDesk := InputDesktopName;
+      if FDesk = '' then
+        FDesk := 'Default';   {noi18n}
+      FProc := TCapProc.Create('winsta0\' + FDesk);   {noi18n}
+    end
+    else
+      FProc := TCapProc.Create('');
+    FProc.Exe := FFmpegExe;
     for i := 0 to High(args) do
-      FProc.Parameters.Add(args[i]);
-    FProc.Options := [poUsePipes, poNoConsole];
-    FProc.ShowWindow := swoHIDE;
+      FProc.Args.Add(args[i]);
     if not useDda then
-      FFmpegEnv(FProc.Environment);
-    try
-      FProc.Execute;
-    except
-      on E: Exception do
-      begin
-        FErr := FErr + E.Message + LineEnding;
-        FreeAndNil(FProc);
-        Continue;
-      end;
+      FFmpegEnv(FProc.Env);
+    if not FProc.Start(e) then
+    begin
+      FErr := FErr + e + LineEnding;
+      FreeAndNil(FProc);
+      Continue;
     end;
     // chờ khung hình đầu (tối đa 6 giây); ffmpeg thoát trước đó = cách chụp này không chạy lúc này
     t0 := GetTickCount64;
-    while not FStopFlag and FProc.Running and (FProc.Output.NumBytesAvailable = 0) and (GetTickCount64 - t0 < 6000) do
+    while not FStopFlag and FProc.Running and (FProc.OutAvail = 0) and (GetTickCount64 - t0 < 6000) do
       Sleep(20);
-    if not FStopFlag and (FProc.Output.NumBytesAvailable > 0) then
+    if not FStopFlag and (FProc.OutAvail > 0) then
     begin
       if useDda then Enc := 'dda' else Enc := 'gdi';   {noi18n}
       {$IFDEF DARWIN}
@@ -558,11 +649,7 @@ begin
       Exit(True);
     end;
     ReadErr;
-    try
-      if FProc.Running then
-        FProc.Terminate(0);
-    except
-    end;
+    FProc.Kill;
     FreeAndNil(FProc);
     if FStopFlag then
       Exit;
@@ -574,23 +661,36 @@ function TVideoPump.Stream: Boolean;
 var
   buf: array[0..65535] of Byte;
   n: Integer;
-  s: string;
+  s, d: string;
+  tDesk: QWord;
 begin
   Result := False;
   FErr := '';
+  tDesk := GetTickCount64;
   while not FStopFlag and not Terminated do
   begin
-    n := FProc.Output.NumBytesAvailable;
+    // chế độ dịch vụ: màn hình vừa khoá / mở khoá / hiện UAC → desktop đổi → chạy lại ffmpeg trên desktop mới
+    if ServiceAgentMode and (GetTickCount64 - tDesk >= 400) then
+    begin
+      tDesk := GetTickCount64;
+      d := InputDesktopName;
+      if (d <> '') and not SameText(d, FDesk) then
+      begin
+        FDeskSwitch := True;
+        Exit(True);
+      end;
+    end;
+    n := FProc.OutAvail;
     if n > 0 then
     begin
       if n > SizeOf(buf) then
         n := SizeOf(buf);
-      n := FProc.Output.Read(buf, n);
+      n := FProc.OutRead(buf, n);
       if n > 0 then
       begin
         SetLength(s, n);
         Move(buf, s[1], n);
-        if not FConn.Send(M_VIDEO, s) then
+        if not EmitVideo(s) then
           Exit;
       end;
     end
@@ -615,11 +715,11 @@ var
 begin
   if FFmpegExe = '' then
   begin
-    FConn.Send(M_ERROR, _('Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về.'));
+    EmitError(_('Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về.'));
     Exit;
   end;
   // không bỏ cuộc khi chưa chụp được (màn hình khoá, hộp thoại UAC, phiên RDP ngắt…): báo rõ lý do rồi thử lại mỗi 3 giây
-  while not FStopFlag and not Terminated and not FConn.Closed do
+  while not FStopFlag and not Terminated and Alive do
   begin
     if not DesktopReady(why, code) then
     begin
@@ -631,22 +731,23 @@ begin
     if Launch(ow, oh, enc) then
     try
       FLastMsg := '';
-      if not FConn.Send(M_VIDEO_START, Format('{"w":%d,"h":%d,"fps":%d,"screen":%d,"enc":"%s"}',   {noi18n}
+      if not EmitStart(Format('{"w":%d,"h":%d,"fps":%d,"screen":%d,"enc":"%s"}',   {noi18n}
         [ow, oh, FFps, FScreen, enc])) then
         Exit;
       again := Stream;
     finally
-      try
-        if FProc.Running then
-          FProc.Terminate(0);
-      except
-      end;
+      FProc.Kill;
       FreeAndNil(FProc);
     end
     else
       again := True;
     if not again or FStopFlag then
       Exit;
+    if FDeskSwitch then
+    begin
+      FDeskSwitch := False;   // đổi desktop: chạy lại ngay, không báo lỗi
+      Continue;
+    end;
     // ffmpeg không chạy / vừa dừng: xem lại trạng thái màn hình để báo đúng nguyên nhân
     if not DesktopReady(why, code) then
       msg := why
@@ -780,6 +881,11 @@ begin
       InjectText(Copy(P, 2, 4096));
     IN_RELEASE:
       InjectReleaseAll;
+    IN_SAS:
+      if InjectSAS then
+        FServer.AddLog(Format(_('%s (%s) gửi Ctrl+Alt+Del'), [FInfo.Name, FInfo.Addr]))
+      else
+        FConn.Send(M_ERROR, _('Ctrl+Alt+Del chỉ gửi được khi máy kia chạy tDesKit ở chế độ dịch vụ Windows.'));
   end;
 end;
 
@@ -789,6 +895,8 @@ var
   o: TJSONObject;
   sc, fps, q, mw: Integer;
 begin
+  if FViewer then
+    Exit;   // người xem trình chiếu dùng chung hình của người trình chiếu
   try
     d := GetJSON(AsUtf8(P));
   except
@@ -828,7 +936,7 @@ var
   info: THandshakeInfo;
   err, p, proof, proof2, scr, acc: string;
   t: Byte;
-  retry, i: Integer;
+  retry, i, k: Integer;
   okSess, okFixed, autoIn: Boolean;
   waitStart: QWord;
   lst: TMonitorList;
@@ -869,10 +977,21 @@ begin
       autoIn := FServer.FOpts.AutoAccept or (okFixed and FServer.FOpts.Unattended);
       FInfo.Control := FServer.FOpts.AllowControl;
       FInfo.Clipboard := FServer.FOpts.AllowClipboard;
+      // mã tham gia trình chiếu: chỉ xem, vào thẳng (chủ máy đã chủ động trình chiếu)
+      if not (okSess or okFixed) and (FServer.FPresentKey <> '') and (SameBytes(proof, AuthProof(FServer.FPresentKey, info.Transcript)) or
+        ((proof2 <> '') and SameBytes(proof2, AuthProof(FServer.FPresentKey, info.Transcript)))) then
+      begin
+        FViewer := True;
+        FInfo.Viewer := True;
+        FInfo.ViewOnly := True;
+        FInfo.Control := False;
+        FInfo.Clipboard := False;
+        autoIn := True;
+      end;
     finally
       FServer.FLock.Leave;
     end;
-    if not (okSess or okFixed) then
+    if not (okSess or okFixed or FViewer) then
     begin
       FServer.RecordFail(FInfo.Addr);
       FServer.AddLog(Format(_('%s (%s): sai mật khẩu'), [FInfo.Addr, FInfo.Name]));
@@ -916,14 +1035,25 @@ begin
     FServer.FLock.Enter;
     FInfo.State := ssActive;
     FInfo.Started := Now;
-    acc := Format('{"name":%s,"os":"%s","ver":"%s","screens":[%s],"control":%s,"clipboard":%s}',
+    acc := Format('{"name":%s,"os":"%s","ver":"%s","screens":[%s],"control":%s,"clipboard":%s,"caps":"%s"}',
       [JsonStr(FServer.FOpts.Name), OSName, AppVersion, scr, BoolToStr(FInfo.Control and not FInfo.ViewOnly, 'true', 'false'),
-       BoolToStr(FInfo.Clipboard, 'true', 'false')]);   {noi18n}
+       BoolToStr(FInfo.Clipboard, 'true', 'false'), IfThen(FViewer, 'present', HostCaps)]);   {noi18n}
     FServer.FLock.Leave;
     if not FConn.Send(M_ACCEPT, acc) then
       Exit;
-    FServer.AddLog(Format(_('%s (%s) đang xem / điều khiển máy này'), [FInfo.Name, FInfo.Addr]));
-    StartPump;
+    if FViewer then
+    begin
+      FServer.AddLog(Format(_('%s (%s) đang xem trình chiếu'), [FInfo.Name, FInfo.Addr]));
+      FServer.FLock.Enter;
+      if FServer.FShare <> nil then
+        FServer.FShare.Subscribe(FConn);
+      FServer.FLock.Leave;
+    end
+    else
+    begin
+      FServer.AddLog(Format(_('%s (%s) đang xem / điều khiển máy này'), [FInfo.Name, FInfo.Addr]));
+      StartPump;
+    end;
     SockSetTimeout(FSock, 20000);   // máy kia gửi ping mỗi 2 giây
     FLastTick := GetTickCount64;
     while not FKick and not Terminated do
@@ -932,6 +1062,7 @@ begin
         Break;
       case t of
         M_INPUT: HandleInput(p);
+        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_GET: HandleFile(t, p);
         M_CONFIG: HandleConfig(p);
         M_PING: FConn.Send(M_PONG, p);
         M_CLIP:
@@ -954,8 +1085,27 @@ begin
     end;
     FServer.AddLog(Format(_('%s (%s) đã ngắt kết nối'), [FInfo.Name, FInfo.Addr]));
   finally
-    InjectReleaseAll;
+    if FViewer then
+    begin
+      FServer.FLock.Enter;
+      if FServer.FShare <> nil then
+        FServer.FShare.Unsubscribe(FConn);
+      FServer.FLock.Leave;
+    end
+    else
+      InjectReleaseAll;
     StopPumpWait;
+    if FSenders <> nil then
+    begin
+      for k := 0 to FSenders.Count - 1 do
+      begin
+        TXferSender(FSenders[k]).Cancel;
+        TXferSender(FSenders[k]).WaitFor;
+        TXferSender(FSenders[k]).Free;
+      end;
+      FreeAndNil(FSenders);
+    end;
+    FreeAndNil(FXfer);
     if FConn <> nil then
       FConn.Close
     else
@@ -964,6 +1114,402 @@ begin
     FInfo.State := ssClosed;
     FServer.FLock.Leave;
   end;
+end;
+
+function TSessionThread.SendMsg(T: Byte; const P: string): Boolean;
+begin
+  Result := (FConn <> nil) and FConn.Send(T, P);
+end;
+
+function JsonPath(const P: string): string;
+var
+  d: TJSONData;
+begin
+  Result := '';
+  try
+    d := GetJSON(AsUtf8(P));
+    try
+      if d is TJSONObject then
+        Result := TJSONObject(d).Get('path', '');
+    finally
+      d.Free;
+    end;
+  except
+  end;
+end;
+
+{ truyền tệp (tdk_xfer) – chỉ khi phiên đang có quyền điều khiển (kiểm ở máy này với từng tin) }
+procedure TSessionThread.HandleFile(T: Byte; const P: string);
+var
+  id: LongWord;
+  err, path, root, req: string;
+  d: TJSONData;
+  ok: Boolean;
+  snd: TXferSender;
+begin
+  ok := FInfo.Control and not FInfo.ViewOnly;
+  if FXfer = nil then
+    FXfer := TXferBook.Create(DefaultRecvDir(ServiceAgentMode));
+  // chế độ dịch vụ chạy bằng LocalSystem → chỉ cho duyệt / lấy tệp trong thư mục Public (không vượt quyền người dùng)
+  root := '';
+  if ServiceAgentMode then
+    root := ExtractFileDir(ExtractFileDir(ExcludeTrailingPathDelimiter(DefaultRecvDir(True))));
+  case T of
+    M_FILE_OFFER:
+      if not ok then
+        FConn.Send(M_FILE_ACK, '{"id":0,"ok":false,"err":"perm"}')   {noi18n}
+      else if not FXfer.OnOffer(P, id, err) then
+        FConn.Send(M_FILE_ACK, Format('{"id":%d,"ok":false,"err":%s}', [id, JsonStr(err)]));   {noi18n}
+    M_FILE_DATA:
+      if ok then
+        FXfer.OnData(P);
+    M_FILE_END:
+      if FXfer.OnEnd(P, id, path, err) then
+      begin
+        FConn.Send(M_FILE_ACK, Format('{"id":%d,"ok":true,"path":%s}', [id, JsonStr(path)]));   {noi18n}
+        FServer.AddLog(Format(_('Nhận tệp từ %s (%s): %s'), [FInfo.Name, FInfo.Addr, path]));
+      end
+      else if id <> 0 then
+        FConn.Send(M_FILE_ACK, Format('{"id":%d,"ok":false,"err":%s}', [id, JsonStr(err)]));   {noi18n}
+    M_FILE_ACK:
+      try
+        d := GetJSON(AsUtf8(P));
+        try
+          if d is TJSONObject then
+            FXfer.Finish(TJSONObject(d).Get('id', Int64(0)), TJSONObject(d).Get('ok', False), TJSONObject(d).Get('err', ''), '');
+        finally
+          d.Free;
+        end;
+      except
+      end;
+    M_FILE_LIST:
+      if not ok then
+        FConn.Send(M_FILE_LIST, '{"path":"","items":[],"err":"perm"}')   {noi18n}
+      else
+        FConn.Send(M_FILE_LIST, DirListJson(JsonPath(P), root));
+    M_FILE_GET:
+      begin
+        req := JsonPath(P);
+        if not ok or (req = '') or not FileExists(req) or
+          ((root <> '') and (Pos(LowerCase(IncludeTrailingPathDelimiter(root)), LowerCase(ExpandFileName(req))) <> 1)) then
+        begin
+          FConn.Send(M_ERROR, _('Không lấy được tệp này.'));
+          Exit;
+        end;
+        id := FXfer.NewId or $80000000;   // tách dãy số với tệp máy kia gửi sang
+        FXfer.AddUpload(id, ExtractFileName(req), req, FileSizeOf(req));
+        if FSenders = nil then
+          FSenders := TList.Create;
+        snd := TXferSender.Create(FXfer, @SendMsg, req, id);
+        FSenders.Add(snd);
+        FServer.AddLog(Format(_('%s (%s) lấy tệp: %s'), [FInfo.Name, FInfo.Addr, req]));
+      end;
+  end;
+end;
+
+{ ---------------- trình chiếu cho nhiều người xem (SHARE › Trình chiếu) ---------------- }
+
+{ vị trí bắt đầu SPS (NAL 7) trong đoạn H.264 Annex B – người xem mới bắt đầu từ đây (repeat-headers: SPS/PPS trước mỗi khung khoá) }
+function FindSps(const S: string): Integer;
+var
+  i: Integer;
+begin
+  for i := 1 to Length(S) - 3 do
+    if (S[i] = #0) and (S[i + 1] = #0) and (S[i + 2] = #1) and ((Ord(S[i + 3]) and $1F) = 7) then
+    begin
+      if (i > 1) and (S[i - 1] = #0) then
+        Exit(i - 1);
+      Exit(i);
+    end;
+  Result := 0;
+end;
+
+constructor TShareViewer.Create(AConn: TSecConn);
+begin
+  FConn := AConn;
+  FLock := SyncObjs.TCriticalSection.Create;
+  FEv := TEvent.Create(nil, False, False, '');
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TShareViewer.Destroy;
+begin
+  Terminate;
+  FEv.SetEvent;
+  WaitFor;
+  FEv.Free;
+  FLock.Free;
+  inherited Destroy;
+end;
+
+procedure TShareViewer.Put(T: Byte; const P: string);
+begin
+  FLock.Enter;
+  try
+    SetLength(FQ, Length(FQ) + 1);
+    FQ[High(FQ)].T := T;
+    FQ[High(FQ)].P := P;
+    Inc(FBytes, Length(P));
+  finally
+    FLock.Leave;
+  end;
+  FEv.SetEvent;
+end;
+
+procedure TShareViewer.Restart(const VStart: string);
+begin
+  FLock.Enter;
+  FQ := nil;
+  FBytes := 0;
+  FSynced := False;
+  FLock.Leave;
+  Put(M_VIDEO_START, VStart);
+end;
+
+procedure TShareViewer.Feed(const S: string);
+var
+  off: Integer;
+  lag: Boolean;
+begin
+  FLock.Enter;
+  lag := FBytes > 4 * 1024 * 1024;
+  if lag then
+  begin
+    // mạng người xem chậm: bỏ phần chưa gửi, bắt lại ở khung khoá sau (không làm chậm người khác)
+    FQ := nil;
+    FBytes := 0;
+    FSynced := False;
+  end;
+  if not FSynced then
+  begin
+    off := FindSps(S);
+    if off = 0 then
+    begin
+      FLock.Leave;
+      Exit;
+    end;
+    FSynced := True;
+    FLock.Leave;
+    Put(M_VIDEO, Copy(S, off, MaxInt));
+    Exit;
+  end;
+  FLock.Leave;
+  Put(M_VIDEO, S);
+end;
+
+procedure TShareViewer.Execute;
+var
+  q: array of THostOutMsg;
+  i: Integer;
+begin
+  while not Terminated do
+  begin
+    FEv.WaitFor(200);
+    FLock.Enter;
+    q := FQ;
+    FQ := nil;
+    FBytes := 0;
+    FLock.Leave;
+    for i := 0 to High(q) do
+      if Terminated or not FConn.Send(q[i].T, q[i].P) then
+      begin
+        FDead := True;
+        Break;
+      end;
+    if FDead then
+      Break;
+  end;
+end;
+
+constructor TSharePump.Create(const R: TCapRect; AFps, AQuality, AScreen: Integer);
+begin
+  FViewers := TList.Create;
+  FVLock := SyncObjs.TCriticalSection.Create;
+  inherited Create(nil, R, AFps, AQuality, 1920, AScreen);
+end;
+
+destructor TSharePump.Destroy;
+var
+  i: Integer;
+begin
+  for i := 0 to FViewers.Count - 1 do
+    TShareViewer(FViewers[i]).Free;
+  FViewers.Free;
+  FVLock.Free;
+  inherited Destroy;
+end;
+
+function TSharePump.Alive: Boolean;
+begin
+  Result := True;
+end;
+
+function TSharePump.EmitStart(const J: string): Boolean;
+var
+  i: Integer;
+begin
+  FVLock.Enter;
+  try
+    FVStart := J;
+    for i := 0 to FViewers.Count - 1 do
+      TShareViewer(FViewers[i]).Restart(J);
+  finally
+    FVLock.Leave;
+  end;
+  Result := True;
+end;
+
+function TSharePump.EmitVideo(const S: string): Boolean;
+var
+  i: Integer;
+begin
+  FVLock.Enter;
+  try
+    for i := 0 to FViewers.Count - 1 do
+      TShareViewer(FViewers[i]).Feed(S);
+  finally
+    FVLock.Leave;
+  end;
+  Result := True;
+end;
+
+procedure TSharePump.EmitError(const M: string);
+var
+  i: Integer;
+begin
+  FVLock.Enter;
+  try
+    for i := 0 to FViewers.Count - 1 do
+      TShareViewer(FViewers[i]).Put(M_ERROR, M);
+  finally
+    FVLock.Leave;
+  end;
+end;
+
+procedure TSharePump.Subscribe(AConn: TSecConn);
+var
+  v: TShareViewer;
+begin
+  v := TShareViewer.Create(AConn);
+  FVLock.Enter;
+  try
+    if FVStart <> '' then
+      v.Restart(FVStart);
+    FViewers.Add(v);
+  finally
+    FVLock.Leave;
+  end;
+end;
+
+procedure TSharePump.Unsubscribe(AConn: TSecConn);
+var
+  i: Integer;
+  v: TShareViewer;
+begin
+  v := nil;
+  FVLock.Enter;
+  try
+    for i := FViewers.Count - 1 downto 0 do
+      if TShareViewer(FViewers[i]).FConn = AConn then
+      begin
+        v := TShareViewer(FViewers[i]);
+        FViewers.Delete(i);
+      end;
+  finally
+    FVLock.Leave;
+  end;
+  v.Free;
+end;
+
+function TSharePump.ViewerCount: Integer;
+begin
+  FVLock.Enter;
+  Result := FViewers.Count;
+  FVLock.Leave;
+end;
+
+{ ---------------- THostServer: trình chiếu ---------------- }
+
+function THostServer.StartPresent(const Code: string; Screen, Quality: Integer; out Err: string): Boolean;
+var
+  lst: TMonitorList;
+  e: string;
+begin
+  Result := False;
+  Err := '';
+  if not FRunning then
+  begin
+    Err := _('Bật nhận kết nối trước khi trình chiếu.');
+    Exit;
+  end;
+  if Length(Trim(Code)) < 4 then
+  begin
+    Err := _('Mã tham gia cần ít nhất 4 ký tự.');
+    Exit;
+  end;
+  StopPresent;
+  lst := ListMonitors;
+  if Length(lst) = 0 then
+  begin
+    Err := _('Không đọc được màn hình của máy này.');
+    Exit;
+  end;
+  if (Screen < 0) or (Screen > High(lst)) then
+    Screen := 0;
+  if (FId.Salt = '') and not LoadOrCreateIdentity(FId, e) then
+  begin
+    Err := e;
+    Exit;
+  end;
+  FLock.Enter;
+  FPresentKey := PassKey(LowerCase(Trim(Code)), FId.Salt);
+  FLock.Leave;
+  FShare := TSharePump.Create(MonitorRect(lst[Screen]), 20, Quality, Screen);
+  AddLog(_('Bắt đầu trình chiếu màn hình này.'));
+  Result := True;
+end;
+
+procedure THostServer.StopPresent;
+var
+  i: Integer;
+begin
+  FLock.Enter;
+  FPresentKey := '';
+  try
+    for i := 0 to FSessions.Count - 1 do
+      if TSessionThread(FSessions[i]).FViewer then
+        TSessionThread(FSessions[i]).Kick;
+  finally
+    FLock.Leave;
+  end;
+  if FShare <> nil then
+  begin
+    // chờ các phiên người xem rời (tự bỏ đăng ký) rồi dừng bộ mã hoá dùng chung
+    for i := 1 to 30 do
+    begin
+      if FShare.ViewerCount = 0 then
+        Break;
+      Sleep(50);
+    end;
+    FShare.StopPump;
+    FShare.WaitFor;
+    FreeAndNil(FShare);
+    AddLog(_('Đã dừng trình chiếu.'));
+  end;
+end;
+
+function THostServer.Presenting: Boolean;
+begin
+  Result := FShare <> nil;
+end;
+
+function THostServer.ViewerCount: Integer;
+begin
+  if FShare = nil then
+    Result := 0
+  else
+    Result := FShare.ViewerCount;
 end;
 
 { ---------------- TListenThread ---------------- }
@@ -1003,7 +1549,7 @@ begin
     FServer.FLock.Enter;
     try
       FServer.Reap;
-      if FServer.FSessions.Count >= 8 then
+      if FServer.FSessions.Count >= IfThen(FServer.FShare <> nil, 60, 8) then
       begin
         CloseSocket(c);   // quá nhiều kết nối cùng lúc
         Continue;
@@ -1071,9 +1617,9 @@ begin
     begin
       FServer.FLock.Enter;
       try
-        reply := Format('{"app":"tDesKit","name":%s,"id":"%s","alias":"%s","fp":"%s","port":%d,"os":"%s","ver":"%s"}',
+        reply := Format('{"app":"tDesKit","name":%s,"id":"%s","alias":"%s","fp":"%s","port":%d,"os":"%s","ver":"%s","present":%s}',
           [JsonStr(FServer.FOpts.Name), DeviceId(FServer.FId.Pk), FServer.FOpts.Alias, Fingerprint(FServer.FId.Pk),
-           FServer.FOpts.Port, OSName, AppVersion]);   {noi18n}
+           FServer.FOpts.Port, OSName, AppVersion, BoolToStr(FServer.FShare <> nil, 'true', 'false')]);   {noi18n}
       finally
         FServer.FLock.Leave;
       end;
@@ -1274,6 +1820,7 @@ var
   i: Integer;
   L: TList;
 begin
+  StopPresent;
   if FListener <> nil then
   begin
     FListener.Terminate;

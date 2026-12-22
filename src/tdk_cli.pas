@@ -16,11 +16,12 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer;
 
 const
-  CMDS: array[0..13] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
-    '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id');
+  CMDS: array[0..18] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+    '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
+    '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status');
 
 var
   StopFlag: Boolean = False;
@@ -116,7 +117,8 @@ begin
   WriteLn(AppName, ' ', AppVersion, ' – ', _('bản dòng lệnh'));
   WriteLn;
   WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
-  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N]');   {noi18n}
+  WriteLn('  --service-install [--fixed-password <mk>] | --service-uninstall | --service-status   (Windows, ' + _('quyền quản trị') + ')');   {noi18n}
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N]]');   {noi18n}
   WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
   WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
   WriteLn('  --connect <IP[:cổng] | ID 9 số | alias> [--password <mk>] [--fp <mã xác minh> | --trust] [--view-only]');   {noi18n}
@@ -184,6 +186,149 @@ begin
   Result := 0;
 end;
 
+{ kết quả cho giao diện gọi bằng quyền quản trị (--result-file <tệp>): dòng đầu "ok" hoặc lỗi }
+procedure WriteResult(const S: string);
+var
+  sl: TStringList;
+begin
+  if Opt('--result-file', '') = '' then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.Text := S;
+    try
+      sl.SaveToFile(Opt('--result-file', ''));
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+function CmdServiceInstall: Integer;
+var
+  err, from: string;
+begin
+  from := Opt('--from-data', '');
+  if from = '' then
+    from := DataDir;
+  if Opt('--fixed-password', '') <> '' then
+  begin
+    if Length(Opt('--fixed-password', '')) < 10 then
+    begin
+      WriteLn(StdErr, _('Mật khẩu cố định cần ít nhất 10 ký tự.'));
+      WriteResult(_('Mật khẩu cố định cần ít nhất 10 ký tự.'));
+      Exit(2);
+    end;
+    {$IFDEF WINDOWS}
+    SetEnvironmentVariableW('TDK_DATA', PWideChar(UnicodeString(from)));
+    {$ENDIF}
+    SaveFixedPassword(Opt('--fixed-password', ''));
+  end;
+  if SvcInstall(from, err) then
+  begin
+    WriteLn(_('Đã cài và chạy dịch vụ tDesKit.'));
+    WriteResult('ok');
+    Result := 0;
+  end
+  else
+  begin
+    WriteLn(StdErr, err);
+    WriteResult(err);
+    Result := 1;
+  end;
+end;
+
+function CmdServiceUninstall: Integer;
+var
+  err: string;
+begin
+  if SvcUninstall(err) then
+  begin
+    WriteLn(_('Đã gỡ dịch vụ tDesKit.'));
+    WriteResult('ok');
+    Result := 0;
+  end
+  else
+  begin
+    WriteLn(StdErr, err);
+    WriteResult(err);
+    Result := 1;
+  end;
+end;
+
+function CmdServiceStatus: Integer;
+begin
+  case SvcState of
+    -1: WriteLn('not-installed');   {noi18n}
+    0: WriteLn('stopped');          {noi18n}
+    1: WriteLn('running');          {noi18n}
+  else
+    WriteLn('pending');             {noi18n}
+  end;
+  Result := 0;
+end;
+
+{ tiến trình phụ của dịch vụ: máy chủ tDK1 chỉ nhận mật khẩu cố định, chụp / điều khiển trên desktop đang hiện, dải báo Win32 }
+function CmdServiceAgent: Integer;
+var
+  srv: THostServer;
+  o: THostOpts;
+  err, s, names: string;
+  b: TWinBanner;
+  a: TSessionInfos;
+  i: Integer;
+  started: Boolean;
+  tRetry: QWord;
+begin
+  Result := 0;
+  SvcAgentPrepare;
+  SvcLog('agent start');   {noi18n}
+  o := LoadHostOpts;
+  o.AutoAccept := False;
+  o.Unattended := True;
+  o.Listen := True;
+  srv := THostServer.Create;
+  b := TWinBanner.Create(_('Ngắt'));
+  try
+    started := False;
+    tRetry := 0;
+    while True do
+    begin
+      // cổng đang bận (bản giao diện của người dùng đang nhận kết nối) → thử lại sau
+      if not started and (GetTickCount64 - tRetry >= 5000) then
+      begin
+        tRetry := GetTickCount64;
+        started := srv.Start(o, err);
+        if started then
+        begin
+          srv.SetSessionPassword('');
+          SvcLog('agent listening, ID ' + FormatId(DeviceId(srv.Identity.Pk)));   {noi18n}
+        end
+        else
+          SvcLog('agent: ' + err);   {noi18n}
+      end;
+      while srv.PopLog(s) do
+        SvcLog(s);
+      names := '';
+      a := srv.Sessions;
+      for i := 0 to High(a) do
+        if a[i].State = ssActive then
+          names := names + IfThen(names <> '', ', ', '') + a[i].Name + ' (' + a[i].Addr + ')';
+      if names <> '' then
+        b.SetText(Format(_('%s đang điều khiển máy này – tDesKit (dịch vụ)'), [names]))
+      else
+        b.SetText('');
+      if b.TakeKick then
+        srv.KickAll;
+      Sleep(300);
+    end;
+  finally
+    b.Free;
+    srv.Free;
+  end;
+end;
+
 function CmdHost: Integer;
 var
   srv: THostServer;
@@ -243,6 +388,15 @@ begin
       Exit(1);
     end;
     srv.SetSessionPassword(pass);
+    // --present <mã tham gia>: trình chiếu cho nhiều người xem (chỉ xem, một bộ mã hoá dùng chung)
+    if Opt('--present', '') <> '' then
+      if not srv.StartPresent(Opt('--present', ''), StrToIntDef(Opt('--present-screen', '0'), 0), StrToIntDef(Opt('--quality', '1'), 1), err) then
+      begin
+        WriteLn(StdErr, err);
+        Exit(1);
+      end
+      else
+        WriteLn(_('Đang trình chiếu – người xem vào bằng ID / địa chỉ + mã tham gia.'));
     WriteLn(_('Máy này đang nhận kết nối tDesKit.'));
     WriteLn('  ', _('ID máy'), ':         ', FormatId(DeviceId(srv.Identity.Pk)));
     WriteLn('  ', _('Tên máy'), ':        ', o.Name);
@@ -306,7 +460,14 @@ var
   seq, w, h: Integer;
   frames: Integer;
   p: TStringArray;
+  files: TStringList;
+  xferWait, xferDone, pending: Boolean;
+  i: Integer;
+  xs: TXferItems;
+  js: string;
 begin
+  xferWait := False;
+  xferDone := False;
   if Pos1(1) = '' then
   begin
     WriteLn(StdErr, _('Thiếu địa chỉ máy sau --connect.'));
@@ -400,8 +561,50 @@ begin
             c.SendKey(StrToIntDef(Opt('--key', ''), 0), True);
             c.SendKey(StrToIntDef(Opt('--key', ''), 0), False);
           end;
+          // truyền tệp: --send <tệp> (nhiều lần được) · --get <đường dẫn trên máy kia> · --ls <thư mục trên máy kia>
+          files := TStringList.Create;
+          try
+            for i := 1 to ArgCount - 1 do
+              if Arg(i) = '--send' then
+                files.Add(Arg(i + 1));
+            if files.Count > 0 then
+            begin
+              if not c.HasCap('file') then
+                WriteLn(StdErr, _('Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ).'));
+              c.SendFiles(files);
+              xferWait := True;
+            end;
+          finally
+            files.Free;
+          end;
+          if Opt('--get', '') <> '' then
+          begin
+            c.RequestFile(Opt('--get', ''));
+            xferWait := True;
+          end;
+          if Opt('--ls', '') <> '' then
+            c.RequestList(Opt('--ls', ''));
         end;
-        if GetTickCount64 - tAct >= QWord(secs) * 1000 then
+        if c.PopList(js) then
+          WriteLn('ls ', js);   {noi18n}
+        // chờ truyền tệp xong (tối đa thời gian --seconds tính từ lúc vào phiên + 120 giây)
+        if xferWait then
+        begin
+          xs := c.Transfers;
+          pending := Length(xs) = 0;
+          for i := 0 to High(xs) do
+            if xs[i].State = 0 then
+              pending := True;
+          if not pending then
+          begin
+            for i := 0 to High(xs) do
+              WriteLn(IfThen(xs[i].Upload, 'sent ', 'received '), IfThen(xs[i].State = 1, 'ok ', 'fail '), xs[i].Name, ' ',   {noi18n}
+                xs[i].Size, ' ', xs[i].Path, ' ', xs[i].Err);
+            xferWait := False;
+            xferDone := True;
+          end;
+        end;
+        if (GetTickCount64 - tAct >= QWord(secs) * 1000) and (not xferWait or (GetTickCount64 - tAct >= QWord(secs + 120) * 1000)) then
           Break;
       end;
       if (last <> csActive) and (GetTickCount64 - t0 > 90000) then
@@ -603,6 +806,11 @@ begin
   else if (a = '--help') or (a = '-h') or (a = '') then
     Usage
   else if a = '--host' then Result := CmdHost
+  else if a = '--service' then Result := SvcRunDispatcher
+  else if a = '--service-agent' then Result := CmdServiceAgent
+  else if a = '--service-install' then Result := CmdServiceInstall
+  else if a = '--service-uninstall' then Result := CmdServiceUninstall
+  else if a = '--service-status' then Result := CmdServiceStatus
   else if a = '--connect' then Result := CmdConnect
   else if a = '--discover' then Result := CmdDiscover
   else if a = '--id' then Result := CmdId

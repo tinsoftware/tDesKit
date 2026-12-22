@@ -1,6 +1,0 @@
-state connecting
-state verify  id=006293338  fp=AEFX-B5BS-L34N-EENV
-state closed  id=006293338  fp=AEFX-B5BS-L34N-EENV
-Máy mới – ID 006 293 338 · mã xác minh: AEFX-B5BS-L34N-EENV
-So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust).
-Đã huỷ kết nối.

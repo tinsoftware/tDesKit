@@ -23,7 +23,8 @@ ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong
 ## 2. Màn hình chính
 
 Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm.
-Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
+Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord),
+**Ctrl+3** (tShare – trình chiếu).
 
 **Thanh đầu:** bấm **logo / tên app** (góc trái) để mở **Giới thiệu**. Bên phải: **nút phiên bản** · **Ngôn ngữ** (VI / EN) ·
 **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
@@ -60,6 +61,14 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
   rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu.
   Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.
 - Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).
+- **Chế độ dịch vụ Windows** (máy luôn bật, không ai ngồi – máy chủ, máy build, máy ở xa): đặt mật khẩu cố định rồi bấm
+  **Chạy như dịch vụ Windows…** (Windows hỏi quyền quản trị – bấm Có). tDesKit cài một dịch vụ Windows để máy này nhận kết nối bằng
+  mật khẩu cố định **cả khi màn hình khoá, ở màn hình đăng nhập, đang hiện hộp UAC, sau khi phiên Remote Desktop ngắt hoặc máy vừa
+  khởi động lại chưa ai đăng nhập**. Người điều khiển có thêm nút **Ctrl+Alt+Del** (mở khoá, đăng nhập, Trình quản lý tác vụ).
+  - Khi có người kết nối, màn hình máy này vẫn luôn hiện **dải báo có nút Ngắt** (kể cả trên màn hình khoá).
+  - Khi dịch vụ đang chạy, mật khẩu một lần tạm không dùng (dịch vụ giữ cổng nhận kết nối). Đổi mật khẩu cố định thì app hỏi cập nhật dịch vụ.
+  - Bấm lại nút **Dịch vụ Windows…** › **Gỡ dịch vụ** để gỡ (trả lại chính sách Ctrl+Alt+Del, luật tường lửa như cũ).
+  - Tệp gửi tới máy chạy dịch vụ lưu ở `C:\Users\Public\Downloads\tDesKit`; duyệt / lấy tệp chỉ trong `C:\Users\Public`.
 - **Máy điều khiển không thấy hình** (báo *Windows không cho chụp*…): máy này đang **khoá màn hình**, đang hiện hộp thoại **UAC** /
   Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua **Remote Desktop của Windows** mà cửa sổ đó bị thu nhỏ / đã đóng.
   Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này –
@@ -87,6 +96,10 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 - **Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn.
   Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.
 - Điều khiển được nhiều máy cùng lúc – mỗi máy một cửa sổ.
+- **Truyền tệp:** trong cửa sổ phiên bấm **Tệp** – trên là thư mục của máy kia (nhấp đúp để mở thư mục, **Lấy về máy này** để tải
+  tệp đã chọn), dưới là tiến độ từng tệp. **Gửi tệp sang máy kia…** hoặc **kéo thả tệp** vào cửa sổ phiên / cửa sổ Tệp. Tệp lấy về lưu ở
+  `Tải về\tDesKit` của máy này (**Mở thư mục nhận**), tệp gửi đi lưu ở `Tải về\tDesKit` của máy kia. Chỉ có khi phiên được quyền
+  điều khiển; tệp đi trong kênh đã mã hóa đầu cuối.
 - Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
 
 ## 4. tRecord – Quay màn hình (bản sơ bộ)
@@ -104,7 +117,24 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 - Tệp MP4 ghi theo kiểu phân mảnh: máy tắt đột ngột vẫn mở được phần đã quay.
 - Chưa có ở bản sơ bộ: tạm dừng / tiếp tục, âm thanh hệ thống, webcam, vẽ chú thích, phím tắt toàn hệ thống.
 
-## 5. Dòng lệnh
+## 5. tShare – Trình chiếu cho nhiều người xem
+
+Nhiều người cùng xem màn hình của bạn trong mạng nội bộ / VPN – họp nhóm, đào tạo, thuyết trình, lớp học. Người xem **chỉ xem**, không
+điều khiển, không clipboard, không tệp.
+
+1. Mở tDesKit › **tShare** (Ctrl+3). Chọn **Màn hình** và **Chất lượng hình** (*Nét chữ* khi trình chiếu tài liệu, mã nguồn).
+2. Bấm **BẮT ĐẦU TRÌNH CHIẾU**. App hiện **ID máy** và **mã tham gia** 6 số (bấm **Đổi mã** trước khi bắt đầu nếu muốn mã khác).
+3. Bấm **Sao chép lời mời** rồi gửi cho người xem. Họ mở tDesKit › tShare › **Xem trình chiếu**: chọn máy của bạn trong danh sách
+   *Máy đang trình chiếu trong mạng* (hoặc nhập ID / địa chỉ), nhập mã tham gia, bấm **Xem**.
+4. Khi đang trình chiếu, mép dưới màn hình có **dải báo "Đang trình chiếu – N người xem"** với nút Ngắt (dừng trình chiếu). Danh sách
+   **Người xem** cho phép **Ngắt người xem** từng người.
+
+- Một bộ mã hoá dùng chung cho mọi người xem – thêm người xem không làm máy trình chiếu nặng thêm. Người xem mạng chậm tự bắt lại hình
+  sau ~2 giây, không làm chậm người khác.
+- Trình chiếu và điều khiển từ xa dùng chung cổng nhận kết nối: đang trình chiếu vẫn bật / tắt nhận điều khiển ở tRemote được.
+- Đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi trình chiếu.
+
+## 6. Dòng lệnh
 
 `tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
 
@@ -116,6 +146,10 @@ tDesKit-cli --connect 432374671 --seconds 10           (dùng mật khẩu cố 
 tDesKit-cli --discover
 tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
 tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off / rdp)
+tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
+tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
+tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
+tDesKit-cli --service-install [--fixed-password <mk cố định>]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto
 ```
@@ -123,7 +157,7 @@ tDesKit-cli --selftest-crypto
 `--host` dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép;
 mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD` (không có thì app tạo mật khẩu một lần và in ra).
 
-## 6. Hỏi đáp
+## 7. Hỏi đáp
 
 - **Không tìm thấy / không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối* và bấm **Mở tường lửa…** (nếu app
   báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và `ping` địa chỉ máy kia.
@@ -131,6 +165,8 @@ mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD`
 - **Điều khiển máy ở nơi khác (ngoài mạng nội bộ)?** Hiện dùng một VPN đưa hai máy vào chung mạng (VPN công ty, Tailscale, ZeroTier,
   WireGuard…) rồi nhập **địa chỉ IP VPN** của máy kia (tìm theo ID / alias chỉ chạy trong cùng mạng con). **Không mở cổng 47590 ra
   Internet** trên router. Kết nối thẳng qua Internet bằng ID (máy chủ hẹn gặp + chuyển tiếp mã hóa đầu cuối) nằm trong lộ trình.
+- **Máy kia đang khoá màn hình / ở màn hình đăng nhập thì sao?** Cài **chế độ dịch vụ Windows** trên máy đó (mục 3) – không có dịch vụ thì
+  Windows không cho chương trình thường chụp / điều khiển màn hình khoá, UAC, Ctrl+Alt+Del.
 - **Hình bị giật?** Chọn chất lượng *Nhanh*, dùng dây mạng thay Wi-Fi, hoặc thu nhỏ cửa sổ phiên.
 - **Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển /
   ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.

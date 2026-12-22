@@ -1,4 +1,0 @@
-state connecting
-state auth  id=006293338  fp=AEFX-B5BS-L34N-EENV
-state active  id=006293338  fp=AEFX-B5BS-L34N-EENV
-stats rtt=0ms kbps=46 fps=26 frames=56 control=yes capture=gdi

@@ -37,6 +37,16 @@ function CaptureSupported(out Why: string): Boolean;
   (màn hình bảo mật), hoặc phiên Windows đang ngắt (Remote Desktop đã đóng). Code = locked | rdp-off | rdp | '' – chỉ đọc
   trạng thái, không vượt cơ chế bảo vệ của hệ điều hành }
 function DesktopReady(out Why, Code: string): Boolean;
+
+var
+  { tiến trình phụ của dịch vụ Windows (LocalSystem trong phiên console – tdk_winsvc): chụp / điều khiển được cả màn hình
+    khoá, đăng nhập, UAC bằng cách chạy ffmpeg & gửi phím trên đúng desktop đang nhận nhập (Default / Winlogon) }
+  ServiceAgentMode: Boolean = False;
+
+{ Windows: tên desktop đang nhận nhập ("Default", "Winlogon"…); '' nếu không mở được (tiến trình thường khi màn hình khoá) }
+function InputDesktopName: string;
+{ Windows, chế độ dịch vụ: gắn luồng gọi vào desktop đang nhận nhập (trước SendInput) – luồng không được có cửa sổ }
+procedure AttachInputDesktop;
 { tham số ffmpeg phần nguồn hình (trước -i … ) cho vùng R; Filter = bộ lọc cần thêm đầu chuỗi -vf (macOS cắt vùng), '' nếu không }
 function CaptureInputArgs(const R: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
 { Windows – Desktop Duplication (ddagrab): chụp theo pixel thật, không phụ thuộc DPI, dùng GPU. OutIdx = màn hình thứ mấy
@@ -399,6 +409,65 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF WINDOWS}
+function SetThreadDesktop_(h: THandle): BOOL; stdcall; external 'user32.dll' name 'SetThreadDesktop';
+
+function DeskName(h: THandle): string;
+var
+  nm: array[0..63] of WideChar;
+  need: DWORD;
+begin
+  Result := '';
+  FillChar(nm, SizeOf(nm), 0);
+  if GetUserObjectInformationW_(h, 2, @nm[0], SizeOf(nm) - 2, @need) then
+    Result := UTF8Encode(WideString(PWideChar(@nm[0])));
+end;
+
+function InputDesktopName: string;
+var
+  h: THandle;
+begin
+  Result := '';
+  h := OpenInputDesktop_(0, False, 1);
+  if h <> 0 then
+  begin
+    Result := DeskName(h);
+    CloseDesktop_(h);
+  end;
+end;
+
+threadvar
+  TvDesk: string;
+  TvTick: QWord;
+
+procedure AttachInputDesktop;
+var
+  h: THandle;
+  nm: string;
+begin
+  if not ServiceAgentMode or (GetTickCount64 - TvTick < 250) then
+    Exit;
+  TvTick := GetTickCount64;
+  h := OpenInputDesktop_(0, False, $01FF);   // GENERIC_ALL cho desktop
+  if h = 0 then
+    Exit;
+  nm := DeskName(h);
+  if (nm <> TvDesk) and SetThreadDesktop_(h) then
+    TvDesk := nm   // giữ handle mở trong lúc luồng còn gắn vào
+  else
+    CloseDesktop_(h);
+end;
+{$ELSE}
+function InputDesktopName: string;
+begin
+  Result := '';
+end;
+
+procedure AttachInputDesktop;
+begin
+end;
+{$ENDIF}
+
 function DesktopReady(out Why, Code: string): Boolean;
 {$IFDEF WINDOWS}
 var
@@ -426,6 +495,12 @@ begin
     if GetUserObjectInformationW_(h, 2, @nm[0], SizeOf(nm) - 2, @need) then   // UOI_NAME
       dn := UTF8Encode(WideString(PWideChar(@nm[0])));
     CloseDesktop_(h);
+  end;
+  if ServiceAgentMode then
+  begin
+    if (dn <> '') and not SameText(dn, 'Default') then
+      Code := 'secure';   {noi18n}  // dịch vụ chụp được cả màn hình khoá / UAC
+    Exit(True);
   end;
   if (h = 0) or ((dn <> '') and not SameText(dn, 'Default')) then
   begin

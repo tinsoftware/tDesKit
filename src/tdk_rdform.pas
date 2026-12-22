@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Math, Forms, Controls, Graphics, ExtCtrls, StdCtrls, Dialogs, LCLType, LCLIntf, Clipbrd,
-  GraphType, IntfGraphics, tdk_ui, tdk_combo, tdk_client;
+  GraphType, IntfGraphics, tdk_ui, tdk_combo, tdk_client, tdk_filesform;
 
 type
   TRemoteForm = class;
@@ -39,7 +39,8 @@ type
     Bar: TPanel;
     LblName, LblState: TLabel;
     CScreen, CQuality: TTdkCombo;
-    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain: TTdkButton;
+    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas: TTdkButton;
+    FFiles: TFilesForm;
     View: TRemoteCanvas;
     FTimer: TTimer;
     FBmp: TBitmap;
@@ -64,6 +65,9 @@ type
     procedure FitClick(Sender: TObject);
     procedure FullClick(Sender: TObject);
     procedure ClipClick(Sender: TObject);
+    procedure FilesClick(Sender: TObject);
+    procedure SasClick(Sender: TObject);
+    procedure DropFiles(Sender: TObject; const FileNames: array of string);
     procedure ByeClick(Sender: TObject);
     procedure AgainClick(Sender: TObject);
     procedure FormKeyDown_(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -290,6 +294,28 @@ begin
   BtnClip.OnClick := @ClipClick;
   BtnClip.FitWidth;
   BtnClip.Visible := False;
+  BtnFiles := TTdkButton.Create(Self);
+  BtnFiles.Parent := Bar;
+  BtnFiles.Kind := bkDark;
+  BtnFiles.Icon := 'folder-open';
+  BtnFiles.Caption := _('Tệp');
+  BtnFiles.Hint := _('Truyền tệp: xem thư mục máy kia, lấy về, gửi đi (hoặc kéo thả tệp vào cửa sổ này)');
+  BtnFiles.ShowHint := True;
+  BtnFiles.OnClick := @FilesClick;
+  BtnFiles.FitWidth;
+  BtnFiles.Visible := False;
+  BtnSas := TTdkButton.Create(Self);
+  BtnSas.Parent := Bar;
+  BtnSas.Kind := bkDark;
+  BtnSas.Icon := 'keyboard';
+  BtnSas.Caption := 'Ctrl+Alt+Del';   {noi18n}
+  BtnSas.Hint := _('Gửi Ctrl+Alt+Del (máy kia chạy chế độ dịch vụ Windows) – mở khoá màn hình, Trình quản lý tác vụ, đổi mật khẩu');
+  BtnSas.ShowHint := True;
+  BtnSas.OnClick := @SasClick;
+  BtnSas.FitWidth;
+  BtnSas.Visible := False;
+  AllowDropFiles := True;
+  OnDropFiles := @DropFiles;
   BtnAgain := TTdkButton.Create(Self);
   BtnAgain.Parent := Bar;
   BtnAgain.Kind := bkPrimary;
@@ -324,6 +350,11 @@ end;
 destructor TRemoteForm.Destroy;
 begin
   FTimer.Enabled := False;
+  if FFiles <> nil then
+  begin
+    FFiles.Detach;
+    FreeAndNil(FFiles);   // cửa sổ Tệp gắn với phiên cũ
+  end;
   if FClient <> nil then
   begin
     FClient.Disconnect;
@@ -338,6 +369,11 @@ var
   h: string;
   p: Integer;
 begin
+  if FFiles <> nil then
+  begin
+    FFiles.Detach;
+    FreeAndNil(FFiles);   // cửa sổ Tệp gắn với phiên cũ
+  end;
   if FClient <> nil then
   begin
     FClient.Disconnect;
@@ -411,6 +447,16 @@ begin
   begin
     BtnClip.SetBounds(r - BtnClip.Width, (Bar.Height - BtnClip.Height) div 2, BtnClip.Width, BtnClip.Height);
     r := BtnClip.Left - S(6);
+  end;
+  if BtnFiles.Visible then
+  begin
+    BtnFiles.SetBounds(r - BtnFiles.Width, (Bar.Height - BtnFiles.Height) div 2, BtnFiles.Width, BtnFiles.Height);
+    r := BtnFiles.Left - S(6);
+  end;
+  if BtnSas.Visible then
+  begin
+    BtnSas.SetBounds(r - BtnSas.Width, (Bar.Height - BtnSas.Height) div 2, BtnSas.Width, BtnSas.Height);
+    r := BtnSas.Left - S(6);
   end;
   CQuality.SetBounds(r - CQuality.Width, y, CQuality.Width, S(30));
   r := CQuality.Left - S(6);
@@ -537,6 +583,8 @@ begin
     if FClient.PermsChanged then
     begin
       BtnClip.Visible := FClient.CanClip;
+      BtnFiles.Visible := FClient.HasCap('file') and FClient.CanControl;
+      BtnSas.Visible := FClient.HasCap('sas') and FClient.CanControl;
       BarResize(nil);
     end;
     he := FClient.HostErr;
@@ -637,6 +685,43 @@ end;
 procedure TRemoteForm.FullClick(Sender: TObject);
 begin
   SetFull(not FFull);
+end;
+
+procedure TRemoteForm.FilesClick(Sender: TObject);
+begin
+  if FClient = nil then
+    Exit;
+  if FFiles = nil then
+    FFiles := TFilesForm.CreateFor(Self, FClient, Caption);
+  FFiles.Show;
+  FFiles.BringToFront;
+end;
+
+procedure TRemoteForm.SasClick(Sender: TObject);
+begin
+  if FClient <> nil then
+    FClient.SendSAS;
+end;
+
+procedure TRemoteForm.DropFiles(Sender: TObject; const FileNames: array of string);
+var
+  L: TStringList;
+  i: Integer;
+begin
+  if (FClient = nil) or not FClient.HasCap('file') or not FClient.CanControl then
+    Exit;
+  L := TStringList.Create;
+  try
+    for i := 0 to High(FileNames) do
+      if FileExists(FileNames[i]) then
+        L.Add(FileNames[i]);
+    if L.Count = 0 then
+      Exit;
+    FClient.SendFiles(L);
+    FilesClick(nil);   // hiện tiến độ
+  finally
+    L.Free;
+  end;
 end;
 
 procedure TRemoteForm.ClipClick(Sender: TObject);

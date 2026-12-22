@@ -15,6 +15,7 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 | GĐ | Nội dung | Trạng thái |
 |---|---|---|
 | 0.1 | Khung tKit (tGKIT, tKit Link `tdk`, bản quyền TDK / TKS, tự cập nhật, CI, phát hành `tDesKit-releases`) · **tRemote** LAN: nhận / điều khiển, mã hóa đầu cuối, mật khẩu một lần + Chấp nhận, không người trực (mật khẩu cố định), mã nhận diện + máy đã tin, chỉ xem, đổi / thu hồi quyền giữa phiên, dải báo đang bị điều khiển, nhiều màn hình, 3 mức chất lượng, clipboard chữ, tìm máy trong LAN, gõ tiếng Việt · **tRecord** sơ bộ: màn hình / vùng, chọn vùng trên màn hình, khung xuất + Vừa / Lấp / Kéo, FPS, chất lượng, MP4 phân mảnh / MKV, micro mặc định · CLI | ✔ (Windows x64 + Linux X11) |
+| 0.1.9 | **Chế độ dịch vụ Windows** (kết nối được cả khi màn hình khoá / đăng nhập / UAC, RDP ngắt, sau khởi động lại – chỉ mật khẩu cố định, dải báo Win32, Ctrl+Alt+Del qua SendSAS) · **SHARE:** truyền tệp trong phiên (gửi, duyệt, lấy về, kéo thả), **tShare** trình chiếu cho nhiều người xem (một bộ mã hoá dùng chung, mã tham gia, tìm trình chiếu trong mạng) · tKit Link: `tdk` có trong `KIT_APPS` | ✔ |
 | 0.2 | tRemote trên **macOS** (máy Mac được điều khiển: avfoundation / ScreenCaptureKit + VideoToolbox, CGEvent + quyền Trợ năng; gói `.app`), mã hóa phần cứng (NVENC / QSV / AMF / VideoToolbox), DXGI Desktop Duplication (`ddagrab`) thay gdigrab, âm thanh máy được điều khiển, truyền file trong phiên | kế hoạch |
 | 0.3 | tRecord đầy đủ: tạm dừng / tiếp tục, âm thanh hệ thống (WASAPI loopback / PulseAudio monitor), webcam PiP, vẽ chú thích, phím tắt toàn hệ thống, theo cửa sổ; **Chụp màn hình** (dùng chung `tdk_region`) + sửa ảnh, OCR | kế hoạch |
 | 0.4 | Ghi âm độc lập, Thư viện bản ghi, Truyền file độc lập, Đồng bộ clipboard nâng cao | ý tưởng |
@@ -36,13 +37,38 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
    dùng bấm tin mã nhận diện sai có thể dò mật khẩu ngoại tuyến; vì vậy mã nhận diện phải so ở lần đầu, mật khẩu một lần đổi sau mỗi lần
    mở app. Nâng cấp lên SPAKE2 / CPace khi làm kết nối Internet.
 5. **Nhập liệu:** Windows SendInput; Linux XTest (nạp động); chữ gửi dạng Unicode đã qua bộ gõ máy điều khiển (tiếng Việt).
-   Không giả lập Ctrl+Alt+Del / UAC / màn hình đăng nhập – đúng chính sách hệ điều hành.
+   Tiến trình thường không chạm được màn hình khoá / UAC / Ctrl+Alt+Del – đúng chính sách hệ điều hành. Muốn làm được thì chủ máy
+   **cài chế độ dịch vụ** (quyền quản trị): dịch vụ LocalSystem mở tiến trình phụ trong phiên console, chụp / gửi phím trên desktop đang
+   nhận nhập (Default / Winlogon), Ctrl+Alt+Del bằng `SendSAS` (chính sách SoftwareSASGeneration = Dịch vụ) – cùng cơ chế các phần mềm
+   điều khiển từ xa thương mại dùng; dịch vụ chỉ nhận mật khẩu cố định và luôn hiện dải báo.
+7. **Truyền tệp (0.1.9):** đi trong kênh tDK1 đã mã hóa (`M_FILE_*`, khung 32 KB, luồng gửi riêng), mở rộng tương thích ngược qua
+   khả năng `caps` trong `M_ACCEPT` (máy cũ bỏ qua) – không tăng `TDK_PROTO_VER`. Máy được điều khiển kiểm quyền điều khiển với từng tin;
+   chế độ dịch vụ chỉ cho duyệt trong `C:\Users\Public` (không vượt quyền người dùng).
+8. **Trình chiếu (0.1.9):** một ffmpeg cho mọi người xem (`TSharePump`), người xem mới bắt đầu ở SPS / khung khoá kế tiếp (GOP 2 giây),
+   mỗi người xem một hàng đợi gửi – chậm quá 4 MB thì bỏ bớt và bắt lại ở khung khoá sau; mã tham gia 6 số (PBKDF2 như mật khẩu),
+   chỉ xem, tối đa ~60 phiên.
 6. **Quay màn hình:** vùng quay tách khung xuất; mặc định Vừa khung (không méo); chiều chẵn tự cắt 1 px lẻ (không kéo giãn); MP4
    phân mảnh để hỏng giữa chừng vẫn mở được.
+
+## SHARE – đề xuất tiếp theo (xếp theo giá trị / công sức)
+
+| # | Tính năng | Ghi chú | Mức |
+|---|---|---|---|
+| 1 | **Gửi tệp nhanh trong LAN** (kiểu AirDrop): chọn máy tDesKit trong danh sách → máy kia hiện *Nhận / Từ chối* → tệp vào Tải về | không cần phiên điều khiển, không mật khẩu (người nhận bấm Nhận); dùng lại `tdk_xfer` + tìm máy UDP | cao |
+| 2 | **Clipboard nâng cao:** ảnh, tệp (chép ở máy này → dán ở máy kia), lịch sử clipboard của phiên | mở rộng `M_CLIP` có loại; tệp đi qua `tdk_xfer` | cao |
+| 3 | **Trình chiếu:** bút vẽ / con trỏ laser cho người trình chiếu, tạm dừng hình (che màn hình khi mở mật khẩu), chỉ chia sẻ một cửa sổ, người xem giơ tay / chat | vẽ lớp phủ trước khi mã hoá (dùng chung `tdk_region`); cửa sổ = gdigrab `title=` / ddagrab theo vùng | cao |
+| 4 | **Ghi lại buổi trình chiếu / phiên điều khiển** ra MP4 (lưu luồng H.264 đang gửi, không mã hoá lại – gần như không tốn CPU) | nối tRecord; mở bằng tMediaKit để cắt / thêm phụ đề | cao |
+| 5 | **Xem trên trình duyệt** (người xem không cần cài tDesKit): máy trình chiếu phục vụ trang + WebCodecs giải mã H.264 qua WebSocket TLS tự ký trong LAN | hợp họp nhóm đông, điện thoại / máy tính bảng xem được | trung bình |
+| 6 | **Màn hình ảo** (Virtual Display): thêm màn hình thứ 2 không cần màn hình thật (dùng iPad / laptop cũ làm màn hình phụ, máy chủ không có màn hình) | Windows cần driver IddCx đã ký (EV) – làm sau khi có chứng thư ký số; Linux: `xrandr --setmonitor` / Xvfb | thấp (chi phí ký) |
+| 7 | **Đồng bộ thư mục** giữa 2 máy (một chiều / hai chiều, theo lịch) | lõi so sánh dùng chung tFolderAudit (tKit Link) | thấp |
+| 8 | **Wake-on-LAN** máy đã tin + ghi địa chỉ MAC lúc kết nối | gói ma thuật UDP 9 trong cùng mạng con | trung bình |
+
+**Phối hợp app tKit:** tNetKit tìm thiết bị đang mở cổng 47590 → *Điều khiển bằng tDesKit* (`--connect <IP>`), Wake-on-LAN dùng chung
+· tFolderAudit kiểm thư mục chia sẻ / quyền trước khi gửi tệp lớn, đồng bộ thư mục · tMediaKit cắt, thêm phụ đề, xuất Shorts từ bản quay
+/ bản ghi trình chiếu · tVideoAuto đăng video hướng dẫn quay bằng tRecord lên YouTube · tCleanKit dọn máy từ xa (mở qua phiên điều khiển).
 
 ## Câu hỏi còn mở
 
 - Máy chủ bản quyền thêm sản phẩm **TDK**; danh sách tính năng Pro (đề xuất: nhiều phiên cùng lúc, quay không giới hạn, đặt lịch).
-- Thêm `tdk` vào `KIT_APPS` (bản gốc tFolderAudit) để app tKit khác tìm / cài được tDesKit.
 - Ký số bản Windows (Azure Trusted Signing / EV) – SmartScreen sẽ cảnh báo app điều khiển từ xa chưa ký mạnh hơn app thường.
 - Bản web `tdeskit.tinsoftware.net` (Cloudflare Worker): trang giới thiệu + SEO như các app tKit; sau này signaling.
