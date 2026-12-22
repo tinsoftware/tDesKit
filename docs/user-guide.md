@@ -16,13 +16,26 @@ with pixel-exact regions. One window, 2 modes that work today: **tRemote** remot
 - **macOS:** in development (a Mac being controlled needs the Screen Recording and Accessibility permissions).
 - **First use:** the app offers to download **ffmpeg** (about 130 MB, once) – the open-source tool that captures, encodes and decodes video.
 - **Portable on USB:** create an empty `portable.txt` next to `tDesKit.exe` → data is stored in the `data\` folder next to it.
+- **Change the install folder (Windows):** Settings › License & updates › **Install folder** › **Move…** – pick a new folder (empty,
+  or the app creates a `tDesKit` subfolder), the app copies the whole folder (settings, ffmpeg), reopens from the new place, deletes
+  the old one and fixes Desktop / Start menu shortcuts. If this computer accepts connections, click **Open firewall…** in tRemote
+  once more (the firewall rule is tied to the exe path).
 
 ## 2. Home screen
 
 Click a card to open a mode; **Home** (or Esc) goes back, each mode keeps its work.
 Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
 
-**Header** (right): **Language** (VI / EN) · **Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
+**Header:** click the **logo / app name** (top left) to open **About**. On the right: **version button** · **Language** (VI / EN) ·
+**Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
+
+The **version button** always shows the version in use; its colour shows the update status:
+- **green** ✓ – you have the latest version (click for About);
+- **orange** – a new version is available (*Version 0.1.9 available*), downloading, or downloaded and waiting for *Restart to update*
+  (click to update);
+- **red** – your version is **outdated**: the new version has been out for 30 days or you are 2 or more versions behind (hover for
+  the reason, click to update);
+- **dark** – not checked yet (auto-check off / offline) – click to check now.
 
 ## 3. tRemote – Remote desktop
 
@@ -53,6 +66,10 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
   **Unattended access**. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret.
   The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.
 - After 5 wrong passwords that address is locked for 1 minute (longer on repeat).
+- **The controlling side sees no picture** (message *Windows does not allow capture*…): this computer is **locked**, showing a **UAC** /
+  Ctrl+Alt+Del dialog, the screen is off / asleep, or the computer is used through **Windows Remote Desktop** with that window
+  minimized / closed. Windows does not let normal programs capture these screens (a security limit). Unlock / answer the dialog on
+  this computer – tDesKit **retries every 3 seconds** and the picture comes back as soon as Windows allows it, no reconnect needed.
 
 ### On the controlling computer
 
@@ -63,6 +80,11 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
    10 seconds while tRemote is open). IDs and aliases are looked up on the local network (sent on every network adapter: LAN, Wi-Fi, VPN…).
 2. Type the **Password**, choose the **Picture quality** (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code),
    tick **View only** if you only need to watch. Click **Connect**.
+   - **Remember fixed password** (on by default): after you sign in to the other computer with its **fixed password** (unattended
+     access) the app saves that password **encrypted** on this computer (with this computer's own key – copying the data folder to
+     another computer does not reveal it). Next time pick that computer in the list or type its ID / address again; the password box
+     shows *saved – leave empty* → just click **Connect**. One-time passwords are never saved; if the other computer changes its
+     password, the saved one is deleted on the first failed attempt.
 3. Connecting by IP or alias to a computer for the first time: the app shows its **Computer ID** and **verification code** – compare them with
    the other screen and click **Yes** if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.
 4. Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's **screen**
@@ -94,12 +116,13 @@ machines – no server, no account, no Internet needed. Everything (screen, mous
 `tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
 
 ```
-tDesKit-cli --host [--password <pw>] [--port 47590] [--name <name>] [--alias <alias>]
+tDesKit-cli --host [--password <pw>] [--fixed-password <fixed pw>] [--port 47590] [--name <name>] [--alias <alias>]
 tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID – verified automatically)
 tDesKit-cli --connect 192.168.1.20 --password <pw> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+tDesKit-cli --connect 432374671 --seconds 10           (uses the saved fixed password; --no-save-pass: don't save)
 tDesKit-cli --discover
 tDesKit-cli --id          (print this computer's ID)   ·   tDesKit-cli --new-id   (create a new ID)
-tDesKit-cli --screens
+tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto
 ```

@@ -26,6 +26,7 @@ type
     Fps: Integer;
     Quality: Integer;           // 0 nhanh · 1 cân bằng · 2 nét
     Listen: Boolean;            // bật nhận kết nối khi mở app
+    RememberPass: Boolean;      // (máy điều khiển) lưu mã hóa mật khẩu cố định của máy kia sau khi vào được
   end;
 
   TSessState = (ssHandshake, ssWaiting, ssActive, ssClosed);
@@ -51,7 +52,12 @@ type
     FFps, FQuality, FMaxW, FScreen: Integer;
     FProc: TProcess;
     FStopFlag: Boolean;
-    FErr: string;
+    FErr, FLastMsg: string;
+    function Launch(out OW, OH: Integer; out Enc: string): Boolean;
+    procedure ReadErr;
+    function Stream: Boolean;
+    procedure Report(const Msg: string);
+    procedure Nap(Ms: Integer);
   protected
     procedure Execute; override;
   public
@@ -188,6 +194,7 @@ begin
   Result.AllowControl := True;
   Result.AllowClipboard := False;
   Result.Unattended := False;
+  Result.RememberPass := True;
   Result.Fps := 30;
   Result.Quality := 1;
 end;
@@ -268,6 +275,7 @@ begin
     Result.AllowControl := o.Get('allowControl', Result.AllowControl);
     Result.AllowClipboard := o.Get('allowClipboard', Result.AllowClipboard);
     Result.Unattended := o.Get('unattended', Result.Unattended);
+    Result.RememberPass := o.Get('rememberPass', Result.RememberPass);   {noi18n}
     Result.Fps := o.Get('fps', Result.Fps);
     Result.Quality := o.Get('quality', Result.Quality);
     Result.Listen := o.Get('listen', Result.Listen);
@@ -292,6 +300,7 @@ begin
     j.Booleans['allowControl'] := O.AllowControl;
     j.Booleans['allowClipboard'] := O.AllowClipboard;
     j.Booleans['unattended'] := O.Unattended;
+    j.Booleans['rememberPass'] := O.RememberPass;   {noi18n}
     j.Integers['fps'] := O.Fps;
     j.Integers['quality'] := O.Quality;
     j.Booleans['listen'] := O.Listen;
@@ -459,34 +468,67 @@ begin
   end;
 end;
 
-procedure TVideoPump.Execute;
+procedure TVideoPump.ReadErr;
 var
-  args: TStringArray;
-  ow, oh, n, i, modes, attempt: Integer;
-  buf: array[0..65535] of Byte;
-  s, ff, vstart, enc: string;
-  sent, useDda: Boolean;
+  buf: array[0..4095] of Byte;
+  n: Integer;
+  s: string;
+begin
+  if FProc = nil then
+    Exit;
+  while FProc.Stderr.NumBytesAvailable > 0 do
+  begin
+    n := FProc.Stderr.Read(buf, SizeOf(buf));
+    if n <= 0 then
+      Break;
+    SetLength(s, n);
+    Move(buf, s[1], n);
+    FErr := FErr + s;
+    if Length(FErr) > 3000 then
+      FErr := Copy(FErr, Length(FErr) - 1500, 1600);
+  end;
+end;
+
+procedure TVideoPump.Nap(Ms: Integer);
+var
   t0: QWord;
 begin
-  enc := 'x264';   {noi18n}
-  ff := FFmpegExe;
-  if ff = '' then
-  begin
-    FConn.Send(M_ERROR, _('Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về.'));
+  t0 := GetTickCount64;
+  while not FStopFlag and not Terminated and not FConn.Closed and (GetTickCount64 - t0 < QWord(Ms)) do
+    Sleep(50);
+end;
+
+{ gửi thông báo cho máy điều khiển – chỉ khi khác lần trước (thử lại mỗi vài giây không làm nhiễu) }
+procedure TVideoPump.Report(const Msg: string);
+begin
+  if Msg = FLastMsg then
     Exit;
-  end;
-  // Windows: thử Desktop Duplication (ddagrab – pixel thật, không lệ thuộc DPI) trước, không được thì gdigrab
+  FLastMsg := Msg;
+  FConn.Send(M_ERROR, Msg);
+end;
+
+{ chạy ffmpeg: Windows thử Desktop Duplication (ddagrab – pixel thật) trước, không được thì gdigrab; True khi đã có byte hình đầu }
+function TVideoPump.Launch(out OW, OH: Integer; out Enc: string): Boolean;
+var
+  args: TStringArray;
+  i, modes, attempt: Integer;
+  useDda: Boolean;
+  t0: QWord;
+begin
+  Result := False;
+  Enc := 'x264';   {noi18n}
   {$IFDEF WINDOWS}
   modes := 2;
   {$ELSE}
   modes := 1;
   {$ENDIF}
+  FErr := '';
   for attempt := 1 to modes do
   begin
     useDda := (modes = 2) and (attempt = 1);
-    args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, ow, oh, useDda, FScreen);
+    args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, OW, OH, useDda, FScreen);
     FProc := TProcess.Create(nil);
-    FProc.Executable := ff;
+    FProc.Executable := FFmpegExe;
     for i := 0 to High(args) do
       FProc.Parameters.Add(args[i]);
     FProc.Options := [poUsePipes, poNoConsole];
@@ -498,109 +540,128 @@ begin
     except
       on E: Exception do
       begin
-        FErr := E.Message;
+        FErr := FErr + E.Message + LineEnding;
         FreeAndNil(FProc);
         Continue;
       end;
     end;
-    // chờ khung hình đầu (tối đa 6 giây); ffmpeg thoát trước đó = cách chụp này không chạy trên máy này
+    // chờ khung hình đầu (tối đa 6 giây); ffmpeg thoát trước đó = cách chụp này không chạy lúc này
     t0 := GetTickCount64;
     while not FStopFlag and FProc.Running and (FProc.Output.NumBytesAvailable = 0) and (GetTickCount64 - t0 < 6000) do
       Sleep(20);
-    if FStopFlag then
-      Break;
-    if FProc.Output.NumBytesAvailable > 0 then
+    if not FStopFlag and (FProc.Output.NumBytesAvailable > 0) then
     begin
-      if useDda then enc := 'dda' else enc := 'gdi';   {noi18n}
-      Break;
+      if useDda then Enc := 'dda' else Enc := 'gdi';   {noi18n}
+      {$IFDEF DARWIN}
+      Enc := 'videotoolbox';   {noi18n}
+      {$ENDIF}
+      Exit(True);
     end;
-    while FProc.Stderr.NumBytesAvailable > 0 do
-    begin
-      n := FProc.Stderr.Read(buf, SizeOf(buf));
-      if n <= 0 then
-        Break;
-      SetLength(s, n);
-      Move(buf, s[1], n);
-      FErr := Copy(FErr + s, 1, 1500);
-    end;
+    ReadErr;
     try
       if FProc.Running then
         FProc.Terminate(0);
     except
     end;
     FreeAndNil(FProc);
-  end;
-  if FStopFlag or (FProc = nil) then
-  begin
-    if not FStopFlag then
-      FConn.Send(M_ERROR, _('Không quay được màn hình máy này.') + ' ' + Trim(Copy(FErr, 1, 600)));
-    FreeAndNil(FProc);
-    Exit;
-  end;
-  FErr := '';
-  try
-    {$IFDEF DARWIN}
-    enc := 'videotoolbox';   {noi18n}
-    {$ENDIF}
-    vstart := Format('{"w":%d,"h":%d,"fps":%d,"screen":%d,"enc":"%s"}', [ow, oh, FFps, FScreen, enc]);   {noi18n}
-    if not FConn.Send(M_VIDEO_START, vstart) then
+    if FStopFlag then
       Exit;
-    sent := False;
-    while not FStopFlag and not Terminated do
+  end;
+end;
+
+{ chuyển byte hình ffmpeg → M_VIDEO tới khi dừng / mất kết nối (False) hoặc ffmpeg tự thoát (True – VD màn hình vừa khoá) }
+function TVideoPump.Stream: Boolean;
+var
+  buf: array[0..65535] of Byte;
+  n: Integer;
+  s: string;
+begin
+  Result := False;
+  FErr := '';
+  while not FStopFlag and not Terminated do
+  begin
+    n := FProc.Output.NumBytesAvailable;
+    if n > 0 then
     begin
-      n := FProc.Output.NumBytesAvailable;
+      if n > SizeOf(buf) then
+        n := SizeOf(buf);
+      n := FProc.Output.Read(buf, n);
       if n > 0 then
       begin
-        if n > SizeOf(buf) then
-          n := SizeOf(buf);
-        n := FProc.Output.Read(buf, n);
-        if n > 0 then
-        begin
-          SetLength(s, n);
-          Move(buf, s[1], n);
-          if not FConn.Send(M_VIDEO, s) then
-            Break;
-          sent := True;
-        end;
-      end
-      else
-      begin
-        if FProc.Stderr.NumBytesAvailable > 0 then
-        begin
-          n := FProc.Stderr.Read(buf, SizeOf(buf));
-          if n > 0 then
-          begin
-            SetLength(s, n);
-            Move(buf, s[1], n);
-            FErr := Copy(FErr + s, Length(FErr + s) - 1500, 1600);
-          end;
-        end;
-        if not FProc.Running then
-          Break;
-        Sleep(2);
+        SetLength(s, n);
+        Move(buf, s[1], n);
+        if not FConn.Send(M_VIDEO, s) then
+          Exit;
       end;
-    end;
-    if not FStopFlag and not FConn.Closed then
+    end
+    else
     begin
-      if FProc.Stderr.NumBytesAvailable > 0 then
+      ReadErr;
+      if not FProc.Running then
       begin
-        n := FProc.Stderr.Read(buf, SizeOf(buf));
-        if n > 0 then
-        begin
-          SetLength(s, n);
-          Move(buf, s[1], n);
-          FErr := FErr + s;
-        end;
+        ReadErr;
+        Exit(True);
       end;
-      FConn.Send(M_ERROR, _('Không quay được màn hình máy này.') + ' ' + Trim(Copy(FErr, 1, 600)));
+      Sleep(2);
     end;
-  finally
+  end;
+end;
+
+procedure TVideoPump.Execute;
+var
+  ow, oh: Integer;
+  enc, why, code, msg: string;
+  again: Boolean;
+begin
+  if FFmpegExe = '' then
+  begin
+    FConn.Send(M_ERROR, _('Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về.'));
+    Exit;
+  end;
+  // không bỏ cuộc khi chưa chụp được (màn hình khoá, hộp thoại UAC, phiên RDP ngắt…): báo rõ lý do rồi thử lại mỗi 3 giây
+  while not FStopFlag and not Terminated and not FConn.Closed do
+  begin
+    if not DesktopReady(why, code) then
+    begin
+      Report(why + ' ' + _('tDesKit tự thử lại…'));
+      Nap(3000);
+      Continue;
+    end;
+    again := False;
+    if Launch(ow, oh, enc) then
     try
-      if FProc.Running then
-        FProc.Terminate(0);
-    except
+      FLastMsg := '';
+      if not FConn.Send(M_VIDEO_START, Format('{"w":%d,"h":%d,"fps":%d,"screen":%d,"enc":"%s"}',   {noi18n}
+        [ow, oh, FFps, FScreen, enc])) then
+        Exit;
+      again := Stream;
+    finally
+      try
+        if FProc.Running then
+          FProc.Terminate(0);
+      except
+      end;
+      FreeAndNil(FProc);
+    end
+    else
+      again := True;
+    if not again or FStopFlag then
+      Exit;
+    // ffmpeg không chạy / vừa dừng: xem lại trạng thái màn hình để báo đúng nguyên nhân
+    if not DesktopReady(why, code) then
+      msg := why
+    else
+    begin
+      msg := _('Không quay được màn hình máy này.');
+      if Pos('access denied', LowerCase(FErr)) + Pos('error 5)', FErr) > 0 then   {noi18n}
+        msg := msg + ' ' + _('Windows từ chối quyền chụp: màn hình có thể đang khoá, tắt hoặc ở chế độ ngủ, hoặc máy đang được mở qua Remote Desktop của Windows mà cửa sổ đó bị thu nhỏ / đã đóng.')
+      else
+        msg := msg + ' ' + Trim(Copy(FErr, 1, 400));
+      if code = 'rdp' then   {noi18n}
+        msg := msg + ' ' + _('Máy này đang chạy trong phiên Remote Desktop – chỉ chụp được khi cửa sổ đó đang mở.');
     end;
-    FreeAndNil(FProc);
+    Report(msg + ' ' + _('tDesKit tự thử lại…'));
+    Nap(3000);
   end;
 end;
 
@@ -823,7 +884,7 @@ begin
     FServer.ClearFail(FInfo.Addr);
     if not autoIn then
     begin
-      FConn.Send(M_AUTH_RESULT, '{"ok":true,"wait":true}');   {noi18n}
+      FConn.Send(M_AUTH_RESULT, Format('{"ok":true,"wait":true,"fixed":%s}', [BoolToStr(okFixed and not okSess, 'true', 'false')]));   {noi18n}
       FServer.FLock.Enter;
       FInfo.State := ssWaiting;
       FServer.FLock.Leave;
@@ -840,7 +901,7 @@ begin
       end;
     end
     else
-      FConn.Send(M_AUTH_RESULT, '{"ok":true,"wait":false}');   {noi18n}
+      FConn.Send(M_AUTH_RESULT, Format('{"ok":true,"wait":false,"fixed":%s}', [BoolToStr(okFixed and not okSess, 'true', 'false')]));   {noi18n}
     // vào phiên
     lst := ListMonitors;
     FScreens := lst;

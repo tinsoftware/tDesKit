@@ -69,10 +69,18 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>macOS:</strong> in development (a Mac being controlled needs the Screen Recording and Accessibility permissions).</li>
 <li><strong>First use:</strong> the app offers to download <strong>ffmpeg</strong> (about 130 MB, once) – the open-source tool that captures, encodes and decodes video.</li>
 <li><strong>Portable on USB:</strong> create an empty <code>portable.txt</code> next to <code>tDesKit.exe</code> → data is stored in the <code>data\</code> folder next to it.</li>
+<li><strong>Change the install folder (Windows):</strong> Settings › License &amp; updates › <strong>Install folder</strong> › <strong>Move…</strong> – pick a new folder (empty, or the app creates a <code>tDesKit</code> subfolder), the app copies the whole folder (settings, ffmpeg), reopens from the new place, deletes the old one and fixes Desktop / Start menu shortcuts. If this computer accepts connections, click <strong>Open firewall…</strong> in tRemote once more (the firewall rule is tied to the exe path).</li>
 </ul>
 <h2 id="2-home-screen">2. Home screen</h2>
 <p>Click a card to open a mode; <strong>Home</strong> (or Esc) goes back, each mode keeps its work. Inside a mode the <strong>header</strong> has buttons to jump to the other mode – or <strong>Ctrl+1</strong> (tRemote), <strong>Ctrl+2</strong> (tRecord).</p>
-<p><strong>Header</strong> (right): <strong>Language</strong> (VI / EN) · <strong>Text size</strong> (90 – 175 %) · <strong>Guide</strong> (F1) · <strong>About</strong> · <strong>Settings</strong> (Ctrl+,).</p>
+<p><strong>Header:</strong> click the <strong>logo / app name</strong> (top left) to open <strong>About</strong>. On the right: <strong>version button</strong> · <strong>Language</strong> (VI / EN) · <strong>Text size</strong> (90 – 175 %) · <strong>Guide</strong> (F1) · <strong>About</strong> · <strong>Settings</strong> (Ctrl+,).</p>
+<p>The <strong>version button</strong> always shows the version in use; its colour shows the update status:</p>
+<ul>
+<li><strong>green</strong> ✓ – you have the latest version (click for About);</li>
+<li><strong>orange</strong> – a new version is available (<em>Version 0.1.9 available</em>), downloading, or downloaded and waiting for <em>Restart to update</em> (click to update);</li>
+<li><strong>red</strong> – your version is <strong>outdated</strong>: the new version has been out for 30 days or you are 2 or more versions behind (hover for the reason, click to update);</li>
+<li><strong>dark</strong> – not checked yet (auto-check off / offline) – click to check now.</li>
+</ul>
 <h2 id="3-tremote--remote-desktop">3. tRemote – Remote desktop</h2>
 <p>Both computers must be <strong>on the same local network</strong> (same router, or the same VPN). The connection is direct between the two machines – no server, no account, no Internet needed. Everything (screen, mouse, keys, clipboard, password) is <strong>end-to-end encrypted</strong> (X25519 + ChaCha20-Poly1305).</p>
 <h3 id="on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine">On the computer to be controlled (e.g. a Windows / Linux build machine)</h3>
@@ -87,11 +95,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>While someone is connected, a <strong>bar always on top of the screen</strong> shows who is connected, with a <strong>Disconnect</strong> button. The list <em>Connected to this computer</em> lets you <strong>Disconnect</strong> a session or <strong>Toggle control</strong> at any time.</li>
 <li><strong>Unattended access</strong> (always-on machine, nobody to click Accept): click <strong>Set fixed password…</strong> (at least 10 characters), then tick <strong>Unattended access</strong>. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret. The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.</li>
 <li>After 5 wrong passwords that address is locked for 1 minute (longer on repeat).</li>
+<li><strong>The controlling side sees no picture</strong> (message <em>Windows does not allow capture</em>…): this computer is <strong>locked</strong>, showing a <strong>UAC</strong> / Ctrl+Alt+Del dialog, the screen is off / asleep, or the computer is used through <strong>Windows Remote Desktop</strong> with that window minimized / closed. Windows does not let normal programs capture these screens (a security limit). Unlock / answer the dialog on this computer – tDesKit <strong>retries every 3 seconds</strong> and the picture comes back as soon as Windows allows it, no reconnect needed.</li>
 </ol>
 <h3 id="on-the-controlling-computer">On the controlling computer</h3>
 <ol>
 <li>Got an invitation message? Copy the whole message, click <strong>Paste invitation</strong> – the ID and password are filled in, click <strong>Connect</strong>. Or open tDesKit › <strong>tRemote</strong>, in <strong>IP address, 9-digit ID or alias</strong> type the other computer's <strong>Computer ID</strong> (recommended – the app checks that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590 write <code>address:port</code>). Or click <strong>Find computers on the network</strong> and pick one (name, ID, alias, address – the list also refreshes every 10 seconds while tRemote is open). IDs and aliases are looked up on the local network (sent on every network adapter: LAN, Wi-Fi, VPN…).</li>
-<li>Type the <strong>Password</strong>, choose the <strong>Picture quality</strong> (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code), tick <strong>View only</strong> if you only need to watch. Click <strong>Connect</strong>.</li>
+<li>Type the <strong>Password</strong>, choose the <strong>Picture quality</strong> (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code), tick <strong>View only</strong> if you only need to watch. Click <strong>Connect</strong>.<ul>
+<li><strong>Remember fixed password</strong> (on by default): after you sign in to the other computer with its <strong>fixed password</strong> (unattended access) the app saves that password <strong>encrypted</strong> on this computer (with this computer's own key – copying the data folder to another computer does not reveal it). Next time pick that computer in the list or type its ID / address again; the password box shows <em>saved – leave empty</em> → just click <strong>Connect</strong>. One-time passwords are never saved; if the other computer changes its password, the saved one is deleted on the first failed attempt.</li>
+</ul></li>
 <li>Connecting by IP or alias to a computer for the first time: the app shows its <strong>Computer ID</strong> and <strong>verification code</strong> – compare them with the other screen and click <strong>Yes</strong> if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.</li>
 <li>Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's <strong>screen</strong> (multi-monitor), <strong>Quality</strong>, <strong>1:1 / Fit window</strong>, <strong>Full screen</strong> (Ctrl+Alt+Enter to leave), <strong>Send clipboard</strong>, <strong>Disconnect</strong>. If the connection drops → <strong>Reconnect</strong>.</li>
 <li><strong>Typing Vietnamese / accented text:</strong> use the input method (Unikey, EVKey…) <strong>on the controlling computer</strong> – composed text is sent as is. Shortcuts (Ctrl+C, F5…) are sent as keys.</li>
@@ -110,12 +121,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h2 id="5-command-line">5. Command line</h2>
 <p><code>tDesKit-cli</code> (or <code>tDesKit</code> with arguments) runs without a window:</p>
-<pre><code>tDesKit-cli --host [--password &lt;pw&gt;] [--port 47590] [--name &lt;name&gt;] [--alias &lt;alias&gt;]
+<pre><code>tDesKit-cli --host [--password &lt;pw&gt;] [--fixed-password &lt;fixed pw&gt;] [--port 47590] [--name &lt;name&gt;] [--alias &lt;alias&gt;]
 tDesKit-cli --connect 432374671 --password &lt;pw&gt; --seconds 10        (9-digit ID – verified automatically)
 tDesKit-cli --connect 192.168.1.20 --password &lt;pw&gt; --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+tDesKit-cli --connect 432374671 --seconds 10           (uses the saved fixed password; --no-save-pass: don&#x27;t save)
 tDesKit-cli --discover
 tDesKit-cli --id          (print this computer&#x27;s ID)   ·   tDesKit-cli --new-id   (create a new ID)
-tDesKit-cli --screens
+tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto</code></pre>
 <p><code>--host</code> is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow access; the password comes from <code>--password</code> or the <code>TDK_PASSWORD</code> environment variable (otherwise a one-time password is generated and printed).</p>

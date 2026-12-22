@@ -69,10 +69,18 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>macOS:</strong> đang phát triển (máy Mac làm máy được điều khiển cần quyền Ghi màn hình và Trợ năng).</li>
 <li><strong>Lần đầu dùng</strong> app hỏi tải <strong>ffmpeg</strong> (khoảng 130 MB, một lần) – công cụ mã nguồn mở để quay màn hình, nén và giải mã hình.</li>
 <li><strong>Mang theo USB:</strong> tạo file trống <code>portable.txt</code> cạnh <code>tDesKit.exe</code> → dữ liệu lưu ở thư mục <code>data\</code> bên cạnh.</li>
+<li><strong>Đổi chỗ cài (Windows):</strong> Cài đặt › Bản quyền &amp; cập nhật › <strong>Thư mục cài</strong> › <strong>Di chuyển…</strong> – chọn thư mục mới (trống, hoặc app tự tạo thư mục con <code>tDesKit</code>), app chép cả thư mục (cấu hình, ffmpeg) sang, mở lại ở chỗ mới, xoá chỗ cũ và sửa lối tắt Desktop / Start menu. Máy đang nhận kết nối thì vào tRemote bấm <strong>Mở tường lửa…</strong> một lần nữa (luật tường lửa gắn với đường dẫn exe).</li>
 </ul>
 <h2 id="2-màn-hình-chính">2. Màn hình chính</h2>
 <p>Bấm một thẻ để mở chế độ; nút <strong>Trang chính</strong> (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, <strong>thanh đầu</strong> có nút chuyển thẳng sang chế độ khác – hoặc <strong>Ctrl+1</strong> (tRemote), <strong>Ctrl+2</strong> (tRecord).</p>
-<p><strong>Thanh đầu</strong> (bên phải): <strong>Ngôn ngữ</strong> (VI / EN) · <strong>Cỡ chữ</strong> (90 – 175 %) · <strong>Hướng dẫn</strong> (F1) · <strong>Giới thiệu</strong> · <strong>Cài đặt</strong> (Ctrl+,).</p>
+<p><strong>Thanh đầu:</strong> bấm <strong>logo / tên app</strong> (góc trái) để mở <strong>Giới thiệu</strong>. Bên phải: <strong>nút phiên bản</strong> · <strong>Ngôn ngữ</strong> (VI / EN) · <strong>Cỡ chữ</strong> (90 – 175 %) · <strong>Hướng dẫn</strong> (F1) · <strong>Giới thiệu</strong> · <strong>Cài đặt</strong> (Ctrl+,).</p>
+<p><strong>Nút phiên bản</strong> luôn hiện số bản đang dùng, màu cho biết tình trạng cập nhật:</p>
+<ul>
+<li><strong>xanh lá</strong> ✓ – đang dùng bản mới nhất (bấm để xem Giới thiệu);</li>
+<li><strong>cam</strong> – có bản mới (<em>Có bản 0.1.9</em>), đang tải, hoặc đã tải xong chờ <em>Khởi động lại để cập nhật</em> (bấm để cập nhật);</li>
+<li><strong>đỏ</strong> – bản đang dùng <strong>đã cũ</strong>: bản mới đã ra từ 30 ngày hoặc cách từ 2 bản trở lên (rê chuột xem lý do, bấm để cập nhật);</li>
+<li><strong>tối</strong> – chưa kiểm tra (tắt tự kiểm tra / chưa có mạng) – bấm để kiểm tra ngay.</li>
+</ul>
 <h2 id="3-tremote--điều-khiển-từ-xa">3. tRemote – Điều khiển từ xa</h2>
 <p>Hai máy <strong>cùng mạng nội bộ</strong> (cùng router, hoặc cùng VPN). Kết nối thẳng giữa hai máy, không qua máy chủ nào, không cần tài khoản, không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mật khẩu) được <strong>mã hóa đầu cuối</strong> (X25519 + ChaCha20-Poly1305).</p>
 <h3 id="trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build">Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)</h3>
@@ -87,11 +95,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Khi đang có người kết nối, <strong>dải báo luôn nổi trên cùng màn hình</strong> ghi ai đang kết nối, có nút <strong>Ngắt</strong>. Danh sách <em>Đang kết nối tới máy này</em> cho phép <strong>Ngắt phiên</strong> hoặc <strong>Bật / tắt quyền điều khiển</strong> bất cứ lúc nào.</li>
 <li><strong>Truy cập không người trực</strong> (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm <strong>Đặt mật khẩu cố định…</strong> (ít nhất 10 ký tự), rồi tích <strong>Truy cập không người trực</strong>. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu. Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.</li>
 <li>Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).</li>
+<li><strong>Máy điều khiển không thấy hình</strong> (báo <em>Windows không cho chụp</em>…): máy này đang <strong>khoá màn hình</strong>, đang hiện hộp thoại <strong>UAC</strong> / Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua <strong>Remote Desktop của Windows</strong> mà cửa sổ đó bị thu nhỏ / đã đóng. Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này – tDesKit <strong>tự thử lại mỗi 3 giây</strong>, hình hiện lại ngay khi Windows cho chụp, không cần kết nối lại.</li>
 </ol>
 <h3 id="trên-máy-điều-khiển">Trên máy điều khiển</h3>
 <ol>
 <li>Nhận được tin nhắn lời mời: sao chép cả tin nhắn, bấm <strong>Dán lời mời</strong> – app tự điền ID và mật khẩu, bấm <strong>Kết nối</strong>. Hoặc mở tDesKit › <strong>tRemote</strong>, ô <strong>Địa chỉ IP, ID 9 số hoặc alias</strong>: nhập <strong>ID máy</strong> kia (khuyên dùng – app tự kiểm máy trả lời đúng là máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi <code>địa chỉ:cổng</code>). Có thể bấm <strong>Tìm máy trong mạng</strong> rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ – app cũng tự tìm lại mỗi 10 giây khi đang mở tRemote). ID và alias được tìm trong mạng nội bộ (gửi riêng ra từng card mạng: LAN, Wi-Fi, VPN…).</li>
-<li>Nhập <strong>Mật khẩu</strong>, chọn <strong>Chất lượng hình</strong> (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn), tích <strong>Chỉ xem</strong> nếu chỉ cần xem. Bấm <strong>Kết nối</strong>.</li>
+<li>Nhập <strong>Mật khẩu</strong>, chọn <strong>Chất lượng hình</strong> (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn), tích <strong>Chỉ xem</strong> nếu chỉ cần xem. Bấm <strong>Kết nối</strong>.<ul>
+<li><strong>Nhớ mật khẩu cố định</strong> (mặc định bật): vào được máy kia bằng <strong>mật khẩu cố định</strong> (truy cập không người trực) thì app lưu mật khẩu đó <strong>đã mã hóa</strong> trên máy này (khoá riêng của máy – chép thư mục dữ liệu sang máy khác cũng không mở được). Lần sau chọn máy đó trong danh sách hoặc gõ lại ID / địa chỉ, ô mật khẩu ghi <em>đã lưu – để trống</em> → bấm <strong>Kết nối</strong> luôn. Mật khẩu một lần không bao giờ lưu; máy kia đổi mật khẩu thì lần sai đầu tiên app tự xoá mật khẩu đã lưu.</li>
+</ul></li>
 <li>Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện <strong>ID máy</strong> và <strong>mã xác minh</strong> của máy kia – so với màn hình máy kia, khớp thì bấm <strong>Có</strong>. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.</li>
 <li>Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn <strong>màn hình</strong> của máy kia (khi có nhiều màn hình), <strong>Chất lượng</strong>, <strong>1:1 / Vừa cửa sổ</strong>, <strong>Toàn màn hình</strong> (Ctrl+Alt+Enter để thoát), <strong>Gửi clipboard</strong>, <strong>Ngắt</strong>. Mất kết nối → nút <strong>Kết nối lại</strong>.</li>
 <li><strong>Gõ tiếng Việt:</strong> dùng bộ gõ (Unikey, EVKey…) <strong>trên máy điều khiển</strong> – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn. Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.</li>
@@ -110,12 +121,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h2 id="5-dòng-lệnh">5. Dòng lệnh</h2>
 <p><code>tDesKit-cli</code> (hoặc <code>tDesKit</code> kèm tham số) chạy không cần cửa sổ:</p>
-<pre><code>tDesKit-cli --host [--password &lt;mk&gt;] [--port 47590] [--name &lt;tên&gt;] [--alias &lt;alias&gt;]
+<pre><code>tDesKit-cli --host [--password &lt;mk&gt;] [--fixed-password &lt;mk cố định&gt;] [--port 47590] [--name &lt;tên&gt;] [--alias &lt;alias&gt;]
 tDesKit-cli --connect 432374671 --password &lt;mk&gt; --seconds 10        (ID 9 số – tự xác minh)
 tDesKit-cli --connect 192.168.1.20 --password &lt;mk&gt; --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+tDesKit-cli --connect 432374671 --seconds 10           (dùng mật khẩu cố định đã lưu; --no-save-pass: không lưu)
 tDesKit-cli --discover
 tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
-tDesKit-cli --screens
+tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off / rdp)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto</code></pre>
 <p><code>--host</code> dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ <code>--password</code> hoặc biến môi trường <code>TDK_PASSWORD</code> (không có thì app tạo mật khẩu một lần và in ra).</p>

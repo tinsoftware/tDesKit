@@ -152,7 +152,7 @@ function CmdScreens: Integer;
 var
   m: TMonitorList;
   i: Integer;
-  why: string;
+  why, code: string;
 begin
   m := ListMonitors;
   if Length(m) = 0 then
@@ -176,6 +176,11 @@ begin
   else
     for i := 0 to High(m) do
       WriteLn(i, #9, m[i].W, 'x', m[i].H, #9, m[i].X, ',', m[i].Y, #9, IfThen(m[i].Primary, _('chính'), ''), #9, m[i].Name);
+  // trạng thái chụp lúc này (Windows: khoá màn hình / UAC / phiên RDP ngắt) – ra stderr để --json vẫn sạch
+  if not DesktopReady(why, code) then
+    WriteLn(StdErr, 'desktop=', code, #9, why)   {noi18n}
+  else if code <> '' then
+    WriteLn(StdErr, 'desktop=', code);   {noi18n}
   Result := 0;
 end;
 
@@ -215,6 +220,18 @@ begin
     WriteLn(StdErr, _('Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này.'));
   o.AllowControl := not Flag('--view-only');
   o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
+  // --fixed-password: đặt mật khẩu cố định (truy cập không người trực, lưu khoá PBKDF2 mã hóa) – như tích trong tRemote
+  if Opt('--fixed-password', '') <> '' then
+  begin
+    if Length(Opt('--fixed-password', '')) < 10 then
+    begin
+      WriteLn(StdErr, _('Mật khẩu cố định cần ít nhất 10 ký tự.'));
+      Exit(2);
+    end;
+    SaveFixedPassword(Opt('--fixed-password', ''));
+    o.Unattended := True;
+    SaveHostOpts(o);
+  end;
   pass := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
   if pass = '' then
     pass := NewSessionPassword;
@@ -303,6 +320,14 @@ begin
     c.Host := host;
     c.Port := port;
     c.Password := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
+    // không nhập mật khẩu: dùng mật khẩu cố định đã lưu (mã hóa) của máy đã tin khớp địa chỉ / ID / tên
+    if c.Password = '' then
+    begin
+      c.Password := SavedPasswordFor(Pos1(1));
+      if c.Password <> '' then
+        WriteLn(_('Dùng mật khẩu đã lưu cho máy này.'));
+    end;
+    c.RememberPass := not Flag('--no-save-pass');
     c.ViewOnly := Flag('--view-only');
     c.TrustNew := Flag('--trust');
     c.ExpectFp := Opt('--fp', '');

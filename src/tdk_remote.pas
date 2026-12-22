@@ -49,7 +49,7 @@ type
     LstSess: TListBox;
     MemoLog: TMemo;
     EAddr, EPass: TEdit;
-    XViewOnly: TCheckBox;
+    XViewOnly, XRemember: TCheckBox;
     CQuality: TTdkCombo;
     BtnConnect, BtnFind: TTdkButton;
     LstHosts: TListBox;
@@ -88,6 +88,7 @@ type
     procedure WorkFind;
     procedure FindDone(Ok: Boolean; const Err: string);
     procedure AddrKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure AddrChange(Sender: TObject);
     procedure Poll(Sender: TObject);
     procedure AskAccept(AId: Integer);
     procedure ShowInfo;
@@ -438,6 +439,7 @@ begin
   EAddr.Parent := PR;
   EAddr.SetBounds(x + S(8), y + S(28), S(260), S(22));
   EAddr.OnKeyDown := @AddrKey;
+  EAddr.OnChange := @AddrChange;
   Lbl(PR, _('Mật khẩu'), x + S(300), y, S(160), ClrText);
   EPass := TEdit.Create(Self);
   EPass.Parent := PR;
@@ -456,8 +458,14 @@ begin
   XViewOnly := TCheckBox.Create(Self);
   XViewOnly.Parent := PR;
   XViewOnly.Caption := _('Chỉ xem (không điều khiển)');
-  XViewOnly.SetBounds(x + S(220), y + S(28), S(260), S(24));
-  y := y + S(70);
+  XViewOnly.SetBounds(x + S(220), y + S(18), S(260), S(24));
+  XRemember := TCheckBox.Create(Self);
+  XRemember.Parent := PR;
+  XRemember.Caption := _('Nhớ mật khẩu cố định (mã hóa trên máy này)');
+  XRemember.Hint := _('Vào được bằng mật khẩu cố định của máy kia → lưu mã hóa, lần sau để trống ô mật khẩu là kết nối. Mật khẩu một lần không lưu.');
+  XRemember.ShowHint := True;
+  XRemember.SetBounds(x + S(220), y + S(42), S(300), S(24));
+  y := y + S(74);
   BtnConnect := Btn(PR, _('Kết nối'), 'plug', bkPrimary, @ConnectClick);
   BtnConnect.SetBounds(x, y, BtnConnect.Width, BtnConnect.Height);
   BtnFind := Btn(PR, _('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
@@ -484,6 +492,8 @@ begin
   XControl.OnChange := @OptsChange;
   XClip.OnChange := @OptsChange;
   XUnattended.OnChange := @UnattendedChange;
+  XRemember.Checked := FOpts.RememberPass;
+  XRemember.OnChange := @OptsChange;
   FillHosts;
   ShowInfo;
   if FOpts.Listen then
@@ -629,6 +639,7 @@ begin
   FOpts.AllowControl := XControl.Checked;
   FOpts.AllowClipboard := XClip.Checked;
   FOpts.Unattended := XUnattended.Checked;
+  FOpts.RememberPass := XRemember.Checked;
   SaveHostOpts(FOpts);
   FServer.SetOpts(FOpts);
 end;
@@ -896,7 +907,7 @@ begin
     EAddr.SetFocus;
     Exit;
   end;
-  if EPass.Text = '' then
+  if (EPass.Text = '') and (SavedPasswordFor(EAddr.Text) = '') then
   begin
     Fail(_('Nhập mật khẩu hiện trên máy kia.'));
     EPass.SetFocus;
@@ -908,10 +919,24 @@ end;
 procedure TRemoteView.ConnectGo(Sender: TObject);
 var
   f: TRemoteForm;
+  pw: string;
 begin
-  f := TRemoteForm.CreateSession(Application, Trim(EAddr.Text), EPass.Text, XViewOnly.Checked, CQuality.ItemIndex);
+  pw := EPass.Text;
+  if pw = '' then
+    pw := SavedPasswordFor(EAddr.Text);   // mật khẩu cố định đã lưu (mã hóa) của máy đã tin
+  f := TRemoteForm.CreateSession(Application, Trim(EAddr.Text), pw, XViewOnly.Checked, CQuality.ItemIndex, XRemember.Checked);
   f.Show;
   EPass.Text := '';
+  AddrChange(nil);
+end;
+
+{ máy đã tin có mật khẩu đã lưu → ô mật khẩu ghi "đã lưu", để trống là dùng }
+procedure TRemoteView.AddrChange(Sender: TObject);
+begin
+  if SavedPasswordFor(EAddr.Text) <> '' then
+    EPass.TextHint := _('đã lưu – để trống')
+  else
+    EPass.TextHint := '';
 end;
 
 procedure TRemoteView.AddrKey(Sender: TObject; var Key: Word; Shift: TShiftState);

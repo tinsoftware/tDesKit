@@ -95,7 +95,9 @@ type
     ActiveView: TModeView;
     // tự cập nhật (quy tắc chung tKit – tdk_update)
     HdrBar: TPanel;
-    BtnUpd, BtnCheck: TTdkButton;
+    BtnVer, BtnCheck: TTdkButton;   // BtnVer: nút phiên bản cố định (tGKIT mục 5) – xanh / cam / đỏ
+    FVerFull, FVerShort: string;
+    FVerCompact: Boolean;
     BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings: TTdkButton;
     LangMenu, ZoomMenu: TTdkPopup;
     StatusBar: TPanel;
@@ -135,6 +137,8 @@ type
     procedure ZoomPick(Sender: TObject);
     procedure HelpClick(Sender: TObject);
     procedure AboutClick(Sender: TObject);
+    procedure RefreshVerBtn;
+    procedure LayoutHeaderOnce;
     procedure SettingsClick(Sender: TObject);
     procedure RelaunchApp(Sender: TObject);
     procedure AskRelaunch;
@@ -152,7 +156,7 @@ implementation
 
 uses
   StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
-  tkit_link;
+  tkit_link, tdk_move;
 
 type
   { hỏi máy chủ cập nhật / tải gói cập nhật trong luồng nền – giao diện hỏi Finished theo bộ đếm giờ }
@@ -653,12 +657,15 @@ begin
     mi.OnClick := @ZoomPick;
     ZoomMenu.Items.Add(mi);
   end;
-  BtnUpd := TTdkButton.Create(Self);
-  BtnUpd.Parent := HdrBar;
-  BtnUpd.Kind := bkWarn;
-  BtnUpd.Icon := 'cloud-download';
-  BtnUpd.OnClick := @UpdClick;
-  BtnUpd.Visible := False;
+  // Chuẩn tKit 12/2026: bấm logo = Giới thiệu · nút phiên bản luôn hiện, đầu dãy nút bên phải
+  Header.OnLogoClick := @AboutClick;
+  Header.Hint := Format(_('Giới thiệu %s'), [AppName]);
+  Header.ShowHint := True;
+  BtnVer := TTdkButton.Create(Self);
+  BtnVer.Parent := HdrBar;
+  BtnVer.Kind := bkGhost;
+  BtnVer.ShowHint := True;
+  BtnVer.OnClick := @UpdClick;
   UpdTimer := TTimer.Create(Self);
   UpdTimer.Interval := 300;
   UpdTimer.Enabled := False;
@@ -969,12 +976,19 @@ end;
 { mở bằng "tDesKit <file>" (Explorer › Mở bằng) → vào đúng chế độ sau khi cửa sổ hiện }
 procedure TMainForm.FormShowFirst(Sender: TObject);
 var
+  mv: string;
   L: TStringList;
   i: Integer;
   m: TMode;
 begin
   OnShow := nil;
   CleanTemp;
+  // vừa Di chuyển… thư mục cài (Chuẩn tKit 12/2026): dọn chỗ cũ, sửa lối tắt, nhắc mở lại tường lửa (luật gắn với đường dẫn exe)
+  mv := HandleMovedFrom;
+  if mv <> '' then
+    MessageDlg(AppName, Format(_('Đã chuyển %s từ %s tới %s.'), [AppName, mv, InstallDirNow]) + LineEnding + LineEnding +
+      _('Windows: luật tường lửa gắn với đường dẫn cũ – vào tRemote bấm "Mở tường lửa…" một lần nữa nếu máy này nhận kết nối.'),
+      mtInformation, [mbOK], 0);
   // tự kiểm tra bản mới khi mở app – tối đa 1 lần / ngày, im lặng nếu lỗi mạng
   if UpdateCheckDue and (GetEnvironmentVariable('TDK_OPEN') = '') and (GetEnvironmentVariable('TDK_DLG') = '') then
     StartCheck(True);
@@ -990,7 +1004,7 @@ begin
     L := TStringList.Create;
     try
       for i := 1 to ArgCount do
-        if FileExists(Arg(i)) or DirectoryExists(Arg(i)) then
+        if (FileExists(Arg(i)) or DirectoryExists(Arg(i))) and not IsMovedFromValue(i) then
           L.Add(Arg(i));
       if L.Count > 0 then
         OpenDropped(L);
@@ -1083,17 +1097,37 @@ end;
 
 procedure TMainForm.LayoutHeader;
 var
+  k: Integer;
+begin
+  if FVerFull = '' then
+    RefreshVerBtn;
+  // nút phiên bản đầy đủ chữ; thiếu chỗ (thanh chế độ phải thu gọn) → chỉ còn biểu tượng + số phiên bản
+  FVerCompact := False;
+  LayoutHeaderOnce;
+  Header.Canvas.Font.Name := UIFontBody;
+  Header.Canvas.Font.Size := FS(8);
+  k := Header.ClientWidth - HdrBar.Width - S(16) - (S(66) + Max(S(130), Header.Canvas.TextWidth(Header.SubTitle)) + S(24));
+  if (Switch <> nil) and (k < Switch.NeededWidth(False)) and (FVerShort <> FVerFull) then
+  begin
+    FVerCompact := True;
+    LayoutHeaderOnce;
+  end;
+end;
+
+procedure TMainForm.LayoutHeaderOnce;
+var
   x, k: Integer;
   b: TTdkButton;
   bs: array[0..4] of TTdkButton;
 begin
   x := S(12);
-  if BtnUpd.Visible then
-  begin
-    BtnUpd.FitWidth;
-    BtnUpd.SetBounds(x, (Header.Height - BtnUpd.Height) div 2, BtnUpd.Width, BtnUpd.Height);
-    x := x + BtnUpd.Width + S(8);
-  end;
+  if FVerCompact then
+    BtnVer.Caption := FVerShort
+  else
+    BtnVer.Caption := FVerFull;
+  BtnVer.FitWidth;
+  BtnVer.SetBounds(x, (Header.Height - BtnVer.Height) div 2, BtnVer.Width, BtnVer.Height);
+  x := x + BtnVer.Width + S(12);
   bs[0] := BtnLang;
   bs[1] := BtnZoom;
   bs[2] := BtnHelp;
@@ -1210,6 +1244,7 @@ end;
 procedure TMainForm.AboutClick(Sender: TObject);
 begin
   ShowAbout(Self, @CheckClick, @HelpClick);
+  RefreshVerBtn;
 end;
 
 procedure TMainForm.SettingsClick(Sender: TObject);
@@ -1291,9 +1326,89 @@ begin
   StartCheck(False);
 end;
 
+{ nút phiên bản (tGKIT mục 5 – Chuẩn tKit 12/2026): chữ, màu, gợi ý theo tình trạng cập nhật }
+procedure TMainForm.RefreshVerBtn;
+var
+  lv, chk: string;
+  st: TUpdState;
+begin
+  if BtnVer = nil then
+    Exit;
+  lv := UpdLatestKnown;
+  chk := UpdLastChecked;
+  st := UpdState;
+  FVerShort := AppVersion;
+  if UpdZip <> '' then
+  begin
+    BtnVer.Kind := bkWarn;
+    BtnVer.Icon := 'rotate-cw';
+    FVerFull := _('Khởi động lại để cập nhật');
+    BtnVer.Hint := Format(_('Đã tải bản %s – bấm để khởi động lại và dùng bản mới (đang dùng %s).'), [UpdInfo.Version, AppVersion]);
+  end
+  else if UpdThread is TUpdDownloadThread then
+  begin
+    BtnVer.Kind := bkWarn;
+    BtnVer.Icon := 'cloud-download';
+    FVerFull := Format(_('Đang tải %s…'), [UpdInfo.Version]);
+    BtnVer.Hint := Format(_('Đang tải bản %s ở nền (đang dùng %s).'), [UpdInfo.Version, AppVersion]);
+  end
+  else
+    case st of
+      usLatest:
+        begin
+          BtnVer.Kind := bkOk;
+          BtnVer.Icon := 'check';
+          FVerFull := AppVersion;
+          BtnVer.Hint := Format(_('Đang dùng bản mới nhất (%s) · kiểm tra lúc %s – bấm để xem Giới thiệu.'), [AppVersion, chk]);
+        end;
+      usNew:
+        begin
+          BtnVer.Kind := bkWarn;
+          BtnVer.Icon := 'cloud-download';
+          FVerFull := Format(_('Có bản %s'), [lv]);
+          FVerShort := lv;
+          BtnVer.Hint := Format(_('Có bản mới %s (đang dùng %s) – bấm để xem có gì mới và cập nhật.'), [lv, AppVersion]);
+        end;
+      usOld:
+        begin
+          BtnVer.Kind := bkErr;
+          BtnVer.Icon := 'triangle-alert';
+          FVerFull := Format(_('%s · đã cũ'), [AppVersion]);
+          BtnVer.Hint := UpdOldReason + ' ' + _('Bấm để cập nhật.');
+        end;
+    else
+      begin
+        BtnVer.Kind := bkGhost;
+        BtnVer.Icon := 'refresh-cw';
+        FVerFull := AppVersion;
+        BtnVer.Hint := Format(_('Phiên bản %s · chưa kiểm tra bản mới – bấm để kiểm tra ngay.'), [AppVersion]);
+      end;
+    end;
+  if Header <> nil then
+    LayoutHeader;
+  BtnVer.Invalidate;
+end;
+
 procedure TMainForm.UpdClick(Sender: TObject);
 begin
-  OfferUpdate;
+  if UpdZip <> '' then
+  begin
+    ApplyDownloaded;
+    Exit;
+  end;
+  if UpdThread <> nil then
+    Exit;   // đang kiểm tra / đang tải
+  case UpdState of
+    usLatest:
+      AboutClick(nil);
+    usNew, usOld:
+      if UpdInfo.Ok and UpdInfo.Newer then
+        OfferUpdate
+      else
+        StartCheck(False);
+  else
+    StartCheck(False);
+  end;
 end;
 
 procedure TMainForm.UpdTick(Sender: TObject);
@@ -1315,7 +1430,11 @@ begin
     UpdTimer.Enabled := False;
     Screen.Cursor := crDefault;
     if UpdInfo.Ok then
+    begin
       MarkUpdateChecked;
+      RememberLatest(UpdInfo);
+    end;
+    RefreshVerBtn;
     if not UpdInfo.Ok then
     begin
       if not UpdSilent then
@@ -1328,9 +1447,6 @@ begin
         MessageDlg(AppName, Format(_('Bạn đang dùng bản mới nhất (%s).'), [AppVersion]), mtInformation, [mbOK], 0);
       Exit;
     end;
-    BtnUpd.Caption := Format(_('Có bản %s'), [UpdInfo.Version]);
-    BtnUpd.Visible := True;
-    LayoutHeader;
     // tự kiểm tra: bản người dùng đã chọn "Bỏ qua" thì chỉ hiện nút, không bật hộp thoại
     if UpdSilent and (UpdInfo.Version = UpdateSkipped) then
       Exit;
@@ -1349,6 +1465,9 @@ begin
     UpdTimer.Enabled := False;
     Screen.Cursor := crDefault;
     Caption := AppName + ' – ' + _(AppTagline);
+    if not ok then
+      UpdZip := '';
+    RefreshVerBtn;
     if ok then
       ApplyDownloaded;
   end;
@@ -1388,6 +1507,7 @@ begin
   UpdTimer.Enabled := True;
   Screen.Cursor := crAppStart;
   Caption := AppName + ' – ' + Format(_('Đang tải bản %s…'), [UpdInfo.Version]);
+  RefreshVerBtn;
 end;
 
 { đã tải xong: hỏi lưu việc đang làm, thay file app, mở lại }
@@ -1397,7 +1517,7 @@ var
 begin
   if (ActiveView <> nil) and not ActiveView.CanLeave then
   begin
-    MessageDlg(AppName, _('Đã tải bản mới – bản cập nhật sẽ được cài khi bạn bấm lại nút Có bản mới.'), mtInformation, [mbOK], 0);
+    MessageDlg(AppName, _('Đã tải bản mới – bấm nút "Khởi động lại để cập nhật" trên thanh đầu khi sẵn sàng.'), mtInformation, [mbOK], 0);
     Exit;
   end;
   StopPlay;

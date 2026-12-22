@@ -72,7 +72,7 @@ type
     FHostFp, FHostId, FHostName, FHostOS, FHostVer, FEnc: string;
     FScreens: TMonitorList;
     FScreen: Integer;
-    FCanControl, FCanClip: Boolean;
+    FCanControl, FCanClip, FUsedFixed: Boolean;
     FDecoder: TDecoder;
     FSave: TFileStream;
     FClipIn: string;
@@ -101,6 +101,7 @@ type
     ViewOnly: Boolean;
     Fps, Quality, MaxW: Integer;
     TrustNew: Boolean;        // (dòng lệnh) tin luôn máy mới
+    RememberPass: Boolean;    // vào bằng mật khẩu cố định → lưu mã hóa (saved_pass.dat) cho lần sau
     ExpectFp: string;         // (dòng lệnh) mã xác minh 80 bit phải khớp
     ExpectId: string;         // ID 9 số người dùng gõ – khoá máy kia phải khớp (tự xác minh, không hỏi)
     SaveFile: string;         // (dòng lệnh / thử) ghi luồng H.264 nhận được
@@ -134,6 +135,7 @@ type
     function PermsChanged: Boolean;
     function Grab(var Buf: TBytes; var Seq: Integer; out W, H: Integer): Boolean;
     property HostFp: string read FHostFp;
+    property UsedFixedPassword: Boolean read FUsedFixed;
     property HostId: string read FHostId;
     property Encoder: string read FEnc;
     property HostName: string read FHostName;
@@ -410,6 +412,7 @@ begin
   Quality := 1;
   MaxW := 1920;
   MyName := LocalMachineName;
+  RememberPass := True;
   FCanControl := False;
   FRtt := -1;
 end;
@@ -858,7 +861,7 @@ var
   err, p, k1, k2, proof: string;
   t: Byte;
   d: TJSONData;
-  ok, wait: Boolean;
+  ok, wait, fixed: Boolean;
   retry: Integer;
   ts: QWord;
   i: Integer;
@@ -937,6 +940,7 @@ begin
     end;
     ok := False;
     wait := False;
+    fixed := False;
     retry := 0;
     err := '';
     try
@@ -946,6 +950,7 @@ begin
         begin
           ok := TJSONObject(d).Get('ok', False);
           wait := TJSONObject(d).Get('wait', False);
+          fixed := TJSONObject(d).Get('fixed', False);
           err := TJSONObject(d).Get('err', '');
           retry := TJSONObject(d).Get('retry', 0);
         end;
@@ -959,9 +964,16 @@ begin
       if err = 'blocked' then
         SetState(csClosed, Format(_('Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây.'), [retry]))
       else
+      begin
+        ForgetPassword(FHostFp);   // mật khẩu đã lưu không còn đúng (chủ máy đã đổi)
         SetState(csClosed, _('Sai mật khẩu.'));
+      end;
       Exit;
     end;
+    // mật khẩu cố định (không người trực): lưu mã hóa để lần sau khỏi gõ; mật khẩu một lần thì không lưu
+    if fixed and RememberPass then
+      SavePassword(FHostFp, Password);
+    FUsedFixed := fixed;
     RememberHost(FHostFp, FHostName, Host + ':' + IntToStr(Port), FHostId);   // chỉ nhớ máy khi đã vào được (mật khẩu đúng)
     FSender := TClientSender.Create(Self);
     if wait then

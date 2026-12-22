@@ -30,8 +30,13 @@ type
     AssetSize: Int64;
     Sha256: string;         // chữ thường hex, '' nếu GitHub không ghi
     Source: string;         // nguồn đã trả lời (URL)
+    Published: string;      // ngày phát hành yyyy-mm-dd (published_at) – nút phiên bản tô đỏ khi bản mới đã ra ≥ 30 ngày
     Err: string;
   end;
+
+  { tình trạng cập nhật cho nút phiên bản (tGKIT mục 5 – Chuẩn tKit 12/2026):
+    usLatest xanh · usNew cam (có bản mới) · usOld đỏ (bản mới đã ra ≥ 30 ngày hoặc cách ≥ 2 bản) · usUnknown chưa kiểm tra }
+  TUpdState = (usUnknown, usLatest, usNew, usOld);
 
 { so phiên bản: -1 nếu A < B, 0 bằng, 1 lớn hơn ('v1.2.10' > '1.2.9') }
 function CompareVersion(const A, B: string): Integer;
@@ -60,6 +65,14 @@ function UpdateCheckDue: Boolean;
 procedure MarkUpdateChecked;
 function UpdateSkipped: string;
 procedure SkipUpdateVersion(const V: string);
+{ nhớ bản mới nhất + ngày phát hành sau mỗi lần kiểm tra (update.ini: latest, pub) – tô màu nút phiên bản ngay khi mở app }
+procedure RememberLatest(const Info: TUpdateInfo);
+function UpdLatestKnown: string;
+{ lần kiểm tra gần nhất "dd/mm/yyyy hh:nn" ('' = chưa) }
+function UpdLastChecked: string;
+function UpdState: TUpdState;
+{ lý do "đã cũ": "Bản 0.1.9 đã ra 45 ngày…" / "cách 3 bản" }
+function UpdOldReason: string;
 
 implementation
 
@@ -318,10 +331,12 @@ begin
       Result.Version := o.Get('tag_name', '');
       Result.PageUrl := o.Get('html_url', '');
       Result.Notes := LeftStr(o.Get('body', ''), 6000);
+      Result.Published := Copy(o.Get('published_at', ''), 1, 10);
     end
     else if o.Find('version') <> nil then
     begin
       Result.Version := o.Get('version', '');
+      Result.Published := Copy(o.Get('published', o.Get('date', '')), 1, 10);
       Result.PageUrl := o.Get('page', '');
       Result.Notes := LeftStr(o.Get('notes', ''), 6000);
     end
@@ -807,6 +822,93 @@ end;
 procedure SkipUpdateVersion(const V: string);
 begin
   IniSet('skip', V);
+end;
+
+procedure RememberLatest(const Info: TUpdateInfo);
+begin
+  if not Info.Ok then
+    Exit;
+  IniSet('latest', Info.Version);
+  IniSet('pub', Info.Published);
+end;
+
+function UpdLatestKnown: string;
+begin
+  Result := IniGet('latest', '');
+end;
+
+function UpdLastChecked: string;
+var
+  last: Double;
+begin
+  last := StrToFloatDef(IniGet('last', '0'), 0, DotFmt);
+  if last <= 0 then
+    Result := ''
+  else
+    Result := FormatDateTime('dd/mm/yyyy hh:nn', last);
+end;
+
+{ số bản cách nhau: cùng số chính & phụ thì hiệu số bản sửa, khác thì tính 1 bản }
+function VerGap(const ANew, ACur: string): Integer;
+var
+  a, b: TStringArray;
+  na, nb: string;
+begin
+  na := ANew;
+  nb := ACur;
+  if (na <> '') and (na[1] in ['v', 'V']) then Delete(na, 1, 1);
+  if (nb <> '') and (nb[1] in ['v', 'V']) then Delete(nb, 1, 1);
+  a := na.Split(['.']);
+  b := nb.Split(['.']);
+  if (Length(a) >= 3) and (Length(b) >= 3) and (a[0] = b[0]) and (a[1] = b[1]) then
+    Result := StrToIntDef(a[2], 0) - StrToIntDef(b[2], 0)
+  else
+    Result := 1;
+end;
+
+function PubDays: Integer;
+var
+  v: string;
+begin
+  Result := -1;
+  v := IniGet('pub', '');
+  if Length(v) = 10 then
+    try
+      Result := Trunc(Date - EncodeDate(StrToInt(Copy(v, 1, 4)), StrToInt(Copy(v, 6, 2)), StrToInt(Copy(v, 9, 2))));
+    except
+      Result := -1;
+    end;
+end;
+
+function UpdState: TUpdState;
+var
+  lv: string;
+begin
+  lv := UpdLatestKnown;
+  if lv = '' then
+    Exit(usUnknown);
+  if CompareVersion(lv, AppVersion) <= 0 then
+    Exit(usLatest);
+  if (PubDays >= 30) or (VerGap(lv, AppVersion) >= 2) then
+    Result := usOld
+  else
+    Result := usNew;
+end;
+
+function UpdOldReason: string;
+var
+  d, g: Integer;
+  lv: string;
+begin
+  lv := UpdLatestKnown;
+  d := PubDays;
+  g := VerGap(lv, AppVersion);
+  if d >= 30 then
+    Result := Format(_('Bản %s đã ra %d ngày mà máy này chưa cập nhật.'), [lv, d])
+  else if g >= 2 then
+    Result := Format(_('Bản đang dùng (%s) cách bản mới nhất (%s) %d bản.'), [AppVersion, lv, g])
+  else
+    Result := '';
 end;
 
 end.

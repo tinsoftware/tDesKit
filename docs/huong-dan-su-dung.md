@@ -16,13 +16,23 @@ ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong
 - **macOS:** đang phát triển (máy Mac làm máy được điều khiển cần quyền Ghi màn hình và Trợ năng).
 - **Lần đầu dùng** app hỏi tải **ffmpeg** (khoảng 130 MB, một lần) – công cụ mã nguồn mở để quay màn hình, nén và giải mã hình.
 - **Mang theo USB:** tạo file trống `portable.txt` cạnh `tDesKit.exe` → dữ liệu lưu ở thư mục `data\` bên cạnh.
+- **Đổi chỗ cài (Windows):** Cài đặt › Bản quyền & cập nhật › **Thư mục cài** › **Di chuyển…** – chọn thư mục mới (trống, hoặc app
+  tự tạo thư mục con `tDesKit`), app chép cả thư mục (cấu hình, ffmpeg) sang, mở lại ở chỗ mới, xoá chỗ cũ và sửa lối tắt Desktop /
+  Start menu. Máy đang nhận kết nối thì vào tRemote bấm **Mở tường lửa…** một lần nữa (luật tường lửa gắn với đường dẫn exe).
 
 ## 2. Màn hình chính
 
 Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm.
 Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
 
-**Thanh đầu** (bên phải): **Ngôn ngữ** (VI / EN) · **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
+**Thanh đầu:** bấm **logo / tên app** (góc trái) để mở **Giới thiệu**. Bên phải: **nút phiên bản** · **Ngôn ngữ** (VI / EN) ·
+**Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
+
+**Nút phiên bản** luôn hiện số bản đang dùng, màu cho biết tình trạng cập nhật:
+- **xanh lá** ✓ – đang dùng bản mới nhất (bấm để xem Giới thiệu);
+- **cam** – có bản mới (*Có bản 0.1.9*), đang tải, hoặc đã tải xong chờ *Khởi động lại để cập nhật* (bấm để cập nhật);
+- **đỏ** – bản đang dùng **đã cũ**: bản mới đã ra từ 30 ngày hoặc cách từ 2 bản trở lên (rê chuột xem lý do, bấm để cập nhật);
+- **tối** – chưa kiểm tra (tắt tự kiểm tra / chưa có mạng) – bấm để kiểm tra ngay.
 
 ## 3. tRemote – Điều khiển từ xa
 
@@ -50,6 +60,10 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
   rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu.
   Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.
 - Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).
+- **Máy điều khiển không thấy hình** (báo *Windows không cho chụp*…): máy này đang **khoá màn hình**, đang hiện hộp thoại **UAC** /
+  Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua **Remote Desktop của Windows** mà cửa sổ đó bị thu nhỏ / đã đóng.
+  Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này –
+  tDesKit **tự thử lại mỗi 3 giây**, hình hiện lại ngay khi Windows cho chụp, không cần kết nối lại.
 
 ### Trên máy điều khiển
 
@@ -60,6 +74,10 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
    tRemote). ID và alias được tìm trong mạng nội bộ (gửi riêng ra từng card mạng: LAN, Wi-Fi, VPN…).
 2. Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn),
    tích **Chỉ xem** nếu chỉ cần xem. Bấm **Kết nối**.
+   - **Nhớ mật khẩu cố định** (mặc định bật): vào được máy kia bằng **mật khẩu cố định** (truy cập không người trực) thì app lưu mật
+     khẩu đó **đã mã hóa** trên máy này (khoá riêng của máy – chép thư mục dữ liệu sang máy khác cũng không mở được). Lần sau chọn
+     máy đó trong danh sách hoặc gõ lại ID / địa chỉ, ô mật khẩu ghi *đã lưu – để trống* → bấm **Kết nối** luôn. Mật khẩu một lần
+     không bao giờ lưu; máy kia đổi mật khẩu thì lần sai đầu tiên app tự xoá mật khẩu đã lưu.
 3. Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia,
    khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 4. Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có
@@ -91,12 +109,13 @@ không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mậ
 `tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
 
 ```
-tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>] [--alias <alias>]
+tDesKit-cli --host [--password <mk>] [--fixed-password <mk cố định>] [--port 47590] [--name <tên>] [--alias <alias>]
 tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số – tự xác minh)
 tDesKit-cli --connect 192.168.1.20 --password <mk> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+tDesKit-cli --connect 432374671 --seconds 10           (dùng mật khẩu cố định đã lưu; --no-save-pass: không lưu)
 tDesKit-cli --discover
 tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
-tDesKit-cli --screens
+tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off / rdp)
 tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 tDesKit-cli --selftest-crypto
 ```

@@ -149,7 +149,7 @@ jobs:
           export DISPLAY=:99
           ./bin/tDesKit-cli --screens | grep -q $'^0\t1280x800'
           # Remote Desktop: máy được điều khiển (dòng lệnh) + máy điều khiển qua 127.0.0.1
-          TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --host --password 'Mat-Khau-1' --alias may-thu --seconds 70 > out-host.log 2>&1 &
+          TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --host --password 'Mat-Khau-1' --fixed-password 'Co-Dinh-12345' --alias may-thu --seconds 70 > out-host.log 2>&1 &
           sleep 2
           FP=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' out-host.log | head -1)
           test -n "$FP"
@@ -194,6 +194,12 @@ jobs:
           TDK_DATA=$PWD/out/c ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Mat-Khau-1' --seconds 3 --type 'Việt ạ – đẹp' --key 13 > /dev/null
           for i in $(seq 1 20); do test -f out-zen.done && break; sleep 0.5; done
           test "$(cat out-zen.txt)" = 'Việt ạ – đẹp' || { echo "::error::gõ ra: $(cat out-zen.txt)"; exit 1; }
+          # mật khẩu cố định: vào được → lưu mã hóa (saved_pass.dat), lần sau để trống mật khẩu vẫn vào; mật khẩu một lần không lưu
+          test ! -f out/c/saved_pass.dat
+          TDK_DATA=$PWD/out/f ./bin/tDesKit-cli --connect 127.0.0.1 --password 'Co-Dinh-12345' --fp "$FP" --seconds 2 | grep -q '^state active'
+          test -s out/f/saved_pass.dat && ! grep -q 'Co-Dinh' out/f/saved_pass.dat
+          TDK_DATA=$PWD/out/f ./bin/tDesKit-cli --connect 127.0.0.1 --seconds 2 | grep -q '^state active'
+          TDK_DATA=$PWD/out/f ./bin/tDesKit-cli --connect "$ID" --seconds 2 | grep -q '^state active'
           cat out-host.log
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25

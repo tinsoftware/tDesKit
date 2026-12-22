@@ -33,6 +33,10 @@ function CapRect(X, Y, W, H: Integer): TCapRect;
 function MonitorRect(const M: TMonitorInfo): TCapRect;
 { máy này quay màn hình được không; Why = lý do (đã dịch) }
 function CaptureSupported(out Why: string): Boolean;
+{ lúc này Windows có cho chụp màn hình không: False + Why (đã dịch) khi màn hình đang khoá / hộp thoại UAC / Ctrl+Alt+Del
+  (màn hình bảo mật), hoặc phiên Windows đang ngắt (Remote Desktop đã đóng). Code = locked | rdp-off | rdp | '' – chỉ đọc
+  trạng thái, không vượt cơ chế bảo vệ của hệ điều hành }
+function DesktopReady(out Why, Code: string): Boolean;
 { tham số ffmpeg phần nguồn hình (trước -i … ) cho vùng R; Filter = bộ lọc cần thêm đầu chuỗi -vf (macOS cắt vùng), '' nếu không }
 function CaptureInputArgs(const R: TCapRect; Fps: Integer; Cursor: Boolean; out Filter: string): TStringArray;
 { Windows – Desktop Duplication (ddagrab): chụp theo pixel thật, không phụ thuộc DPI, dùng GPU. OutIdx = màn hình thứ mấy
@@ -351,6 +355,86 @@ begin
     if Pos('__COMPAT_LAYER=', UpperCase(GetEnvironmentString(i))) <> 1 then
       Env.Add(GetEnvironmentString(i));
   Env.Add('__COMPAT_LAYER=HighDpiAware');   {noi18n}
+  {$ENDIF}
+end;
+
+{$IFDEF WINDOWS}
+function OpenInputDesktop_(dwFlags: DWORD; fInherit: BOOL; dwDesiredAccess: DWORD): THandle; stdcall;
+  external 'user32.dll' name 'OpenInputDesktop';
+function CloseDesktop_(h: THandle): BOOL; stdcall; external 'user32.dll' name 'CloseDesktop';
+function GetUserObjectInformationW_(h: THandle; nIndex: Integer; pvInfo: Pointer; nLength: DWORD; lpnLengthNeeded: PDWORD): BOOL;
+  stdcall; external 'user32.dll' name 'GetUserObjectInformationW';
+
+{ trạng thái kết nối của phiên Windows hiện tại (WTSConnectState): 0 = đang dùng, 4 = đã ngắt; -1 = không đọc được }
+function SessionConnectState: Integer;
+type
+  TQuery = function(hServer: THandle; SessionId: DWORD; InfoClass: Integer; out Buf: Pointer; out Bytes: DWORD): BOOL; stdcall;
+  TFree = procedure(p: Pointer); stdcall;
+var
+  h: THandle;
+  q: TQuery;
+  f: TFree;
+  b: Pointer;
+  n: DWORD;
+begin
+  Result := -1;
+  h := LoadLibrary('wtsapi32.dll');
+  if h = 0 then
+    Exit;
+  try
+    Pointer(q) := GetProcAddress(h, 'WTSQuerySessionInformationW');
+    Pointer(f) := GetProcAddress(h, 'WTSFreeMemory');
+    if not Assigned(q) or not Assigned(f) then
+      Exit;
+    b := nil;
+    if q(0, DWORD(-1), 8, b, n) and (b <> nil) then   // WTS_CURRENT_SESSION, WTSConnectState
+    begin
+      if n >= 4 then
+        Result := PInteger(b)^;
+      f(b);
+    end;
+  finally
+    FreeLibrary(h);
+  end;
+end;
+{$ENDIF}
+
+function DesktopReady(out Why, Code: string): Boolean;
+{$IFDEF WINDOWS}
+var
+  h: THandle;
+  nm: array[0..63] of WideChar;
+  need: DWORD;
+  dn: string;
+{$ENDIF}
+begin
+  Why := '';
+  Code := '';
+  Result := True;
+  {$IFDEF WINDOWS}
+  if SessionConnectState = 4 then
+  begin
+    Code := 'rdp-off';   {noi18n}
+    Why := _('Phiên Windows của máy kia đang ngắt (cửa sổ Remote Desktop đã đóng) nên không có màn hình để chụp. Đăng nhập lại trên máy đó.');
+    Exit(False);
+  end;
+  dn := '';
+  h := OpenInputDesktop_(0, False, 1);   // DESKTOP_READOBJECTS
+  if h <> 0 then
+  begin
+    FillChar(nm, SizeOf(nm), 0);
+    if GetUserObjectInformationW_(h, 2, @nm[0], SizeOf(nm) - 2, @need) then   // UOI_NAME
+      dn := UTF8Encode(WideString(PWideChar(@nm[0])));
+    CloseDesktop_(h);
+  end;
+  if (h = 0) or ((dn <> '') and not SameText(dn, 'Default')) then
+  begin
+    Code := 'locked';   {noi18n}
+    Why := _('Máy kia đang khoá màn hình hoặc đang hiện hộp thoại bảo mật (UAC, Ctrl+Alt+Del) – Windows không cho chụp lúc này. Mở khoá / trả lời hộp thoại trên máy đó.');
+    Exit(False);
+  end;
+  if GetSystemMetrics($1000) <> 0 then   // SM_REMOTESESSION: chụp được, nhưng chỉ khi cửa sổ Remote Desktop đang mở
+    Code := 'rdp';   {noi18n}
   {$ENDIF}
 end;
 

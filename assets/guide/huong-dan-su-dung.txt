@@ -7,9 +7,15 @@ LI	**Linux (x86_64, phiên X11):** tải `tDesKit-linux-x86_64.tar.gz`, giải n
 LI	**macOS:** đang phát triển (máy Mac làm máy được điều khiển cần quyền Ghi màn hình và Trợ năng).
 LI	**Lần đầu dùng** app hỏi tải **ffmpeg** (khoảng 130 MB, một lần) – công cụ mã nguồn mở để quay màn hình, nén và giải mã hình.
 LI	**Mang theo USB:** tạo file trống `portable.txt` cạnh `tDesKit.exe` → dữ liệu lưu ở thư mục `data\` bên cạnh.
+LI	**Đổi chỗ cài (Windows):** Cài đặt › Bản quyền & cập nhật › **Thư mục cài** › **Di chuyển…** – chọn thư mục mới (trống, hoặc app tự tạo thư mục con `tDesKit`), app chép cả thư mục (cấu hình, ffmpeg) sang, mở lại ở chỗ mới, xoá chỗ cũ và sửa lối tắt Desktop / Start menu. Máy đang nhận kết nối thì vào tRemote bấm **Mở tường lửa…** một lần nữa (luật tường lửa gắn với đường dẫn exe).
 H2	2-màn-hình-chính	2. Màn hình chính
 P	Bấm một thẻ để mở chế độ; nút **Trang chính** (hoặc Esc) để quay lại, mỗi chế độ giữ nguyên việc đang làm. Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang chế độ khác – hoặc **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
-P	**Thanh đầu** (bên phải): **Ngôn ngữ** (VI / EN) · **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
+P	**Thanh đầu:** bấm **logo / tên app** (góc trái) để mở **Giới thiệu**. Bên phải: **nút phiên bản** · **Ngôn ngữ** (VI / EN) · **Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
+P	**Nút phiên bản** luôn hiện số bản đang dùng, màu cho biết tình trạng cập nhật:
+LI	**xanh lá** ✓ – đang dùng bản mới nhất (bấm để xem Giới thiệu);
+LI	**cam** – có bản mới (*Có bản 0.1.9*), đang tải, hoặc đã tải xong chờ *Khởi động lại để cập nhật* (bấm để cập nhật);
+LI	**đỏ** – bản đang dùng **đã cũ**: bản mới đã ra từ 30 ngày hoặc cách từ 2 bản trở lên (rê chuột xem lý do, bấm để cập nhật);
+LI	**tối** – chưa kiểm tra (tắt tự kiểm tra / chưa có mạng) – bấm để kiểm tra ngay.
 H2	3-tremote--điều-khiển-từ-xa	3. tRemote – Điều khiển từ xa
 P	Hai máy **cùng mạng nội bộ** (cùng router, hoặc cùng VPN). Kết nối thẳng giữa hai máy, không qua máy chủ nào, không cần tài khoản, không cần Internet. Mọi dữ liệu (hình, chuột, phím, clipboard, mật khẩu) được **mã hóa đầu cuối** (X25519 + ChaCha20-Poly1305).
 H3	trên-máy-cần-được-điều-khiển-vd-máy-windows--linux-làm-máy-build	Trên máy cần được điều khiển (VD máy Windows / Linux làm máy build)
@@ -22,9 +28,11 @@ OL	3.	Khi có người xin vào, hộp thoại hiện **tên máy, địa chỉ*
 OL	4.	Khi đang có người kết nối, **dải báo luôn nổi trên cùng màn hình** ghi ai đang kết nối, có nút **Ngắt**. Danh sách *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc **Bật / tắt quyền điều khiển** bất cứ lúc nào.
 LI	**Truy cập không người trực** (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm **Đặt mật khẩu cố định…** (ít nhất 10 ký tự), rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu. Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.
 LI	Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).
+LI	**Máy điều khiển không thấy hình** (báo *Windows không cho chụp*…): máy này đang **khoá màn hình**, đang hiện hộp thoại **UAC** / Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua **Remote Desktop của Windows** mà cửa sổ đó bị thu nhỏ / đã đóng. Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này – tDesKit **tự thử lại mỗi 3 giây**, hình hiện lại ngay khi Windows cho chụp, không cần kết nối lại.
 H3	trên-máy-điều-khiển	Trên máy điều khiển
 OL	1.	Nhận được tin nhắn lời mời: sao chép cả tin nhắn, bấm **Dán lời mời** – app tự điền ID và mật khẩu, bấm **Kết nối**. Hoặc mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ – app cũng tự tìm lại mỗi 10 giây khi đang mở tRemote). ID và alias được tìm trong mạng nội bộ (gửi riêng ra từng card mạng: LAN, Wi-Fi, VPN…).
 OL	2.	Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn), tích **Chỉ xem** nếu chỉ cần xem. Bấm **Kết nối**.
+LI2	**Nhớ mật khẩu cố định** (mặc định bật): vào được máy kia bằng **mật khẩu cố định** (truy cập không người trực) thì app lưu mật khẩu đó **đã mã hóa** trên máy này (khoá riêng của máy – chép thư mục dữ liệu sang máy khác cũng không mở được). Lần sau chọn máy đó trong danh sách hoặc gõ lại ID / địa chỉ, ô mật khẩu ghi *đã lưu – để trống* → bấm **Kết nối** luôn. Mật khẩu một lần không bao giờ lưu; máy kia đổi mật khẩu thì lần sai đầu tiên app tự xoá mật khẩu đã lưu.
 OL	3.	Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia, khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 OL	4.	Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có nhiều màn hình), **Chất lượng**, **1:1 / Vừa cửa sổ**, **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Ngắt**. Mất kết nối → nút **Kết nối lại**.
 LI	**Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn. Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.
@@ -40,12 +48,13 @@ LI	Tệp MP4 ghi theo kiểu phân mảnh: máy tắt đột ngột vẫn mở �
 LI	Chưa có ở bản sơ bộ: tạm dừng / tiếp tục, âm thanh hệ thống, webcam, vẽ chú thích, phím tắt toàn hệ thống.
 H2	5-dòng-lệnh	5. Dòng lệnh
 P	`tDesKit-cli` (hoặc `tDesKit` kèm tham số) chạy không cần cửa sổ:
-C	tDesKit-cli --host [--password <mk>] [--port 47590] [--name <tên>] [--alias <alias>]
+C	tDesKit-cli --host [--password <mk>] [--fixed-password <mk cố định>] [--port 47590] [--name <tên>] [--alias <alias>]
 C	tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số – tự xác minh)
 C	tDesKit-cli --connect 192.168.1.20 --password <mk> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+C	tDesKit-cli --connect 432374671 --seconds 10           (dùng mật khẩu cố định đã lưu; --no-save-pass: không lưu)
 C	tDesKit-cli --discover
 C	tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo ID mới)
-C	tDesKit-cli --screens
+C	tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off / rdp)
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 C	tDesKit-cli --selftest-crypto
 /C

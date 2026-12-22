@@ -7,9 +7,15 @@ LI	**Linux (x86_64, X11 session):** download `tDesKit-linux-x86_64.tar.gz`, extr
 LI	**macOS:** in development (a Mac being controlled needs the Screen Recording and Accessibility permissions).
 LI	**First use:** the app offers to download **ffmpeg** (about 130 MB, once) – the open-source tool that captures, encodes and decodes video.
 LI	**Portable on USB:** create an empty `portable.txt` next to `tDesKit.exe` → data is stored in the `data\` folder next to it.
+LI	**Change the install folder (Windows):** Settings › License & updates › **Install folder** › **Move…** – pick a new folder (empty, or the app creates a `tDesKit` subfolder), the app copies the whole folder (settings, ffmpeg), reopens from the new place, deletes the old one and fixes Desktop / Start menu shortcuts. If this computer accepts connections, click **Open firewall…** in tRemote once more (the firewall rule is tied to the exe path).
 H2	2-home-screen	2. Home screen
 P	Click a card to open a mode; **Home** (or Esc) goes back, each mode keeps its work. Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl+1** (tRemote), **Ctrl+2** (tRecord).
-P	**Header** (right): **Language** (VI / EN) · **Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
+P	**Header:** click the **logo / app name** (top left) to open **About**. On the right: **version button** · **Language** (VI / EN) · **Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
+P	The **version button** always shows the version in use; its colour shows the update status:
+LI	**green** ✓ – you have the latest version (click for About);
+LI	**orange** – a new version is available (*Version 0.1.9 available*), downloading, or downloaded and waiting for *Restart to update* (click to update);
+LI	**red** – your version is **outdated**: the new version has been out for 30 days or you are 2 or more versions behind (hover for the reason, click to update);
+LI	**dark** – not checked yet (auto-check off / offline) – click to check now.
 H2	3-tremote--remote-desktop	3. tRemote – Remote desktop
 P	Both computers must be **on the same local network** (same router, or the same VPN). The connection is direct between the two machines – no server, no account, no Internet needed. Everything (screen, mouse, keys, clipboard, password) is **end-to-end encrypted** (X25519 + ChaCha20-Poly1305).
 H3	on-the-computer-to-be-controlled-eg-a-windows--linux-build-machine	On the computer to be controlled (e.g. a Windows / Linux build machine)
@@ -22,9 +28,11 @@ OL	3.	When someone asks to connect, a dialog shows the **computer name and addre
 OL	4.	While someone is connected, a **bar always on top of the screen** shows who is connected, with a **Disconnect** button. The list *Connected to this computer* lets you **Disconnect** a session or **Toggle control** at any time.
 LI	**Unattended access** (always-on machine, nobody to click Accept): click **Set fixed password…** (at least 10 characters), then tick **Unattended access**. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret. The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.
 LI	After 5 wrong passwords that address is locked for 1 minute (longer on repeat).
+LI	**The controlling side sees no picture** (message *Windows does not allow capture*…): this computer is **locked**, showing a **UAC** / Ctrl+Alt+Del dialog, the screen is off / asleep, or the computer is used through **Windows Remote Desktop** with that window minimized / closed. Windows does not let normal programs capture these screens (a security limit). Unlock / answer the dialog on this computer – tDesKit **retries every 3 seconds** and the picture comes back as soon as Windows allows it, no reconnect needed.
 H3	on-the-controlling-computer	On the controlling computer
 OL	1.	Got an invitation message? Copy the whole message, click **Paste invitation** – the ID and password are filled in, click **Connect**. Or open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590 write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address – the list also refreshes every 10 seconds while tRemote is open). IDs and aliases are looked up on the local network (sent on every network adapter: LAN, Wi-Fi, VPN…).
 OL	2.	Type the **Password**, choose the **Picture quality** (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code), tick **View only** if you only need to watch. Click **Connect**.
+LI2	**Remember fixed password** (on by default): after you sign in to the other computer with its **fixed password** (unattended access) the app saves that password **encrypted** on this computer (with this computer's own key – copying the data folder to another computer does not reveal it). Next time pick that computer in the list or type its ID / address again; the password box shows *saved – leave empty* → just click **Connect**. One-time passwords are never saved; if the other computer changes its password, the saved one is deleted on the first failed attempt.
 OL	3.	Connecting by IP or alias to a computer for the first time: the app shows its **Computer ID** and **verification code** – compare them with the other screen and click **Yes** if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.
 OL	4.	Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's **screen** (multi-monitor), **Quality**, **1:1 / Fit window**, **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Disconnect**. If the connection drops → **Reconnect**.
 LI	**Typing Vietnamese / accented text:** use the input method (Unikey, EVKey…) **on the controlling computer** – composed text is sent as is. Shortcuts (Ctrl+C, F5…) are sent as keys.
@@ -40,12 +48,13 @@ LI	MP4 files are fragmented: if the computer shuts down suddenly, what was recor
 LI	Not in this preview yet: pause / resume, system audio, webcam, live annotation, global hotkeys.
 H2	5-command-line	5. Command line
 P	`tDesKit-cli` (or `tDesKit` with arguments) runs without a window:
-C	tDesKit-cli --host [--password <pw>] [--port 47590] [--name <name>] [--alias <alias>]
+C	tDesKit-cli --host [--password <pw>] [--fixed-password <fixed pw>] [--port 47590] [--name <name>] [--alias <alias>]
 C	tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID – verified automatically)
 C	tDesKit-cli --connect 192.168.1.20 --password <pw> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
+C	tDesKit-cli --connect 432374671 --seconds 10           (uses the saved fixed password; --no-save-pass: don't save)
 C	tDesKit-cli --discover
 C	tDesKit-cli --id          (print this computer's ID)   ·   tDesKit-cli --new-id   (create a new ID)
-C	tDesKit-cli --screens
+C	tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 C	tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30
 C	tDesKit-cli --selftest-crypto
 /C

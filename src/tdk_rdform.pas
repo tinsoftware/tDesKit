@@ -77,7 +77,9 @@ type
     function Norm(X, Y: Integer; out NX, NY: Integer): Boolean;
     function HasControl: Boolean;
   public
-    constructor CreateSession(AOwner: TComponent; const Addr, Pass: string; ViewOnly: Boolean; Quality: Integer);
+    RememberPass: Boolean;
+    constructor CreateSession(AOwner: TComponent; const Addr, Pass: string; ViewOnly: Boolean; Quality: Integer;
+      Remember: Boolean = True);
     destructor Destroy; override;
   end;
 
@@ -198,9 +200,11 @@ end;
 
 { ---------------- TRemoteForm ---------------- }
 
-constructor TRemoteForm.CreateSession(AOwner: TComponent; const Addr, Pass: string; ViewOnly: Boolean; Quality: Integer);
+constructor TRemoteForm.CreateSession(AOwner: TComponent; const Addr, Pass: string; ViewOnly: Boolean; Quality: Integer;
+  Remember: Boolean);
 begin
   inherited CreateNew(AOwner);
+  RememberPass := Remember;
   FAddr := Addr;
   FPass := Pass;
   FViewOnly := ViewOnly;
@@ -345,6 +349,7 @@ begin
   FClient.Port := p;
   FClient.Password := FPass;
   FClient.ViewOnly := FViewOnly;
+  FClient.RememberPass := RememberPass;
   FClient.Quality := CQuality.ItemIndex;
   FClient.MaxW := Max(1280, Screen.Width);   // không gửi hình to hơn màn hình máy này
   FClient.Go;

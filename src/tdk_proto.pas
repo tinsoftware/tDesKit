@@ -134,6 +134,13 @@ function KnownHostName(const Fp: string): string;
 function IsKnownHost(const Fp: string): Boolean;
 procedure RememberHost(const Fp, Name, Addr: string; const DevId: string = '');
 procedure ForgetHost(const Fp: string);
+{ mật khẩu đã lưu của máy đã tin (DataDir/saved_pass.dat: mã xác minh<TAB>hex(nonce 12 + ChaCha20-Poly1305)). Khoá mã hóa =
+  HMAC(SHA-256(khoá riêng host.key + băm mã máy)) – tệp chép sang máy khác không mở được; không bao giờ gửi đi. }
+function SavedPassword(const Fp: string): string;
+procedure SavePassword(const Fp, Pass: string);
+procedure ForgetPassword(const Fp: string);
+{ chuỗi người dùng gõ (IP[:cổng] / ID 9 số / tên máy) khớp máy đã tin có mật khẩu đã lưu → mật khẩu; '' nếu không }
+function SavedPasswordFor(const Target: string): string;
 
 { ghép dữ liệu NHỊ PHÂN theo byte thô. Không dùng "+" cho dữ liệu nhị phân: trên Windows FPC có thể chuyển mã chuỗi giữa
   code page 1252 và UTF-8 khi hai chuỗi mang nhãn code page khác nhau → byte ≥ 0x80 của khoá bị đổi thành 2–3 byte. }
@@ -875,6 +882,7 @@ var
   L: TStringList;
   i: Integer;
 begin
+  ForgetPassword(Fp);
   L := LoadKnown;
   try
     i := KnownIndex(L, Fp);
@@ -884,6 +892,155 @@ begin
       try
         L.SaveToFile(KnownFile);
       except
+      end;
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+{ ---------------- mật khẩu đã lưu ---------------- }
+
+function PassFile: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'saved_pass.dat';
+end;
+
+function PassStoreKey: string;
+var
+  raw, err: string;
+  id: THostIdentity;
+begin
+  raw := ReadIdFile;
+  if Length(raw) < 32 then
+  begin
+    LoadOrCreateIdentity(id, err);
+    raw := ReadIdFile;
+  end;
+  if Length(raw) < 32 then
+    Exit('');
+  Result := HmacSha256(Sha256Raw(BCat([Copy(raw, 1, 32), MachineTag])), 'tdk1 saved-pass');   {noi18n}
+end;
+
+function LoadPassList: TStringList;
+begin
+  Result := TStringList.Create;
+  if FileExists(PassFile) then
+  try
+    Result.LoadFromFile(PassFile);
+  except
+    Result.Clear;
+  end;
+end;
+
+procedure StorePassList(L: TStringList);
+begin
+  try
+    ForceDirectories(DataDir);
+    L.SaveToFile(PassFile);
+    {$IFDEF UNIX}
+    FpChmod(PassFile, &600);
+    {$ENDIF}
+  except
+  end;
+end;
+
+function SavedPassword(const Fp: string): string;
+var
+  L: TStringList;
+  i: Integer;
+  k, b: string;
+begin
+  Result := '';
+  if Fp = '' then
+    Exit;
+  L := LoadPassList;
+  try
+    i := KnownIndex(L, Fp);
+    if i < 0 then
+      Exit;
+    k := PassStoreKey;
+    b := HexToBin(Copy(L[i], Length(Fp) + 2, MaxInt));
+    if (k = '') or (Length(b) < 12 + 16) then
+      Exit;
+    if not AeadOpen(k, Copy(b, 1, 12), Copy(b, 13, MaxInt), Fp, Result) then
+      Result := '';
+  finally
+    L.Free;
+  end;
+end;
+
+procedure SavePassword(const Fp, Pass: string);
+var
+  L: TStringList;
+  i: Integer;
+  k, n, ln: string;
+begin
+  if (Fp = '') or (Pass = '') then
+    Exit;
+  k := PassStoreKey;
+  if k = '' then
+    Exit;
+  n := RandomBytes(12);
+  ln := Fp + #9 + BinToHexStr(BCat([n, AeadSeal(k, n, Pass, Fp)]));
+  L := LoadPassList;
+  try
+    i := KnownIndex(L, Fp);
+    if i >= 0 then
+      L[i] := ln
+    else
+      L.Add(ln);
+    StorePassList(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure ForgetPassword(const Fp: string);
+var
+  L: TStringList;
+  i: Integer;
+begin
+  L := LoadPassList;
+  try
+    i := KnownIndex(L, Fp);
+    if i >= 0 then
+    begin
+      L.Delete(i);
+      StorePassList(L);
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+function SavedPasswordFor(const Target: string): string;
+var
+  L: TStringList;
+  i: Integer;
+  p: TStringArray;
+  t, id, a: string;
+begin
+  Result := '';
+  t := LowerCase(Trim(Target));
+  if t = '' then
+    Exit;
+  if not ParseDeviceId(t, id) then
+    id := '';
+  L := LoadKnown;
+  try
+    for i := 0 to L.Count - 1 do
+    begin
+      p := L[i].Split([#9]);
+      if Length(p) < 3 then
+        Continue;
+      a := LowerCase(p[2]);
+      if ((id <> '') and (Length(p) > 3) and (p[3] = id)) or (a = t) or (a = t + ':' + IntToStr(TDK_PORT)) or
+        SameText(p[1], t) then
+      begin
+        Result := SavedPassword(p[0]);
+        if Result <> '' then
+          Exit;
       end;
     end;
   finally

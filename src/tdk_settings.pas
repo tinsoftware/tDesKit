@@ -37,7 +37,7 @@ implementation
 
 uses
   IniFiles, Math, StrUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Dialogs, LCLIntf,
-  tkit_link, tdk_brand, tdk_ui, tdk_sys, tdk_i18n, tdk_tools, tdk_media, tdk_update, tdk_license, tdk_proform,
+  tkit_link, tdk_brand, tdk_ui, tdk_sys, tdk_i18n, tdk_tools, tdk_media, tdk_update, tdk_license, tdk_proform, tdk_move,
   tdk_kitlink;
 
 { ───────── settings.ini ───────── }
@@ -306,6 +306,8 @@ type
     procedure LinkClick(Sender: TObject);
     procedure ProClick(Sender: TObject);
     procedure BuyClick(Sender: TObject);
+    procedure InstOpenClick(Sender: TObject);
+    procedure InstMoveClick(Sender: TObject);
     procedure CheckClick(Sender: TObject);
     procedure CleanClick(Sender: TObject);
     procedure RefreshTools;
@@ -430,6 +432,13 @@ begin
   Note(Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài.'),
     [AppVersion]), ClrMuted);
   Btn(_('Kiểm tra bản mới'), 'cloud-download', bkLight, S(24), @CheckClick);
+  Inc(FY, S(48));
+  // Chuẩn tKit 12/2026: Thư mục cài · Mở thư mục · Di chuyển… (skill tkit-link mục 6c)
+  Note(_('Thư mục cài') + ': ' + InstallDirNow, ClrText);
+  Inc(FY, S(4));
+  b := Btn(_('Mở thư mục'), 'folder-open', bkLight, S(24), @InstOpenClick);
+  if CanMoveInstall then
+    Btn(_('Di chuyển…'), 'folder-input', bkLight, b.Left + b.Width + S(10), @InstMoveClick);
   Inc(FY, S(48));
   Btn(_('Dọn dẹp bản cũ'), 'trash-2', bkLight, S(24), @CleanClick);
   LblClean := TLabel.Create(Self);
@@ -721,6 +730,20 @@ begin
   OpenURL(LICENSE_BUY_URL);
 end;
 
+procedure TSettingsForm.InstOpenClick(Sender: TObject);
+begin
+  OpenInShell(InstallDirNow);
+end;
+
+procedure TSettingsForm.InstMoveClick(Sender: TObject);
+begin
+  if MoveInstallDialog then
+  begin
+    ModalResult := mrClose;
+    Application.MainForm.Close;   // bản ở chỗ mới đang chờ bản này thoát
+  end;
+end;
+
 procedure TSettingsForm.CheckClick(Sender: TObject);
 begin
   if Assigned(FOnCheck) then
@@ -838,6 +861,12 @@ begin
 
   y := S(14);
   L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
+  // tình trạng cập nhật (cùng màu nút phiên bản trên thanh đầu)
+  case UpdState of
+    usLatest: L(Format(_('Đang dùng bản mới nhất · kiểm tra lúc %s'), [UpdLastChecked]), False, ClrOk, S(20));
+    usNew: L(Format(_('Có bản mới %s – bấm Kiểm tra bản mới để cập nhật.'), [UpdLatestKnown]), False, ClrWarn, S(20));
+    usOld: L(UpdOldReason, False, ClrDanger, S(20));
+  end;
   LblPro := L(ProStatusText, False, ClrPrimary, S(20));
   L(_('Bộ công cụ máy tính: tRemote điều khiển từ xa trong mạng nội bộ (mã hóa đầu cuối, không cần tài khoản), tRecord quay màn hình theo vùng chính xác từng pixel.'),
     False, ClrText, S(20));
