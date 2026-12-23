@@ -239,6 +239,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Kiểu đồng hồ:** số, kim, đèn LED, thẻ lật; bật **Hiện giây** nếu cần.
 - **App trên TV:** bấm **Lấy danh sách app từ TV**, đánh dấu app hay dùng (YouTube, Apple TV…), **Đưa lên trước** để đổi thứ tự, rồi **Gửi sang TV**. Trên TV, đang xem
   tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
+- **Hát karaoke** (app TV từ 0.8.3): trong bảng chọn của app trên TV, chọn **Hát karaoke (tKaraokeList)**. TV tự mở một phòng hát và hiện mã QR lớn. Mở camera điện thoại quét mã, tìm bài rồi bấm **Hàng chờ** là bài hát trên TV; người quét đầu tiên làm trưởng phòng, người vào sau thì trưởng phòng duyệt. Đang hát, bấm phím bất kỳ trên remote để hiện nút *Bài tiếp*, *Tạm dừng*, *Hát lại*; **Back** để về danh sách, bấm thêm lần nữa để thoát. Mở lại trong vòng một giờ thì vẫn vào phòng cũ. Cần Internet; video phát bằng trình phát của YouTube nên có thể có quảng cáo của YouTube.
 - **Hiện tTVKit khi mở TV:** bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính.
   TV hỏi quyền *Hiện trên ứng dụng khác* thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.
 - **Mẫu dịp lễ:** sinh nhật, năm mới, Tết Nguyên đán, Trung thu, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách,
