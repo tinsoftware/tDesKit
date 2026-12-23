@@ -80,6 +80,7 @@ type
     FSenders: TList;
     FListReply: string;
     FListNew: Boolean;
+    FOpReplies: TStringList;   // trả lời M_FILE_OP chưa đọc
     FDecoder: TDecoder;
     FSave: TFileStream;
     FClipIn: string;
@@ -143,6 +144,10 @@ type
       lấy tệp / thư mục bên kia → LocalDir máy này ('' = RecvDir). Thư mục đích chỉ dùng khi máy kia báo "fdir" }
     procedure SendItems(Paths: TStrings; const RemoteDir: string);
     procedure RequestItems(Paths: TStrings; const LocalDir: string);
+    { thao tác trên máy kia (khả năng "fops"): Op = mkdir (Path = thư mục cha) · ren – không có xoá từ xa (máy kia cũng từ chối);
+      trả lời đọc bằng PopOp (JSON {ok, err, op, path}) }
+    procedure FileOp(const Op, Path, NewName: string);
+    function PopOp(out Json: string): Boolean;
     function PopList(out Json: string): Boolean;
     function Transfers: TXferItems;
     function RecvDir: string;
@@ -468,6 +473,7 @@ begin
     end;
   FreeAndNil(FSenders);
   FreeAndNil(FXfer);
+  FreeAndNil(FOpReplies);
   FreeAndNil(FDecoder);
   FreeAndNil(FSave);
   FreeAndNil(FConn);
@@ -741,6 +747,29 @@ begin
       Push(M_FILE_GET, '{"path":' + JsonQ(Paths[i]) + '}');   {noi18n}
 end;
 
+procedure TRemoteClient.FileOp(const Op, Path, NewName: string);
+begin
+  if HasCap('fops') and CanControl and (Op <> 'del') then   {noi18n}
+    Push(M_FILE_OP, '{"op":' + JsonQ(Op) + ',"path":' + JsonQ(Path) + ',"name":' + JsonQ(NewName) + '}');   {noi18n}
+end;
+
+function TRemoteClient.PopOp(out Json: string): Boolean;
+begin
+  FLock.Enter;
+  try
+    Result := (FOpReplies <> nil) and (FOpReplies.Count > 0);
+    if Result then
+    begin
+      Json := FOpReplies[0];
+      FOpReplies.Delete(0);
+    end
+    else
+      Json := '';
+  finally
+    FLock.Leave;
+  end;
+end;
+
 procedure TRemoteClient.RequestList(const Path: string);
 begin
   if HasCap('file') then
@@ -781,6 +810,15 @@ var
   err, path: string;
   d: TJSONData;
 begin
+  if T = M_FILE_OP then
+  begin
+    FLock.Enter;
+    if FOpReplies = nil then
+      FOpReplies := TStringList.Create;
+    FOpReplies.Add(P);
+    FLock.Leave;
+    Exit;
+  end;
   if T = M_FILE_LIST then
   begin
     FLock.Enter;
@@ -1269,7 +1307,7 @@ begin
             FLock.Leave;
           end;
         M_PERMS: ParsePerms(p);
-        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST: HandleFile(t, p);
+        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_OP: HandleFile(t, p);
         M_ERROR:
           begin
             FLock.Enter;

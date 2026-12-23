@@ -115,7 +115,12 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
   cấp, gõ đường dẫn rồi Enter). Chọn **tệp hoặc cả thư mục** (giữ Ctrl / Shift để chọn nhiều) rồi bấm **Gửi sang máy kia →** hoặc
   **← Lấy về máy này**: đích là thư mục đang mở ở cột bên kia, thư mục đi kèm mọi cấp con. Nhấp đúp một tệp = chuyển ngay sang cột kia;
   **kéo thả** tệp / thư mục từ Explorer vào cửa sổ phiên hoặc cửa sổ Tệp = gửi vào thư mục đang mở bên máy kia. Dưới là tiến độ từng tệp.
-  Trùng tên thì thêm (2), (3)… – không ghi đè. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
+  Trùng tên thì thêm (2), (3)… – không ghi đè. Mỗi cột có nút **Thư mục mới** (Ctrl+Shift+N), **Đổi tên** (F2) và menu chuột phải.
+  **Xoá chỉ có ở cột Máy này** (nút thùng rác, phím Delete): hộp thoại liệt kê từng mục, số tệp bên trong mỗi thư mục, tổng dung lượng;
+  phải tích *Tôi đã kiểm tra…* mới bấm được **Chuyển vào Thùng rác** (Esc = Huỷ). Mục bị xoá luôn vào **Thùng rác** của máy này
+  (Windows / Linux – khôi phục được); không vào được Thùng rác (ổ mạng, USB…) thì tDesKit không xoá. **Không xoá được tệp trên máy kia** –
+  máy được điều khiển tự từ chối lệnh xoá từ xa (kể cả từ bản cũ). Không đổi tên được ổ đĩa / thư mục gốc; chế độ dịch vụ chỉ thao tác
+  trong `C:\Users\Public`. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
   cũ (trước 0.1.12): tệp gửi đi vào `Tải về\tDesKit` bên đó, chỉ lấy về được tệp lẻ.
 - Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
 

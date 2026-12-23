@@ -127,7 +127,12 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
   and click **Send to other computer →** or **← Download to this computer**: the target is the folder open in the other pane, folders are
   copied with all subfolders. Double-click a file = transfer it right away; **drag** files / folders from Explorer onto the session or
   Files window = send to the folder open on the other computer. The bottom shows each file's progress. Name clashes get (2), (3)… –
-  nothing is overwritten. Only while the session has control; files travel in the end-to-end encrypted channel. Older versions on the
+  nothing is overwritten. Each pane has **New folder** (Ctrl+Shift+N), **Rename** (F2) and a right-click menu.
+  **Delete exists only in This computer** (trash button, Del key): the dialog lists every item, the files inside each folder and the total
+  size; you must tick *I have checked…* before **Move to Recycle Bin** is enabled (Esc = Cancel). Deleted items always go to this computer's
+  **Recycle Bin / Trash** (Windows / Linux – restorable); if that is not possible (network drive, USB…) tDesKit deletes nothing. **Files on the
+  other computer cannot be deleted** – the controlled computer refuses remote delete requests (even from older versions). Drives / root
+  folders cannot be renamed; service mode only works inside `C:\Users\Public`. Only while the session has control; files travel in the end-to-end encrypted channel. Older versions on the
   other computer (before 0.1.12): sent files go to `Downloads\tDesKit` there, and only single files can be downloaded.
 - Windows does not allow simulating **Ctrl+Alt+Del** or the admin prompt (UAC) – a Windows security limit.
 

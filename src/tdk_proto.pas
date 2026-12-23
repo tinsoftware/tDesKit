@@ -46,6 +46,7 @@ const
   M_FILE_ACK = 17;     // hai chiều: JSON {id, ok, err, path} – bên nhận báo đã lưu
   M_FILE_LIST = 18;    // C→H JSON {path} · H→C JSON {path, parent, items[{n, d, s, t}], err}
   M_FILE_GET = 19;     // C→H JSON {path} – xin lấy tệp; máy được điều khiển gửi lại bằng OFFER / DATA / END
+  M_FILE_OP = 20;      // C→H JSON {op: mkdir | ren | del, path, name} · H→C JSON {ok, err, op, path, trash} (khả năng "fops")
 
   { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
   IN_MOVE = 1;         // x u16, y u16
