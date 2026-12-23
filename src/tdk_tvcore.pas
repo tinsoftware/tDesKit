@@ -58,6 +58,13 @@ type
     procedure SetNum(const K: string; V: Double);
     procedure SetBool(const K: string; V: Boolean);
     function NoticeCount: Integer;
+    { lịch phát: mỗi dòng có show (occ: / pre: / lay:), from, to, days, d1, d2 }
+    function RuleCount: Integer;
+    function RuleStr(I: Integer; const K: string): string;
+    procedure SetRule(I: Integer; const K, V: string);
+    procedure AddRule(const AShow: string);
+    procedure DelRule(I: Integer);
+    procedure MoveRule(I, Dir: Integer);
     function Notice(I: Integer): TJSONObject;
     procedure NoticeAdd(const AText: string);
     procedure NoticeDelete(I: Integer);
@@ -125,13 +132,15 @@ type
     function EnsureLogin(out Err: string): Boolean;
     function Relocate: Boolean;
     function Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
-    function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
   public
     { Addr: IP, IP:cổng hoặc cả link trong mã QR (http://…:8765/#123456). False nếu sai dạng. }
     function SetTarget(const Addr, Pin: string; out Err: string): Boolean;
     function Send(const ZipFile: string; out Err: string): Boolean;
     function Fetch(const ZipFile: string; out Err: string): Boolean;
     function ShowPreview(out Err: string): Boolean;
+    { hỏi / ra lệnh cho phần sự kiện trên TV; Code = 404: app TV bản cũ }
+    function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
+    function Photo(Id: Integer; Resp: TStream; out Err: string): Boolean;
     { bảo TV vào xem trình chiếu của máy này. Host rỗng = TV nối ngược về địa chỉ nó thấy máy này gọi tới. Mã tham gia được
       mã hóa bằng khóa công khai của TV. Chờ tới khi TV lên hình; False nếu TV báo lỗi. }
     function CastShare(const Host: string; Port: Integer; const Code, Fp: string; out Err: string): Boolean;
@@ -1332,6 +1341,18 @@ procedure TTvProfile.Normalize;
       FJson.Booleans[K] := Def;
   end;
 
+  function Keep(const V: string; const Chars: TSysCharSet): string;
+  var
+    c: Char;
+  begin
+    Result := '';
+    for c in V do
+      if c in Chars then
+        Result := Result + c;
+  end;
+
+const
+  RULE_KEYS: array[0..5] of string = ('show', 'from', 'to', 'days', 'd1', 'd2');
 var
   a, b: TJSONArray;
   o, t: TJSONObject;
@@ -1343,7 +1364,7 @@ begin
   PutS('company', '', 80);
   PutS('slogan', '', 160);
   PutHex('accent', '#3D9BFF');
-  PutPick('layout', ['corner', 'center', 'board', 'float', 'greet', 'video']);
+  PutPick('layout', TV_LAYOUTS);
   PutPick('bgMode', ['gradient', 'media']);
   PutHex('color1', '#0F172A');
   PutHex('color2', '#1D4ED8');
@@ -1369,6 +1390,42 @@ begin
   PutS('welcome', '', 120);
   PutS('quotes', '', 3000);
   PutS('dates', '', 3000);
+  PutS('menuTitle', '', 80);
+  PutS('menu', '', 8000);
+  PutS('staff', '', 20000);
+  PutS('rooms', '', 5000);
+  PutS('rates', 'USD'#10'EUR'#10'XAU', 1000);   {noi18n}
+  PutS('bank', '', 6);
+  ok := False;
+  for k := 0 to High(TV_BANKS) do
+    ok := ok or (TV_BANKS[k].Bin = FJson.Strings['bank']);
+  if not ok then
+    FJson.Strings['bank'] := '';
+  PutS('bankAcc', '', 40);
+  FJson.Strings['bankAcc'] := Copy(Keep(FJson.Strings['bankAcc'], ['0'..'9', 'A'..'Z', 'a'..'z']), 1, 19);
+  PutS('bankName', '', 60);
+  PutS('bankNote', '', 50);
+  PutS('bankSum', '', 20);
+  s := Keep(FJson.Strings['bankSum'], ['0'..'9']);
+  while (s <> '') and (s[1] = '0') do
+    Delete(s, 1, 1);
+  FJson.Strings['bankSum'] := Copy(s, 1, 12);
+  PutB('autoOcc', False);
+  b := TJSONArray.Create;
+  d := FJson.Find('schedule');
+  if d is TJSONArray then
+    for i := 0 to Min(TJSONArray(d).Count, 40) - 1 do
+      if TJSONArray(d)[i] is TJSONObject then
+      begin
+        t := TJSONObject(TJSONArray(d)[i]);
+        o := TJSONObject.Create;
+        for s in RULE_KEYS do
+          o.Add(s, Copy(t.Get(s, ''), 1, 30));
+        if (o.Strings['days'] <> 'work') and (o.Strings['days'] <> 'weekend') then
+          o.Strings['days'] := 'all';
+        b.Add(o);
+      end;
+  FJson.Arrays['schedule'] := b;
   PutPick('font', TV_FONTS);
   PutHex('textColor', '#FFFFFF');
   PutHex('clockColor', '#FFFFFF');
@@ -1893,6 +1950,42 @@ begin
   if Bool(K) = V then
     Exit;
   FJson.Booleans[K] := V;
+  Changed;
+end;
+
+function TTvProfile.RuleCount: Integer;
+begin
+  Result := FJson.Arrays['schedule'].Count;
+end;
+
+function TTvProfile.RuleStr(I: Integer; const K: string): string;
+begin
+  Result := FJson.Arrays['schedule'].Objects[I].Get(K, '');
+end;
+
+procedure TTvProfile.SetRule(I: Integer; const K, V: string);
+begin
+  FJson.Arrays['schedule'].Objects[I].Strings[K] := V;
+  Changed;
+end;
+
+procedure TTvProfile.AddRule(const AShow: string);
+begin
+  FJson.Arrays['schedule'].Add(TJSONObject.Create(['show', AShow, 'from', '', 'to', '', 'days', 'all', 'd1', '', 'd2', '']));
+  Changed;
+end;
+
+procedure TTvProfile.DelRule(I: Integer);
+begin
+  FJson.Arrays['schedule'].Delete(I);
+  Changed;
+end;
+
+procedure TTvProfile.MoveRule(I, Dir: Integer);
+begin
+  if (I + Dir < 0) or (I + Dir >= RuleCount) then
+    Exit;
+  FJson.Arrays['schedule'].Move(I, I + Dir);
   Changed;
 end;
 
@@ -2637,6 +2730,11 @@ begin
   end;
 end;
 
+function TTvLink.Photo(Id: Integer; Resp: TStream; out Err: string): Boolean;
+begin
+  Result := Ask('GET', '/api/live/photo?id=' + IntToStr(Id), nil, Resp, Err);
+end;
+
 function TTvLink.ShowPreview(out Err: string): Boolean;
 var
   r: TMemoryStream;
@@ -3122,7 +3220,7 @@ begin
       try
         got.Clear;
         for o in TvWidgetsBuild(p.Json, StrToInt(n[1]), StrToInt(n[2]), StrToInt(n[3]), StrToInt(n[4]), StrToInt(n[5]),
-          '29°', 'TP. Hồ Chí Minh · Ít mây', 'cloud-sun', drop) do   {noi18n}
+          '29°', 'TP. Hồ Chí Minh · Ít mây', 'cloud-sun', drop, p.Json.Find('_x') as TJSONObject) do   {noi18n}
           got.Add(TvOpText(o));
         got.Add('dropped ' + drop);
       finally

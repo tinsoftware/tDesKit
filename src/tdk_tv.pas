@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Math, Controls, Graphics, ExtCtrls, StdCtrls, CheckLst, Menus, Forms, Dialogs, LCLType, LCLIntf, Types, GraphType, IntfGraphics, FPImage,
-  tdk_ui, tdk_combo, tdk_field, tdk_modes, tdk_view, tdk_menu, tdk_tvcore, tdk_tvdecor;
+  tdk_ui, tdk_combo, tdk_field, tdk_modes, tdk_view, tdk_menu, tdk_tvwidget, tdk_tvcore, tdk_tvdecor;
 
 type
   { đọc + cắt ảnh nền đúng cỡ khung xem trước, trong luồng nền }
@@ -67,7 +67,8 @@ type
   end;
 
   TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
-    rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong);
+    rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong,
+    rkMenu, rkStaff, rkRooms, rkBank, rkRates, rkLive, rkRule);
 
   { TThumbGrid – lưới hình thu nhỏ 16:9 có tên bên dưới, chọn bằng chuột hoặc phím mũi tên }
 
@@ -177,6 +178,8 @@ type
     FThumbTimer: TTimer;
     FThumbSig, FThumbWant: string;
     FThumbAt: QWord;
+    FRuleIds: TStringArray;
+    FKeepRule: Boolean;
     LstSong: TListBox;
     LVid, LTube: TLabel;
     BtnSongDel: TTdkButton;
@@ -186,7 +189,12 @@ type
     MTv: TTdkPopup;
     FTvInfo: string;           // tên TV vừa nối
     FOldApp: string;           // bản app TV quá cũ cho các tùy chỉnh đang dùng
-    CWid: array[0..8] of TCheckBox;
+    CWid: array[0..High(TV_WIDGETS)] of TCheckBox;
+    LstRule: TListBox;
+    CRule, CRDays: TTdkCombo;
+    ERFrom, ERTo, ER1, ER2: TEdit;
+    BtnRuleDel, BtnRuleUp: TTdkButton;
+    EMenu: TMemo;
     LDrop: TLabel;
     LLogo: TLabel;
     BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch, BtnCast: TTdkButton;
@@ -239,7 +247,17 @@ type
     procedure LoadUi;
     procedure LoadMediaList(Keep: Boolean);
     procedure LoadNotices(Sel: Integer);
+    function RuleBox(B: TWinControl; X, Y, W: Integer; const AHint: string): TEdit;
+    procedure RuleItem(const Id, AName: string);
     procedure LoadNoticeFields;
+    procedure LoadRules(Sel: Integer);
+    procedure LoadRuleFields;
+    procedure RuleAddClick(Sender: TObject);
+    procedure RuleDelClick(Sender: TObject);
+    procedure RuleUpClick(Sender: TObject);
+    procedure RulePick(Sender: TObject);
+    procedure RuleEdited(Sender: TObject);
+    procedure SoldClick(Sender: TObject);
     procedure Edited(Sender: TObject);
     procedure SwatchPaint(Sender: TObject);
     procedure SwatchClick(Sender: TObject);
@@ -274,6 +292,7 @@ type
     procedure CastClick(Sender: TObject);
     procedure UpdateClick(Sender: TObject);
     procedure InstallClick(Sender: TObject);
+    procedure LiveClick(Sender: TObject);
     procedure WorkUpdate;
     procedure UpdateDone(Ok: Boolean; const Err: string);
     function Target: Boolean;
@@ -293,14 +312,14 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvwidget, tdk_tvoccasion, tdk_update, tdk_tvinstall;
+  StrUtils, DateUtils, fpjson, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvlive;
 
 const
   TAB_LAYOUT = 0;
   TAB_OCC = 1;
   TAB_BACK = 4;
   TAB_WIDGET = 6;
-  LAYOUTS: array[0..5] of string = ('corner', 'center', 'board', 'float', 'greet', 'video');
+  LAYOUTS: array[0..6] of string = ('corner', 'center', 'board', 'float', 'greet', 'video', 'menu');
   { cùng danh sách với trang tùy chỉnh trên TV; tên riêng – không dịch }
   CITY: array[0..19] of record N: string; La, Lo: Double; end = (
     (N: 'Hà Nội'; La: 21.03; Lo: 105.85), (N: 'TP. Hồ Chí Minh'; La: 10.78; Lo: 106.7),   {noi18n}
@@ -368,6 +387,14 @@ begin
 end;
 
 { ───────── TTvPreview ───────── }
+
+{ số liệu ví dụ cho các widget mà TV tự lấy hoặc chỉ có lúc diễn ra sự kiện }
+function TvSample: TJSONObject;
+begin
+  Result := TJSONObject.Create(['fx', TJSONObject.Create(['USD', 26100, 'EUR', 27900, 'JPY', 161.5, 'GBP', 32600, 'KRW', 17.8, 'CNY', 3650, 'XAU', 113500000]),
+    'timer', 754, 'a', 2, 'b', 1, 'guest', 'http://192.168.1.20:8765/g', 'queue', 'A015', 'counter', '2',   {noi18n}
+    'tick', SecondOf(Now) div 15 + MinuteOf(Now) * 4]);
+end;
 
 constructor TTvPreview.Create(AOwner: TComponent; AProf: TTvProfile);
 begin
@@ -847,7 +874,7 @@ var
     lb: string;
   begin
     Result := 0;
-    if (FProf.QrText = '') or (lay = 'board') then
+    if (FProf.QrText = '') or (lay = 'board') or (lay = 'menu') then
       Exit;
     m := QrEncode(FProf.QrText);
     n := Length(m);
@@ -923,11 +950,14 @@ var
     img: TRaster;
     yy, mm, dd: Word;
     it: TItem;
+    ex: TJSONObject;
   begin
     DecodeDate(Now, yy, mm, dd);
-    // số liệu thời tiết chỉ để minh họa
+    // số liệu thời tiết, tỷ giá, tỉ số… chỉ để minh họa
+    ex := TvSample;
+    try
     for o in TvWidgetsBuild(FProf.Json, yy, mm, dd, MinuteOfTheDay(Now), -GetLocalTimeOffset, '29°',   {noi18n}
-      IfThen(FProf.Str('place') = '', '', FProf.Str('place') + ' · ') + IfThen(FProf.Str('lang') = 'en', 'Partly cloudy', 'Ít mây'), '', FDropped) do   {noi18n}
+      IfThen(FProf.Str('place') = '', '', FProf.Str('place') + ' · ') + IfThen(FProf.Str('lang') = 'en', 'Partly cloudy', 'Ít mây'), '', FDropped, ex) do   {noi18n}
       case o.Kind of
         'r': RasterFill(base, U(o.X), U(o.Y), U(o.X + o.W) - U(o.X), U(o.Y + o.H) - U(o.Y), Max(1, U(o.Size)), o.Color);
         'i':
@@ -962,6 +992,9 @@ var
               its[i].Y := its[i].Y + U(o.Y) + (U(o.H) - y1) div 2;
           end;
       end;
+    finally
+      ex.Free;
+    end;
   end;
 
   { bảng tin ba cột: dải thương hiệu bên trái, giờ bên phải }
@@ -1204,7 +1237,7 @@ begin
     cd := TvClockDraw(FProf.Str('clockStyle'), HourOf(Now), MinuteOf(Now), SecondOf(Now), FProf.Bool('clockSec'), FProf.Bool('clock24'),
       $FF000000 or HexRgb(FProf.Str('clockColor'), $FFFFFF), acc);
   FDropped := '';
-  panel := TvWidgetsActive(FProf.Json) and (lay <> 'board');
+  panel := TvWidgetsActive(FProf.Json) and (lay <> 'board') and (lay <> 'menu');
   its := nil;
   FBmp.SetSize(W, H);
   if FLogoRev <> FProf.Rev then
@@ -1292,7 +1325,7 @@ begin
       bot := bot - barH - U(40);
     end;
     qw := QrBlock(rr, bot);
-    if lay = 'board' then
+    if (lay = 'board') or (lay = 'menu') then
       BoardHead
     else if lay = 'greet' then
     begin
@@ -1731,7 +1764,7 @@ end;
 
 function TSideTabs.NeedWidth(H: Integer): Integer;
 begin
-  Result := IfThen((H - S(8)) div Max(1, Length(FCaps)) >= S(46), S(100), S(46));
+  Result := IfThen((H - S(8)) div Max(1, Length(FCaps)) >= S(42), S(100), S(46));
 end;
 
 function TSideTabs.TabAt(Y: Integer): Integer;
@@ -1897,6 +1930,8 @@ begin
   AddGap;
   AddBtn(_('Cài app lên TV'), 'tv', bkLight, @InstallClick);
   AddBtn(_('Cập nhật app TV'), 'cloud-download', bkLight, @UpdateClick);
+  AddGap;
+  AddBtn(_('Sự kiện'), 'sparkles', bkLight, @LiveClick);
 
   Tabs := TSideTabs.Create(Self);
   Tabs.Parent := Work;
@@ -2118,6 +2153,9 @@ begin
     // chưa nhập nội dung thì các mẫu trông y như nhau – hình thu nhỏ điền ví dụ, hồ sơ thật không đổi
     if not v.HasLogo then
       Sample('company', _('Tên công ty'));
+    Sample('menuTitle', IfThen(v.Str('menu') = '', _('Thực đơn'), ''));
+    Sample('menu', _('Cà phê:') + #10 + _('Cà phê đen | 20.000') + #10 + _('Cà phê sữa | 25.000') + #10 + _('Trà:') + #10 + _('Trà đào | 35.000') + #10 +
+      _('Trà vải | 35.000'));
     if g = GPreset then
     begin
       Sample('welcome', _('Kính chào quý khách'));
@@ -2494,7 +2532,7 @@ var
     c := TCheckBox.Create(Self);
     c.Parent := b;
     c.Caption := T;
-    c.SetBounds(X, 0, S(180), S(26));
+    c.SetBounds(X, 0, IfThen(K2 = '', S(370), S(180)), S(26));
     c.OnChange := @Edited;
     Bind(c, Key);
   end;
@@ -2542,6 +2580,23 @@ begin
   Result.FitWidth;
 end;
 
+function TTvView.RuleBox(B: TWinControl; X, Y, W: Integer; const AHint: string): TEdit;
+begin
+  Result := TEdit.Create(Self);
+  Result.Parent := B;
+  Result.TextHint := AHint;
+  Result.MaxLength := 10;
+  Result.SetBounds(X, Y, W, S(34));
+  Result.OnChange := @RuleEdited;
+end;
+
+procedure TTvView.RuleItem(const Id, AName: string);
+begin
+  SetLength(FRuleIds, Length(FRuleIds) + 1);
+  FRuleIds[High(FRuleIds)] := Id;
+  CRule.Items.Add(AName);
+end;
+
 procedure TTvView.BuildLeft;
 var
   b: TPanel;
@@ -2572,6 +2627,7 @@ begin
   GLayout.Add(_('Di chuyển'), _('Di chuyển – chống lưu ảnh trên TV OLED'));
   GLayout.Add(_('Lời chúc'), _('Lời chúc cỡ lớn'));
   GLayout.Add(_('Video'), _('Video kín màn hình, lặp lại'));
+  GLayout.Add(_('Thực đơn'), _('Thực đơn, bảng giá'));
   GLayout.Play := 5;
   FitGrid(GLayout);
   b := Row(rkGreet, S(28));
@@ -2588,6 +2644,14 @@ begin
   RowCheck(rkVideo, _('Phát cả tiếng của video'), 'videoSound', '', '');
   b := Row(rkVideo, S(44));
   Cap(b, _('Bố cục này không hiện widget, thời tiết và mã QR.'), 0, 0, S(370), ClrMuted).Height := S(40);
+
+  RowEdit(rkMenu, _('Tiêu đề thực đơn'), 'menuTitle', 80);
+  RowMemo(rkMenu, _('Các món – mỗi dòng một món'), 'menu', 8000, 210);
+  EMenu := FBinds[High(FBinds)].C as TMemo;
+  b := Row(rkMenu, S(140));
+  i := MkBtn(b, _('Hết món / còn món'), 'x', bkLight, @SoldClick).Height;
+  Cap(b, _('VD: Cà phê sữa | 25.000. Dòng kết thúc bằng dấu : là tên nhóm. Chép hai cột Tên, Giá từ Excel rồi dán vào cũng được. Đặt con trỏ ở một món rồi bấm nút trên để báo hết.'),
+    0, i + S(8), S(370), ClrMuted).Height := S(92);
 
   FTab := Tabs.Add(_('Dịp lễ'), 'sparkles');
   RowHead(_('Mẫu dịp lễ'), 'sparkles');
@@ -2735,6 +2799,89 @@ begin
   end;
   for i := 1 to 4 do
     RowCombo(rkWorld, Format(_('Thành phố %d'), [i]), 'world' + IntToStr(i), vals, names);
+
+  RowMemo(rkStaff, _('Sinh nhật nhân viên – mỗi dòng một người'), 'staff', 20000, 110);
+  b := Row(rkStaff, S(62));
+  Cap(b, _('VD: Nguyễn Văn An 15/08/1990. Chép hai cột Tên, Ngày sinh từ Excel rồi dán vào cũng được.'), 0, 0, S(370), ClrMuted).Height := S(56);
+  RowMemo(rkRooms, _('Lịch phòng họp – mỗi dòng một cuộc'), 'rooms', 5000, 110);
+  b := Row(rkRooms, S(80));
+  Cap(b, _('VD: 24/12 09:00-10:30 Phòng A | Họp giao ban. Thay ngày bằng T2…CN là lặp hằng tuần; không ghi ngày là ngày nào cũng có.'), 0, 0, S(370),
+    ClrMuted).Height := S(74);
+  vals := nil;
+  names := nil;
+  SetLength(vals, Length(TV_BANKS) + 1);
+  SetLength(names, Length(TV_BANKS) + 1);
+  vals[0] := '';
+  names[0] := _('Chọn ngân hàng');
+  for i := 0 to High(TV_BANKS) do
+  begin
+    vals[i + 1] := TV_BANKS[i].Bin;
+    names[i + 1] := TV_BANKS[i].Name;
+  end;
+  RowCombo(rkBank, _('Ngân hàng nhận tiền'), 'bank', vals, names);
+  RowEdit(rkBank, _('Số tài khoản'), 'bankAcc', 19);
+  RowEdit(rkBank, _('Tên chủ tài khoản'), 'bankName', 60);
+  RowEdit(rkBank, _('Nội dung chuyển khoản (không bắt buộc)'), 'bankNote', 50);
+  RowEdit(rkBank, _('Số tiền (để trống thì khách tự nhập)'), 'bankSum', 12);
+  b := Row(rkBank, S(44));
+  Cap(b, _('Quét thử bằng app ngân hàng của bạn trước khi treo lên TV.'), 0, 0, S(370), ClrMuted).Height := S(40);
+  RowMemo(rkRates, _('Tỷ giá, giá vàng – mỗi dòng một loại, tối đa 6'), 'rates', 1000, 110);
+  b := Row(rkRates, S(98));
+  Cap(b, _('Gõ mã USD, EUR, JPY… hoặc XAU (vàng thế giới) thì TV tự cập nhật mỗi ngày, chỉ để tham khảo. Giá của tiệm vàng, ngân hàng thì tự nhập: Vàng SJC | giá mua | giá bán.'),
+    0, 0, S(370), ClrMuted).Height := S(92);
+  b := Row(rkLive, S(62));
+  Cap(b, _('Đếm giờ, tỉ số, số đang gọi và mã gửi lời chúc chỉ hiện trên TV khi bạn bật ở nút Sự kiện.'), 0, S(4), S(370), ClrMuted).Height := S(56);
+
+  FTab := Tabs.Add(_('Lịch phát'), 'calendar-clock');
+  RowHead(_('Tự đổi màn hình theo lịch'), 'calendar-clock');
+  RowCheck(rkAlways, _('Tới dịp lễ thì tự đổi mẫu'), 'autoOcc', '', '');
+  b := Row(rkAlways, S(98));
+  Cap(b, _('Tết 23 tháng Chạp – mùng 10, Giáng sinh 18–26/12, năm mới 28/12–3/1, Phụ nữ 6–8/3 và 18–20/10, Nhà giáo 18–20/11, Trung thu 10–15/8 âm. Hết dịp thì tự về màn hình cũ.'),
+    0, 0, S(370), ClrMuted).Height := S(92);
+  b := Row(rkAlways, S(166));
+  Cap(b, _('Lịch riêng – dòng trên được ưu tiên'), 0, 0, S(370), ClrText);
+  LstRule := TListBox.Create(Self);
+  LstRule.Parent := b;
+  LstRule.SetBounds(0, S(20), S(370), S(98));
+  LstRule.OnClick := @RulePick;
+  WrapBox(LstRule);
+  bt := MkBtn(b, _('Thêm'), 'plus', bkLight, @RuleAddClick);
+  bt.SetBounds(0, S(124), bt.Width, bt.Height);
+  BtnRuleDel := MkBtn(b, _('Xóa'), 'trash-2', bkLight, @RuleDelClick);
+  BtnRuleDel.SetBounds(bt.Width + S(8), S(124), BtnRuleDel.Width, BtnRuleDel.Height);
+  BtnRuleUp := MkBtn(b, _('Đưa lên trước'), 'arrow-up', bkLight, @RuleUpClick);
+  BtnRuleUp.SetBounds(BtnRuleDel.Left + BtnRuleDel.Width + S(8), S(124), BtnRuleUp.Width, BtnRuleUp.Height);
+  b := Row(rkRule, S(186));
+  Cap(b, _('Lúc đó hiện'), 0, 0, S(370), ClrText);
+  CRule := TTdkCombo.Create(Self);
+  CRule.Parent := b;
+  CRule.SetBounds(0, S(20), S(370), S(34));
+  FRuleIds := nil;
+  RuleItem('lay:menu', _('Thực đơn, bảng giá'));
+  RuleItem('lay:video', _('Video kín màn hình, lặp lại'));
+  for i := 0 to High(TvPresets) do
+    RuleItem('pre:' + TvPresets[i].Id, Format(_('Bố cục: %s'), [TvPresets[i].Name]));
+  for i := 0 to High(TvOccasions) do
+    RuleItem('occ:' + TvOccasions[i].Id, Format(_('Dịp lễ: %s'), [TvOccasions[i].Name]));
+  CRule.OnChange := @RuleEdited;
+  Cap(b, _('Từ giờ'), 0, S(62), S(80), ClrText);
+  Cap(b, _('Đến giờ'), S(90), S(62), S(80), ClrText);
+  Cap(b, _('Ngày hiện'), S(180), S(62), S(190), ClrText);
+  ERFrom := RuleBox(b, 0, S(82), S(80), '08:00');
+  ERTo := RuleBox(b, S(90), S(82), S(80), '17:00');
+  CRDays := TTdkCombo.Create(Self);
+  CRDays.Parent := b;
+  CRDays.SetBounds(S(180), S(82), S(190), S(34));
+  CRDays.Items.Add(_('Mọi ngày'));
+  CRDays.Items.Add(_('Thứ Hai – Thứ Sáu'));
+  CRDays.Items.Add(_('Thứ Bảy, Chủ nhật'));
+  CRDays.OnChange := @RuleEdited;
+  Cap(b, _('Từ ngày'), 0, S(122), S(170), ClrText);
+  Cap(b, _('Đến ngày'), S(180), S(122), S(190), ClrText);
+  ER1 := RuleBox(b, 0, S(142), S(170), '24/12');
+  ER2 := RuleBox(b, S(180), S(142), S(190), '25/12');
+  b := Row(rkRule, S(62));
+  Cap(b, _('Để trống giờ hoặc ngày nghĩa là không giới hạn. Ghi thêm năm (24/12/2026) thì chỉ chạy năm đó.'), 0, 0, S(370), ClrMuted).Height := S(56);
 
   FTab := Tabs.Add(_('Thông báo, QR'), 'bell');
   RowHead(_('Thông báo'), 'bell');
@@ -2917,7 +3064,7 @@ var
   q: string;
 begin
   ShowVid;
-  wid := (P.Str('layout') <> 'float') and (P.Str('layout') <> 'video');
+  wid := (P.Str('layout') <> 'float') and (P.Str('layout') <> 'video') and (P.Str('layout') <> 'menu');
   vid := P.Str('layout') = 'video';
   PL.Width := S(420);
   Tabs.Width := Tabs.NeedWidth(Work.ClientHeight);
@@ -2953,6 +3100,13 @@ begin
       rkClock: on := P.Bool('clock');
       rkApps: on := Length(FAppIds) > 0;
       rkWorld: on := wid and P.HasWidget('world');
+      rkMenu: on := P.Str('layout') = 'menu';
+      rkStaff: on := wid and P.HasWidget('birthday');
+      rkRooms: on := wid and P.HasWidget('rooms');
+      rkBank: on := wid and P.HasWidget('bank');
+      rkRates: on := wid and P.HasWidget('rates');
+      rkLive: on := wid and (P.HasWidget('timer') or P.HasWidget('score') or P.HasWidget('queue') or P.HasWidget('guest'));
+      rkRule: on := LstRule.ItemIndex >= 0;
     else
       on := True;
     end;
@@ -3014,6 +3168,7 @@ begin
   LoadMediaList(False);
   LoadSongs(False);
   LoadNotices(IfThen(P.NoticeCount > 0, 0, -1));
+  LoadRules(IfThen(P.RuleCount > 0, 0, -1));
   Relayout(nil);
 end;
 
@@ -3135,6 +3290,186 @@ begin
   Result := StringReplace(P.Notice(I).Get('text', ''), LineEnding, ' ', [rfReplaceAll]);
   if Trim(Result) = '' then
     Result := _('(chưa có nội dung)');
+end;
+
+procedure TTvView.LoadRules(Sel: Integer);
+var
+  i, k: Integer;
+  t, a: string;
+begin
+  FLock := True;
+  try
+    LstRule.Items.BeginUpdate;
+    LstRule.Items.Clear;
+    for i := 0 to P.RuleCount - 1 do
+    begin
+      k := AnsiIndexStr(P.RuleStr(i, 'show'), FRuleIds);
+      t := P.RuleStr(i, 'show');
+      if k >= 0 then
+        t := CRule.Items[k];
+      a := '';
+      if (P.RuleStr(i, 'from') <> '') or (P.RuleStr(i, 'to') <> '') then
+        a := P.RuleStr(i, 'from') + '–' + P.RuleStr(i, 'to');   {noi18n}
+      if P.RuleStr(i, 'd1') + P.RuleStr(i, 'd2') <> '' then
+        a := a + IfThen(a = '', '', ' · ') + P.RuleStr(i, 'd1') + IfThen((P.RuleStr(i, 'd1') = '') or (P.RuleStr(i, 'd2') = ''), '', '–') + P.RuleStr(i, 'd2');   {noi18n}
+      LstRule.Items.Add(IfThen(a = '', '', a + '  ') + t);
+    end;
+    LstRule.Items.EndUpdate;
+    LstRule.ItemIndex := Min(Sel, P.RuleCount - 1);
+  finally
+    FLock := False;
+  end;
+  LoadRuleFields;
+end;
+
+procedure TTvView.LoadRuleFields;
+var
+  k: Integer;
+begin
+  k := LstRule.ItemIndex;
+  BtnRuleDel.Enabled := k >= 0;
+  BtnRuleUp.Enabled := k > 0;
+  if FKeepRule or (k < 0) then
+    Exit;
+  FLock := True;
+  try
+    CRule.ItemIndex := AnsiIndexStr(P.RuleStr(k, 'show'), FRuleIds);
+    CRDays.ItemIndex := Max(0, AnsiIndexStr(P.RuleStr(k, 'days'), ['all', 'work', 'weekend']));
+    ERFrom.Text := P.RuleStr(k, 'from');
+    ERTo.Text := P.RuleStr(k, 'to');
+    ER1.Text := P.RuleStr(k, 'd1');
+    ER2.Text := P.RuleStr(k, 'd2');
+  finally
+    FLock := False;
+  end;
+end;
+
+procedure TTvView.RulePick(Sender: TObject);
+begin
+  LoadRuleFields;
+  Relayout(nil);
+end;
+
+procedure TTvView.RuleAddClick(Sender: TObject);
+begin
+  if P.RuleCount >= 40 then
+    Exit;
+  P.AddRule('lay:menu');
+  LoadRules(P.RuleCount - 1);
+  Relayout(nil);
+end;
+
+procedure TTvView.RuleDelClick(Sender: TObject);
+var
+  k: Integer;
+begin
+  k := LstRule.ItemIndex;
+  if k < 0 then
+    Exit;
+  P.DelRule(k);
+  LoadRules(Min(k, P.RuleCount - 1));
+  Relayout(nil);
+end;
+
+procedure TTvView.RuleUpClick(Sender: TObject);
+var
+  k: Integer;
+begin
+  k := LstRule.ItemIndex;
+  if k <= 0 then
+    Exit;
+  P.MoveRule(k, -1);
+  LoadRules(k - 1);
+end;
+
+{ giờ, ngày gõ dở hoặc sai thì tô đỏ và chưa ghi }
+procedure TTvView.RuleEdited(Sender: TObject);
+const
+  DAYS: array[0..2] of string = ('all', 'work', 'weekend');
+var
+  k: Integer;
+
+  procedure Put(E: TEdit; const Key: string; Good: Boolean; const V: string);
+  begin
+    E.Font.Color := IfThen(Good, ClrText, ClrDanger);
+    if Good and (P.RuleStr(k, Key) <> V) then
+      P.SetRule(k, Key, V);
+  end;
+
+  procedure PutTime(E: TEdit; const Key: string);
+  var
+    v: string;
+    t: TDateTime;
+  begin
+    v := StringReplace(Trim(E.Text), 'h', ':', []);
+    if (v <> '') and (v[Length(v)] = ':') then
+      v := v + '00';
+    if (v <> '') and TryStrToTime(v, t, DotFmt) and (Pos(':', v) > 0) then
+      Put(E, Key, True, FormatDateTime('hh:nn', t, DotFmt))
+    else
+      Put(E, Key, v = '', '');
+  end;
+
+  procedure PutDay(E: TEdit; const Key: string);
+  var
+    a: TStringArray;
+    v: string;
+    d, m, y: Integer;
+    ok: Boolean;
+  begin
+    v := Trim(E.Text);
+    a := v.Split(['/', '-']);
+    y := 2024;
+    ok := (Length(a) in [2, 3]) and TryStrToInt(a[0], d) and TryStrToInt(a[1], m);
+    if ok and (Length(a) = 3) then
+      ok := (Length(a[2]) = 4) and TryStrToInt(a[2], y);
+    ok := ok and IsValidDate(y, m, d);
+    if ok then
+      v := Format('%.2d/%.2d', [d, m]) + IfThen(Length(a) = 3, '/' + IntToStr(y), '');
+    Put(E, Key, ok or (v = ''), v);
+  end;
+
+begin
+  k := LstRule.ItemIndex;
+  if FLock or (k < 0) then
+    Exit;
+  if CRule.ItemIndex >= 0 then
+    P.SetRule(k, 'show', FRuleIds[CRule.ItemIndex]);
+  P.SetRule(k, 'days', DAYS[Max(0, CRDays.ItemIndex)]);
+  PutTime(ERFrom, 'from');
+  PutTime(ERTo, 'to');
+  PutDay(ER1, 'd1');
+  PutDay(ER2, 'd2');
+  // chỉ làm mới danh sách, không ghi đè ô đang gõ
+  FKeepRule := True;
+  try
+    LoadRules(k);
+  finally
+    FKeepRule := False;
+  end;
+end;
+
+{ thêm / bỏ "x " ở đầu dòng đang đặt con trỏ }
+procedure TTvView.SoldClick(Sender: TObject);
+var
+  y: Integer;
+  t: string;
+begin
+  y := EMenu.CaretPos.Y;
+  if (y < 0) or (y >= EMenu.Lines.Count) then
+    Exit;
+  t := Trim(EMenu.Lines[y]);
+  if (t = '') or (t[1] = '#') or (t[Length(t)] = ':') then
+    Exit;
+  if AnsiStartsText('x ', t) then
+    t := Trim(Copy(t, 3, MaxInt))
+  else
+    t := 'x ' + t;
+  EMenu.Lines[y] := t;
+  EMenu.CaretPos := Point(0, y);
+  Edited(EMenu);
+  if EMenu.CanSetFocus then
+    EMenu.SetFocus;
 end;
 
 procedure TTvView.LoadNotices(Sel: Integer);
@@ -3586,6 +3921,38 @@ begin
     Exit;
   FApk := '';
   StartJob(@WorkUpdate, _('Đang cập nhật app trên TV'), @UpdateDone);
+end;
+
+{ bỏ dấu "x " (hết món) ở đầu các dòng }
+function MenuPlain(const M: string): string;
+var
+  a: TStringArray;
+  i: Integer;
+begin
+  a := StringReplace(M, #13, '', [rfReplaceAll]).Split([#10]);
+  for i := 0 to High(a) do
+  begin
+    a[i] := Trim(a[i]);
+    if AnsiStartsText('x ', a[i]) then
+      a[i] := Trim(Copy(a[i], 3, MaxInt));
+  end;
+  Result := Trim(string.Join(#10, a));
+end;
+
+procedure TTvView.LiveClick(Sender: TObject);
+var
+  sold: string;
+begin
+  if Busy or not Target then
+    Exit;
+  TvLiveDialog(EAddr.Text, EPin.Text, sold);
+  ShowPaired;
+  // cùng một thực đơn thì giữ các món vừa báo hết, để lần gửi hồ sơ sau không đưa chúng trở lại
+  if (sold <> '') and (sold <> P.Str('menu')) and (MenuPlain(sold) = MenuPlain(P.Str('menu'))) then
+  begin
+    P.SetStr('menu', sold);
+    LoadUi;
+  end;
 end;
 
 { cài app lần đầu bằng ADB: xong thì TV vừa cài thành địa chỉ đang chọn, đã ghép sẵn }

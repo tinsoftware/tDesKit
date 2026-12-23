@@ -178,7 +178,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 **Soạn và gửi:**
 
 1. Mở tDesKit › **tTVKit** (Ctrl+4). Cài đặt chia thành các thẻ dọc bên trái: **Bố cục** (bố cục mẫu, cách bày, video), **Dịp lễ** (mẫu dịp lễ, lời chúc),
-   **Thương hiệu** (logo, tên, câu giới thiệu), **Chữ, màu**, **Nền, nhạc**, **Giờ, thời tiết**, **Widget**, **Thông báo, QR**, **App trên TV**.
+   **Thương hiệu** (logo, tên, câu giới thiệu), **Chữ, màu**, **Nền, nhạc**, **Giờ, thời tiết**, **Widget**, **Lịch phát**, **Thông báo, QR**, **App trên TV**.
    Cửa sổ thấp thì thẻ chỉ còn biểu tượng, rê chuột để xem tên.
    Bố cục và mẫu dịp lễ chọn bằng hình thu nhỏ, vẽ sẵn với logo, màu và nội dung của bạn.
 2. Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
@@ -189,6 +189,21 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 4. **Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở
    lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
 
+**Sự kiện trên TV** – bấm **Sự kiện** trên thanh công cụ khi app tDesKit đang mở trên TV đã ghép. Mọi thứ bấm ở đây TV đổi ngay, không cần gửi lại hồ sơ.
+**Chiếu kín màn hình TV** cho cả màn hình; **Về màn hình tTVKit** để quay lại.
+
+- **Vòng quay may mắn:** dán danh sách tên hoặc phần thưởng, ghi giải đang quay, bấm **Quay** (hoặc **OK** trên remote). Bật *Quay số thay cho tên* để quay số.
+  Người trúng được bỏ khỏi vòng quay và lưu vào danh sách; **Chép** để dán sang Excel.
+- **Khách gửi:** bật *Nhận lời chúc*, khách vào cùng Wi-Fi với TV, quét mã QR rồi gửi chữ và ảnh, không cần cài app. Lời chúc chờ bạn bấm **Cho hiện**.
+  Bật *Khách quét mã trên TV để tự ghi tên* ở thẻ Vòng quay thì khách tự thêm tên mình. Xong việc nên tắt nhận, hoặc bấm **Đổi mã QR**.
+- **Gọi số:** **Gọi số tiếp** (F9), **Gọi lại** (F10). TV có chuông và đọc số nếu TV có giọng đọc cho ngôn ngữ đang dùng.
+- **Đếm giờ:** đếm ngược số phút đã đặt, hoặc bấm giờ từ 0; tạm dừng, thêm phút. Hết giờ thì có chuông và đếm phần quá giờ.
+- **Tỉ số:** tên hai đội, thêm, bớt điểm.
+- **Hết món:** bấm đúp vào món trong thực đơn đang có trên TV để báo hết hoặc còn.
+- Điện thoại cũng điều khiển được: mở trang tùy chỉnh bằng mã QR trong app trên TV, phần **Sự kiện**.
+
+**Cần biết thêm:**
+
 - Gửi sang TV **thay toàn bộ** cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm **Lấy từ TV** rồi **Lưu hồ sơ** trước.
 - Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu; máy tính giữ một khóa ghép riêng cho từng TV (mã hóa trên máy này). Muốn hủy ghép: trên TV chọn
   **Quên máy tính, điện thoại đã ghép**.
@@ -198,8 +213,13 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
   quán cà phê, lớp học, giờ thế giới, lịch vạn niên, di chuyển.
   Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được; vòng chuyển có mục
   **Bản của bạn** để quay về đúng màn hình bạn đã soạn.
-- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi – hiện theo thứ tự bạn bật.
+- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi, sinh nhật nhân viên, lịch phòng họp, QR chuyển khoản (VietQR), tỷ giá và giá vàng, đếm giờ, bảng tỉ số, QR gửi lời chúc, số đang gọi – hiện theo thứ tự bạn bật.
   Hết chỗ thì app báo tên widget không hiện. **Ngày riêng** ghi mỗi dòng một ngày: `24/12/2026 Khai trương`, `15/8 âm Giỗ ông`, `28/12 Sinh nhật Lan`.
+  Sinh nhật nhân viên: `Nguyễn Văn An 15/08/1990`, chép hai cột từ Excel cũng được. Phòng họp: `24/12 09:00-10:30 Phòng A | Họp giao ban`; thay ngày bằng `T2`…`CN` là lặp hằng tuần.
+  QR chuyển khoản: quét thử bằng app ngân hàng trước khi treo lên TV. Tỷ giá tự cập nhật mỗi ngày chỉ để tham khảo; giá của tiệm vàng, ngân hàng thì tự nhập.
+- **Thực đơn, bảng giá** (thẻ Bố cục, cách bày *Thực đơn, bảng giá*): mỗi dòng một món, VD `Cà phê sữa | 25.000`; dòng kết thúc bằng dấu `:` là tên nhóm. Nhiều món thì TV tự lật trang.
+- **Lịch phát:** bật **Tới dịp lễ thì tự đổi mẫu** để Tết, Giáng sinh… tự hiện rồi tự về; hoặc thêm lịch riêng, VD 06:00–10:00 hiện thực đơn, chiều hiện video. Dòng trên được ưu tiên.
+  Lịch chỉ đổi thứ đang hiện, màn hình bạn đã soạn vẫn giữ nguyên.
 - **Phông chữ, màu sắc:** 6 bộ phông có đủ dấu tiếng Việt, 10 bộ màu có sẵn, hoặc tự chọn màu chữ, màu đồng hồ, màu nhấn.
 - **Họa tiết nền** (khi Loại nền là *Màu chuyển*): sóng, đồi núi, tổ ong, chấm bi, tia sáng, đốm sáng, trời sao, khối đa giác, hoa mai – hoa đào. Màu theo màu nền và màu nhấn.
 - **Kiểu đồng hồ:** số, kim, đèn LED, thẻ lật; bật **Hiện giây** nếu cần.
@@ -215,6 +235,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Video kín màn hình:** chọn ở **Bố cục**. Lấy video từ tệp trên máy (phát lần lượt, lặp lại) hoặc dán link một video YouTube. YouTube cần mạng,
   có thể chèn quảng cáo, và không phát được video bị chủ kênh chặn nhúng.
 - Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng.
+- Sự kiện, lịch phát, thực đơn và tám widget mới (sinh nhật, phòng họp, chuyển khoản, tỷ giá, đếm giờ, tỉ số, lời chúc, số đang gọi) cần app trên TV từ bản **0.7.0**.
 - Mẫu dịp lễ, hiệu ứng, nhạc nền và bố cục video cần app trên TV từ bản **0.6.0**.
 - Phông, màu chữ, họa tiết, kiểu đồng hồ, hàng app và tự hiện khi mở TV cần app trên TV từ bản **0.5.0**.
 - **Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.

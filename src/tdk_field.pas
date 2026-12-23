@@ -18,7 +18,10 @@ type
   TFieldFrame = class(TCustomControl)
   private
     FField: TWinControl;
+    procedure ToBack(Data: PtrInt);
   protected
+    procedure InitializeWnd; override;
+    procedure DestroyWnd; override;
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   end;
@@ -216,6 +219,30 @@ begin
 end;
 
 { ===== TFieldFrame ===== }
+
+{ GTK: thẻ ẩn lúc dựng thì khung được tạo sau ô nhập và đè lên chữ – đẩy lại ra sau khi mọi ô đã có cửa sổ }
+procedure TFieldFrame.InitializeWnd;
+begin
+  inherited InitializeWnd;
+  {$ifndef windows}
+  Application.QueueAsyncCall(@ToBack, 0);
+  {$endif}
+end;
+
+procedure TFieldFrame.DestroyWnd;
+begin
+  Application.RemoveAsyncCalls(Self);
+  inherited DestroyWnd;
+end;
+
+procedure TFieldFrame.ToBack(Data: PtrInt);
+begin
+  if HandleAllocated and (FField <> nil) and FField.HandleAllocated then
+  begin
+    SendToBack;
+    FField.BringToFront;
+  end;
+end;
 
 procedure TFieldFrame.Paint;
 var

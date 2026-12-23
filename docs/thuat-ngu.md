@@ -33,6 +33,11 @@
 |---|---|---|
 | Soạn màn hình TV | Design TV screens | tên chế độ tTVKit |
 | Hồ sơ (tTVKit) | Profile | file `.zip` dùng chung với app trên TV |
+| Sự kiện (trên TV) | Events | cửa sổ điều khiển trực tiếp, không nằm trong hồ sơ |
+| Vòng quay may mắn | Lucky wheel | |
+| Gọi số thứ tự | Queue calling | số hiện trên widget: *Now serving* |
+| Lịch phát | Schedule | |
+| Lời chúc của khách | Guest messages | |
 | Câu giới thiệu | Tagline | |
 | Màu nhấn | Accent color | |
 | Gửi sang TV · Lấy từ TV | Send to TV · Get from TV | |

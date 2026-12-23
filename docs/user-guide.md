@@ -192,7 +192,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 **Design and send:**
 
 1. Open tDesKit › **tTVKit** (Ctrl+4). Settings are grouped in vertical tabs on the left: **Layout** (ready-made layouts, arrangement, video), **Occasions** (templates, greeting),
-   **Brand** (logo, name, tagline), **Text, colors**, **Background** (with music), **Time, weather**, **Widgets**, **Notices, QR**, **Apps on the TV**.
+   **Brand** (logo, name, tagline), **Text, colors**, **Background** (with music), **Time, weather**, **Widgets**, **Schedule**, **Notices, QR**, **Apps on the TV**.
    In a low window the tabs show icons only; point at one to see its name.
    Layouts and occasions are picked from thumbnails drawn with your own logo, colors and content.
 2. The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
@@ -203,6 +203,21 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 4. **Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo,
    photos and videos – open it here or on the TV; for several identical TVs, send the same profile to each TV in turn.
 
+**TV events** – click **Events** in the toolbar while the tDesKit app is open on a paired TV. Everything here takes effect on the TV at once, without sending the profile again.
+**Show full screen on TV** uses the whole screen; **Back to tTVKit screen** returns.
+
+- **Lucky wheel:** paste names or prizes, type the current prize, click **Spin** (or press **OK** on the remote). Turn on *Draw numbers instead of names* for a number draw.
+  Winners leave the wheel and go into a list; **Copy** puts it on the clipboard for Excel.
+- **Guests:** turn on *Accept messages*. Guests on the same Wi-Fi as the TV scan the QR code and send text and photos, no app needed. Messages wait until you click **Approve**.
+  With *Guests scan the code on TV to join* on the Wheel tab, guests add their own names. When finished, turn it off or click **New QR code**.
+- **Queue:** **Call next** (F9), **Call again** (F10). The TV chimes, and reads the number if it has a voice for the current language.
+- **Timer:** count down a number of minutes, or run a stopwatch from 0; pause or add minutes. At zero it chimes and counts the overtime.
+- **Score:** two team names, plus and minus points.
+- **Sold out:** double-click an item of the menu now on the TV to mark it sold out or available.
+- A phone works too: open the customization page from the QR code in the TV app and find the events section.
+
+**Good to know:**
+
 - Sending **replaces everything** on that TV: settings, logo and photos. To keep the old version, click **Get from TV**, then **Save profile** first.
 - The current design is saved on this PC automatically and is still there next time. The PIN is never saved; the PC keeps a separate
   pairing key for each TV (encrypted on this PC). To unpair, choose **Forget paired computers and phones** on the TV.
@@ -212,9 +227,14 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
   classroom, world clock,
   lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches;
   the cycle includes **Your layout**, which returns to the screen you designed.
-- **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock, Wi-Fi QR code – shown in the order you turn
-  them on. When space runs out, the app names the ones left out. Enter **own dates** one per line, day first: `24/12/2026 Opening day`, `28/12 Lan's birthday`;
+- **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock, Wi-Fi QR code, staff birthdays, meeting rooms, payment QR (VietQR, Vietnamese banks), rates and gold price,
+  timer, scoreboard, wishes QR, now serving – shown in the order you turn them on. When space runs out, the app names the ones left out. Enter **own dates** one per line, day first: `24/12/2026 Opening day`, `28/12 Lan's birthday`;
   add `âm` after the date for a lunar date.
+  Staff birthdays: `Nguyen Van An 15/08/1990` (day first), or paste two columns from Excel. Meeting rooms: `24/12 09:00-10:30 Room A | Weekly meeting`; use `T2`…`CN` (Monday…Sunday)
+  instead of the date for a weekly booking. Test the payment QR with your own banking app before using it. Automatic rates update once a day and are for reference only; type your own shop's prices by hand.
+- **Menu, price list** (Layout tab): one item per line, e.g. `Iced coffee | 25.000`; a line ending in `:` is a group name. Long menus turn pages by themselves.
+- **Schedule:** turn on automatic holiday templates so Tet, Christmas and others appear and go away by themselves, or add your own rules, e.g. the menu from 06:00 to 10:00 and a video in the afternoon.
+  Rules higher in the list win. A schedule only changes what is showing; the screen you designed stays as it is.
 - **Fonts and colors:** 6 font sets with full Vietnamese support, 10 color themes, or pick your own text, clock and accent colors.
 - **Background patterns** (when the background type is *Gradient*): waves, hills, honeycomb, dots, rays, bokeh, starry sky, polygons, blossoms. They follow the background and accent colors.
 - **Clock style:** digital, analog, LED, flip cards; turn on **Show seconds** if needed.
@@ -230,6 +250,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 - **Full-screen looping video:** choose it under **Layout**. Use files from this computer (played in order, then repeated) or paste the link of one
   YouTube video. YouTube needs Internet access, may insert ads, and cannot play videos whose owner blocks embedding.
 - Only use music and video you have the right to play, especially in public places.
+- Events, schedules, the menu layout and the eight new widgets (birthdays, rooms, payment QR, rates, timer, score, wishes, now serving) need TV app **0.7.0** or later.
 - Occasion templates, effects, music and the video layout need TV app **0.6.0** or later.
 - Fonts, text colors, patterns, clock styles, the app row and showing at start-up need TV app **0.5.0** or later.
 - **Scrolling text** (under Notices) joins the notices into one line that keeps moving on the TV.
