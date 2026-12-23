@@ -1410,8 +1410,17 @@ var
 begin
   PutS('company', '', 80);
   PutS('slogan', '', 160);
+  PutN('nameSize', 100, 50, 200, True);
+  PutB('nameOwn', False);
+  PutPick('nameFont', TV_FONTS);
+  PutHex('nameColor', '#FFFFFF');
+  PutN('sloganSize', 100, 50, 200, True);
+  PutB('sloganOwn', False);
+  PutPick('sloganFont', TV_FONTS);
+  PutHex('sloganColor', '#FFFFFF');
   PutHex('accent', '#3D9BFF');
   PutPick('layout', TV_LAYOUTS);
+  PutN('logoSize', 100, 50, 200, True);
   PutN('logoRound', 0, 0, 50, True);
   PutN('logoFade', 0, 0, 90, True);
   PutB('logoPlate', False);
@@ -1805,7 +1814,10 @@ end;
 function TTvProfile.NeedVer: string;
 begin
   Result := '';
-  if (BoxCount > 0) or WidgetVideo or HasLogo and ((Int('logoRound') > 0) or (Int('logoFade') > 0) or Bool('logoPlate')) then
+  if HasLogo and (Int('logoSize') <> 100) or (Str('company') <> '') and ((Int('nameSize') <> 100) or Bool('nameOwn')) or
+    (Str('slogan') <> '') and ((Int('sloganSize') <> 100) or Bool('sloganOwn')) then
+    Result := '0.8.1'
+  else if (BoxCount > 0) or WidgetVideo or HasLogo and ((Int('logoRound') > 0) or (Int('logoFade') > 0) or Bool('logoPlate')) then
     Result := '0.8.0'
   else if (Str('layout') = 'greet') or (Str('layout') = 'video') or (Str('effect') <> 'none') or Bool('music') then
     Result := '0.6.0'

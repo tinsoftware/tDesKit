@@ -8,7 +8,7 @@ unit tdk_tvlive;
 interface
 
 { Addr, Pin: như ô bên thẻ tTVKit (TV đã ghép thì Pin rỗng). SoldMenu: thực đơn trên TV nếu vừa báo hết / còn món ở đây, '' = không đổi }
-procedure TvLiveDialog(const Addr, Pin: string; out SoldMenu: string);
+procedure TvLiveDialog(const Addr, Pin: string; out SoldMenu: string; StartTab: Integer = 0);
 
 implementation
 
@@ -1287,7 +1287,7 @@ begin
   Key := 0;
 end;
 
-procedure TvLiveDialog(const Addr, Pin: string; out SoldMenu: string);
+procedure TvLiveDialog(const Addr, Pin: string; out SoldMenu: string; StartTab: Integer);
 var
   f: TTvLiveForm;
   k: TTvLink;
@@ -1303,6 +1303,8 @@ begin
     end;
     f := TTvLiveForm.Make(k);
     try
+      f.Tabs.Index := StartTab;
+      f.TabChange(nil);
       f.ShowModal;
       SoldMenu := f.SoldText;
     finally
