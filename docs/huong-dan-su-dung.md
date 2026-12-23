@@ -194,7 +194,8 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
   **Quên máy tính, điện thoại đã ghép**.
 - Đã soạn màn hình rồi thì mở app tDesKit trên TV là hiện tTVKit ngay. Bấm **OK** hoặc **Back** trên remote để ra bảng chọn (địa chỉ, mã PIN, tShare).
 - PC điều khiển được TV khi app tDesKit **đang mở** trên TV. Khi TV đang ở app khác, hoặc đang hiện màn hình chờ của Android, TV không nhận lệnh.
-- **Bố cục mẫu** (thẻ Bố cục) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển.
+- **Bố cục mẫu** (thẻ Bố cục) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, khách sạn,
+  quán cà phê, lớp học, giờ thế giới, lịch vạn niên, di chuyển.
   Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được; vòng chuyển có mục
   **Bản của bạn** để quay về đúng màn hình bạn đã soạn.
 - **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi – hiện theo thứ tự bạn bật.
@@ -206,7 +207,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
   tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
 - **Hiện tTVKit khi mở TV:** bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính.
   TV hỏi quyền *Hiện trên ứng dụng khác* thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.
-- **Mẫu dịp lễ:** sinh nhật, năm mới, Tết Nguyên đán, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách,
+- **Mẫu dịp lễ:** sinh nhật, năm mới, Tết Nguyên đán, Trung thu, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách,
   khuyến mãi. Mỗi mẫu đặt sẵn lời chúc, màu, họa tiết và hiệu ứng; sửa lại lời chúc tùy ý. Năm mới, Tết và Giáng sinh có thêm đếm ngược.
   Gõ `{year}` để tự điền năm, `{tet}` để tự điền tên năm âm lịch. Chọn **Không dùng** là về đúng màn hình trước khi dùng mẫu.
 - **Hiệu ứng động** (thẻ Nền, nhạc): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.

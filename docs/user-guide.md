@@ -208,7 +208,8 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
   pairing key for each TV (encrypted on this PC). To unpair, choose **Forget paired computers and phones** on the TV.
 - Once a screen has been designed, opening tDesKit on the TV shows tTVKit right away. Press **OK** or **Back** on the remote for the menu (address, PIN, tShare).
 - The PC can control the TV while the tDesKit app is **open** on it – not while the TV is in another app or showing the Android screensaver.
-- **Ready-made layouts** (Layout tab) switch the arrangement in one click: minimal, reception, meeting room, office, shop, family,
+- **Ready-made layouts** (Layout tab) switch the arrangement in one click: minimal, reception, meeting room, office, shop, family, hotel, café,
+  classroom, world clock,
   lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches;
   the cycle includes **Your layout**, which returns to the screen you designed.
 - **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock, Wi-Fi QR code – shown in the order you turn
@@ -221,7 +222,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
   shows tTVKit, press **down** for the app row, left / right to choose, **OK** to open, **Back** to close.
 - **Show tTVKit when the TV turns on:** turn this on in the app's menu on the TV. tTVKit then appears after the TV starts or wakes up, even if the maker does not allow changing the home screen.
   If the TV asks for *Display over other apps*, allow it. Some makers also block apps from starting by themselves – look for that option in the TV settings.
-- **Occasion templates:** birthday, New Year, Lunar New Year (Tet), Christmas, Women's Day, Teachers' Day, grand opening, wedding, guests, sale.
+- **Occasion templates:** birthday, New Year, Lunar New Year (Tet), Mid-Autumn, Christmas, Women's Day, Teachers' Day, grand opening, wedding, guests, sale.
   Each one sets the greeting, colors, pattern and effect; edit the greeting as you like. New Year, Tet and Christmas can also count down.
   Type `{year}` to fill in the year and `{tet}` for the lunar year name. Choose **None** to go back to exactly the screen you had before.
 - **Animated effect** (Background section): fireworks, petals, balloons, confetti, hearts, snow. The preview draws a still picture; the TV animates it.

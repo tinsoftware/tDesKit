@@ -69,6 +69,8 @@ begin
     'Chúc mừng năm mới {year}', 'Sức khỏe – Thành công – Hạnh phúc', 'Happy New Year {year}', 'Health, happiness and success', True);   {noi18n}
   O('tet', _('Tết Nguyên đán'), 'tet', 'hand', 'blossom', 'petals',
     'Chúc mừng năm mới', 'Xuân {tet} – An khang thịnh vượng', 'Happy Lunar New Year', 'Peace, prosperity and good fortune', True);   {noi18n}
+  O('midautumn', _('Tết Trung thu'), 'night', 'hand', 'stars', 'petals',
+    'Vui Tết Trung thu', 'Trăng tròn sum vầy, nhà nhà ấm áp', 'Happy Mid-Autumn', 'Full moon, warm hearts, together again');   {noi18n}
   O('noel', _('Giáng sinh'), 'noel', 'hand', 'stars', 'snow',
     'Giáng sinh an lành', 'Chúc bạn và gia đình một mùa lễ ấm áp', 'Merry Christmas', 'Warm wishes to you and your family', True);   {noi18n}
   O('women', _('Phụ nữ 8/3, 20/10'), 'rose', 'hand', 'blossom', 'hearts',

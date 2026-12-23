@@ -2074,6 +2074,13 @@ var
   g: TThumbGrid;
   i: Integer;
   v: TTvProfile;
+
+  procedure Sample(const Key, AValue: string);
+  begin
+    if Trim(v.Str(Key)) = '' then
+      v.SetStr(Key, AValue);
+  end;
+
 begin
   if not IsVisible or Busy then
     Exit;
@@ -2108,8 +2115,17 @@ begin
     Exit;
   v := TTvProfile.CreateView(P);
   try
+    // chưa nhập nội dung thì các mẫu trông y như nhau – hình thu nhỏ điền ví dụ, hồ sơ thật không đổi
+    if not v.HasLogo then
+      Sample('company', _('Tên công ty'));
     if g = GPreset then
-      v.ApplyPreset(i)
+    begin
+      Sample('welcome', _('Kính chào quý khách'));
+      Sample('quotes', _('Mỗi ngày một niềm vui'));
+      Sample('dates', Format('1/1/%d %s', [CurrentYear + 1, _('Khai trương')]));   {noi18n}
+      Sample('ssid', 'Wi-Fi');   {noi18n}
+      v.ApplyPreset(i);
+    end
     else if g = GLayout then
     begin
       v.SetStr('layout', LAYOUTS[i]);
@@ -2541,12 +2557,12 @@ begin
       0, S(8), S(370), ClrWarn).Height := S(76);
   end;
   RowHead(_('Bố cục mẫu'), 'wand-sparkles');
-  GPreset := AddGrid(2, @PresetChange);
+  GPreset := AddGrid(3, @PresetChange);
   for i := 0 to High(TvPresets) do
     GPreset.Add(TvPresets[i].Name);
   FitGrid(GPreset);
-  b := Row(rkAlways, S(24));
-  Cap(b, _('Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên.'), 0, 0, S(370), ClrMuted);
+  b := Row(rkAlways, S(42));
+  Cap(b, _('Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên. Phần bạn chưa nhập thì hình điền ví dụ.'), 0, 0, S(370), ClrMuted).Height := S(38);
 
   RowHead(_('Cách bày'), 'layout-list');
   GLayout := AddGrid(3, @LayoutPick);

@@ -774,6 +774,10 @@ begin
   P(_('Văn phòng'), 'board', 'month almanac countdown upcoming welcome', True);
   P(_('Cửa hàng'), 'center', 'welcome countdown wifi', False, True);
   P(_('Gia đình'), 'corner', 'month upcoming quote', True);
+  P(_('Khách sạn'), 'corner', 'welcome world wifi', False);
+  P(_('Quán cà phê'), 'center', 'quote wifi', False, True);
+  P(_('Lớp học'), 'board', 'week countdown upcoming quote', False);
+  P(_('Giờ thế giới'), 'board', 'world month week quote', False);
   P(_('Lịch vạn niên'), 'corner', 'almanac month', True);
   P(_('Di chuyển (TV OLED)'), 'float', '', True);
 end;
