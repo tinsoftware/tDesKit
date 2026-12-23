@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1841] of string = (
+  EMB_EN: array[0..1851] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d máy',
@@ -42,6 +42,10 @@ const
     '%s is running – close it and try again.',
     '%s đang điều khiển máy này – tDesKit (dịch vụ)',
     '%s is controlling this computer – tDesKit (service)',
+    '%s đã có trên máy này (phiên bản %s).',
+    '%s is already on this computer (version %s).',
+    '%s đã có trên máy này.',
+    '%s is already on this computer.',
     '%s – %s',
     '%s – %s',
     '%s: bắt tay thất bại (%s)',
@@ -1314,6 +1318,10 @@ const
     'Create a new ID for this computer? (The fixed password must be set again; computers that trusted this one will be asked to verify again.)',
     'Tạo mới',
     'New',
+    'Tải & cài lại',
+    'Download & reinstall',
+    'Tải & cài lại: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256) và cài đè vào %s – giữ nguyên cấu hình, không cần quyền quản trị. Đóng %s trước khi cài lại.',
+    'Download & reinstall: downloads the latest version from the official release page (SHA-256 checked) and installs it over %s – settings are kept, no administrator rights needed. Close %s before reinsta''lling.',
     'Tải & cài tự động',
     'Download & install',
     'Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.',
@@ -1420,6 +1428,8 @@ const
     'Watch a presentation',
     'Xem và điều khiển máy khác bằng ID – trong mạng nội bộ hoặc qua Internet; truyền tệp; cho phép máy khác điều khiển máy này. Mã hóa đầu cuối, có mật khẩu và xác nhận.',
     'View and control another computer by ID – on the local network or over the Internet; transfer files; let others control this computer. End-to-end encrypted, with password and confirmation.',
+    'Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi.',
+    'View, search and record cameras of any brand on one screen (ONVIF / RTSP), camera & NVR health.',
     'Xoá',
     'Delete',
     'Xoá %s trên máy kia?',
