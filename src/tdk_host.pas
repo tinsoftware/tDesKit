@@ -518,7 +518,7 @@ end;
   sas = gửi được Ctrl+Alt+Del (chế độ dịch vụ) · file = nhận / gửi tệp · svc = đang chạy chế độ dịch vụ }
 function HostCaps: string;
 begin
-  Result := 'file,fdir';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục
+  Result := 'file,fdir,fops';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục
   if ServiceAgentMode then
     Result := Result + ',svc,sas';   {noi18n}
 end;
@@ -1074,7 +1074,7 @@ begin
         Break;
       case t of
         M_INPUT: HandleInput(p);
-        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_GET: HandleFile(t, p);
+        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_GET, M_FILE_OP: HandleFile(t, p);
         M_CONFIG: HandleConfig(p);
         M_PING: FConn.Send(M_PONG, p);
         M_CLIP:
@@ -1154,6 +1154,8 @@ end;
 procedure TSessionThread.HandleFile(T: Byte; const P: string);
 var
   jobs: TXferJobs;
+  op: string;
+  done, trashed: Boolean;
   id: LongWord;
   err, path, root, req: string;
   d: TJSONData;
@@ -1207,6 +1209,22 @@ begin
         FConn.Send(M_FILE_LIST, '{"path":"","items":[],"err":"perm"}')   {noi18n}
       else
         FConn.Send(M_FILE_LIST, DirListJson(JsonPath(P), root));
+    M_FILE_OP:
+      begin
+        // tạo thư mục / đổi tên / xoá (cửa sổ Tệp); Windows bản thường xoá vào Thùng rác, dịch vụ (LocalSystem) chỉ trong Public
+        op := JsonPath(P, 'op');
+        req := JsonPath(P);
+        if not ok then
+          FConn.Send(M_FILE_OP, '{"ok":false,"err":"perm"}')   {noi18n}
+        else
+        begin
+          done := XferFileOp(op, req, JsonPath(P, 'name'), root, not ServiceAgentMode, err, trashed);
+          FConn.Send(M_FILE_OP, Format('{"ok":%s,"err":%s,"op":%s,"path":%s,"trash":%s}', [BoolToStr(done, 'true', 'false'),   {noi18n}
+            JsonStr(err), JsonStr(op), JsonStr(req), BoolToStr(trashed, 'true', 'false')]));   {noi18n}
+          if done then
+            FServer.AddLog(Format(_('%s (%s) – tệp: %s %s'), [FInfo.Name, FInfo.Addr, op, req]));
+        end;
+      end;
     M_FILE_GET:
       begin
         req := ExcludeTrailingPathDelimiter(JsonPath(P));

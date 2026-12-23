@@ -115,7 +115,9 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
   cấp, gõ đường dẫn rồi Enter). Chọn **tệp hoặc cả thư mục** (giữ Ctrl / Shift để chọn nhiều) rồi bấm **Gửi sang máy kia →** hoặc
   **← Lấy về máy này**: đích là thư mục đang mở ở cột bên kia, thư mục đi kèm mọi cấp con. Nhấp đúp một tệp = chuyển ngay sang cột kia;
   **kéo thả** tệp / thư mục từ Explorer vào cửa sổ phiên hoặc cửa sổ Tệp = gửi vào thư mục đang mở bên máy kia. Dưới là tiến độ từng tệp.
-  Trùng tên thì thêm (2), (3)… – không ghi đè. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
+  Trùng tên thì thêm (2), (3)… – không ghi đè. Mỗi cột có nút **Thư mục mới** (Ctrl+Shift+N), **Đổi tên** (F2), **Xoá** (Delete) và menu
+  chuột phải; xoá luôn hỏi lại, thư mục bị xoá cả nội dung – Windows đưa vào **Thùng rác** (khôi phục được), Linux / chế độ dịch vụ xoá hẳn.
+  Không đổi tên / xoá được ổ đĩa hay thư mục gốc; chế độ dịch vụ chỉ thao tác trong `C:\Users\Public`. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
   cũ (trước 0.1.12): tệp gửi đi vào `Tải về\tDesKit` bên đó, chỉ lấy về được tệp lẻ.
 - Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
 

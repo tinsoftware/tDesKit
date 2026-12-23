@@ -103,11 +103,157 @@ function UniquePath(const Dir, Name: string): string;
 function DirListJson(const Path, Root: string): string;
 function XferU32(V: LongWord): string;
 function XferGetU32(const S: string; P: Integer): LongWord;
+{ thao tác trên thư mục (cửa sổ Tệp): Op = mkdir (Path = thư mục cha, NewName = tên mới) · ren (Path = mục, NewName) · del (Path = tệp /
+  thư mục, xoá cả cây). Root <> '' = chỉ trong Root. Không đụng gốc ổ đĩa / gốc Root. Trash = True: Windows đưa vào Thùng rác (khôi phục
+  được) – dịch vụ (LocalSystem) xoá hẳn. Err đã dịch }
+function XferFileOp(const Op, Path, NewName, Root: string; Trash: Boolean; out Err: string; out Trashed: Boolean): Boolean;
 
 implementation
 
 uses
+  {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
   StrUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
+
+function InRoot(const Path, Root: string): Boolean; forward;
+
+function IsTopLevel(const P: string): Boolean;
+var
+  q: string;
+begin
+  q := ExcludeTrailingPathDelimiter(ExpandFileName(P));
+  Result := (q = '') or (ExtractFileDir(q) = q) {$IFDEF WINDOWS} or (Length(q) <= 3){$ENDIF};
+end;
+
+function DelTree(const D: string): Boolean;
+var
+  sr: TSearchRec;
+  f: string;
+begin
+  Result := True;
+  if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name = '.') or (sr.Name = '..') then
+        Continue;
+      f := IncludeTrailingPathDelimiter(D) + sr.Name;
+      // liên kết thư mục: chỉ gỡ liên kết, không đi vào xoá nội dung nơi nó trỏ tới
+      if ((sr.Attr and faDirectory) <> 0) and ((sr.Attr and faSymLink) = 0) then
+        Result := DelTree(f) and Result
+      else if (sr.Attr and faDirectory) <> 0 then
+        Result := RemoveDir(f) and Result
+      else
+        Result := SysUtils.DeleteFile(f) and Result;
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+  Result := RemoveDir(D) and Result;
+end;
+
+{$IFDEF WINDOWS}
+function ToRecycleBin(const P: string): Boolean;
+var
+  op: TSHFileOpStructW;
+  w: UnicodeString;
+begin
+  w := UnicodeString(P) + #0#0;
+  FillChar(op, SizeOf(op), 0);
+  op.wFunc := FO_DELETE;
+  op.pFrom := PWideChar(w);
+  op.fFlags := FOF_ALLOWUNDO or FOF_NOCONFIRMATION or FOF_SILENT or FOF_NOERRORUI;
+  Result := (SHFileOperationW(@op) = 0) and not op.fAnyOperationsAborted and not (FileExists(P) or DirectoryExists(P));
+end;
+{$ENDIF}
+
+function XferFileOp(const Op, Path, NewName, Root: string; Trash: Boolean; out Err: string; out Trashed: Boolean): Boolean;
+var
+  p, nm, dst: string;
+begin
+  Result := False;
+  Trashed := False;
+  Err := '';
+  p := ExcludeTrailingPathDelimiter(Trim(Path));
+  nm := Trim(NewName);
+  if (p = '') or not InRoot(p, Root) then
+  begin
+    Err := _('Chỉ được thao tác trong thư mục được phép.');
+    Exit;
+  end;
+  if (Op = 'mkdir') or (Op = 'ren') then   {noi18n}
+    if (nm = '') or (nm = '.') or (nm = '..') or (SafeFileNameOf(nm) <> nm) or (Length(nm) > 200) then
+    begin
+      Err := _('Tên không hợp lệ (không dùng \ / : * ? " < > |).');
+      Exit;
+    end;
+  try
+    if Op = 'mkdir' then   {noi18n}
+    begin
+      if not DirectoryExists(p) then
+      begin
+        Err := _('Không thấy thư mục.');
+        Exit;
+      end;
+      dst := IncludeTrailingPathDelimiter(p) + nm;
+      if FileExists(dst) or DirectoryExists(dst) then
+      begin
+        Err := _('Đã có mục trùng tên.');
+        Exit;
+      end;
+      Result := CreateDir(dst);
+    end
+    else if Op = 'ren' then   {noi18n}
+    begin
+      if IsTopLevel(p) or ((Root <> '') and SameText(ExcludeTrailingPathDelimiter(ExpandFileName(p)), ExcludeTrailingPathDelimiter(ExpandFileName(Root)))) then
+      begin
+        Err := _('Không đổi tên / xoá được ổ đĩa hoặc thư mục gốc.');
+        Exit;
+      end;
+      if not (FileExists(p) or DirectoryExists(p)) then
+      begin
+        Err := _('Không thấy tệp / thư mục.');
+        Exit;
+      end;
+      dst := IncludeTrailingPathDelimiter(ExtractFileDir(p)) + nm;
+      if (FileExists(dst) or DirectoryExists(dst)) and not SameText(dst, p) then
+      begin
+        Err := _('Đã có mục trùng tên.');
+        Exit;
+      end;
+      Result := RenameFile(p, dst);
+    end
+    else if Op = 'del' then   {noi18n}
+    begin
+      if IsTopLevel(p) or ((Root <> '') and SameText(ExcludeTrailingPathDelimiter(ExpandFileName(p)), ExcludeTrailingPathDelimiter(ExpandFileName(Root)))) then
+      begin
+        Err := _('Không đổi tên / xoá được ổ đĩa hoặc thư mục gốc.');
+        Exit;
+      end;
+      if not (FileExists(p) or DirectoryExists(p)) then
+      begin
+        Err := _('Không thấy tệp / thư mục.');
+        Exit;
+      end;
+      {$IFDEF WINDOWS}
+      if Trash and ToRecycleBin(p) then
+      begin
+        Trashed := True;
+        Exit(True);
+      end;
+      {$ENDIF}
+      if DirectoryExists(p) and not FileExists(p) then
+        Result := DelTree(p)
+      else
+        Result := SysUtils.DeleteFile(p);
+    end
+    else
+      Err := 'op';   {noi18n}
+  except
+    on E: Exception do
+      Err := E.Message;
+  end;
+  if not Result and (Err = '') then
+    Err := _('Không thực hiện được (tệp đang mở hoặc không có quyền).');
+end;
 
 function XferU32(V: LongWord): string;
 begin
@@ -262,7 +408,7 @@ begin
           Break;
       until FindNext(sr) <> 0;
     finally
-      FindClose(sr);
+      SysUtils.FindClose(sr);
     end
     else if not DirectoryExists(p) then
       o.Add('err', _('Không mở được thư mục.'));
@@ -276,7 +422,7 @@ end;
 
 constructor TXferBook.Create(const ARecvDir: string);
 begin
-  FLock := TCriticalSection.Create;
+  FLock := SyncObjs.TCriticalSection.Create;
   FStreams := TList.Create;
   FRecvDir := ARecvDir;
   FNextId := 1;
@@ -331,7 +477,7 @@ procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord
             Add(IncludeTrailingPathDelimiter(D) + sr.Name, Rel);
         until FindNext(sr) <> 0;
       finally
-        FindClose(sr);
+        SysUtils.FindClose(sr);
       end;
       for k := 0 to subs.Count - 1 do
         Walk(IncludeTrailingPathDelimiter(D) + subs[k], Rel + '/' + subs[k], Depth + 1);

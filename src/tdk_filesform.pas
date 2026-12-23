@@ -10,7 +10,7 @@ unit tdk_filesform;
 interface
 
 uses
-  Classes, SysUtils, Math, Forms, Controls, Graphics, ExtCtrls, StdCtrls, ComCtrls, Dialogs, LCLType,
+  Classes, SysUtils, Math, Forms, Controls, Graphics, ExtCtrls, StdCtrls, ComCtrls, Dialogs, LCLType, Menus,
   tdk_ui, tdk_client;
 
 type
@@ -25,9 +25,15 @@ type
     procedure RefreshClick(Sender: TObject);
     procedure PathKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Dbl(Sender: TObject);
+    procedure LvKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure OpClick(Sender: TObject);
   public
     Title: TLabel;
-    BtnUp, BtnRefresh: TTdkButton;
+    BtnUp, BtnRefresh, BtnNew, BtnRen, BtnDel: TTdkButton;
+    Menu: TPopupMenu;
+    MiXfer: TMenuItem;
+    { Op = 'mkdir' / 'ren' / 'del' – cửa sổ Tệp làm (cột này là máy này hay máy kia) }
+    OnOp: procedure(Pane: TFilePane; const Op: string) of object;
     EPath: TEdit;
     Lv: TListView;
     Path, Parent: string;
@@ -57,6 +63,7 @@ type
     procedure GetClick(Sender: TObject);
     procedure SendClick(Sender: TObject);
     procedure OpenClick(Sender: TObject);
+    procedure DoOp(Pane: TFilePane; const Op: string);
     procedure DropFiles(Sender: TObject; const FileNames: array of string);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     function Bt(const Cap, Ic: string; K: TBtnKind; Ev: TNotifyEvent): TTdkButton;
@@ -68,7 +75,7 @@ type
 implementation
 
 uses
-  StrUtils, fpjson, jsonparser, tdk_brand, tdk_i18n, tdk_sys, tdk_xfer, tdk_proto;
+  StrUtils, fpjson, jsonparser, tdk_brand, tdk_i18n, tdk_sys, tdk_xfer, tdk_proto, tdk_view;
 
 var
   LastLocalDir: string = '';   // cột Máy này nhớ thư mục giữa các phiên (trong lần chạy app)
@@ -108,6 +115,30 @@ begin
   BtnRefresh.Hint := _('Làm mới');
   BtnRefresh.ShowHint := True;
   BtnRefresh.IconOnly := True;
+  // thao tác: thư mục mới · đổi tên · xoá (Tag = loại) – cũng có trong menu chuột phải và phím tắt
+  BtnNew := MkBtn(AOwner, '', 'folder-plus', bkLight, @OpClick);
+  BtnNew.Hint := _('Thư mục mới (Ctrl+Shift+N)');
+  BtnNew.Tag := 1;
+  BtnRen := MkBtn(AOwner, '', 'pencil', bkLight, @OpClick);
+  BtnRen.Hint := _('Đổi tên (F2)');
+  BtnRen.Tag := 2;
+  BtnDel := MkBtn(AOwner, '', 'trash-2', bkLight, @OpClick);
+  BtnDel.Hint := _('Xoá (Delete)');
+  BtnDel.Tag := 3;
+  BtnNew.ShowHint := True; BtnRen.ShowHint := True; BtnDel.ShowHint := True;
+  BtnNew.IconOnly := True; BtnRen.IconOnly := True; BtnDel.IconOnly := True;
+  Menu := TPopupMenu.Create(AOwner);
+  MiXfer := TMenuItem.Create(Menu);
+  Menu.Items.Add(MiXfer);
+  Menu.Items.Add(NewLine);
+  Menu.Items.Add(NewItem(_('Thư mục mới'), 0, False, True, @OpClick, 0, ''));
+  Menu.Items[Menu.Items.Count - 1].Tag := 1;
+  Menu.Items.Add(NewItem(_('Đổi tên'), 0, False, True, @OpClick, 0, ''));
+  Menu.Items[Menu.Items.Count - 1].Tag := 2;
+  Menu.Items.Add(NewItem(_('Xoá'), 0, False, True, @OpClick, 0, ''));
+  Menu.Items[Menu.Items.Count - 1].Tag := 3;
+  Menu.Items.Add(NewLine);
+  Menu.Items.Add(NewItem(_('Làm mới'), 0, False, True, @RefreshClick, 0, ''));
   Lv := TListView.Create(AOwner);
   Lv.Parent := AOwner;
   Lv.ViewStyle := vsReport;
@@ -120,6 +151,8 @@ begin
   Lv.RowSelect := True;
   Lv.MultiSelect := True;
   Lv.OnDblClick := @Dbl;
+  Lv.OnKeyDown := @LvKey;
+  Lv.PopupMenu := Menu;
   c := Lv.Columns.Add; c.Caption := _('Tên'); c.Width := S(220);
   c := Lv.Columns.Add; c.Caption := _('Dung lượng'); c.Width := S(90); c.Alignment := taRightJustify;
   c := Lv.Columns.Add; c.Caption := _('Ngày sửa'); c.Width := S(130);
@@ -131,7 +164,10 @@ begin
   Y := Y + S(24);
   BtnUp.SetBounds(X, Y, S(36), BtnUp.Height);
   BtnRefresh.SetBounds(X + W - S(36), Y, S(36), BtnRefresh.Height);
-  EPath.SetBounds(X + S(42), Y + (BtnUp.Height - S(26)) div 2, Max(S(60), W - S(84)), S(26));
+  BtnDel.SetBounds(BtnRefresh.Left - S(40), Y, S(36), BtnDel.Height);
+  BtnRen.SetBounds(BtnDel.Left - S(40), Y, S(36), BtnRen.Height);
+  BtnNew.SetBounds(BtnRen.Left - S(40), Y, S(36), BtnNew.Height);
+  EPath.SetBounds(X + S(42), Y + (BtnUp.Height - S(26)) div 2, Max(S(60), BtnNew.Left - S(6) - X - S(42)), S(26));
   Y := Y + BtnUp.Height + S(6);
   Lv.SetBounds(X, Y, W, Max(S(80), H - (Y - Title.Top)));
 end;
@@ -153,6 +189,36 @@ begin
     Key := 0;
     FNav(Trim(EPath.Text));
   end;
+end;
+
+procedure TFilePane.OpClick(Sender: TObject);
+begin
+  if not Assigned(OnOp) then
+    Exit;
+  case (Sender as TComponent).Tag of
+    1: OnOp(Self, 'mkdir');   {noi18n}
+    2: OnOp(Self, 'ren');   {noi18n}
+    3: OnOp(Self, 'del');   {noi18n}
+  end;
+end;
+
+procedure TFilePane.LvKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if not Assigned(OnOp) then
+    Exit;
+  if Key = VK_DELETE then
+    OnOp(Self, 'del')   {noi18n}
+  else if Key = VK_F2 then
+    OnOp(Self, 'ren')   {noi18n}
+  else if (Key = VK_N) and (ssCtrl in Shift) and (ssShift in Shift) then
+    OnOp(Self, 'mkdir')   {noi18n}
+  else if Key = VK_F5 then
+    RefreshClick(nil)
+  else if Key = VK_BACK then
+    UpClick(nil)
+  else
+    Exit;
+  Key := 0;
 end;
 
 function TFilePane.Join(const Name: string): string;
@@ -294,6 +360,12 @@ begin
   PR := TFilePane.Create(Self, Format(_('Máy kia – %s'), [Title]), @NavRemote);
   PL.OnFileDbl := @SendClick;
   PR.OnFileDbl := @GetClick;
+  PL.OnOp := @DoOp;
+  PR.OnOp := @DoOp;
+  PL.MiXfer.Caption := _('Gửi sang máy kia');
+  PL.MiXfer.OnClick := @SendClick;
+  PR.MiXfer.Caption := _('Lấy về máy này');
+  PR.MiXfer.OnClick := @GetClick;
   BtnSend := Bt(_('Gửi sang máy kia'), 'arrow-right', bkPrimary, @SendClick);
   BtnSend.Hint := _('Gửi tệp / thư mục đang chọn ở cột Máy này vào thư mục đang mở ở cột Máy kia');
   BtnSend.ShowHint := True;
@@ -387,9 +459,34 @@ begin
     FCapsShown := True;
     if not FListed then
       FClient.RequestList(PR.Path);   // mở cửa sổ khi phiên chưa vào hẳn → hỏi lại
+    if not FClient.HasCap('fops') then
+    begin
+      PR.BtnNew.Visible := False;
+      PR.BtnRen.Visible := False;
+      PR.BtnDel.Visible := False;
+    end;
     if not FClient.HasCap('fdir') then
       LHint.Caption := _('Máy kia dùng tDesKit bản cũ: tệp gửi đi lưu ở Tải về\tDesKit bên đó, chỉ lấy về được tệp lẻ.');
   end;
+  // kết quả thao tác trên máy kia → báo lỗi nếu có, rồi nạp lại thư mục
+  while FClient.PopOp(js) do
+    try
+      with TJSONObject(GetJSON(AsUtf8(js))) do
+      try
+        if not Get('ok', False) then
+        begin
+          if Get('err', '') = 'perm' then   {noi18n}
+            LHint.Caption := _('Máy kia chưa cho quyền điều khiển – không xem / lấy tệp được.')
+          else
+            LHint.Caption := _('Máy kia:') + ' ' + Get('err', '');
+        end
+        else if Get('trash', False) then
+          LHint.Caption := _('Đã chuyển vào Thùng rác của máy kia.');
+      finally
+        Free;
+      end;
+    except
+    end;
   if FClient.PopList(js) then
   begin
     FListed := True;
@@ -468,6 +565,110 @@ begin
     end;
     FClient.SendItems(L, PR.Path);
     LHint.Caption := Format(_('Đang gửi %d mục sang %s'), [L.Count, IfThen(FClient.HasCap('fdir') and (PR.Path <> ''), PR.Path, _('Tải về\tDesKit của máy kia'))]);
+  finally
+    L.Free;
+  end;
+end;
+
+{ thư mục mới · đổi tên · xoá – cột Máy này làm ngay trên máy này, cột Máy kia gửi M_FILE_OP (máy kia tự kiểm quyền / phạm vi) }
+procedure TFilesForm.DoOp(Pane: TFilePane; const Op: string);
+var
+  L: TStringList;
+  nm, e, base: string;
+  i, bad, trashed: Integer;
+  tr: Boolean;
+begin
+  if (Pane = PR) and ((FClient = nil) or not FClient.HasCap('fops')) then
+    Exit;
+  if (Pane.Path = '') and (Op = 'mkdir') then   {noi18n}
+  begin
+    LHint.Caption := _('Mở một thư mục trước.');
+    Exit;
+  end;
+  L := Pane.Selected;
+  try
+    if Op = 'mkdir' then   {noi18n}
+    begin
+      nm := _('Thư mục mới');
+      if not AskText(_('Thư mục mới'), _('Tên thư mục:'), nm) or (Trim(nm) = '') then
+        Exit;
+      if Pane = PL then
+      begin
+        if not XferFileOp('mkdir', Pane.Path, nm, '', False, e, tr) then   {noi18n}
+          LHint.Caption := e;
+        NavLocal(Pane.Path);
+      end
+      else
+      begin
+        FClient.FileOp('mkdir', Pane.Path, nm);   {noi18n}
+        FClient.RequestList(Pane.Path);
+      end;
+    end
+    else if Op = 'ren' then   {noi18n}
+    begin
+      if L.Count <> 1 then
+      begin
+        LHint.Caption := _('Chọn đúng một mục để đổi tên.');
+        Exit;
+      end;
+      base := ExtractFileName(ExcludeTrailingPathDelimiter(L[0]));
+      nm := base;
+      if not AskText(_('Đổi tên'), _('Tên mới:'), nm) or (Trim(nm) = '') or (nm = base) then
+        Exit;
+      if Pane = PL then
+      begin
+        if not XferFileOp('ren', L[0], nm, '', False, e, tr) then   {noi18n}
+          LHint.Caption := e;
+        NavLocal(Pane.Path);
+      end
+      else
+      begin
+        FClient.FileOp('ren', L[0], nm);   {noi18n}
+        FClient.RequestList(Pane.Path);
+      end;
+    end
+    else if Op = 'del' then   {noi18n}
+    begin
+      if L.Count = 0 then
+      begin
+        LHint.Caption := _('Chọn tệp hoặc thư mục cần xoá.');
+        Exit;
+      end;
+      if L.Count = 1 then
+        e := ExtractFileName(ExcludeTrailingPathDelimiter(L[0]))
+      else
+        e := Format(_('%d mục'), [L.Count]);
+      if Pane = PL then
+        nm := Format(_('Xoá %s trên máy này?'), [e])
+      else
+        nm := Format(_('Xoá %s trên máy kia?'), [e]);
+      nm := nm + LineEnding + _('Thư mục bị xoá cả nội dung bên trong. Windows: vào Thùng rác (khôi phục được); Linux / chế độ dịch vụ: xoá hẳn.');
+      if MessageDlg(_('Xoá'), nm, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+        Exit;
+      bad := 0;
+      trashed := 0;
+      for i := 0 to L.Count - 1 do
+        if Pane = PL then
+        begin
+          if not XferFileOp('del', L[i], '', '', True, e, tr) then   {noi18n}
+          begin
+            Inc(bad);
+            LHint.Caption := e;
+          end
+          else if tr then
+            Inc(trashed);
+        end
+        else
+          FClient.FileOp('del', L[i], '');   {noi18n}
+      if Pane = PL then
+      begin
+        if (bad = 0) and (trashed > 0) then
+          LHint.Caption := _('Đã chuyển vào Thùng rác.');
+        NavLocal(Pane.Path);
+      end
+      else
+        FClient.RequestList(Pane.Path);
+    end;
   finally
     L.Free;
   end;

@@ -635,9 +635,18 @@ begin
             Inc(xferWant);
             xferWait := True;
           end;
+          // thao tác trên máy kia (khả năng "fops"): --mkdir <thư mục cha> --name <tên> · --rename <đường dẫn> --name <tên> · --delete <đường dẫn>
+          if Opt('--mkdir', '') <> '' then
+            c.FileOp('mkdir', Opt('--mkdir', ''), Opt('--name', ''));   {noi18n}
+          if Opt('--rename', '') <> '' then
+            c.FileOp('ren', Opt('--rename', ''), Opt('--name', ''));   {noi18n}
+          if Opt('--delete', '') <> '' then
+            c.FileOp('del', Opt('--delete', ''), '');   {noi18n}
           if Opt('--ls', '') <> '' then
             c.RequestList(Opt('--ls', ''));
         end;
+        while c.PopOp(js) do
+          WriteLn('op ', js);   {noi18n}
         if c.PopList(js) then
           WriteLn('ls ', js);   {noi18n}
         // chờ truyền tệp xong (tối đa thời gian --seconds tính từ lúc vào phiên + 120 giây)

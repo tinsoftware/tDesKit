@@ -189,7 +189,7 @@ msgstr "Verification code"
 msgid "Mật khẩu"
 msgstr "Password"
 
-#: src/tdk_cli.pas:439 src/tdk_cli.pas:817
+#: src/tdk_cli.pas:439 src/tdk_cli.pas:826
 msgid "Ctrl+C để dừng."
 msgstr "Ctrl+C to stop."
 
@@ -217,253 +217,325 @@ msgstr "Compare it with the ID shown on the other computer, then run again with 
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr "The other computer does not support file transfer (older tDesKit)."
 
-#: src/tdk_cli.pas:717
+#: src/tdk_cli.pas:726
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr "No tDesKit computer accepting connections was found."
 
-#: src/tdk_cli.pas:734
+#: src/tdk_cli.pas:743
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr "This data folder was copied from another computer – run --new-id to create a new ID for this computer."
 
-#: src/tdk_cli.pas:777
+#: src/tdk_cli.pas:786
 msgid "--region cần dạng X,Y,W,H"
 msgstr "--region must be X,Y,W,H"
 
-#: src/tdk_cli.pas:788
+#: src/tdk_cli.pas:797
 msgid "Không có màn hình này – xem --screens."
 msgstr "No such screen – see --screens."
 
-#: src/tdk_cli.pas:795
+#: src/tdk_cli.pas:804
 msgid "Vùng quay quá nhỏ."
 msgstr "Recording region is too small."
 
-#: src/tdk_cli.pas:815
+#: src/tdk_cli.pas:824
 msgid "Đang quay"
 msgstr "Recording"
 
-#: src/tdk_cli.pas:831
+#: src/tdk_cli.pas:840
 msgid "Đã lưu"
 msgstr "Saved"
 
-#: src/tdk_cli.pas:863 src/tdk_tv.pas:2540
+#: src/tdk_cli.pas:872 src/tdk_tv.pas:2540
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr "The TV app is already up to date (%s)."
 
-#: src/tdk_cli.pas:894
+#: src/tdk_cli.pas:903
 msgid "Không thấy file hồ sơ."
 msgstr "Profile file not found."
 
-#: src/tdk_cli.pas:951
+#: src/tdk_cli.pas:960
 msgid "Thiếu khoá app sau --find-app."
 msgstr "Missing app key after --find-app."
 
-#: src/tdk_cli.pas:1009
+#: src/tdk_cli.pas:1018
 msgid "Tham số không hợp lệ – xem --help."
 msgstr "Invalid arguments – see --help."
 
-#: src/tdk_client.pas:300 src/tdk_recorder.pas:268
+#: src/tdk_client.pas:304 src/tdk_recorder.pas:268
 msgid "Chưa có ffmpeg trên máy này."
 msgstr "ffmpeg is not available on this computer."
 
-#: src/tdk_client.pas:1044
+#: src/tdk_client.pas:1081
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr "%d computers on the network use the alias \"%s\" – connect by ID or IP address:"
 
-#: src/tdk_client.pas:1059
+#: src/tdk_client.pas:1096
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr "The other computer did not answer correctly – it may not be tDesKit or a firewall is blocking it."
 
-#: src/tdk_client.pas:1061
+#: src/tdk_client.pas:1098
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr "This address is not a tDesKit computer accepting connections."
 
-#: src/tdk_client.pas:1063
+#: src/tdk_client.pas:1100
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr "The two computers run different tDesKit versions – update both."
 
-#: src/tdk_client.pas:1100
+#: src/tdk_client.pas:1137
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
 msgstr "No computer with ID %s was found on the local network, and it is not online over the Internet."
 
-#: src/tdk_client.pas:1101
+#: src/tdk_client.pas:1138
 msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
 msgstr "The other computer needs \"Accept connections\" (same network) or \"Allow connections over the Internet\"."
 
-#: src/tdk_client.pas:1113
+#: src/tdk_client.pas:1150
 msgid "Không kết nối được tới máy kia"
 msgstr "Could not connect to the other computer"
 
-#: src/tdk_client.pas:1114
+#: src/tdk_client.pas:1151
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr "Check that the other computer has \"Accept connections\" ticked in tRemote, is on the same network and the firewall allows tDesKit."
 
-#: src/tdk_client.pas:1130
+#: src/tdk_client.pas:1167
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr "The computer at this address has ID %s, not %s – disconnected (possible impersonation)."
 
-#: src/tdk_client.pas:1138
+#: src/tdk_client.pas:1175
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr "The other computer's device ID does not match – it may be an impersonation. Disconnected."
 
-#: src/tdk_client.pas:1148
+#: src/tdk_client.pas:1185
 msgid "Đã huỷ kết nối."
 msgstr "Connection cancelled."
 
-#: src/tdk_client.pas:1163 src/tdk_client.pas:1168 src/tdk_client.pas:1216 src/tdk_xfer.pas:724
+#: src/tdk_client.pas:1200 src/tdk_client.pas:1205 src/tdk_client.pas:1253 src/tdk_xfer.pas:870
 msgid "Mất kết nối."
 msgstr "Connection lost."
 
-#: src/tdk_client.pas:1195
+#: src/tdk_client.pas:1232
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr "Too many wrong passwords – the other computer is locked for %d seconds."
 
-#: src/tdk_client.pas:1199
+#: src/tdk_client.pas:1236
 msgid "Sai mật khẩu."
 msgstr "Wrong password."
 
-#: src/tdk_client.pas:1222
+#: src/tdk_client.pas:1259
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr "The user of the other computer declined (or did not answer within 60 seconds)."
 
-#: src/tdk_client.pas:1224 src/tdk_client.pas:1284
+#: src/tdk_client.pas:1261 src/tdk_client.pas:1321
 msgid "Máy kia đã ngắt kết nối."
 msgstr "The other computer disconnected."
 
-#: src/tdk_client.pas:1229
+#: src/tdk_client.pas:1266
 msgid "Máy kia trả lời không đúng."
 msgstr "The other computer sent an unexpected reply."
 
-#: src/tdk_client.pas:1244
+#: src/tdk_client.pas:1281
 msgid "Mất kết nối với máy kia."
 msgstr "Lost connection to the other computer."
 
-#: src/tdk_client.pas:1282
+#: src/tdk_client.pas:1319
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr "The user of the other computer ended the session."
 
-#: src/tdk_filesform.pas:101
+#: src/tdk_filesform.pas:108
 msgid "Lên thư mục cha"
 msgstr "Up one folder"
 
-#: src/tdk_filesform.pas:108
+#: src/tdk_filesform.pas:115 src/tdk_filesform.pas:141
 msgid "Làm mới"
 msgstr "Refresh"
 
+#: src/tdk_filesform.pas:120
+msgid "Thư mục mới (Ctrl+Shift+N)"
+msgstr "New folder (Ctrl+Shift+N)"
+
 #: src/tdk_filesform.pas:123
+msgid "Đổi tên (F2)"
+msgstr "Rename (F2)"
+
+#: src/tdk_filesform.pas:126
+msgid "Xoá (Delete)"
+msgstr "Delete (Del)"
+
+#: src/tdk_filesform.pas:134 src/tdk_filesform.pas:592 src/tdk_filesform.pas:593
+msgid "Thư mục mới"
+msgstr "New folder"
+
+#: src/tdk_filesform.pas:136 src/tdk_filesform.pas:616
+msgid "Đổi tên"
+msgstr "Rename"
+
+#: src/tdk_filesform.pas:138 src/tdk_filesform.pas:646
+msgid "Xoá"
+msgstr "Delete"
+
+#: src/tdk_filesform.pas:156
 msgid "Tên"
 msgstr "Name"
 
-#: src/tdk_filesform.pas:124
+#: src/tdk_filesform.pas:157
 msgid "Dung lượng"
 msgstr "Size"
 
-#: src/tdk_filesform.pas:125
+#: src/tdk_filesform.pas:158
 msgid "Ngày sửa"
 msgstr "Modified"
 
-#: src/tdk_filesform.pas:214
+#: src/tdk_filesform.pas:280 src/tdk_filesform.pas:479
 msgid "Máy kia chưa cho quyền điều khiển – không xem / lấy tệp được."
 msgstr "The other computer has not granted control – files cannot be browsed or downloaded."
 
-#: src/tdk_filesform.pas:283
+#: src/tdk_filesform.pas:349
 msgid "Tệp – %s"
 msgstr "Files – %s"
 
-#: src/tdk_filesform.pas:293
+#: src/tdk_filesform.pas:359
 msgid "Máy này"
 msgstr "This computer"
 
-#: src/tdk_filesform.pas:294
+#: src/tdk_filesform.pas:360
 msgid "Máy kia – %s"
 msgstr "Other computer – %s"
 
-#: src/tdk_filesform.pas:297
+#: src/tdk_filesform.pas:365 src/tdk_filesform.pas:369
 msgid "Gửi sang máy kia"
 msgstr "Send to other computer"
 
-#: src/tdk_filesform.pas:298
-msgid "Gửi tệp / thư mục đang chọn ở cột Máy này vào thư mục đang mở ở cột Máy kia"
-msgstr "Send the selected files / folders in This computer to the folder open in Other computer"
-
-#: src/tdk_filesform.pas:300
+#: src/tdk_filesform.pas:367 src/tdk_filesform.pas:372
 msgid "Lấy về máy này"
 msgstr "Download to this computer"
 
-#: src/tdk_filesform.pas:301
+#: src/tdk_filesform.pas:370
+msgid "Gửi tệp / thư mục đang chọn ở cột Máy này vào thư mục đang mở ở cột Máy kia"
+msgstr "Send the selected files / folders in This computer to the folder open in Other computer"
+
+#: src/tdk_filesform.pas:373
 msgid "Lấy tệp / thư mục đang chọn ở cột Máy kia về thư mục đang mở ở cột Máy này"
 msgstr "Download the selected files / folders in Other computer to the folder open in This computer"
 
-#: src/tdk_filesform.pas:303 src/tdk_record.pas:188 src/tdk_settings.pas:439
+#: src/tdk_filesform.pas:375 src/tdk_record.pas:188 src/tdk_settings.pas:439
 msgid "Mở thư mục"
 msgstr "Open folder"
 
-#: src/tdk_filesform.pas:308
+#: src/tdk_filesform.pas:380
 msgid "Bấm đúp tệp để chuyển ngay · kéo thả từ Explorer để gửi"
 msgstr "Double-click a file to transfer it · drag from Explorer to send"
 
-#: src/tdk_filesform.pas:314 src/tdk_rdform.pas:305
+#: src/tdk_filesform.pas:386 src/tdk_rdform.pas:305
 msgid "Tệp"
 msgstr "Files"
 
-#: src/tdk_filesform.pas:315
+#: src/tdk_filesform.pas:387
 msgid "Chiều"
 msgstr "Direction"
 
-#: src/tdk_filesform.pas:316
+#: src/tdk_filesform.pas:388
 msgid "Tiến độ"
 msgstr "Progress"
 
-#: src/tdk_filesform.pas:317
+#: src/tdk_filesform.pas:389
 msgid "Lưu ở"
 msgstr "Saved to"
 
-#: src/tdk_filesform.pas:334
+#: src/tdk_filesform.pas:406
 msgid "Phiên đã đóng."
 msgstr "The session has closed."
 
-#: src/tdk_filesform.pas:391
+#: src/tdk_filesform.pas:469
 msgid "Máy kia dùng tDesKit bản cũ: tệp gửi đi lưu ở Tải về\\tDesKit bên đó, chỉ lấy về được tệp lẻ."
 msgstr "The other computer runs an older tDesKit: sent files go to Downloads\\tDesKit there, and only single files can be downloaded."
 
-#: src/tdk_filesform.pas:416
+#: src/tdk_filesform.pas:481
+msgid "Máy kia:"
+msgstr "Other computer:"
+
+#: src/tdk_filesform.pas:484
+msgid "Đã chuyển vào Thùng rác của máy kia."
+msgstr "Moved to the other computer's Recycle Bin."
+
+#: src/tdk_filesform.pas:513
 msgid "gửi đi"
 msgstr "sent"
 
-#: src/tdk_filesform.pas:416
+#: src/tdk_filesform.pas:513
 msgid "nhận về"
 msgstr "received"
 
-#: src/tdk_filesform.pas:418 src/tdk_view.pas:405
+#: src/tdk_filesform.pas:515 src/tdk_view.pas:405
 msgid "xong"
 msgstr "done"
 
-#: src/tdk_filesform.pas:419 src/tdk_view.pas:407
+#: src/tdk_filesform.pas:516 src/tdk_view.pas:407
 msgid "lỗi"
 msgstr "failed"
 
-#: src/tdk_filesform.pas:424
+#: src/tdk_filesform.pas:521
 msgid "đang chờ"
 msgstr "waiting"
 
-#: src/tdk_filesform.pas:446
+#: src/tdk_filesform.pas:543
 msgid "Chọn tệp hoặc thư mục ở cột Máy kia."
 msgstr "Select files or folders in Other computer."
 
-#: src/tdk_filesform.pas:450
+#: src/tdk_filesform.pas:547
 msgid "Đang lấy %d mục về %s"
 msgstr "Downloading %d items to %s"
 
-#: src/tdk_filesform.pas:466
+#: src/tdk_filesform.pas:563
 msgid "Chọn tệp hoặc thư mục ở cột Máy này."
 msgstr "Select files or folders in This computer."
 
-#: src/tdk_filesform.pas:470
+#: src/tdk_filesform.pas:567
 msgid "Đang gửi %d mục sang %s"
 msgstr "Sending %d items to %s"
 
-#: src/tdk_filesform.pas:470
+#: src/tdk_filesform.pas:567
 msgid "Tải về\\tDesKit của máy kia"
 msgstr "Downloads\\tDesKit on the other computer"
+
+#: src/tdk_filesform.pas:585
+msgid "Mở một thư mục trước."
+msgstr "Open a folder first."
+
+#: src/tdk_filesform.pas:593
+msgid "Tên thư mục:"
+msgstr "Folder name:"
+
+#: src/tdk_filesform.pas:611
+msgid "Chọn đúng một mục để đổi tên."
+msgstr "Select exactly one item to rename."
+
+#: src/tdk_filesform.pas:616
+msgid "Tên mới:"
+msgstr "New name:"
+
+#: src/tdk_filesform.pas:634
+msgid "Chọn tệp hoặc thư mục cần xoá."
+msgstr "Select the files or folders to delete."
+
+#: src/tdk_filesform.pas:640
+msgid "%d mục"
+msgstr "%d items"
+
+#: src/tdk_filesform.pas:642
+msgid "Xoá %s trên máy này?"
+msgstr "Delete %s on this computer?"
+
+#: src/tdk_filesform.pas:644
+msgid "Xoá %s trên máy kia?"
+msgstr "Delete %s on the other computer?"
+
+#: src/tdk_filesform.pas:645
+msgid "Thư mục bị xoá cả nội dung bên trong. Windows: vào Thùng rác (khôi phục được); Linux / chế độ dịch vụ: xoá hẳn."
+msgstr "Folders are deleted with everything inside. Windows: to the Recycle Bin (restorable); Linux / service mode: deleted permanently."
+
+#: src/tdk_filesform.pas:666
+msgid "Đã chuyển vào Thùng rác."
+msgstr "Moved to the Recycle Bin."
 
 #: src/tdk_guideform.pas:644 src/tdk_guideform.pas:988
 msgid "Sao chép"
@@ -529,7 +601,7 @@ msgstr "This computer runs in a Remote Desktop session whose window is minimized
 msgid "Mở lại cửa sổ đó; hoặc trên máy đang mở Remote Desktop bấm \"Giữ hình RDP\" (thanh phiên tDesKit) rồi mở lại Remote Desktop; hoặc cài Chế độ dịch vụ Windows trên máy này."
 msgstr "Restore that window; or on the computer running Remote Desktop click \"Keep RDP picture\" (tDesKit session bar) and reopen Remote Desktop; or install Windows service mode on this computer."
 
-#: src/tdk_host.pas:832 src/tdk_host.pas:1482
+#: src/tdk_host.pas:832 src/tdk_host.pas:1500
 msgid "Không đọc được màn hình của máy này."
 msgstr "Could not read this computer's screens."
 
@@ -573,59 +645,63 @@ msgstr "%s (%s) is viewing / controlling this computer"
 msgid "%s (%s) đã ngắt kết nối"
 msgstr "%s (%s) disconnected"
 
-#: src/tdk_host.pas:1190
+#: src/tdk_host.pas:1192
 msgid "Nhận tệp từ %s (%s): %s"
 msgstr "Received a file from %s (%s): %s"
 
-#: src/tdk_host.pas:1216
+#: src/tdk_host.pas:1225
+msgid "%s (%s) – tệp: %s %s"
+msgstr "%s (%s) – files: %s %s"
+
+#: src/tdk_host.pas:1234
 msgid "Không lấy được tệp này."
 msgstr "This file cannot be downloaded."
 
-#: src/tdk_host.pas:1224
+#: src/tdk_host.pas:1242
 msgid "Thư mục trống."
 msgstr "The folder is empty."
 
-#: src/tdk_host.pas:1231
+#: src/tdk_host.pas:1249
 msgid "%s (%s) lấy tệp: %s"
 msgstr "%s (%s) downloaded: %s"
 
-#: src/tdk_host.pas:1470
+#: src/tdk_host.pas:1488
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr "Turn on accepting connections before presenting."
 
-#: src/tdk_host.pas:1475
+#: src/tdk_host.pas:1493
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr "The join code needs at least 4 characters."
 
-#: src/tdk_host.pas:1500
+#: src/tdk_host.pas:1518
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr "Started presenting this screen."
 
-#: src/tdk_host.pas:1529 src/tdk_share.pas:476
+#: src/tdk_host.pas:1547 src/tdk_share.pas:476
 msgid "Đã dừng trình chiếu."
 msgstr "Presentation stopped."
 
-#: src/tdk_host.pas:1824
+#: src/tdk_host.pas:1842
 msgid "Không tạo được cổng mạng."
 msgstr "Could not open a network socket."
 
-#: src/tdk_host.pas:1837
+#: src/tdk_host.pas:1855
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr "Port %d is used by another program."
 
-#: src/tdk_host.pas:1845
+#: src/tdk_host.pas:1863
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr "Accepting connections – port %d"
 
-#: src/tdk_host.pas:1859
+#: src/tdk_host.pas:1877
 msgid "Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối)."
 msgstr "Internet connections on (relay server, end-to-end encrypted)."
 
-#: src/tdk_host.pas:1864
+#: src/tdk_host.pas:1882
 msgid "Tắt kết nối qua Internet."
 msgstr "Internet connections off."
 
-#: src/tdk_host.pas:1937
+#: src/tdk_host.pas:1955
 msgid "Đã dừng nhận kết nối"
 msgstr "Stopped accepting connections"
 
@@ -3361,31 +3437,59 @@ msgstr "--service is only for the Windows Service Control Manager. Install with:
 msgid "Chế độ dịch vụ chỉ có trên Windows."
 msgstr "Service mode is only available on Windows."
 
-#: src/tdk_xfer.pas:225
+#: src/tdk_xfer.pas:179
+msgid "Chỉ được thao tác trong thư mục được phép."
+msgstr "Only allowed inside the permitted folder."
+
+#: src/tdk_xfer.pas:185
+msgid "Tên không hợp lệ (không dùng \\ / : * ? \" < > |)."
+msgstr "Invalid name (do not use \\ / : * ? \" < > |)."
+
+#: src/tdk_xfer.pas:193
+msgid "Không thấy thư mục."
+msgstr "Folder not found."
+
+#: src/tdk_xfer.pas:199 src/tdk_xfer.pas:219
+msgid "Đã có mục trùng tên."
+msgstr "An item with this name already exists."
+
+#: src/tdk_xfer.pas:208 src/tdk_xfer.pas:228
+msgid "Không đổi tên / xoá được ổ đĩa hoặc thư mục gốc."
+msgstr "Drives and root folders cannot be renamed or deleted."
+
+#: src/tdk_xfer.pas:213 src/tdk_xfer.pas:233
+msgid "Không thấy tệp / thư mục."
+msgstr "File / folder not found."
+
+#: src/tdk_xfer.pas:255
+msgid "Không thực hiện được (tệp đang mở hoặc không có quyền)."
+msgstr "Could not do it (the file is open or access is denied)."
+
+#: src/tdk_xfer.pas:371
 msgid "Chỉ được xem trong thư mục được phép."
 msgstr "Only the allowed folder can be browsed."
 
-#: src/tdk_xfer.pas:268
+#: src/tdk_xfer.pas:414
 msgid "Không mở được thư mục."
 msgstr "Could not open the folder."
 
-#: src/tdk_xfer.pas:391
+#: src/tdk_xfer.pas:537
 msgid "Không được ghi vào thư mục này."
 msgstr "Writing to this folder is not allowed."
 
-#: src/tdk_xfer.pas:510
+#: src/tdk_xfer.pas:656
 msgid "Tệp quá lớn."
 msgstr "The file is too large."
 
-#: src/tdk_xfer.pas:522
+#: src/tdk_xfer.pas:668
 msgid "Ổ đĩa máy nhận không đủ chỗ."
 msgstr "Not enough disk space on the receiving computer."
 
-#: src/tdk_xfer.pas:615
+#: src/tdk_xfer.pas:761
 msgid "Tệp nhận không đủ dữ liệu."
 msgstr "The received file is incomplete."
 
-#: src/tdk_xfer.pas:686 src/tdk_xfer.pas:751
+#: src/tdk_xfer.pas:832 src/tdk_xfer.pas:897
 msgid "Đã huỷ."
 msgstr "Cancelled."
 

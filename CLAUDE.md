@@ -133,7 +133,7 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   không dùng `with bản_ghi do` khi có biến cục bộ trùng tên trường (VD `Rto := rto` trong `with` gán trường cho chính nó).
 - Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán. **Ngoại lệ:** thêm
   loại tin mới mà máy cũ bỏ qua được (VD `M_FILE_*`, `IN_SAS`) thì không tăng – máy được điều khiển báo khả năng trong `caps` của `M_ACCEPT`
-  (`file`, `fdir`, `svc`, `sas`, `present`), máy điều khiển chỉ dùng khi thấy (`HasCap`). Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
+  (`file`, `fdir`, `fops`, `svc`, `sas`, `present`), máy điều khiển chỉ dùng khi thấy (`HasCap`). Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
   thu nhỏ → máy điều khiển hiện nút **Giữ hình RDP** (`SetRdpKeepRender` trong `tdk_capture`).
 
 ## Kiểm tra
