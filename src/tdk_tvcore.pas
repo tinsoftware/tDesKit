@@ -99,6 +99,14 @@ type
     { widget đang bật, theo thứ tự hiện }
     function HasWidget(const Id: string): Boolean;
     procedure SetWidget(const Id: string; V: Boolean);
+    function WidgetIds: TStringArray;           // theo thứ tự hiện
+    procedure MoveWidget(I, Delta: Integer);
+    { widget tự đặt chỗ: góc trái trên theo khung 1920 × 1080, cỡ theo % }
+    function HasBox(const Id: string): Boolean;
+    function BoxCount: Integer;
+    procedure SetBox(const Id: string; X, Y, Pct: Integer);
+    procedure DelBox(const Id: string);         // '' = tất cả
+    function WidgetVideo: Boolean;              // widget Video đang hiện
     procedure ApplyPreset(I: Integer);
     { app hiện trên TV, theo thứ tự chọn (tên gói Android) }
     function Apps: TStringArray;
@@ -180,6 +188,8 @@ function RasterScale(const R: TRaster; W, H: Integer): TRaster;
 { phủ kín W × H, cắt phần thừa ở giữa }
 function RasterCover(const R: TRaster; W, H: Integer): TRaster;
 procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
+{ logo: nền trắng phía sau, bo góc (% cạnh ngắn), làm mờ (%) – khớp Ui.logo của app TV }
+function RasterLogo(const R: TRaster; Round_, Fade: Integer; Plate: Boolean): TRaster;
 procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
 { tô đa giác khử răng cưa, chẵn lẻ khi có nhiều đường; tọa độ nhân K rồi cộng OX, OY }
 procedure RasterPoly(var D: TRaster; const P: array of TTvPts; OX, OY, K: Double; Argb: LongWord);
@@ -637,6 +647,41 @@ begin
           c := (c and $FFFFFF) or LongWord(Round((c shr 24) * e)) shl 24;
       end;
       D.Px[(Y + j) * D.W + X + i] := Mix(D.Px[(Y + j) * D.W + X + i], c);
+    end;
+end;
+
+function RasterLogo(const R: TRaster; Round_, Fade: Integer; Plate: Boolean): TRaster;
+var
+  i, j, pad: Integer;
+  rad, dx, dy, e: Double;
+  c: LongWord;
+begin
+  Result := R;
+  if (R.W <= 0) or (Round_ = 0) and (Fade = 0) and not Plate then
+    Exit;
+  pad := 0;
+  if Plate then
+    pad := Round(Min(R.W, R.H) * 0.14);
+  Result := RasterNew(R.W + 2 * pad, R.H + 2 * pad);
+  if Plate then
+    RasterFill(Result, 0, 0, Result.W, Result.H, 0, $FFFFFFFF);
+  for j := 0 to R.H - 1 do
+    for i := 0 to R.W - 1 do
+      if Plate then
+        Result.Px[(j + pad) * Result.W + i + pad] := Mix($FFFFFFFF, R.Px[j * R.W + i])
+      else
+        Result.Px[j * R.W + i] := R.Px[j * R.W + i];
+  rad := Min(Result.W, Result.H) * Round_ / 100;
+  for j := 0 to Result.H - 1 do
+    for i := 0 to Result.W - 1 do
+    begin
+      e := 1;
+      dx := Max(0, Max(rad - i - 0.5, i + 0.5 - (Result.W - rad)));
+      dy := Max(0, Max(rad - j - 0.5, j + 0.5 - (Result.H - rad)));
+      if (dx > 0) and (dy > 0) then
+        e := EnsureRange(rad - Sqrt(dx * dx + dy * dy) + 0.5, 0, 1);
+      c := Result.Px[j * Result.W + i];
+      Result.Px[j * Result.W + i] := (c and $FFFFFF) or LongWord(Round((c shr 24) * e * (100 - Fade) / 100)) shl 24;
     end;
 end;
 
@@ -1365,6 +1410,9 @@ begin
   PutS('slogan', '', 160);
   PutHex('accent', '#3D9BFF');
   PutPick('layout', TV_LAYOUTS);
+  PutN('logoRound', 0, 0, 50, True);
+  PutN('logoFade', 0, 0, 90, True);
+  PutB('logoPlate', False);
   PutPick('bgMode', ['gradient', 'media']);
   PutHex('color1', '#0F172A');
   PutHex('color2', '#1D4ED8');
@@ -1473,6 +1521,26 @@ begin
           b.Add(s);
       end;
   FJson.Arrays['widgets'] := b;
+  b := TJSONArray.Create;
+  d := FJson.Find('boxes');
+  if d is TJSONArray then
+    for i := 0 to Min(TJSONArray(d).Count, 40) - 1 do
+      if TJSONArray(d)[i] is TJSONObject then
+      begin
+        t := TJSONObject(TJSONArray(d)[i]);
+        s := t.Get('id', '');
+        ok := (s = 'weather') or (AnsiIndexStr(s, TV_WIDGETS) >= 0);
+        for k := 0 to b.Count - 1 do
+          ok := ok and (b.Objects[k].Strings['id'] <> s);
+        if ok then
+          b.Add(TJSONObject.Create(['id', s, 'x', EnsureRange(t.Get('x', 0), 0, 1919), 'y', EnsureRange(t.Get('y', 0), 0, 1079),
+            's', EnsureRange(t.Get('s', 100), 40, 250)]));
+      end;
+  FJson.Arrays['boxes'] := b;
+  PutPick('wvSrc', ['file', 'youtube']);
+  PutS('wvFile', '', 200);
+  PutS('wvLink', '', 300);
+  PutB('wvSound', False);
   PutS('wifiPass', '', 64);
   FJson.Delete('syncUrl');       // riêng từng TV, không nằm trong hồ sơ
   b := TJSONArray.Create;
@@ -1561,7 +1629,81 @@ begin
     if a.Strings[i] = Id then
       a.Delete(i);
   if V then
-    a.Add(Id);
+    a.Add(Id)
+  else if HasBox(Id) then
+    DelBox(Id);
+  Changed;
+end;
+
+function TTvProfile.BoxCount: Integer;
+begin
+  Result := FJson.Arrays['boxes'].Count;
+end;
+
+function TTvProfile.HasBox(const Id: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  for i := 0 to BoxCount - 1 do
+    Result := Result or (FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id);
+end;
+
+procedure TTvProfile.DelBox(const Id: string);
+var
+  i: Integer;
+begin
+  for i := BoxCount - 1 downto 0 do
+    if (Id = '') or (FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id) then
+      FJson.Arrays['boxes'].Delete(i);
+  Changed;
+end;
+
+procedure TTvProfile.SetBox(const Id: string; X, Y, Pct: Integer);
+var
+  i: Integer;
+  o: TJSONObject;
+begin
+  o := nil;
+  for i := 0 to BoxCount - 1 do
+    if FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id then
+      o := FJson.Arrays['boxes'].Objects[i];
+  if o = nil then
+  begin
+    o := TJSONObject.Create(['id', Id]);
+    FJson.Arrays['boxes'].Add(o);
+  end;
+  o.Integers['x'] := EnsureRange(X, 0, 1919);
+  o.Integers['y'] := EnsureRange(Y, 0, 1079);
+  o.Integers['s'] := EnsureRange(Pct, 40, 250);
+  Changed;
+end;
+
+function TTvProfile.WidgetVideo: Boolean;
+begin
+  Result := HasWidget('video') and TvWidgetsActive(FJson) and (Str('layout') <> 'menu');
+end;
+
+function TTvProfile.WidgetIds: TStringArray;
+var
+  i: Integer;
+  a: TJSONArray;
+begin
+  Result := nil;
+  a := FJson.Arrays['widgets'];
+  SetLength(Result, a.Count);
+  for i := 0 to a.Count - 1 do
+    Result[i] := a.Strings[i];
+end;
+
+procedure TTvProfile.MoveWidget(I, Delta: Integer);
+var
+  a: TJSONArray;
+begin
+  a := FJson.Arrays['widgets'];
+  if (I < 0) or (I >= a.Count) or (I + Delta < 0) or (I + Delta >= a.Count) then
+    Exit;
+  a.Exchange(I, I + Delta);
   Changed;
 end;
 
@@ -1587,6 +1729,7 @@ begin
       if w <> '' then
         a.Add(w);
     FJson.Arrays['widgets'] := a;
+    FJson.Arrays['boxes'] := TJSONArray.Create;
     FJson.Booleans['clock'] := Clock;
     FJson.Booleans['date'] := Date;
     FJson.Booleans['lunar'] := Lunar;
@@ -1660,7 +1803,9 @@ end;
 function TTvProfile.NeedVer: string;
 begin
   Result := '';
-  if (Str('layout') = 'greet') or (Str('layout') = 'video') or (Str('effect') <> 'none') or Bool('music') then
+  if (BoxCount > 0) or WidgetVideo or HasLogo and ((Int('logoRound') > 0) or (Int('logoFade') > 0) or Bool('logoPlate')) then
+    Result := '0.8.0'
+  else if (Str('layout') = 'greet') or (Str('layout') = 'video') or (Str('effect') <> 'none') or Bool('music') then
     Result := '0.6.0'
   else if (Str('font') <> TV_FONTS[0]) or (Str('clockStyle') <> TV_CLOCKS[0]) or Bool('clockSec') or
     (Str('bgStyle') <> TV_BACKS[0]) or not SameText(Str('textColor'), '#FFFFFF') or not SameText(Str('clockColor'), '#FFFFFF') then
@@ -1672,6 +1817,8 @@ var
   i: Integer;
 begin
   Result := -1;
+  if BoxCount > 0 then
+    Exit;
   for i := High(TvPresets) downto 0 do
     with TvPresets[i] do
       if (Layout = Str('layout')) and (Widgets = WidgetList(FJson.Arrays['widgets'])) and (Clock = Bool('clock')) and (Date = Bool('date')) and
@@ -2111,6 +2258,7 @@ function TTvProfile.BackFiles: TStringArray;
 var
   m: TStringArray;
   t: string;
+  i: Integer;
 begin
   Result := nil;
   if Str('layout') = 'video' then
@@ -2125,7 +2273,14 @@ begin
       Result := m;
   end
   else if Str('bgMode') = 'media' then
+  begin
     Result := MediaFiles;
+    // video đã chọn riêng cho widget thì không làm nền nữa
+    if WidgetVideo and (Str('wvSrc') = 'file') then
+      for i := High(Result) downto 0 do
+        if Result[i] = Str('wvFile') then
+          Delete(Result, i, 1);
+  end;
 end;
 
 procedure TTvProfile.SetOccasion(const Id: string);
@@ -3274,6 +3429,12 @@ begin
     end;
     a.SetStr('layout', 'board');
     a.SetWidget('month', True);
+    a.SetBox('month', 5000, -3, 999);
+    a.Normalize;
+    Chk(a.HasBox('month') and (a.Json.Arrays['boxes'].Objects[0].Integers['x'] = 1919) and (a.Json.Arrays['boxes'].Objects[0].Integers['y'] = 0) and
+      (a.Json.Arrays['boxes'].Objects[0].Integers['s'] = 250) and (a.PresetIndex = -1) and (a.NeedVer = '0.8.0'), 'box');
+    a.DelBox('');
+    Chk(a.BoxCount = 0, 'box clear');
     a.SetStr('color1', '#112233');
     was := a.Json.AsJSON;
     a.SetOccasion('tet');

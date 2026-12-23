@@ -12,7 +12,7 @@ uses
 
 type
   TTvOp = record
-    Kind: Char;                    // r ô bo góc · t chữ · i biểu tượng thời tiết · q mã QR
+    Kind: Char;                    // r ô bo góc · t chữ · i biểu tượng thời tiết · q mã QR · v ô video; ô r của thẻ widget có T = mã widget
     X, Y, W, H, Size: Integer;     // Size: cỡ chữ, hoặc bán kính góc
     Font: Char;                    // h đầu đề · b đậm · r thường
     Align, Lines: Integer;         // 0 trái, 1 giữa, 2 phải
@@ -41,8 +41,8 @@ type
 const
   TV_COL = 560;
   TV_LAYOUTS: array[0..6] of string = ('corner', 'center', 'board', 'float', 'greet', 'video', 'menu');
-  TV_WIDGETS: array[0..16] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world', 'wifi',
-    'birthday', 'rooms', 'bank', 'rates', 'timer', 'score', 'guest', 'queue');
+  TV_WIDGETS: array[0..17] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world', 'wifi',
+    'birthday', 'rooms', 'bank', 'rates', 'timer', 'score', 'guest', 'queue', 'video');
   { mã NAPAS của ngân hàng; khớp Bank.kt }
   TV_BANKS: array[0..33] of TTvBank = (
     (Bin: '970436'; Name: 'Vietcombank'), (Bin: '970415'; Name: 'VietinBank'), (Bin: '970418'; Name: 'BIDV'), (Bin: '970405'; Name: 'Agribank'),   {noi18n}
@@ -103,6 +103,7 @@ type
 
 const
   GAP = 24;
+  MIN_PCT = 75;
   WHITE = $FFFFFFFF;
   SOFT = $FFE2E8F0;
   DIM = $FF94A3B8;
@@ -1373,6 +1374,12 @@ var
       'score': Result := Score;
       'guest': Result := Guest;
       'queue': Result := Queue;
+      'video':
+        begin
+          Add('v', 0, 0, TV_COL, 315, 18, 'r', 0, 0, $FF000000, J.Get('wvSrc', 'file'));
+          T(28, 130, 504, 56, 32, 'b', 1, DIM, IfThen(J.Get('wvSrc', '') = 'youtube', 'YouTube', 'Video'));
+          ch := 315;
+        end;
     else
       Result := False;
     end;
@@ -1381,8 +1388,11 @@ var
 var
   xs, ys: array[0..2] of Integer;
   ids: TStringArray;
+  free: TTvOps;                // widget tự đặt chỗ: không theo cột, vẽ sau cùng
+  box: TJSONObject;
+  x0, y0: Integer;
   board, menu: Boolean;
-  bottom, top, cols, i, k, first, dy: Integer;
+  bottom, limit, top, cols, i, k, first, dy: Integer;
   id: string;
 begin
   Result := nil;
@@ -1415,11 +1425,14 @@ begin
   end;
   top := IfThen(board, 250, 64);
   cols := IfThen(board, 3, 1);
+  // một cột: hơi thiếu chỗ thì thu nhỏ cả cột, tới MIN_PCT mới bỏ bớt widget
+  limit := IfThen(board, bottom, top + (bottom - top) * 100 div MIN_PCT);
   for i := 0 to 2 do
   begin
     xs[i] := IfThen(board, 96 + i * (TV_COL + GAP), 1920 - 96 - TV_COL);
     ys[i] := top;
   end;
+  free := nil;
   ids := nil;
   if J.Get('weather', False) then
     ids := TStringArray.Create('weather');
@@ -1431,15 +1444,37 @@ begin
   for id in ids do
   begin
     first := Length(ops);
-    Add('r', 0, 0, TV_COL, 0, 18, 'r', 0, 0, CARD, '');
+    Add('r', 0, 0, TV_COL, 0, 18, 'r', 0, 0, CARD, id);
     ch := 0;
     if not Fill(id) then
     begin
       SetLength(ops, first);
       Continue;
     end;
+    box := nil;
+    for i := 0 to J.Arrays['boxes'].Count - 1 do
+      if J.Arrays['boxes'].Objects[i].Strings['id'] = id then
+        box := J.Arrays['boxes'].Objects[i];
+    if box <> nil then
+    begin
+      k := box.Integers['s'];
+      ops[first].H := ch;
+      x0 := Max(0, Min(box.Integers['x'], 1920 - TV_COL * k div 100));
+      y0 := Max(0, Min(box.Integers['y'], 1080 - ch * k div 100));
+      for i := first to High(ops) do
+      begin
+        ops[i].X := x0 + ops[i].X * k div 100;
+        ops[i].Y := y0 + ops[i].Y * k div 100;
+        ops[i].W := ops[i].W * k div 100;
+        ops[i].H := ops[i].H * k div 100;
+        ops[i].Size := ops[i].Size * k div 100;
+        Insert(ops[i], free, Length(free));
+      end;
+      SetLength(ops, first);
+      Continue;
+    end;
     k := 0;
-    while (k < cols) and (ys[k] + ch > bottom) do
+    while (k < cols) and (ys[k] + ch > limit) do
       Inc(k);
     if k = cols then
     begin
@@ -1455,13 +1490,26 @@ begin
     end;
     ys[k] := ys[k] + ch + GAP;
   end;
-  if (J.Get('layout', '') = 'center') and (ys[0] > top) then
+  if not board and (ys[0] - GAP - top > bottom - top) then
+  begin
+    k := (bottom - top) * 100 div (ys[0] - GAP - top);
+    dy := xs[0] + TV_COL;
+    for i := 0 to High(ops) do
+    begin
+      ops[i].X := dy - (dy - ops[i].X) * k div 100;
+      ops[i].Y := top + (ops[i].Y - top) * k div 100;
+      ops[i].W := ops[i].W * k div 100;
+      ops[i].H := ops[i].H * k div 100;
+      ops[i].Size := ops[i].Size * k div 100;
+    end;
+  end
+  else if (J.Get('layout', '') = 'center') and (ys[0] > top) then
   begin
     dy := (bottom - ys[0] + GAP) div 2;
     for i := 0 to High(ops) do
       ops[i].Y := ops[i].Y + dy;
   end;
-  Result := ops;
+  Result := Concat(ops, free);
 end;
 
 function TvOpText(const O: TTvOp): string;
@@ -1524,6 +1572,7 @@ begin
     'score': Result := _('Bảng tỉ số');
     'guest': Result := _('QR gửi lời chúc');
     'queue': Result := _('Số đang gọi');
+    'video': Result := _('Video');
   else
     Result := Id;
   end;

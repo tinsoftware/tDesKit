@@ -233,13 +233,16 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
   lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches;
   the cycle includes **Your layout**, which returns to the screen you designed.
 - **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock, Wi-Fi QR code, staff birthdays, meeting rooms, payment QR (VietQR, Vietnamese banks), rates and gold price,
-  timer, scoreboard, wishes QR, now serving – shown in the order you turn them on. When space runs out, the app names the ones left out. Enter **own dates** one per line, day first: `24/12/2026 Opening day`, `28/12 Lan's birthday`;
+  timer, scoreboard, wishes QR, now serving – shown in the order you turn them on. Reorder them under **Order on the TV** (**Up**, **Down**). A slightly full column shrinks to fit; if that is not enough, the app names the widgets left out.
+- **Place widgets with the mouse:** drag a widget in the preview to move it, drag the square at its bottom-right corner to resize it (40–250%). Widgets snap to the margins, the center lines and each other; an orange guide shows what they snap to. Double-click a widget to return it to the column; **Return to automatic places** returns all of them. Choosing another ready-made layout clears these positions.
+- **Video widget:** repeats a video file or a YouTube link, with or without sound. A file chosen for the widget no longer plays as the background. A slow TV may not play two videos at once; use photos as the background then. Both features need TV app **0.8.0** or later. Enter **own dates** one per line, day first: `24/12/2026 Opening day`, `28/12 Lan's birthday`;
   add `âm` after the date for a lunar date.
   Staff birthdays: `Nguyen Van An 15/08/1990` (day first), or paste two columns from Excel. Meeting rooms: `24/12 09:00-10:30 Room A | Weekly meeting`; use `T2`…`CN` (Monday…Sunday)
   instead of the date for a weekly booking. Test the payment QR with your own banking app before using it. Automatic rates update once a day and are for reference only; type your own shop's prices by hand.
 - **Menu, price list** (Layout tab): one item per line, e.g. `Iced coffee | 25.000`; a line ending in `:` is a group name. Long menus turn pages by themselves.
 - **Schedule:** turn on automatic holiday templates so Tet, Christmas and others appear and go away by themselves, or add your own rules, e.g. the menu from 06:00 to 10:00 and a video in the afternoon.
   Rules higher in the list win. A schedule only changes what is showing; the screen you designed stays as it is.
+- **Logo** (Brand tab): round the corners, fade it by a percentage, or put a white plate behind it when it is hard to read on a photo. Needs TV app **0.8.0** or later.
 - **Fonts and colors:** 6 font sets with full Vietnamese support, 10 color themes, or pick your own text, clock and accent colors.
 - **Background patterns** (when the background type is *Gradient*): waves, hills, honeycomb, dots, rays, bokeh, starry sky, polygons, blossoms. They follow the background and accent colors.
 - **Clock style:** digital, analog, LED, flip cards; turn on **Show seconds** if needed.

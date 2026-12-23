@@ -336,7 +336,7 @@ begin
   hd.Height := S(66);
   hd.BevelOuter := bvNone;
   hd.Color := ClrNavy;
-  Lab(hd, _('Cài app lên TV'), S(20), S(9), S(700), S(26), clWhite, True, 14).Font.Name := UIFontHead;
+  Lab(hd, _('Cài app lên TV'), S(20), S(4), S(700), S(34), clWhite, True, 14).Font.Name := UIFontHead;
   LSub := Lab(hd, '', S(20), S(38), S(780), S(20), HexToColor('#94A3B8'));
 
   ft := TPanel.Create(Self);
@@ -674,6 +674,11 @@ begin
       Steps.Invalidate;
     end;
     Ask.Visible := (W <> nil) and (T.Wait = twAllow);
+    if (W <> nil) and (T.Step = tsPair) and (LState.Caption = '') then
+    begin
+      LState.Font.Color := ClrText;
+      LState.Caption := _('App đã cài xong, đang chờ app mở trên TV để ghép với máy này – có thể mất 1–2 phút.') + ' ' + _('App chưa tự mở thì mở bằng remote. Không muốn chờ thì bấm Dừng: app vẫn còn trên TV, lần đầu gửi thì nhập mã PIN.');
+    end;
   end;
   if (W = nil) or not W.Finished then
     Exit;

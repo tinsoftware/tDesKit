@@ -345,8 +345,7 @@ begin
       Exit;
     Step := tsPair;
     OpenAndPair;
-    if not FStop then
-      Step := tsDone;
+    Step := tsDone;            // bấm Dừng ở bước ghép: app đã cài xong, chỉ là chưa ghép
   finally
     if FSerial <> '' then
       Adb(['disconnect', FSerial], o, 5000);

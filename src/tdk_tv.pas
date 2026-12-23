@@ -35,6 +35,13 @@ type
 
   TTvPreview = class(TCustomControl)
   private
+    FCards: array of record Id: string; R: TRect; end;   // các widget đang hiện, theo khung 1920 × 1080
+    FHot: Integer;             // widget dưới con trỏ, -1 = không
+    FDrag: Integer;            // 0 không · 1 chờ kéo · 2 dời chỗ · 3 đổi cỡ
+    FFrom: TPoint;
+    FStartR, FGhost: TRect;
+    FLineX, FLineY: Integer;   // đường gióng đang hiện, -1 = không
+    FOnBoxes: TNotifyEvent;
     FProf: TTvProfile;
     FBmp, FMask: TBitmap;
     FSig, FBgKey, FWantKey: string;
@@ -49,14 +56,25 @@ type
     FPat: TRaster;             // nền chuyển màu + họa tiết đã vẽ sẵn
     FRetryAt: QWord;           // ảnh nền đọc hỏng: thử lại sau (tệp có thể đang được chép)
     FTries: Integer;
+    function CardAt(X, Y: Integer): Integer;
+    function OnGrip(I, X, Y: Integer): Boolean;
+    function ToView(const R: TRect): TRect;
+    procedure Snap(var V: Integer; Size, Span: Integer; Vert: Boolean; out Line: Integer);
     procedure Tick(Sender: TObject);
     procedure Build(W, H: Integer; const ANotice: string);
     function ScreenRect: TRect;
   protected
     procedure Paint; override;
     procedure Resize; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseLeave; override;
+    procedure DblClick; override;
   public
     constructor Create(AOwner: TComponent; AProf: TTvProfile); reintroduce;
+    { người dùng vừa kéo một widget tới chỗ khác / đổi cỡ }
+    property OnBoxes: TNotifyEvent read FOnBoxes write FOnBoxes;
     destructor Destroy; override;
     { các widget không đủ chỗ hiện }
     property Dropped: string read FDropped;
@@ -67,7 +85,7 @@ type
   end;
 
   TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
-    rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong,
+    rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong, rkLogo, rkOrder, rkBoxes, rkWv, rkWvFile, rkWvTube,
     rkMenu, rkStaff, rkRooms, rkBank, rkRates, rkLive, rkRule);
 
   { TThumbGrid – lưới hình thu nhỏ 16:9 có tên bên dưới, chọn bằng chuột hoặc phím mũi tên }
@@ -197,6 +215,11 @@ type
     EMenu: TMemo;
     LDrop: TLabel;
     LLogo: TLabel;
+    LstOrder: TListBox;
+    CWvFile: TTdkCombo;
+    FForWidget: Boolean;
+    FOldMedia: TStringArray;
+    BtnOrdUp, BtnOrdDown: TTdkButton;
     BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch, BtnCast: TTdkButton;
     LProg, LSend, LAddr, LPin: TLabel;
     FProgTimer: TTimer;
@@ -216,6 +239,14 @@ type
     procedure SongPick(Sender: TObject);
     procedure ShowVid;
     procedure WidClick(Sender: TObject);
+    procedure FillOrder(Sel: Integer);
+    procedure BoxesMoved(Sender: TObject);
+    procedure BoxesClear(Sender: TObject);
+    procedure FillWvFile;
+    procedure WvFilePick(Sender: TObject);
+    procedure WvAddClick(Sender: TObject);
+    procedure OrderPick(Sender: TObject);
+    procedure OrderClick(Sender: TObject);
     procedure LayoutPick(Sender: TObject);
     procedure ThumbTick(Sender: TObject);
     function AddGrid(ACols: Integer; Ev: TNotifyEvent): TThumbGrid;
@@ -401,6 +432,7 @@ begin
   inherited Create(AOwner);
   FProf := AProf;
   FLogoRev := -1;
+  FHot := -1;
   ControlStyle := ControlStyle + [csOpaque];
   FBmp := TBitmap.Create;
   FMask := TBitmap.Create;
@@ -510,7 +542,7 @@ begin
   sg := Format('%d|%dx%d|%s|%s|%d|%s', [FProf.Rev, r.Width, r.Height,
     FormatDateTime(IfThen(FProf.Bool('clockSec') and FProf.Bool('clock') or (FProf.Str('layout') = 'greet') and FProf.Bool('greetCount') and
       (Pos(':', TvCountdown(FProf.Str('occasion'), Now, False)) > 0), 'yymmddhhnnss', 'yymmddhhnn'), Now), FBgKey, Ord(FBgOk), nt]);
-  if sg <> FSig then
+  if (sg <> FSig) and (FDrag < 2) then
   begin
     FSig := sg;
     Build(r.Width, r.Height, nt);
@@ -959,7 +991,16 @@ var
     for o in TvWidgetsBuild(FProf.Json, yy, mm, dd, MinuteOfTheDay(Now), -GetLocalTimeOffset, '29°',   {noi18n}
       IfThen(FProf.Str('place') = '', '', FProf.Str('place') + ' · ') + IfThen(FProf.Str('lang') = 'en', 'Partly cloudy', 'Ít mây'), '', FDropped, ex) do   {noi18n}
       case o.Kind of
-        'r': RasterFill(base, U(o.X), U(o.Y), U(o.X + o.W) - U(o.X), U(o.Y + o.H) - U(o.Y), Max(1, U(o.Size)), o.Color);
+        'r', 'v':
+          begin
+            if (o.Kind = 'r') and (o.T <> '') then
+            begin
+              SetLength(FCards, Length(FCards) + 1);
+              FCards[High(FCards)].Id := o.T;
+              FCards[High(FCards)].R := Bounds(o.X, o.Y, o.W, o.H);
+            end;
+            RasterFill(base, U(o.X), U(o.Y), U(o.X + o.W) - U(o.X), U(o.Y + o.H) - U(o.Y), Max(1, U(o.Size)), o.Color);
+          end;
         'i':
           begin
             it := Default(TItem);
@@ -1237,6 +1278,7 @@ begin
     cd := TvClockDraw(FProf.Str('clockStyle'), HourOf(Now), MinuteOf(Now), SecondOf(Now), FProf.Bool('clockSec'), FProf.Bool('clock24'),
       $FF000000 or HexRgb(FProf.Str('clockColor'), $FFFFFF), acc);
   FDropped := '';
+  FCards := nil;
   panel := TvWidgetsActive(FProf.Json) and (lay <> 'board') and (lay <> 'menu');
   its := nil;
   FBmp.SetSize(W, H);
@@ -1247,6 +1289,7 @@ begin
     if FProf.HasLogo then
       if not RasterLoad(FProf.LogoFile, 0, 0, FLogo, lerr) then
         FLogo.W := 0;
+    FLogo := RasterLogo(FLogo, FProf.Int('logoRound'), FProf.Int('logoFade'), FProf.Bool('logoPlate'));
   end;
 
   // nền
@@ -1501,6 +1544,223 @@ begin
     Canvas.Draw(r.Left, r.Top, FBmp)
   else if FBmp.Width > 0 then
     Canvas.StretchDraw(r, FBmp);
+  if FDrag >= 2 then
+  begin
+    b := ToView(FGhost);
+    r := ToView(FStartR);
+    OffsetRect(r, -ScreenRect.Left, -ScreenRect.Top);
+    Canvas.CopyRect(b, FBmp.Canvas, r);
+    r := ScreenRect;
+    Canvas.Pen.Color := ClrWarn;
+    Canvas.Pen.Width := Max(1, S(1));
+    if FLineX >= 0 then
+      Canvas.Line(ToView(Rect(FLineX, 0, FLineX, 0)).Left, r.Top, ToView(Rect(FLineX, 0, FLineX, 0)).Left, r.Bottom);
+    if FLineY >= 0 then
+      Canvas.Line(r.Left, ToView(Rect(0, FLineY, 0, FLineY)).Top, r.Right, ToView(Rect(0, FLineY, 0, FLineY)).Top);
+  end
+  else if (FHot >= 0) and (FHot <= High(FCards)) then
+    b := ToView(FCards[FHot].R)
+  else
+    Exit;
+  Canvas.Brush.Style := bsClear;
+  Canvas.Pen.Color := clWhite;
+  Canvas.Pen.Width := S(1);
+  Canvas.Rectangle(b.Left - S(1), b.Top - S(1), b.Right + S(1), b.Bottom + S(1));
+  Canvas.Pen.Color := ClrBlue;
+  Canvas.Pen.Width := S(2);
+  Canvas.Rectangle(b);
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := clWhite;
+  Canvas.Rectangle(b.Right - S(6), b.Bottom - S(6), b.Right + S(5), b.Bottom + S(5));
+  Canvas.Pen.Width := 1;
+end;
+
+function TTvPreview.ToView(const R: TRect): TRect;
+var
+  q: TRect;
+begin
+  q := ScreenRect;
+  Result := Rect(q.Left + R.Left * q.Width div 1920, q.Top + R.Top * q.Width div 1920, q.Left + R.Right * q.Width div 1920, q.Top + R.Bottom * q.Width div 1920);
+end;
+
+function TTvPreview.OnGrip(I, X, Y: Integer): Boolean;
+var
+  r: TRect;
+begin
+  r := ToView(FCards[I].R);
+  Result := (Abs(X - r.Right) <= S(9)) and (Abs(Y - r.Bottom) <= S(9));
+end;
+
+function TTvPreview.CardAt(X, Y: Integer): Integer;
+begin
+  // nút kéo góc thò ra ngoài thẻ một chút
+  for Result := High(FCards) downto 0 do
+    if PtInRect(ToView(FCards[Result].R), Point(X, Y)) or OnGrip(Result, X, Y) then
+      Exit;
+  Result := -1;
+end;
+
+{ hít vào lề, giữa màn hình và mép widget khác. Size = 0: V là mép đang kéo khi đổi cỡ. Line: chỗ vẽ đường gióng, -1 = không hít }
+procedure TTvPreview.Snap(var V: Integer; Size, Span: Integer; Vert: Boolean; out Line: Integer);
+var
+  best, src, i, a, b: Integer;
+
+  { AEdge: vị trí đường gióng khi góc / mép đặt ở At }
+  procedure Near(At, AEdge: Integer);
+  begin
+    if (At < 0) or (At + Size > Span) then
+      Exit;
+    if Abs(At - src) < Abs(best - src) then
+    begin
+      best := At;
+      Line := AEdge;
+    end;
+  end;
+
+begin
+  src := V;
+  Line := -1;
+  best := V + 13;
+  a := IfThen(Vert, 64, 96);
+  b := Span - IfThen(Vert, 60, 96);
+  Near(b - Size, b);
+  if Size > 0 then
+    Near(a, a);
+  Near((Span - Size) div 2, Span div 2);
+  for i := 0 to High(FCards) do
+    if i <> FHot then
+    begin
+      a := IfThen(Vert, FCards[i].R.Top, FCards[i].R.Left);
+      b := IfThen(Vert, FCards[i].R.Bottom, FCards[i].R.Right);
+      Near(b - Size, b);
+      Near(a - 24 - Size, a - 24);
+      if Size > 0 then
+      begin
+        Near(a, a);
+        Near(b + 24, b + 24);
+      end;
+    end;
+  if Line >= 0 then
+    V := best;
+  V := EnsureRange(V, 0, Max(0, Span - Size));
+end;
+
+procedure TTvPreview.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if (Button <> mbLeft) or (ssDouble in Shift) then
+    Exit;
+  FHot := CardAt(X, Y);
+  if FHot < 0 then
+    Exit;
+  FFrom := Point(X, Y);
+  FStartR := FCards[FHot].R;
+  FGhost := FStartR;
+  FLineX := -1;
+  FLineY := -1;
+  FDrag := IfThen(OnGrip(FHot, X, Y), 3, 1);
+  Invalidate;
+end;
+
+procedure TTvPreview.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  h, dx, dy, px, py, w, wy: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  if FDrag = 0 then
+  begin
+    h := CardAt(X, Y);
+    if h <> FHot then
+    begin
+      FHot := h;
+      Invalidate;
+    end;
+    if h < 0 then
+      Cursor := crDefault
+    else if OnGrip(h, X, Y) then
+      Cursor := crSizeNWSE
+    else
+      Cursor := crSizeAll;
+    Exit;
+  end;
+  if (FDrag = 1) and (Max(Abs(X - FFrom.X), Abs(Y - FFrom.Y)) < S(4)) then
+    Exit;
+  if FDrag = 1 then
+    FDrag := 2;
+  dx := (X - FFrom.X) * 1920 div ScreenRect.Width;
+  dy := (Y - FFrom.Y) * 1920 div ScreenRect.Width;
+  if FDrag = 2 then
+  begin
+    px := FStartR.Left + dx;
+    py := FStartR.Top + dy;
+    Snap(px, FStartR.Width, 1920, False, FLineX);
+    Snap(py, FStartR.Height, 1080, True, FLineY);
+    FGhost := Bounds(px, py, FStartR.Width, FStartR.Height);
+  end
+  else
+  begin
+    // giữ tỉ lệ, không ra khỏi màn hình
+    w := FStartR.Width + Max(dx, dy * FStartR.Width div Max(1, FStartR.Height));
+    // hít mép phải trước, không có thì mép dưới
+    px := FStartR.Left + w;
+    py := FStartR.Top + w * FStartR.Height div Max(1, FStartR.Width);
+    Snap(px, 0, 1920, False, FLineX);
+    wy := py;
+    Snap(py, 0, 1080, True, FLineY);
+    if FLineX >= 0 then
+    begin
+      w := px - FStartR.Left;
+      FLineY := -1;
+    end
+    else if FLineY >= 0 then
+      w := w + (py - wy) * FStartR.Width div Max(1, FStartR.Height);
+    w := Min(w, Min(1920 - FStartR.Left, (1080 - FStartR.Top) * FStartR.Width div Max(1, FStartR.Height)));
+    w := EnsureRange(w, TV_COL * 40 div 100, TV_COL * 250 div 100);
+    FGhost := Bounds(FStartR.Left, FStartR.Top, w, w * FStartR.Height div Max(1, FStartR.Width));
+  end;
+  Invalidate;
+end;
+
+procedure TTvPreview.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  moved: Boolean;
+  id: string;
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  moved := (FDrag >= 2) and (FGhost <> FStartR);
+  FDrag := 0;
+  Invalidate;
+  if not moved or (FHot < 0) or (FHot > High(FCards)) then
+    Exit;
+  id := FCards[FHot].Id;
+  FHot := -1;
+  FProf.SetBox(id, FGhost.Left, FGhost.Top, (FGhost.Width * 100 + TV_COL div 2) div TV_COL);
+  Tick(nil);
+  if Assigned(FOnBoxes) then
+    FOnBoxes(Self);
+end;
+
+procedure TTvPreview.MouseLeave;
+begin
+  inherited MouseLeave;
+  if (FDrag = 0) and (FHot >= 0) then
+  begin
+    FHot := -1;
+    Invalidate;
+  end;
+end;
+
+procedure TTvPreview.DblClick;
+begin
+  inherited DblClick;
+  FDrag := 0;
+  if (FHot < 0) or (FHot > High(FCards)) or not FProf.HasBox(FCards[FHot].Id) then
+    Exit;
+  FProf.DelBox(FCards[FHot].Id);
+  FHot := -1;
+  Tick(nil);
+  if Assigned(FOnBoxes) then
+    FOnBoxes(Self);
 end;
 
 { ───────── TThumbGrid ───────── }
@@ -2477,8 +2737,102 @@ begin
   for i := 0 to High(CWid) do
     if CWid[i] = Sender then
       P.SetWidget(TV_WIDGETS[i], CWid[i].Checked);
+  FillOrder(LstOrder.ItemIndex);
   LoadPreset;
   Relayout(nil);
+end;
+
+procedure TTvView.FillOrder(Sel: Integer);
+var
+  id: string;
+  n: Integer;
+begin
+  n := 0;
+  LstOrder.Items.BeginUpdate;
+  LstOrder.Items.Clear;
+  for id in P.WidgetIds do
+  begin
+    Inc(n);
+    LstOrder.Items.Add(IntToStr(n) + '. ' + TvWidgetName(id) + IfThen(P.HasBox(id), ' · ' + _('tự đặt chỗ')));
+  end;
+  LstOrder.Items.EndUpdate;
+  LstOrder.ItemIndex := Min(Sel, n - 1);
+  OrderPick(nil);
+end;
+
+procedure TTvView.BoxesMoved(Sender: TObject);
+begin
+  LoadPreset;
+  FillOrder(LstOrder.ItemIndex);
+  Relayout(nil);
+end;
+
+procedure TTvView.BoxesClear(Sender: TObject);
+begin
+  P.DelBox('');
+  BoxesMoved(nil);
+end;
+
+procedure TTvView.FillWvFile;
+var
+  f: string;
+  k: Integer;
+begin
+  k := 0;
+  CWvFile.Items.Clear;
+  CWvFile.Items.Add(_('Video đầu tiên trong hồ sơ'));
+  for f in P.MediaFiles do
+    if TvMediaKind(f) = 'v' then
+    begin
+      CWvFile.Items.Add(f);
+      if f = P.Str('wvFile') then
+        k := CWvFile.Items.Count - 1;
+    end;
+  CWvFile.ItemIndex := k;
+  CWvFile.Invalidate;
+end;
+
+procedure TTvView.WvFilePick(Sender: TObject);
+begin
+  if not FLock then
+    P.SetStr('wvFile', IfThen(CWvFile.ItemIndex > 0, CWvFile.Items[Max(0, CWvFile.ItemIndex)]));
+end;
+
+procedure TTvView.WvAddClick(Sender: TObject);
+var
+  d: TOpenDialog;
+begin
+  d := TOpenDialog.Create(nil);
+  try
+    d.Filter := _('Video') + '|*.mp4;*.webm;*.mkv;*.mov;*.m4v';
+    d.Options := d.Options + [ofFileMustExist];
+    if not d.Execute or Busy then
+      Exit;
+    FOldMedia := P.MediaFiles;
+    AddFiles(d.Files);
+    FForWidget := True;
+  finally
+    d.Free;
+  end;
+end;
+
+procedure TTvView.OrderPick(Sender: TObject);
+begin
+  BtnOrdUp.Enabled := LstOrder.ItemIndex > 0;
+  BtnOrdDown.Enabled := (LstOrder.ItemIndex >= 0) and (LstOrder.ItemIndex < LstOrder.Items.Count - 1);
+end;
+
+procedure TTvView.OrderClick(Sender: TObject);
+var
+  k, d: Integer;
+begin
+  k := LstOrder.ItemIndex;
+  d := (Sender as TControl).Tag;
+  if k < 0 then
+    Exit;
+  P.MoveWidget(k, d);
+  LoadPreset;
+  FillOrder(k + d);
 end;
 
 procedure TTvView.RowCombo(K: TRowKind; const T, Key: string; const Vals, Names: array of string);
@@ -2674,6 +3028,9 @@ begin
   BtnLogoDel := MkBtn(b, _('Bỏ logo'), 'trash-2', bkLight, @LogoDelClick);
   BtnLogoDel.SetBounds(bt.Width + S(8), 0, BtnLogoDel.Width, BtnLogoDel.Height);
   LLogo := Cap(b, '', 0, bt.Height + S(5), S(370), ClrMuted);
+  RowSpin(rkLogo, _('Bo tròn góc logo (%)'), 'logoRound', 0, 50, 5);
+  RowSpin(rkLogo, _('Làm mờ logo (%)'), 'logoFade', 0, 90, 5);
+  RowCheck(rkLogo, _('Nền trắng sau logo'), 'logoPlate', '', '');
   RowEdit(rkAlways, _('Tên công ty / tên hiển thị'), 'company', 80);
   RowEdit(rkAlways, _('Câu giới thiệu'), 'slogan', 160);
 
@@ -2775,6 +3132,36 @@ begin
     CWid[i].SetBounds(IfThen(Odd(i), S(190), 0), 0, S(180), S(26));
     CWid[i].OnChange := @WidClick;
   end;
+  b := Row(rkOrder, S(166));
+  Cap(b, _('Thứ tự hiện trên TV'), 0, 0, S(370), ClrText);
+  LstOrder := TListBox.Create(Self);
+  LstOrder.Parent := b;
+  LstOrder.SetBounds(0, S(20), S(370), S(98));
+  LstOrder.OnClick := @OrderPick;
+  WrapBox(LstOrder);
+  BtnOrdUp := MkBtn(b, _('Lên'), 'arrow-up', bkLight, @OrderClick);
+  BtnOrdUp.Tag := -1;
+  BtnOrdUp.SetBounds(0, S(124), BtnOrdUp.Width, BtnOrdUp.Height);
+  BtnOrdDown := MkBtn(b, _('Xuống'), 'arrow-down', bkLight, @OrderClick);
+  BtnOrdDown.Tag := 1;
+  BtnOrdDown.SetBounds(BtnOrdUp.Width + S(8), S(124), BtnOrdDown.Width, BtnOrdDown.Height);
+  b := Row(rkWid, S(44));
+  Cap(b, _('Kéo widget trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ.'), 0, 0, S(370), ClrMuted).Height := S(40);
+  b := Row(rkBoxes, S(44));
+  bt := MkBtn(b, _('Đưa về chỗ tự động'), 'rotate-ccw', bkLight, @BoxesClear);
+  bt.SetBounds(0, 0, bt.Width, bt.Height);
+  RowCombo(rkWv, _('Video của widget'), 'wvSrc', ['file', 'youtube'], [_('Tệp trên máy này'), _('Link YouTube')]);
+  b := Row(rkWvFile, S(80));
+  CWvFile := TTdkCombo.Create(Self);
+  CWvFile.Parent := b;
+  CWvFile.SetBounds(0, 0, S(370), S(34));
+  CWvFile.OnChange := @WvFilePick;
+  bt := MkBtn(b, _('Thêm video…'), 'plus', bkLight, @WvAddClick);
+  bt.SetBounds(0, S(40), bt.Width, bt.Height);
+  RowEdit(rkWvTube, _('Link YouTube'), 'wvLink', 300);
+  b := Row(rkWvTube, S(44));
+  Cap(b, _('TV cần có mạng, YouTube có thể chèn quảng cáo. Video bị chủ kênh chặn nhúng thì không phát được.'), 0, 0, S(370), ClrMuted).Height := S(40);
+  RowCheck(rkWv, _('Phát cả tiếng của video'), 'wvSound', '', '');
   b := Row(rkNoWid, S(64));
   Cap(b, _('Bố cục đang chọn không hiện widget. Đổi sang bố cục khác ở thẻ Bố cục.'), 0, S(4), S(370), ClrMuted).Height := S(56);
   b := Row(rkDrop, S(44));
@@ -3001,6 +3388,7 @@ begin
   LProg.Height := S(44);
   PR.OnResize := @SendResize;
   Preview := TTvPreview.Create(nil, P);
+  Preview.OnBoxes := @BoxesMoved;
   Preview.Parent := PR;
   Preview.Align := alClient;
   EAddr.Text := LoadTvAddr;
@@ -3076,6 +3464,7 @@ begin
   begin
     case FRows[i].Kind of
       rkBack: on := not vid;
+      rkLogo: on := P.HasLogo;
       rkGradient: on := vid or (P.Str('bgMode') = 'gradient');
       rkMedia: on := vid and (P.Str('videoSrc') = 'file') or not vid and (P.Str('bgMode') = 'media');
       rkSlide: on := not vid and (P.Str('bgMode') = 'media');
@@ -3093,6 +3482,11 @@ begin
       rkNotice: on := LstNotice.ItemIndex >= 0;
       rkWid: on := wid;
       rkNoWid: on := not wid;
+      rkBoxes: on := wid and (P.BoxCount > 0);
+      rkWv: on := P.WidgetVideo;
+      rkWvFile: on := P.WidgetVideo and (P.Str('wvSrc') = 'file');
+      rkWvTube: on := P.WidgetVideo and (P.Str('wvSrc') = 'youtube');
+      rkOrder: on := wid and (Length(P.WidgetIds) > 1);
       rkDrop: on := LDrop.Caption <> '';
       rkWelcome: on := wid and P.HasWidget('welcome');
       rkQuotes: on := wid and P.HasWidget('quote');
@@ -3156,6 +3550,8 @@ begin
     CCity.ItemIndex := k;
     for i := 0 to High(CWid) do
       CWid[i].Checked := P.HasWidget(TV_WIDGETS[i]);
+    FillOrder(LstOrder.ItemIndex);
+    FillWvFile;
   finally
     FLock := False;
   end;
@@ -3741,6 +4137,7 @@ begin
     Exit;
   P.DeleteMedia(m[k]);
   LoadMediaList(True);
+  FillWvFile;
   ShowVid;
   Preview.ShowSlide(LstMedia.ItemIndex);
 end;
@@ -3856,6 +4253,7 @@ begin
   FAdd.Assign(L);
   FNewMedia := False;
   FNewSong := False;
+  FForWidget := False;
   StartJob(@WorkAdd, _('Đang thêm file'), @AddDone);
 end;
 
@@ -3879,8 +4277,18 @@ begin
 end;
 
 procedure TTvView.AddDone(Ok: Boolean; const Err: string);
+var
+  f: string;
 begin
   EndJob;
+  if FForWidget then
+  begin
+    // chỉ dùng cho widget: không đổi nền sang ảnh / video
+    for f in P.MediaFiles do
+      if (TvMediaKind(f) = 'v') and (AnsiIndexStr(f, FOldMedia) < 0) then
+        P.SetStr('wvFile', f);
+    FNewMedia := False;
+  end;
   if FNewMedia and (P.Str('layout') <> 'video') then
     P.SetStr('bgMode', 'media');
   if FNewSong then

@@ -442,7 +442,7 @@ end;
 { đầu mỗi thẻ: tên và nút chiếu kín TV }
 procedure TTvLiveForm.Head(I: Integer; const T: string);
 begin
-  Lab(Pages[I], T, S(16), S(14), PgW - S(240), S(28), ClrInk, True, 13).Font.Name := UIFontHead;
+  Lab(Pages[I], T, S(16), S(9), PgW - S(240), S(36), ClrInk, True, 13).Font.Name := UIFontHead;
   if MODES[I] = '' then
     Exit;
   Shows[I] := Btn(Pages[I], _('Chiếu kín màn hình TV'), 'monitor-up', bkLight, @ShowClick, 0, S(10));
