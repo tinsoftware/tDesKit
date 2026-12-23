@@ -1047,7 +1047,8 @@ var
     Result := lw;
   end;
 
-  procedure Weather(MaxSky: Integer);
+  { Bottom > 0: đặt ở góc dưới bên trái }
+  procedure Weather(MaxSky: Integer; Bottom: Integer = 0);
   var
     first, i, tw, h1: Integer;
     sk: string;
@@ -1072,7 +1073,7 @@ var
     it.IW := U(84);
     SetLength(its, Length(its) + 1);
     its[High(its)] := it;
-    Shift(first, IfThen(lay = 'right', U(96), W - U(96) - tw), U(64));
+    Shift(first, IfThen((lay = 'right') or (Bottom > 0), U(96), W - U(96) - tw), IfThen(Bottom > 0, Bottom - h1, U(64)));
   end;
 
   { widget: nét vẽ do tdk_tvwidget tính, chỉ co theo khung }
@@ -1503,7 +1504,7 @@ begin
     end
     else if (lay = 'center') or (lay = 'clock') then
     begin
-      Weather(U(370));
+      Weather(U(370), IfThen(lay = 'clock', bot, 0));
       first := Length(its);
       // vùng trong lề, trừ dải thông báo; cao quá thì co cả khối
       room := H - U(64) - U(60);
