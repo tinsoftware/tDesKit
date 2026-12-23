@@ -1301,7 +1301,7 @@ msgstr "If Remote Desktop is opened from another computer, click this button the
 msgid "Không ghi được cài đặt Remote Desktop trên máy này."
 msgstr "Could not write the Remote Desktop setting on this computer."
 
-#: src/tdk_record.pas:123 src/tdk_tvinstall.pas:512 src/tdk_ui.pas:175
+#: src/tdk_record.pas:123 src/tdk_tvinstall.pas:518 src/tdk_ui.pas:175
 msgid "Dừng"
 msgstr "Stop"
 
@@ -1993,7 +1993,7 @@ msgstr "viewing"
 msgid "tDesKit · %s đang kết nối tới máy này"
 msgstr "tDesKit · %s is connected to this computer"
 
-#: src/tdk_settings.pas:329 src/tdk_settings.pas:329 src/tdk_tvinstall.pas:408
+#: src/tdk_settings.pas:329 src/tdk_settings.pas:329 src/tdk_tvinstall.pas:414
 msgid "Cài đặt"
 msgstr "Settings"
 
@@ -2005,7 +2005,7 @@ msgstr "General"
 msgid "Ngôn ngữ & giao diện"
 msgstr "Language & appearance"
 
-#: src/tdk_settings.pas:345 src/tdk_tvinstall.pas:410
+#: src/tdk_settings.pas:345 src/tdk_tvinstall.pas:416
 msgid "Ngôn ngữ"
 msgstr "Language"
 
@@ -2277,7 +2277,7 @@ msgstr "File transfer: in a remote-control window (tRemote) click Files, or drag
 msgid "Đang trình chiếu · %d người xem"
 msgstr "Presenting · %d viewers"
 
-#: src/tdk_share.pas:319 src/tdk_tvinstall.pas:408
+#: src/tdk_share.pas:319 src/tdk_tvinstall.pas:414
 msgid "Màn hình chính"
 msgstr "Main screen"
 
@@ -2381,7 +2381,7 @@ msgstr "Open profile"
 msgid "Lưu hồ sơ"
 msgstr "Save profile"
 
-#: src/tdk_tv.pas:1568 src/tdk_tvinstall.pas:322 src/tdk_tvinstall.pas:338
+#: src/tdk_tv.pas:1568 src/tdk_tvinstall.pas:323 src/tdk_tvinstall.pas:339
 msgid "Cài app lên TV"
 msgstr "Install app on TV"
 
@@ -3333,283 +3333,283 @@ msgstr "Poster"
 msgid "Công nghệ"
 msgstr "Tech"
 
-#: src/tdk_tvinstall.pas:233
+#: src/tdk_tvinstall.pas:234
 msgid "Chuẩn bị công cụ ADB của Google (lần đầu tải khoảng 8 MB)"
 msgstr "Prepare Google's ADB tool (about 8 MB, first time only)"
 
-#: src/tdk_tvinstall.pas:234
+#: src/tdk_tvinstall.pas:235
 msgid "Tải app tDesKit cho TV"
 msgstr "Download the tDesKit TV app"
 
-#: src/tdk_tvinstall.pas:235
+#: src/tdk_tvinstall.pas:236
 msgid "Nối với TV"
 msgstr "Connect to the TV"
 
-#: src/tdk_tvinstall.pas:236
+#: src/tdk_tvinstall.pas:237
 msgid "Cài app"
 msgstr "Install the app"
 
-#: src/tdk_tvinstall.pas:237
+#: src/tdk_tvinstall.pas:238
 msgid "Cấp quyền: màn hình chờ, tự hiện khi mở TV, tự cập nhật"
 msgstr "Grant permissions: screensaver, show at start-up, auto-update"
 
-#: src/tdk_tvinstall.pas:239
+#: src/tdk_tvinstall.pas:240
 msgid "Mở app và ghép với máy này"
 msgstr "Open the app and pair it with this PC"
 
-#: src/tdk_tvinstall.pas:348
+#: src/tdk_tvinstall.pas:349
 msgid "Quay lại"
 msgstr "Back"
 
-#: src/tdk_tvinstall.pas:349
+#: src/tdk_tvinstall.pas:350
 msgid "Tiếp tục"
 msgstr "Continue"
 
-#: src/tdk_tvinstall.pas:407
+#: src/tdk_tvinstall.pas:413
 msgid "Mở Cài đặt"
 msgstr "Open Settings"
 
-#: src/tdk_tvinstall.pas:407
+#: src/tdk_tvinstall.pas:413
 msgid "Bấm nút Home trên remote, rồi chọn biểu tượng bánh răng ở góc trên của màn hình."
 msgstr "Press Home on the remote, then choose the gear icon at the top of the screen."
 
-#: src/tdk_tvinstall.pas:408
+#: src/tdk_tvinstall.pas:414
 msgid "Ứng dụng"
 msgstr "Apps"
 
-#: src/tdk_tvinstall.pas:408
+#: src/tdk_tvinstall.pas:414
 msgid "Đầu vào"
 msgstr "Inputs"
 
-#: src/tdk_tvinstall.pas:409
+#: src/tdk_tvinstall.pas:415
 msgid "Vào Giới thiệu"
 msgstr "Go to About"
 
-#: src/tdk_tvinstall.pas:409
+#: src/tdk_tvinstall.pas:415
 msgid "Chọn Hệ thống › Giới thiệu. Trên TV đời cũ là Tùy chọn thiết bị › Giới thiệu."
 msgstr "Choose System › About. On older TVs: Device Preferences › About."
 
-#: src/tdk_tvinstall.pas:410
+#: src/tdk_tvinstall.pas:416
 msgid "Hệ thống"
 msgstr "System"
 
-#: src/tdk_tvinstall.pas:410
+#: src/tdk_tvinstall.pas:416
 msgid "Ngày và giờ"
 msgstr "Date & time"
 
-#: src/tdk_tvinstall.pas:410 src/tdk_tvinstall.pas:412 src/tkit_link.pas:625
+#: src/tdk_tvinstall.pas:416 src/tdk_tvinstall.pas:418 src/tkit_link.pas:625
 msgid "Giới thiệu"
 msgstr "About"
 
-#: src/tdk_tvinstall.pas:411
+#: src/tdk_tvinstall.pas:417
 msgid "Bấm OK 7 lần"
 msgstr "Press OK 7 times"
 
-#: src/tdk_tvinstall.pas:411
+#: src/tdk_tvinstall.pas:417
 msgid "Kéo xuống dòng \"Bản dựng hệ điều hành Android TV\" rồi bấm OK liền 7 lần, tới khi TV báo bạn đã là nhà phát triển."
 msgstr "Scroll down to \"Android TV OS build\" and press OK 7 times in a row, until the TV says you are a developer."
 
-#: src/tdk_tvinstall.pas:412
+#: src/tdk_tvinstall.pas:418
 msgid "Tên thiết bị"
 msgstr "Device name"
 
-#: src/tdk_tvinstall.pas:412
+#: src/tdk_tvinstall.pas:418
 msgid "Kiểu máy"
 msgstr "Model"
 
-#: src/tdk_tvinstall.pas:412
+#: src/tdk_tvinstall.pas:418
 msgid "Bản dựng hệ điều hành"
 msgstr "Android TV OS build"
 
-#: src/tdk_tvinstall.pas:412
+#: src/tdk_tvinstall.pas:418
 msgid "OK × 7"
 msgstr "OK × 7"
 
-#: src/tdk_tvinstall.pas:413
+#: src/tdk_tvinstall.pas:419
 msgid "Bật Gỡ lỗi"
 msgstr "Turn on debugging"
 
-#: src/tdk_tvinstall.pas:413
+#: src/tdk_tvinstall.pas:419
 msgid "Bấm Back về Hệ thống, mở \"Tùy chọn cho nhà phát triển\", bật \"Gỡ lỗi qua USB\". Có \"Gỡ lỗi không dây\" thì bật luôn."
 msgstr "Press Back to System, open \"Developer options\" and turn on \"USB debugging\". If there is \"Wireless debugging\", turn it on too."
 
-#: src/tdk_tvinstall.pas:414
+#: src/tdk_tvinstall.pas:420
 msgid "Tùy chọn cho nhà phát triển"
 msgstr "Developer options"
 
-#: src/tdk_tvinstall.pas:414
+#: src/tdk_tvinstall.pas:420
 msgid "Gỡ lỗi không dây"
 msgstr "Wireless debugging"
 
-#: src/tdk_tvinstall.pas:414
+#: src/tdk_tvinstall.pas:420
 msgid "Gỡ lỗi qua USB"
 msgstr "USB debugging"
 
-#: src/tdk_tvinstall.pas:415
+#: src/tdk_tvinstall.pas:421
 msgid "Chỉ làm một lần. Không cần dây cáp: máy tính và TV chung mạng là được. Mỗi hãng có thể đặt tên mục hơi khác. Cài xong bạn có thể tắt Gỡ lỗi."
 msgstr "You only do this once. No cable needed: the PC and TV just have to be on the same network. Names may differ slightly by brand. You can turn debugging off after installing."
 
-#: src/tdk_tvinstall.pas:427
+#: src/tdk_tvinstall.pas:433
 msgid "Dò lại"
 msgstr "Scan again"
 
-#: src/tdk_tvinstall.pas:436
+#: src/tdk_tvinstall.pas:442
 msgid "Địa chỉ IP của TV"
 msgstr "TV IP address"
 
-#: src/tdk_tvinstall.pas:441
+#: src/tdk_tvinstall.pas:447
 msgid "Không thấy TV trong danh sách thì nhập tay. Xem IP trên TV: Cài đặt › Mạng và Internet › chọn mạng đang nối."
 msgstr "TV not in the list? Enter it here. To find the IP on the TV: Settings › Network & Internet › select the current network."
 
-#: src/tdk_tvinstall.pas:446
+#: src/tdk_tvinstall.pas:452
 msgid "TV chỉ có \"Gỡ lỗi không dây\" (cần mã ghép nối 6 số)"
 msgstr "The TV only has \"Wireless debugging\" (needs a 6-digit pairing code)"
 
-#: src/tdk_tvinstall.pas:450
+#: src/tdk_tvinstall.pas:456
 msgid "Mã ghép nối"
 msgstr "Pairing code"
 
-#: src/tdk_tvinstall.pas:455
+#: src/tdk_tvinstall.pas:461
 msgid "Cổng ghép"
 msgstr "Pairing port"
 
-#: src/tdk_tvinstall.pas:460
+#: src/tdk_tvinstall.pas:466
 msgid "Trên TV: Gỡ lỗi không dây › Ghép nối thiết bị bằng mã ghép nối. TV hiện mã 6 số và địa chỉ dạng 192.168.1.20:37123 – cổng ghép là số sau dấu hai chấm. Để nguyên hộp đó trên TV rồi bấm Cài."
 msgstr "On the TV: Wireless debugging › Pair device with pairing code. The TV shows a 6-digit code and an address like 192.168.1.20:37123 – the port is the number after the colon. Keep that box open and click Install."
 
-#: src/tdk_tvinstall.pas:463
+#: src/tdk_tvinstall.pas:469
 msgid "Để cài, app tải công cụ ADB chính thức của Google (khoảng 8 MB) một lần duy nhất. Không dùng tính năng này thì không tải."
 msgstr "To install, the app downloads Google's official ADB tool (about 8 MB) once. If you never use this feature, nothing is downloaded."
 
-#: src/tdk_tvinstall.pas:479
+#: src/tdk_tvinstall.pas:485
 msgid "Nhìn lên TV và bấm Cho phép"
 msgstr "Look at the TV and choose Allow"
 
-#: src/tdk_tvinstall.pas:480
+#: src/tdk_tvinstall.pas:486
 msgid "TV đang hỏi có cho máy tính này gỡ lỗi không. Dùng remote tích \"Luôn cho phép từ máy tính này\", rồi chọn Cho phép. App tự làm tiếp."
 msgstr "The TV is asking whether to allow debugging from this computer. With the remote, tick \"Always allow from this computer\", then choose Allow. The app continues by itself."
 
-#: src/tdk_tvinstall.pas:481
+#: src/tdk_tvinstall.pas:487
 msgid "Cho phép gỡ lỗi?"
 msgstr "Allow debugging?"
 
-#: src/tdk_tvinstall.pas:482
+#: src/tdk_tvinstall.pas:488
 msgid "Luôn cho phép"
 msgstr "Always allow"
 
-#: src/tdk_tvinstall.pas:482
+#: src/tdk_tvinstall.pas:488
 msgid "Cho phép"
 msgstr "Allow"
 
-#: src/tdk_tvinstall.pas:482 src/tdk_ui.pas:174
+#: src/tdk_tvinstall.pas:488 src/tdk_ui.pas:174
 msgid "Hủy"
 msgstr "Cancel"
 
-#: src/tdk_tvinstall.pas:495
+#: src/tdk_tvinstall.pas:501
 msgid "Bước 1 / 3 – Chuẩn bị trên TV (khoảng 2 phút, bằng remote)"
 msgstr "Step 1 / 3 – Prepare the TV (about 2 minutes, with the remote)"
 
-#: src/tdk_tvinstall.pas:496
+#: src/tdk_tvinstall.pas:502
 msgid "Bước 2 / 3 – Chọn TV"
 msgstr "Step 2 / 3 – Choose the TV"
 
-#: src/tdk_tvinstall.pas:498
+#: src/tdk_tvinstall.pas:504
 msgid "Bước 3 / 3 – Cài app"
 msgstr "Step 3 / 3 – Install the app"
 
-#: src/tdk_tvinstall.pas:517
+#: src/tdk_tvinstall.pas:523
 msgid "Đã bật xong, tìm TV"
 msgstr "Done, find my TV"
 
-#: src/tdk_tvinstall.pas:518
+#: src/tdk_tvinstall.pas:524
 msgid "Cài"
 msgstr "Install"
 
-#: src/tdk_tvinstall.pas:520
+#: src/tdk_tvinstall.pas:526
 msgid "Xong"
 msgstr "Done"
 
-#: src/tdk_tvinstall.pas:520 src/tdk_ui.pas:176
+#: src/tdk_tvinstall.pas:526 src/tdk_ui.pas:176
 msgid "Thử lại"
 msgstr "Retry"
 
-#: src/tdk_tvinstall.pas:547
+#: src/tdk_tvinstall.pas:553
 msgid "Đang dò TV trong mạng…"
 msgstr "Looking for TVs on the network…"
 
-#: src/tdk_tvinstall.pas:547
+#: src/tdk_tvinstall.pas:553
 msgid "Đang tải công cụ ADB rồi dò TV trong mạng…"
 msgstr "Downloading ADB, then looking for TVs…"
 
-#: src/tdk_tvinstall.pas:564
+#: src/tdk_tvinstall.pas:570
 msgid "Thiết bị Android"
 msgstr "Android device"
 
-#: src/tdk_tvinstall.pas:566
+#: src/tdk_tvinstall.pas:572
 msgid "chưa bật Gỡ lỗi – xem bước 1"
 msgstr "debugging is off – see step 1"
 
-#: src/tdk_tvinstall.pas:568
+#: src/tdk_tvinstall.pas:574
 msgid "Gỡ lỗi không dây – cần mã ghép nối"
 msgstr "wireless debugging – pairing code needed"
 
-#: src/tdk_tvinstall.pas:570
+#: src/tdk_tvinstall.pas:576
 msgid "sẵn sàng cài"
 msgstr "ready to install"
 
-#: src/tdk_tvinstall.pas:572
+#: src/tdk_tvinstall.pas:578
 msgid "đang có tDesKit %s"
 msgstr "has tDesKit %s"
 
-#: src/tdk_tvinstall.pas:579
+#: src/tdk_tvinstall.pas:585
 msgid "Chưa thấy TV nào. Kiểm tra TV đang bật và chung mạng, hoặc nhập IP bên dưới."
 msgstr "No TV found. Check that the TV is on and on the same network, or enter its IP below."
 
-#: src/tdk_tvinstall.pas:581
+#: src/tdk_tvinstall.pas:587
 msgid "Tìm thấy %d thiết bị – chọn TV cần cài"
 msgstr "Found %d device(s) – choose the TV"
 
-#: src/tdk_tvinstall.pas:634
+#: src/tdk_tvinstall.pas:640
 msgid "Chọn TV trong danh sách, hoặc nhập địa chỉ IP của TV, VD 192.168.1.20."
 msgstr "Choose a TV from the list or enter its IP address, e.g. 192.168.1.20."
 
-#: src/tdk_tvinstall.pas:646
+#: src/tdk_tvinstall.pas:652
 msgid "Nhập đủ mã ghép nối 6 số và cổng ghép đang hiện trên TV."
 msgstr "Enter the 6-digit pairing code and the pairing port shown on the TV."
 
-#: src/tdk_tvinstall.pas:696
+#: src/tdk_tvinstall.pas:702
 msgid "Đã cài tDesKit %s lên %s."
 msgstr "Installed tDesKit %s on %s."
 
-#: src/tdk_tvinstall.pas:698
+#: src/tdk_tvinstall.pas:704
 msgid "TV đã ghép với máy này: soạn màn hình rồi bấm Gửi sang TV, không cần PIN."
 msgstr "The TV is paired with this PC: design a screen and click Send to TV, no PIN needed."
 
-#: src/tdk_tvinstall.pas:700
+#: src/tdk_tvinstall.pas:706
 msgid "Mã PIN đang hiện trên TV: nhập mã đó ở ô Mã PIN rồi bấm Gửi sang TV."
 msgstr "A PIN is shown on the TV: enter it in the PIN box, then click Send to TV."
 
-#: src/tdk_tvinstall.pas:701
+#: src/tdk_tvinstall.pas:707
 msgid "Để làm màn hình chờ: trên TV, chọn \"Đặt làm màn hình chờ\" trong app tDesKit."
 msgstr "To use it as the screensaver: on the TV, choose \"Set as screensaver\" in the tDesKit app."
 
-#: src/tdk_tvinstall.pas:703
+#: src/tdk_tvinstall.pas:709
 msgid "TV này không cho cấp quyền: %s. Các tính năng khác vẫn dùng được."
 msgstr "This TV does not allow these permissions: %s. Everything else still works."
 
-#: src/tdk_tvinstall.pas:705
+#: src/tdk_tvinstall.pas:711
 msgid "TV còn bản thử cũ tên tTVKit – gỡ trong Cài đặt › Ứng dụng."
 msgstr "The TV still has the old test app named tTVKit – remove it in Settings › Apps."
 
-#: src/tdk_tvinstall.pas:706
+#: src/tdk_tvinstall.pas:712
 msgid "Nên tắt lại Gỡ lỗi trên TV."
 msgstr "Remember to turn debugging off on the TV."
 
-#: src/tdk_tvinstall.pas:725
+#: src/tdk_tvinstall.pas:731
 msgid "Đang dò TV – chờ xong rồi bấm Cài."
 msgstr "Still looking for TVs – wait until it finishes, then click Install."
 
-#: src/tdk_tvinstall.pas:741
+#: src/tdk_tvinstall.pas:747
 msgid "Đang dừng…"
 msgstr "Stopping…"
 
