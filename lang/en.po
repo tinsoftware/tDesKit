@@ -3417,163 +3417,163 @@ msgstr "show when the TV turns on"
 msgid "tự cập nhật"
 msgstr "update automatically"
 
-#: src/tdk_tvcore.pas:447 src/tdk_tvcore.pas:471
+#: src/tdk_tvcore.pas:449 src/tdk_tvcore.pas:473
 msgid "Không đọc được ảnh %s – dùng JPG hoặc PNG."
 msgstr "Cannot read image %s – use JPG or PNG."
 
-#: src/tdk_tvcore.pas:452
+#: src/tdk_tvcore.pas:454
 msgid "Ảnh %s quá lớn – thu nhỏ dưới 60 triệu điểm ảnh rồi thêm lại."
 msgstr "Image %s is too large – reduce it to under 60 megapixels and add it again."
 
-#: src/tdk_tvcore.pas:1977
+#: src/tdk_tvcore.pas:1979
 msgid "File %s không phải hồ sơ tTVKit hoặc đã hỏng."
 msgstr "File %s is not a tTVKit profile or is damaged."
 
-#: src/tdk_tvcore.pas:2043
+#: src/tdk_tvcore.pas:2045
 msgid "Không ghi được hồ sơ."
 msgstr "Could not write the profile."
 
-#: src/tdk_tvcore.pas:2357
+#: src/tdk_tvcore.pas:2359
 msgid "Không dùng được %s – chọn file nhạc MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV."
 msgstr "Cannot use %s – choose an MP3, M4A, AAC, OGG, OPUS, FLAC or WAV music file."
 
-#: src/tdk_tvcore.pas:2369
+#: src/tdk_tvcore.pas:2371
 msgid "%s lớn hơn 200 MB – TV không nhận."
 msgstr "%s is larger than 200 MB – the TV will not accept it."
 
-#: src/tdk_tvcore.pas:2389 src/tdk_tvcore.pas:2481
+#: src/tdk_tvcore.pas:2391 src/tdk_tvcore.pas:2483
 msgid "Không thêm được %s."
 msgstr "Could not add %s."
 
-#: src/tdk_tvcore.pas:2425
+#: src/tdk_tvcore.pas:2427
 msgid "Không dùng được %s – chọn ảnh JPG, PNG, WebP hoặc video MP4, WebM, MKV, MOV."
 msgstr "Cannot use %s – choose JPG, PNG, WebP photos or MP4, WebM, MKV, MOV videos."
 
-#: src/tdk_tvcore.pas:2437
+#: src/tdk_tvcore.pas:2439
 msgid "%s lớn hơn 1 GB – TV không nhận."
 msgstr "%s is larger than 1 GB – the TV will not accept it."
 
-#: src/tdk_tvcore.pas:2671
+#: src/tdk_tvcore.pas:2673
 msgid "Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765."
 msgstr "The TV address is not valid – enter it as shown on the TV, e.g. 192.168.1.20 or 192.168.1.20:8765."
 
-#: src/tdk_tvcore.pas:2684
+#: src/tdk_tvcore.pas:2686
 msgid "Nhập mã PIN 6 số đang hiện trên TV. TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã. Chỉ cần nhập một lần cho mỗi TV."
 msgstr "Enter the 6-digit PIN shown on the TV. If the TV is showing tTVKit, press OK on the remote to see it. This is only needed once per TV."
 
-#: src/tdk_tvcore.pas:2734
+#: src/tdk_tvcore.pas:2736
 msgid "Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tDesKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV."
 msgstr "Could not connect to the TV at %s. Check that the tDesKit app is open on the TV, the PC and the TV are on the same network, and the address matches the one on the TV."
 
-#: src/tdk_tvcore.pas:2747
+#: src/tdk_tvcore.pas:2749
 msgid "TV không còn ghép với máy này – nhập mã PIN đang hiện trên TV (TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã)."
 msgstr "The TV is no longer paired with this computer – enter the PIN shown on the TV (if it is showing tTVKit, press OK on the remote to see it)."
 
-#: src/tdk_tvcore.pas:2748
+#: src/tdk_tvcore.pas:2750
 msgid "App trên TV là bản cũ, chưa có tính năng này – cài bản tDesKit mới lên TV."
 msgstr "The app on the TV is an older version without this feature – install the latest tDesKit on the TV."
 
-#: src/tdk_tvcore.pas:2749
+#: src/tdk_tvcore.pas:2751
 msgid "Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV."
 msgstr "Wrong PIN. After 5 wrong tries the TV changes the PIN – check the one now shown on the TV."
 
-#: src/tdk_tvcore.pas:2750
+#: src/tdk_tvcore.pas:2752
 msgid "Hồ sơ quá lớn, TV không nhận."
 msgstr "The profile is too large for the TV."
 
-#: src/tdk_tvcore.pas:2751
+#: src/tdk_tvcore.pas:2753
 msgid "TV báo hồ sơ bị hỏng – thử gửi lại."
 msgstr "The TV reports a damaged profile – try sending again."
 
-#: src/tdk_tvcore.pas:2752 src/tdk_tvcore.pas:3046
+#: src/tdk_tvcore.pas:2754 src/tdk_tvcore.pas:3048
 msgid "TV hết chỗ trống – xóa bớt ảnh, video."
 msgstr "The TV is out of space – remove some photos or videos."
 
-#: src/tdk_tvcore.pas:2754
+#: src/tdk_tvcore.pas:2756
 msgid "TV trả lời lỗi %d – kiểm tra app tDesKit trên TV là bản mới."
 msgstr "The TV answered with error %d – check that the tDesKit app on the TV is up to date."
 
-#: src/tdk_tvcore.pas:2791
+#: src/tdk_tvcore.pas:2793
 msgid "Máy ở địa chỉ này không phải TV đang mở tDesKit."
 msgstr "The device at this address is not a TV with tDesKit open."
 
-#: src/tdk_tvcore.pas:2954
+#: src/tdk_tvcore.pas:2956
 msgid "TV vào trễ: mã tham gia không còn đúng. Bấm chiếu lại."
 msgstr "The TV joined too late: the join code is no longer valid. Try again."
 
-#: src/tdk_tvcore.pas:2955
+#: src/tdk_tvcore.pas:2957
 msgid "Máy này đang khóa địa chỉ của TV vì nhập sai mã nhiều lần – chờ ít phút."
 msgstr "This computer has locked out the TV's address after too many wrong codes – wait a few minutes."
 
-#: src/tdk_tvcore.pas:2956
+#: src/tdk_tvcore.pas:2958
 msgid "TV nối tới một máy khác, không phải máy này – kiểm tra địa chỉ mạng."
 msgstr "The TV reached a different computer, not this one – check the network addresses."
 
-#: src/tdk_tvcore.pas:2957
+#: src/tdk_tvcore.pas:2959
 msgid "TV không giải mã được cỡ hình này – dừng trình chiếu rồi bấm Chiếu lên TV lại để tDesKit thu nhỏ cho vừa."
 msgstr "The TV cannot decode this picture size – stop presenting, then click Show on TV again so tDesKit scales it to fit."
 
-#: src/tdk_tvcore.pas:2959
+#: src/tdk_tvcore.pas:2961
 msgid "TV không nối ngược được về máy này. Cho phép tDesKit qua tường lửa Windows (mạng Riêng tư) và kiểm tra hai máy cùng mạng."
 msgstr "The TV could not connect back to this computer. Allow tDesKit through Windows Firewall (Private networks) and check that both are on the same network."
 
-#: src/tdk_tvcore.pas:3029
+#: src/tdk_tvcore.pas:3031
 msgid "TV đã thoát khỏi màn hình trình chiếu."
 msgstr "The TV has left the presentation screen."
 
-#: src/tdk_tvcore.pas:3039
+#: src/tdk_tvcore.pas:3041
 msgid "Tệp APK không mới hơn bản đang chạy trên TV."
 msgstr "The APK file is not newer than the version on the TV."
 
-#: src/tdk_tvcore.pas:3040
+#: src/tdk_tvcore.pas:3042
 msgid "Tệp này không phải app tDesKit cho Android TV."
 msgstr "This file is not the tDesKit app for Android TV."
 
-#: src/tdk_tvcore.pas:3041
+#: src/tdk_tvcore.pas:3043
 msgid "Tệp APK ký bằng khóa khác với bản trên TV nên không cập nhật đè được – chỉ dùng bản phát hành chính thức."
 msgstr "The APK is signed with a different key than the one on the TV, so it cannot update it – use official releases only."
 
-#: src/tdk_tvcore.pas:3042
+#: src/tdk_tvcore.pas:3044
 msgid "Tệp APK bị hỏng."
 msgstr "The APK file is damaged."
 
-#: src/tdk_tvcore.pas:3043
+#: src/tdk_tvcore.pas:3045
 msgid "TV đang cập nhật – chờ xong rồi thử lại."
 msgstr "The TV is already updating – wait for it to finish, then try again."
 
-#: src/tdk_tvcore.pas:3044
+#: src/tdk_tvcore.pas:3046
 msgid "Việc cài đã bị hủy trên TV."
 msgstr "The installation was cancelled on the TV."
 
-#: src/tdk_tvcore.pas:3045
+#: src/tdk_tvcore.pas:3047
 msgid "TV chặn cài ứng dụng. Trên TV, cho phép tDesKit cài ứng dụng không rõ nguồn gốc rồi thử lại."
 msgstr "The TV blocks app installs. On the TV, allow tDesKit to install unknown apps, then try again."
 
-#: src/tdk_tvcore.pas:3048
+#: src/tdk_tvcore.pas:3050
 msgid "TV không cài được bản mới."
 msgstr "The TV could not install the new version."
 
-#: src/tdk_tvcore.pas:3199
+#: src/tdk_tvcore.pas:3201
 msgid "Chưa tải được thông tin bản mới của app TV (chưa có bản phát hành, hoặc máy này không vào được github.com)."
 msgstr "Could not get the latest TV app details (no release yet, or this computer cannot reach github.com)."
 
-#: src/tdk_tvcore.pas:3223
+#: src/tdk_tvcore.pas:3225
 msgid "Thông tin bản mới của app TV không đúng dạng."
 msgstr "The latest TV app details are not in the expected format."
 
-#: src/tdk_tvcore.pas:3233
+#: src/tdk_tvcore.pas:3235
 msgid "Tải bản mới của app TV không trọn vẹn – thử lại."
 msgstr "The new TV app did not download completely – try again."
 
-#: src/tdk_tvcore.pas:3243
+#: src/tdk_tvcore.pas:3245
 msgid "TV đang hỏi việc cài bản mới – dùng remote làm theo hộp thoại trên TV."
 msgstr "The TV is asking about installing the new version – follow the dialog on the TV with its remote."
 
-#: src/tdk_tvcore.pas:3245
+#: src/tdk_tvcore.pas:3247
 msgid "Đã cập nhật app trên TV: %s → %s."
 msgstr "TV app updated: %s → %s."
 
-#: src/tdk_tvcore.pas:3247
+#: src/tdk_tvcore.pas:3249
 msgid "TV đã nhận bản mới và đang cài. Cài xong, mở lại app tDesKit trên TV nếu nó chưa tự mở."
 msgstr "The TV has received the new version and is installing it. When it is done, open tDesKit on the TV if it has not reopened by itself."
 
@@ -3905,83 +3905,95 @@ msgstr "Looking for TVs on the network…"
 msgid "Đang tải công cụ ADB rồi dò TV trong mạng…"
 msgstr "Downloading ADB, then looking for TVs…"
 
-#: src/tdk_tvinstall.pas:570
+#: src/tdk_tvinstall.pas:591
 msgid "Thiết bị Android"
 msgstr "Android device"
 
-#: src/tdk_tvinstall.pas:572
+#: src/tdk_tvinstall.pas:593
+msgid "TV đã nhớ"
+msgstr "Saved TV"
+
+#: src/tdk_tvinstall.pas:593
+msgid "không trả lời"
+msgstr "not responding"
+
+#: src/tdk_tvinstall.pas:595
 msgid "chưa bật Gỡ lỗi – xem bước 1"
 msgstr "debugging is off – see step 1"
 
-#: src/tdk_tvinstall.pas:574
+#: src/tdk_tvinstall.pas:597
 msgid "Gỡ lỗi không dây – cần mã ghép nối"
 msgstr "wireless debugging – pairing code needed"
 
-#: src/tdk_tvinstall.pas:576
+#: src/tdk_tvinstall.pas:599
 msgid "sẵn sàng cài"
 msgstr "ready to install"
 
-#: src/tdk_tvinstall.pas:578
+#: src/tdk_tvinstall.pas:601
 msgid "đang có tDesKit %s"
 msgstr "has tDesKit %s"
 
-#: src/tdk_tvinstall.pas:585
-msgid "Chưa thấy TV nào. Kiểm tra TV đang bật và chung mạng, hoặc nhập IP bên dưới."
-msgstr "No TV found. Check that the TV is on and on the same network, or enter its IP below."
+#: src/tdk_tvinstall.pas:608
+msgid "Máy tính này chưa nối mạng nội bộ nào. Nối cùng mạng với TV rồi bấm Dò lại."
+msgstr "This PC is not connected to a local network. Connect to the same network as the TV, then click Scan again."
 
-#: src/tdk_tvinstall.pas:587
+#: src/tdk_tvinstall.pas:610
+msgid "Chưa thấy TV nào trong mạng %s. Bật màn hình TV, xem IP trên TV có cùng dải này không rồi bấm Dò lại."
+msgstr "No TV found on network %s. Turn the TV screen on, check that the TV's IP is in this range, then click Scan again."
+
+#: src/tdk_tvinstall.pas:612
 msgid "Tìm thấy %d thiết bị – chọn TV cần cài"
 msgstr "Found %d device(s) – choose the TV"
 
-#: src/tdk_tvinstall.pas:640
+#: src/tdk_tvinstall.pas:665
 msgid "Chọn TV trong danh sách, hoặc nhập địa chỉ IP của TV, VD 192.168.1.20."
 msgstr "Choose a TV from the list or enter its IP address, e.g. 192.168.1.20."
 
-#: src/tdk_tvinstall.pas:652
+#: src/tdk_tvinstall.pas:677
 msgid "Nhập đủ mã ghép nối 6 số và cổng ghép đang hiện trên TV."
 msgstr "Enter the 6-digit pairing code and the pairing port shown on the TV."
 
-#: src/tdk_tvinstall.pas:680
+#: src/tdk_tvinstall.pas:705
 msgid "App đã cài xong, đang chờ app mở trên TV để ghép với máy này – có thể mất 1–2 phút."
 msgstr "The app is installed. Waiting for it to open on the TV to pair with this PC – this can take 1–2 minutes."
 
-#: src/tdk_tvinstall.pas:680
+#: src/tdk_tvinstall.pas:705
 msgid "App chưa tự mở thì mở bằng remote. Không muốn chờ thì bấm Dừng: app vẫn còn trên TV, lần đầu gửi thì nhập mã PIN."
 msgstr "If it does not open, open it with the remote. To skip, click Stop: the app stays on the TV and you enter the PIN the first time you send."
 
-#: src/tdk_tvinstall.pas:707
+#: src/tdk_tvinstall.pas:732
 msgid "Đã cài tDesKit %s lên %s."
 msgstr "Installed tDesKit %s on %s."
 
-#: src/tdk_tvinstall.pas:709
+#: src/tdk_tvinstall.pas:734
 msgid "TV đã ghép với máy này: soạn màn hình rồi bấm Gửi sang TV, không cần PIN."
 msgstr "The TV is paired with this PC: design a screen and click Send to TV, no PIN needed."
 
-#: src/tdk_tvinstall.pas:711
+#: src/tdk_tvinstall.pas:736
 msgid "Mã PIN đang hiện trên TV: nhập mã đó ở ô Mã PIN rồi bấm Gửi sang TV."
 msgstr "A PIN is shown on the TV: enter it in the PIN box, then click Send to TV."
 
-#: src/tdk_tvinstall.pas:712
+#: src/tdk_tvinstall.pas:737
 msgid "Để làm màn hình chờ: trên TV, chọn \"Đặt làm màn hình chờ\" trong app tDesKit."
 msgstr "To use it as the screensaver: on the TV, choose \"Set as screensaver\" in the tDesKit app."
 
-#: src/tdk_tvinstall.pas:714
+#: src/tdk_tvinstall.pas:739
 msgid "TV này không cho cấp quyền: %s. Các tính năng khác vẫn dùng được."
 msgstr "This TV does not allow these permissions: %s. Everything else still works."
 
-#: src/tdk_tvinstall.pas:716
+#: src/tdk_tvinstall.pas:741
 msgid "TV còn bản thử cũ tên tTVKit – gỡ trong Cài đặt › Ứng dụng."
 msgstr "The TV still has the old test app named tTVKit – remove it in Settings › Apps."
 
-#: src/tdk_tvinstall.pas:717
+#: src/tdk_tvinstall.pas:742
 msgid "Nên tắt lại Gỡ lỗi trên TV."
 msgstr "Remember to turn debugging off on the TV."
 
-#: src/tdk_tvinstall.pas:736
+#: src/tdk_tvinstall.pas:761
 msgid "Đang dò TV – chờ xong rồi bấm Cài."
 msgstr "Still looking for TVs – wait until it finishes, then click Install."
 
-#: src/tdk_tvinstall.pas:752
+#: src/tdk_tvinstall.pas:777
 msgid "Đang dừng…"
 msgstr "Stopping…"
 
@@ -4863,6 +4875,9 @@ msgstr "tDesKit is already running."
 
 #~ msgid "App đã cài xong, đang chờ app mở trên TV để ghép với máy này – có thể mất 1–2 phút. App chưa tự mở thì mở bằng remote. Không muốn chờ thì bấm Dừng: app vẫn còn trên TV, lần đầu gửi thì nhập mã PIN."
 #~ msgstr "The app is installed. Waiting for it to open on the TV to pair with this PC – this can take 1–2 minutes. If it does not open, open it with the remote. To skip, click Stop: the app stays on the TV and you enter the PIN the first time you send."
+
+#~ msgid "Chưa thấy TV nào. Kiểm tra TV đang bật và chung mạng, hoặc nhập IP bên dưới."
+#~ msgstr "No TV found. Check that the TV is on and on the same network, or enter its IP below."
 
 #~ msgid "Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên."
 #~ msgstr "Only the arrangement and widgets change; your logo, text, colors and photos stay."

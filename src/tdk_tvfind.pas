@@ -20,8 +20,10 @@ type
   TTvFounds = array of TTvFound;
   TStopCheck = function: Boolean of object;
 
-{ AppOnly: chỉ tìm TV đang mở app tDesKit (nhanh hơn) }
-function TvScan(AppOnly: Boolean; Stop: TStopCheck): TTvFounds;
+{ AppOnly: chỉ tìm TV đang mở app tDesKit. Extra: địa chỉ hỏi thêm (TV đã nhớ), kể cả khi khác dải mạng của máy này }
+function TvScan(AppOnly: Boolean; Stop: TStopCheck; const Extra: TStringArray = nil): TTvFounds;
+{ các dải mạng của máy này, VD 192.168.2.x }
+function TvNets: TStringArray;
 { hỏi app tDesKit ở địa chỉ này; False nếu không phải TV chạy app từ 0.6.1 }
 function TvWho(const Ip: string; var F: TTvFound): Boolean;
 { mã nhận diện TV suy từ khóa ghép – khớp WebServer.idOf của app TV }
@@ -31,14 +33,26 @@ function LanIp(const Ip: string): Boolean;
 implementation
 
 uses
-  StrUtils, SyncObjs, ssockets, fphttpclient, fpjson, jsonparser, tdk_netif, tkit_sha256;
+  {$IFDEF WINDOWS}WinSock2,{$ELSE}BaseUnix,{$ENDIF}
+  Math, StrUtils, SyncObjs, Sockets, fphttpclient, fpjson, jsonparser, tdk_netif, tkit_sha256;
 
 const
   P_APP = 8765;
   P_ADB = 5555;
   P_TV = 6466;
+  { TV nối Wi-Fi đang tiết kiệm điện hay bỏ lỡ gói đầu; hệ điều hành gửi lại sau 1 giây, nên phải chờ quá mốc đó }
+  WAIT_MS = 2600;
+  AT_ONCE = 16;                // số máy mỗi luồng hỏi cùng lúc (× 3 cổng, dưới mức 64 socket của Windows)
 
 type
+  TProbe = record
+    Ip: string;
+    Port: Integer;
+    H: TSocket;
+    Wait, Open: Boolean;
+  end;
+  TProbes = array of TProbe;
+
   TScanJob = class
     Lock: TCriticalSection;
     Ips: TStringList;
@@ -46,7 +60,7 @@ type
     AppOnly: Boolean;
     Stop: TStopCheck;
     Res: TTvFounds;
-    function Take(out Ip: string): Boolean;
+    function Take(out A: TStringArray): Boolean;
     procedure Put(const F: TTvFound);
   end;
 
@@ -74,19 +88,128 @@ begin
   Result := LowerCase(Copy(Sha256String('tdk-tv-id:' + Token), 1, 16));   {noi18n}
 end;
 
-function OpenPort(const Ip: string; Port, Ms: Integer): Boolean;
+{ không dùng kết nối có hẹn giờ của ssockets: FPC 3.2.2 bỏ phần lẻ dưới một giây (500 ms thành 0) nên chỉ thấy máy trả lời tức thì }
+{$IFDEF WINDOWS}
+function StartConn(H: TSocket; const A: TInetSockAddr): Boolean;
 var
-  c: TInetSocket;
+  v: LongWord;
 begin
-  Result := False;
-  try
-    c := TInetSocket.Create(Ip, Port, Ms);
-    c.Free;
-    Result := True;
-  except
-  end;
+  v := 1;
+  ioctlsocket(H, LongInt(FIONBIO), @v);
+  Result := (fpConnect(H, @A, SizeOf(A)) = 0) or (SocketError = WSAEWOULDBLOCK);
 end;
 
+procedure WaitConn(var P: TProbes; Ms: Integer);
+var
+  w, e: TFDSet;
+  tv: TTimeVal;
+  i: Integer;
+begin
+  FD_ZERO(w);
+  FD_ZERO(e);
+  for i := 0 to High(P) do
+    if P[i].Wait then
+    begin
+      FD_SET(P[i].H, w);
+      FD_SET(P[i].H, e);
+    end;
+  tv.tv_sec := Ms div 1000;
+  tv.tv_usec := (Ms mod 1000) * 1000;
+  if select(0, nil, @w, @e, @tv) <= 0 then
+    Exit;
+  for i := 0 to High(P) do
+    if P[i].Wait and (FD_ISSET(P[i].H, w) or FD_ISSET(P[i].H, e)) then
+    begin
+      P[i].Wait := False;
+      P[i].Open := FD_ISSET(P[i].H, w);
+    end;
+end;
+{$ELSE}
+function StartConn(H: TSocket; const A: TInetSockAddr): Boolean;
+begin
+  FpFcntl(H, F_SETFL, FpFcntl(H, F_GETFL, 0) or O_NONBLOCK);
+  Result := (fpConnect(H, @A, SizeOf(A)) = 0) or (SocketError = ESysEINPROGRESS);
+end;
+
+procedure WaitConn(var P: TProbes; Ms: Integer);
+var
+  f: array of tpollfd;
+  k: array of Integer;
+  i, n: Integer;
+  e, len: LongInt;
+begin
+  f := nil;
+  k := nil;
+  SetLength(f, Length(P));
+  SetLength(k, Length(P));
+  n := 0;
+  for i := 0 to High(P) do
+    if P[i].Wait then
+    begin
+      f[n].fd := P[i].H;
+      f[n].events := POLLOUT;
+      f[n].revents := 0;
+      k[n] := i;
+      Inc(n);
+    end;
+  if fpPoll(@f[0], n, Ms) <= 0 then
+    Exit;
+  for i := 0 to n - 1 do
+    if f[i].revents <> 0 then
+    begin
+      e := -1;
+      len := SizeOf(e);
+      fpgetsockopt(P[k[i]].H, SOL_SOCKET, SO_ERROR, @e, @len);
+      P[k[i]].Wait := False;
+      P[k[i]].Open := e = 0;
+    end;
+end;
+{$ENDIF}
+
+{ thử mở nhiều cổng cùng lúc, chờ chung tối đa Ms }
+procedure ProbeAll(var P: TProbes; Ms: Integer; Stop: TStopCheck);
+var
+  i, left: Integer;
+  a: TInetSockAddr;
+  t0: QWord;
+begin
+  for i := 0 to High(P) do
+  begin
+    P[i].Open := False;
+    P[i].H := fpSocket(AF_INET, SOCK_STREAM, 0);
+    a := Default(TInetSockAddr);
+    a.sin_family := AF_INET;
+    a.sin_port := htons(P[i].Port);
+    a.sin_addr := StrToNetAddr(P[i].Ip);
+    P[i].Wait := (P[i].H <> TSocket(-1)) and StartConn(P[i].H, a);
+  end;
+  t0 := GetTickCount64;
+  repeat
+    left := 0;
+    for i := 0 to High(P) do
+      Inc(left, Ord(P[i].Wait));
+    if (left = 0) or (GetTickCount64 - t0 >= QWord(Ms)) or (Assigned(Stop) and Stop()) then
+      Break;
+    WaitConn(P, 200);
+  until False;
+  for i := 0 to High(P) do
+    if P[i].H <> TSocket(-1) then
+      CloseSocket(P[i].H);
+end;
+
+function OpenPort(const Ip: string; Port: Integer): Boolean;
+var
+  p: TProbes;
+begin
+  p := nil;
+  SetLength(p, 1);
+  p[0].Ip := Ip;
+  p[0].Port := Port;
+  ProbeAll(p, WAIT_MS, nil);
+  Result := p[0].Open;
+end;
+
+{ chỉ gọi khi cổng đã mở được: không đặt hẹn giờ kết nối (xem trên) }
 function AskText(const Url: string): string;
 var
   c: TFPHTTPClient;
@@ -94,8 +217,7 @@ begin
   Result := '';
   c := TFPHTTPClient.Create(nil);
   try
-    c.ConnectTimeout := 800;
-    c.IOTimeout := 2500;
+    c.IOTimeout := 4000;
     c.AllowRedirect := False;
     try
       Result := c.Get(Url);
@@ -139,7 +261,7 @@ begin
       Result[i] := ' ';
 end;
 
-function TvWho(const Ip: string; var F: TTvFound): Boolean;
+function WhoAt(const Ip: string; var F: TTvFound): Boolean;
 var
   o: TJSONObject;
 begin
@@ -161,14 +283,25 @@ begin
   end;
 end;
 
-function TScanJob.Take(out Ip: string): Boolean;
+function TvWho(const Ip: string; var F: TTvFound): Boolean;
 begin
+  Result := OpenPort(Ip, P_APP) and WhoAt(Ip, F);
+end;
+
+function TScanJob.Take(out A: TStringArray): Boolean;
+begin
+  A := nil;
   Lock.Enter;
   try
-    Result := (Next < Ips.Count) and not (Assigned(Stop) and Stop());
-    if Result then
-      Ip := Ips[Next];
-    Inc(Next);
+    if Assigned(Stop) and Stop() then
+      Exit(False);
+    while (Next < Ips.Count) and (Length(A) < AT_ONCE) do
+    begin
+      SetLength(A, Length(A) + 1);
+      A[High(A)] := Ips[Next];
+      Inc(Next);
+    end;
+    Result := A <> nil;
   finally
     Lock.Leave;
   end;
@@ -193,46 +326,79 @@ begin
 end;
 
 procedure TScanThread.Execute;
+const
+  PORTS: array[0..2] of Integer = (P_APP, P_TV, P_ADB);
 var
-  ip: string;
+  a: TStringArray;
+  p: TProbes;
   f: TTvFound;
   o: TJSONObject;
-  app, tv: Boolean;
+  i, k, n: Integer;
+  app: Boolean;
 begin
-  while FJob.Take(ip) do
+  n := IfThen(FJob.AppOnly, 1, 3);
+  while FJob.Take(a) do
   begin
-    f := Default(TTvFound);
-    f.Ip := ip;
-    app := OpenPort(ip, P_APP, 500);
-    if FJob.AppOnly then
+    p := nil;
+    SetLength(p, Length(a) * n);
+    for i := 0 to High(p) do
     begin
-      if app and TvWho(ip, f) then
-        FJob.Put(f);
-      Continue;
+      p[i].Ip := a[i div n];
+      p[i].Port := PORTS[i mod n];
     end;
-    tv := OpenPort(ip, P_TV, 500);
-    if OpenPort(ip, P_ADB, 500) then
-      f.AdbPort := P_ADB;
-    if app then
-      app := TvWho(ip, f);
-    if not (app or tv or (f.AdbPort > 0)) then
-      Continue;
-    if f.Name = '' then
+    ProbeAll(p, WAIT_MS, FJob.Stop);
+    for i := 0 to High(a) do
     begin
-      // phần Google Cast có sẵn trên TV cho biết tên đặt trong Cài đặt
-      o := AskObj('http://' + ip + ':8008/setup/eureka_info?params=name');   {noi18n}
-      if o <> nil then
-      try
-        f.Name := CleanName(o.Get('name', ''));
-      finally
-        o.Free;
+      f := Default(TTvFound);
+      f.Ip := a[i];
+      app := p[i * n].Open and WhoAt(f.Ip, f);
+      if FJob.AppOnly then
+      begin
+        if app then
+          FJob.Put(f);
+        Continue;
       end;
+      k := i * n;
+      if p[k + 2].Open then
+        f.AdbPort := P_ADB;
+      if not (app or p[k + 1].Open or p[k + 2].Open) then
+        Continue;
+      if (f.Name = '') and OpenPort(f.Ip, 8008) then
+      begin
+        // phần Google Cast có sẵn trên TV cho biết tên đặt trong Cài đặt
+        o := AskObj('http://' + f.Ip + ':8008/setup/eureka_info?params=name');   {noi18n}
+        if o <> nil then
+        try
+          f.Name := CleanName(o.Get('name', ''));
+        finally
+          o.Free;
+        end;
+      end;
+      FJob.Put(f);
     end;
-    FJob.Put(f);
   end;
 end;
 
-function TvScan(AppOnly: Boolean; Stop: TStopCheck): TTvFounds;
+function TvNets: TStringArray;
+var
+  n: TNetIf;
+  b, x: string;
+  has: Boolean;
+begin
+  Result := nil;
+  for n in LocalNets do
+    if LanIp(n.Addr) then
+    begin
+      b := Copy(n.Addr, 1, RPos('.', n.Addr)) + 'x';
+      has := False;
+      for x in Result do
+        has := has or (x = b);
+      if not has then
+        Insert(b, Result, Length(Result));
+    end;
+end;
+
+function TvScan(AppOnly: Boolean; Stop: TStopCheck; const Extra: TStringArray): TTvFounds;
 var
   j: TScanJob;
   nets: TNetIfs;
@@ -249,16 +415,19 @@ begin
   try
     j.AppOnly := AppOnly;
     j.Stop := Stop;
+    for b in Extra do
+      if LanIp(b) and (j.Ips.IndexOf(b) < 0) then
+        j.Ips.Add(b);
     nets := LocalNets;
     for i := 0 to High(nets) do
-      if LanIp(nets[i].Addr) and (own.Count < 4) then
+      if LanIp(nets[i].Addr) and (own.Count < 8) then
       begin
         b := Copy(nets[i].Addr, 1, RPos('.', nets[i].Addr));
         if own.IndexOf(b) < 0 then
         begin
           own.Add(b);
           for k := 1 to 254 do
-            if b + IntToStr(k) <> nets[i].Addr then
+            if (b + IntToStr(k) <> nets[i].Addr) and (j.Ips.IndexOf(b + IntToStr(k)) < 0) then
               j.Ips.Add(b + IntToStr(k));
         end;
       end;
@@ -269,9 +438,13 @@ begin
       j.Ips.CommaText := GetEnvironmentVariable('TDK_TV_SCAN');
     end;
     t := nil;
-    SetLength(t, 64);
+    // Linux giới hạn 1024 tệp mở mỗi chương trình nên hỏi ít máy hơn cùng lúc
+    SetLength(t, Min({$IFDEF WINDOWS}64{$ELSE}14{$ENDIF}, (j.Ips.Count + AT_ONCE - 1) div AT_ONCE));
     for i := 0 to High(t) do
+    begin
       t[i] := TScanThread.Create(j);
+      Sleep(15);               // rải ra, không dồn cả nghìn gói một lúc vào Wi-Fi
+    end;
     for i := 0 to High(t) do
     begin
       t[i].WaitFor;

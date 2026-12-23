@@ -76,7 +76,7 @@ H2	6-ttvkit--soạn-màn-hình-tv	6. tTVKit – Soạn màn hình TV
 P	Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app **tDesKit cho Android TV** (từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.
 P	**Cài app lên TV lần đầu** – bấm **Cài app lên TV** trên thanh công cụ, làm theo 3 bước:
 OL	1.	**Chuẩn bị TV** (một lần, bằng remote): Cài đặt › Hệ thống › Giới thiệu › bấm **OK 7 lần** ở dòng *Bản dựng hệ điều hành Android TV*; quay lại Hệ thống › **Tùy chọn cho nhà phát triển**, bật **Gỡ lỗi qua USB** (có **Gỡ lỗi không dây** thì bật luôn). Không cần dây cáp.
-OL	2.	**Chọn TV:** app tự dò TV trong mạng. Không thấy thì nhập IP (TV: Cài đặt › Mạng và Internet). TV chỉ có Gỡ lỗi không dây thì mở *Ghép nối thiết bị bằng mã ghép nối* trên TV, nhập mã 6 số và cổng đang hiện.
+OL	2.	**Chọn TV:** app tự dò TV trong mạng. Không thấy thì nhập IP (TV: Cài đặt › Mạng và Internet). TV chỉ có Gỡ lỗi không dây thì mở *Ghép nối thiết bị bằng mã ghép nối* trên TV, nhập mã 6 số và cổng đang hiện. Dò không thấy TV: bật màn hình TV (TV ngủ thường ngắt Wi-Fi), xem IP trên TV có cùng dải mạng app ghi ở dòng đầu không, rồi bấm **Dò lại**. TV đã ghép mà ghi *không trả lời* là TV đang tắt, ngủ hoặc khác mạng.
 OL	3.	**Cài:** TV hỏi thì tích **Luôn cho phép** rồi chọn **Cho phép**. App tự cài, cấp quyền và ghép với máy tính, không cần PIN. Xong nên tắt Gỡ lỗi.
 P	Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi bạn dùng tính năng này.
 P	**Soạn và gửi:**

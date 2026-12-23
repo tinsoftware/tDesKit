@@ -176,6 +176,7 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
    Hệ thống › **Tùy chọn cho nhà phát triển**, bật **Gỡ lỗi qua USB** (có **Gỡ lỗi không dây** thì bật luôn). Không cần dây cáp.
 2. **Chọn TV:** app tự dò TV trong mạng. Không thấy thì nhập IP (TV: Cài đặt › Mạng và Internet). TV chỉ có Gỡ lỗi không dây thì mở
    *Ghép nối thiết bị bằng mã ghép nối* trên TV, nhập mã 6 số và cổng đang hiện.
+   Dò không thấy TV: bật màn hình TV (TV ngủ thường ngắt Wi-Fi), xem IP trên TV có cùng dải mạng app ghi ở dòng đầu không, rồi bấm **Dò lại**. TV đã ghép mà ghi *không trả lời* là TV đang tắt, ngủ hoặc khác mạng.
 3. **Cài:** TV hỏi thì tích **Luôn cho phép** rồi chọn **Cho phép**. App tự cài, cấp quyền và ghép với máy tính, không cần PIN. Xong nên tắt Gỡ lỗi.
 
 Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi bạn dùng tính năng này.

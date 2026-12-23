@@ -218,6 +218,8 @@ function LoadTvAddr: string;
 procedure SaveTvAddr(const Addr: string; const Name: string = '');
 { các TV đã dùng, mới nhất trước: mỗi dòng "địa chỉ<Tab>tên TV" }
 procedure LoadTvList(L: TStrings);
+{ địa chỉ IP các TV đã nhớ }
+function SavedTvIps: TStringArray;
 procedure ForgetTv(const Addr: string);
 { lưu khóa ghép lấy qua ADB lúc cài app }
 procedure SaveTvPair(const Addr, Token: string);
@@ -3266,6 +3268,22 @@ begin
   for i := L.Count - 1 downto 0 do
     if Trim(L[i]) = '' then
       L.Delete(i);
+end;
+
+function SavedTvIps: TStringArray;
+var
+  l: TStringList;
+  h: string;
+begin
+  Result := nil;
+  l := TStringList.Create;
+  try
+    LoadTvList(l);
+    for h in l do
+      Insert(Copy(h, 1, Pos(':', StringReplace(h, #9, ':', []) + ':') - 1), Result, Length(Result));
+  finally
+    l.Free;
+  end;
 end;
 
 procedure WriteTvList(L: TStrings);

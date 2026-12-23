@@ -124,7 +124,7 @@ begin
   Err := '';
   if Tool and not AdbReady then
     InstallAdb(Err);
-  Result := TvScan(False, @Stopped);
+  Result := TvScan(False, @Stopped, SavedTvIps);
   if FStop or not AdbReady then
     Exit;
   Adb(['start-server'], o, 15000);

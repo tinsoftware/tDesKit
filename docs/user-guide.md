@@ -189,6 +189,7 @@ Design a branded screensaver for **Android TV / Google TV** on the PC, preview i
    System › **Developer options** and turn on **USB debugging** (and **Wireless debugging** if present). No cable needed.
 2. **Choose the TV:** the app finds TVs on the network. If yours is missing, enter its IP (TV: Settings › Network & Internet). If the TV only has
    Wireless debugging, open *Pair device with pairing code* on it and enter the 6-digit code and port shown.
+   TV not found: turn the TV screen on (a sleeping TV often drops off Wi-Fi), check that the TV's IP is in the network range shown at the top, then click **Scan again**. A paired TV marked *not responding* is off, asleep or on another network.
 3. **Install:** when the TV asks, tick **Always allow** and choose **Allow**. The app installs, grants permissions and pairs with the PC, no PIN needed.
    Turn debugging off afterwards.
 

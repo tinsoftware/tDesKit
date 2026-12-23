@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2425] of string = (
+  EMB_EN: array[0..2431] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d máy',
@@ -300,8 +300,8 @@ const
     'No video recognised in this link. Use the link of a single video, not a channel or playlist.',
     'Chưa nối được máy chủ chuyển tiếp (đang thử lại): ',
     'Not connected to the relay server yet (retrying): ',
-    'Chưa thấy TV nào. Kiểm tra TV đang bật và chung mạng, hoặc nhập IP bên dưới.',
-    'No TV found. Check that the TV is on and on the same network, or enter its IP below.',
+    'Chưa thấy TV nào trong mạng %s. Bật màn hình TV, xem IP trên TV có cùng dải này không rồi bấm Dò lại.',
+    'No TV found on network %s. Turn the TV screen on, check that the TV''s IP is in this range, then click Scan again.',
     'Chưa trình chiếu.',
     'Not presenting.',
     'Chưa tải được thông tin bản mới của app TV (chưa có bản phát hành, hoặc máy này không vào được github.com).',
@@ -1096,6 +1096,8 @@ const
     'This computer is accepting tDesKit connections.',
     'Máy tDesKit trong mạng và máy đã tin – bấm đúp để chọn',
     'tDesKit computers on the network and trusted computers – double-click to choose',
+    'Máy tính này chưa nối mạng nội bộ nào. Nối cùng mạng với TV rồi bấm Dò lại.',
+    'This PC is not connected to a local network. Connect to the same network as the TV, then click Scan again.',
     'Máy đang trình chiếu trong mạng – bấm để chọn, nhập mã tham gia rồi bấm Xem',
     'Computers presenting on the network – click one, enter the join code, then click Watch',
     'Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về.',
@@ -1546,6 +1548,8 @@ const
     'The TV is paired with this PC: design a screen and click Send to TV, no PIN needed.',
     'TV đã nhận bản mới và đang cài. Cài xong, mở lại app tDesKit trên TV nếu nó chưa tự mở.',
     'The TV has received the new version and is installing it. When it is done, open tDesKit on the TV if it has not reopened by itself.',
+    'TV đã nhớ',
+    'Saved TV',
     'TV đã thoát khỏi màn hình trình chiếu.',
     'The TV has left the presentation screen.',
     'Tham số không hợp lệ – xem --help.',
@@ -1970,6 +1974,8 @@ const
     'joined by guests: %d',
     'không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.',
     'otherwise a one-time password is generated. Anyone with the password gets in – run it only when you mean to allow access.',
+    'không trả lời',
+    'not responding',
     'kiểm tra hồ sơ và in tóm tắt',
     'check a profile and print a summary',
     'kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia',

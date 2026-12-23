@@ -429,16 +429,16 @@ var
 begin
   b := Pages[1];
   aw := PgW - S(36);
-  LFind := Lab(b, '', S(18), S(14), aw - S(130), S(22), ClrInk, True, 11);
+  LFind := Lab(b, '', S(18), S(8), aw - S(130), S(44), ClrInk, True, 10);
   BtnScan := Btn(b, _('Dò lại'), 'refresh-cw', bkLight, @Scan);
   BtnScan.SetBounds(PgW - S(18) - BtnScan.Width, S(8), BtnScan.Width, BtnScan.Height);
-  lh := Max(S(70), PgH - S(282));
+  lh := Max(S(70), PgH - S(290));
   Lst := TListBox.Create(Self);
   Lst.Parent := b;
-  Lst.SetBounds(S(18), S(46), aw, lh);
+  Lst.SetBounds(S(18), S(54), aw, lh);
   Lst.OnClick := @PickTv;
   WrapBox(Lst);
-  x := S(46) + lh + S(12);
+  x := S(54) + lh + S(12);
   Lab(b, _('Địa chỉ IP của TV'), S(18), x, S(200), S(20), ClrText);
   EIp := TEdit.Create(Self);
   EIp.Parent := b;
@@ -559,16 +559,39 @@ end;
 procedure TTvInstallForm.FillList;
 var
   f: TTvFound;
-  k, i: Integer;
-  t1: string;
+  k, i, live: Integer;
+  t1, ln, ip: string;
+  has: Boolean;
+  L: TStringList;
 begin
+  live := Length(Found);
+  // TV đã nhớ mà không trả lời vẫn hiện, để biết vì sao và chọn thử được
+  L := TStringList.Create;
+  LoadTvList(L);
+  for ln in L do
+  begin
+    ip := Copy(ln, 1, Pos(':', StringReplace(ln, #9, ':', []) + ':') - 1);
+    has := False;
+    for f in Found do
+      has := has or (f.Ip = ip);
+    if has or not LanIp(ip) then
+      Continue;
+    f := Default(TTvFound);
+    f.Ip := ip;
+    f.Name := Copy(ln, Pos(#9, ln + #9) + 1, 60);
+    f.AdbPort := -1;
+    Insert(f, Found, Length(Found));
+  end;
+  L.Free;
   Lst.Items.BeginUpdate;
   try
     Lst.Items.Clear;
     for f in Found do
     begin
       t1 := IfThen(f.Name <> '', f.Name, _('Thiết bị Android')) + '   ·   ' + f.Ip + '   ·   ';
-      if f.AdbPort = 0 then
+      if f.AdbPort < 0 then
+        t1 := IfThen(f.Name <> '', f.Name, _('TV đã nhớ')) + '   ·   ' + f.Ip + '   ·   ' + _('không trả lời')
+      else if f.AdbPort = 0 then
         t1 := t1 + _('chưa bật Gỡ lỗi – xem bước 1')
       else if f.NeedPair then
         t1 := t1 + _('Gỡ lỗi không dây – cần mã ghép nối')
@@ -581,10 +604,12 @@ begin
   finally
     Lst.Items.EndUpdate;
   end;
-  if Length(Found) = 0 then
-    LFind.Caption := _('Chưa thấy TV nào. Kiểm tra TV đang bật và chung mạng, hoặc nhập IP bên dưới.')
+  if (live = 0) and (Length(TvNets) = 0) then
+    LFind.Caption := _('Máy tính này chưa nối mạng nội bộ nào. Nối cùng mạng với TV rồi bấm Dò lại.')
+  else if live = 0 then
+    LFind.Caption := Format(_('Chưa thấy TV nào trong mạng %s. Bật màn hình TV, xem IP trên TV có cùng dải này không rồi bấm Dò lại.'), [string.Join(', ', TvNets)])
   else
-    LFind.Caption := Format(_('Tìm thấy %d thiết bị – chọn TV cần cài'), [Length(Found)]);
+    LFind.Caption := Format(_('Tìm thấy %d thiết bị – chọn TV cần cài'), [live]);
   // chọn sẵn: đúng IP đang nhập, không thì TV đầu tiên cài được ngay
   k := -1;
   for i := High(Found) downto 0 do
