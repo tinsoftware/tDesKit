@@ -34,6 +34,8 @@
     máy tự cài bằng quyền quản trị (`tdk_winsvc` – cơ chế dịch vụ + `SendSAS` chính thức của Windows): chỉ mật khẩu cố định, luôn có
     dải báo `tdk_winbanner`, gỡ là trả lại chính sách / tường lửa như cũ; dịch vụ chạy LocalSystem nên **không** cho duyệt / lấy tệp ngoài
     `C:\Users\Public`.
+  - **Xoá tệp chỉ do người dùng máy này** (cửa sổ Tệp, cột Máy này, hộp thoại xác nhận kỹ) và **luôn vào Thùng rác** – không vào được thì
+    không xoá; máy được điều khiển **từ chối** `M_FILE_OP` "del" (không có xoá từ xa, kể cả CLI / bản cũ). Không thêm lại xoá từ xa.
   - Người xem trình chiếu (tShare) **chỉ xem** – không nhập, không clipboard, không tệp; vào bằng mã tham gia khi chủ máy đang trình chiếu.
 - **Giấy phép:** ffmpeg / ffprobe chạy như **chương trình riêng**, app tự tải về `tools/` (Linux: gói hệ thống) – không đóng gói, không
   liên kết vào exe. Mã hóa (X25519, ChaCha20-Poly1305, SHA-256, PBKDF2) viết thuần Pascal theo RFC, có kiểm thử vector chuẩn.

@@ -225,13 +225,12 @@ jobs:
           cat out-tr1.txt out-tr2.txt | grep -E '^(sent|received)'
           diff -r "out/tree/Dự án" "out/rdst/Dự án"
           diff -r "out/tree/Dự án" "out/ldst/Dự án"
-          # Thao tác trên máy kia (khả năng fops): tạo thư mục, đổi tên, xoá; tên sai / trùng bị từ chối
+          # Thao tác trên máy kia (khả năng fops): tạo thư mục, đổi tên; tên sai bị từ chối; KHÔNG có xoá từ xa (dòng lệnh không còn --delete)
           C="./bin/tDesKit-cli --connect 127.0.0.1 --password Mat-Khau-1 --seconds 3"
           TDK_DATA=$PWD/out/c $C --mkdir "$PWD/out/rdst" --name "Thư mục mới" | grep -q '^op {"ok":true'
           TDK_DATA=$PWD/out/c $C --rename "$PWD/out/rdst/Dự án" --name "Đổi tên" | grep -q '^op {"ok":true'
-          TDK_DATA=$PWD/out/c $C --delete "$PWD/out/rdst/Đổi tên" | grep -q '^op {"ok":true'
           TDK_DATA=$PWD/out/c $C --mkdir "$PWD/out/rdst" --name "a/b" | grep -q '^op {"ok":false'
-          test -d "out/rdst/Thư mục mới"; test ! -e "out/rdst/Đổi tên"; test ! -e "out/rdst/Dự án"
+          test -d "out/rdst/Thư mục mới"; test -d "out/rdst/Đổi tên"; test ! -e "out/rdst/Dự án"
           cat out-host.log
           # Trình chiếu (tShare): 2 người xem cùng lúc, một bộ mã hoá dùng chung, người xem không điều khiển được
           TDK_DATA=$PWD/out/p ./bin/tDesKit-cli --host --port 47600 --password 'Mat-Khau-2' --present 'ma-xem-1' --seconds 25 > out-pr.log 2>&1 &

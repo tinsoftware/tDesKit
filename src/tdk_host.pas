@@ -1216,6 +1216,9 @@ begin
         req := JsonPath(P);
         if not ok then
           FConn.Send(M_FILE_OP, '{"ok":false,"err":"perm"}')   {noi18n}
+        else if op = 'del' then   {noi18n}
+          // không cho xoá tệp từ xa (kể cả máy điều khiển bản cũ / dòng lệnh) – chỉ người dùng máy này xoá được
+          FConn.Send(M_FILE_OP, Format('{"ok":false,"err":%s,"op":"del","path":%s}', [JsonStr(_('Không cho xoá tệp từ xa – chỉ người dùng máy này xoá được.')), JsonStr(req)]))   {noi18n}
         else
         begin
           done := XferFileOp(op, req, JsonPath(P, 'name'), root, not ServiceAgentMode, err, trashed);

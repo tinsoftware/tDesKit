@@ -144,7 +144,8 @@ type
       lấy tệp / thư mục bên kia → LocalDir máy này ('' = RecvDir). Thư mục đích chỉ dùng khi máy kia báo "fdir" }
     procedure SendItems(Paths: TStrings; const RemoteDir: string);
     procedure RequestItems(Paths: TStrings; const LocalDir: string);
-    { thao tác trên máy kia (khả năng "fops"): Op = mkdir (Path = thư mục cha) · ren · del; trả lời đọc bằng PopOp (JSON {ok, err, op, path, trash}) }
+    { thao tác trên máy kia (khả năng "fops"): Op = mkdir (Path = thư mục cha) · ren – không có xoá từ xa (máy kia cũng từ chối);
+      trả lời đọc bằng PopOp (JSON {ok, err, op, path}) }
     procedure FileOp(const Op, Path, NewName: string);
     function PopOp(out Json: string): Boolean;
     function PopList(out Json: string): Boolean;
@@ -748,7 +749,7 @@ end;
 
 procedure TRemoteClient.FileOp(const Op, Path, NewName: string);
 begin
-  if HasCap('fops') and CanControl then
+  if HasCap('fops') and CanControl and (Op <> 'del') then   {noi18n}
     Push(M_FILE_OP, '{"op":' + JsonQ(Op) + ',"path":' + JsonQ(Path) + ',"name":' + JsonQ(NewName) + '}');   {noi18n}
 end;
 

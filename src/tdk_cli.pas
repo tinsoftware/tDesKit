@@ -635,13 +635,11 @@ begin
             Inc(xferWant);
             xferWait := True;
           end;
-          // thao tác trên máy kia (khả năng "fops"): --mkdir <thư mục cha> --name <tên> · --rename <đường dẫn> --name <tên> · --delete <đường dẫn>
+          // thao tác trên máy kia (khả năng "fops"): --mkdir <thư mục cha> --name <tên> · --rename <đường dẫn> --name <tên> (không có xoá từ xa)
           if Opt('--mkdir', '') <> '' then
             c.FileOp('mkdir', Opt('--mkdir', ''), Opt('--name', ''));   {noi18n}
           if Opt('--rename', '') <> '' then
             c.FileOp('ren', Opt('--rename', ''), Opt('--name', ''));   {noi18n}
-          if Opt('--delete', '') <> '' then
-            c.FileOp('del', Opt('--delete', ''), '');   {noi18n}
           if Opt('--ls', '') <> '' then
             c.RequestList(Opt('--ls', ''));
         end;
