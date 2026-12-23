@@ -191,9 +191,10 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 
 **Design and send:**
 
-1. Open tDesKit › **tTVKit** (Ctrl+4). Settings are grouped in vertical tabs on the left: **Layout** (sample layouts, occasions, greeting, video),
+1. Open tDesKit › **tTVKit** (Ctrl+4). Settings are grouped in vertical tabs on the left: **Layout** (ready-made layouts, arrangement, video), **Occasions** (templates, greeting),
    **Brand** (logo, name, tagline), **Text, colors**, **Background** (with music), **Time, weather**, **Widgets**, **Notices, QR**, **Apps on the TV**.
    In a low window the tabs show icons only; point at one to see its name.
+   Layouts and occasions are picked from thumbnails drawn with your own logo, colors and content.
 2. The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
 3. On the TV, open the tDesKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click
    **Send to TV** – the TV shows the new screen as soon as it is received. The PIN is only needed **the first time for each TV**; leave it empty afterwards.
@@ -207,7 +208,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
   pairing key for each TV (encrypted on this PC). To unpair, choose **Forget paired computers and phones** on the TV.
 - Once a screen has been designed, opening tDesKit on the TV shows tTVKit right away. Press **OK** or **Back** on the remote for the menu (address, PIN, tShare).
 - The PC can control the TV while the tDesKit app is **open** on it – not while the TV is in another app or showing the Android screensaver.
-- **Ready-made layouts** (top of the left column) switch the arrangement in one click: minimal, reception, meeting room, office, shop, family,
+- **Ready-made layouts** (Layout tab) switch the arrangement in one click: minimal, reception, meeting room, office, shop, family,
   lunar almanac, moving. Your logo, text, colors and photos stay. While the TV shows tTVKit, **left / right** on the remote also switches;
   the cycle includes **Your layout**, which returns to the screen you designed.
 - **Widgets:** guest welcome, month and week calendars, lunar almanac, countdown, upcoming holidays, quotes, world clock, Wi-Fi QR code – shown in the order you turn

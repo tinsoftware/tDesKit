@@ -177,9 +177,10 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 
 **Soạn và gửi:**
 
-1. Mở tDesKit › **tTVKit** (Ctrl+4). Cài đặt chia thành các thẻ dọc bên trái: **Bố cục** (bố cục mẫu, mẫu dịp lễ, lời chúc, video),
+1. Mở tDesKit › **tTVKit** (Ctrl+4). Cài đặt chia thành các thẻ dọc bên trái: **Bố cục** (bố cục mẫu, cách bày, video), **Dịp lễ** (mẫu dịp lễ, lời chúc),
    **Thương hiệu** (logo, tên, câu giới thiệu), **Chữ, màu**, **Nền, nhạc**, **Giờ, thời tiết**, **Widget**, **Thông báo, QR**, **App trên TV**.
    Cửa sổ thấp thì thẻ chỉ còn biểu tượng, rê chuột để xem tên.
+   Bố cục và mẫu dịp lễ chọn bằng hình thu nhỏ, vẽ sẵn với logo, màu và nội dung của bạn.
 2. Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
 3. Trên TV, mở app tDesKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận
    xong sẽ hiện luôn. PIN chỉ cần nhập **lần đầu cho mỗi TV**; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại;
@@ -193,7 +194,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
   **Quên máy tính, điện thoại đã ghép**.
 - Đã soạn màn hình rồi thì mở app tDesKit trên TV là hiện tTVKit ngay. Bấm **OK** hoặc **Back** trên remote để ra bảng chọn (địa chỉ, mã PIN, tShare).
 - PC điều khiển được TV khi app tDesKit **đang mở** trên TV. Khi TV đang ở app khác, hoặc đang hiện màn hình chờ của Android, TV không nhận lệnh.
-- **Bố cục mẫu** (đầu cột bên trái) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển.
+- **Bố cục mẫu** (thẻ Bố cục) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển.
   Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được; vòng chuyển có mục
   **Bản của bạn** để quay về đúng màn hình bạn đã soạn.
 - **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi – hiện theo thứ tự bạn bật.

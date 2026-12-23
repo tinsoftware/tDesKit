@@ -60,12 +60,55 @@ type
     destructor Destroy; override;
     { các widget không đủ chỗ hiện }
     property Dropped: string read FDropped;
+    { vẽ một hình thu nhỏ W × H của hồ sơ V; ảnh nền lấy từ khung xem trước From }
+    function Shot(V: TTvProfile; W, H: Integer; From: TTvPreview): TBitmap;
     { chiếu ngay ảnh thứ I }
     procedure ShowSlide(I: Integer);
   end;
 
   TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
     rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong);
+
+  { TThumbGrid – lưới hình thu nhỏ 16:9 có tên bên dưới, chọn bằng chuột hoặc phím mũi tên }
+
+  TThumbGrid = class(TCustomControl)
+  private
+    FItems: array of record
+      Cap, Tip: string;
+      Bmp: TBitmap;
+      Old: Boolean;            // cần vẽ lại
+    end;
+    FCols, FIndex, FHot, FPlay: Integer;
+    FOnChange: TNotifyEvent;
+    procedure SetIndex(V: Integer);
+    function CellW: Integer;
+    function CellH: Integer;
+    function At(X, Y: Integer): Integer;
+    procedure Pick(I: Integer);
+  protected
+    procedure Paint; override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseLeave; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure DoEnter; override;
+    procedure DoExit; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Add(const ACap: string; const ATip: string = '');
+    { cỡ hình; chiều cao cả lưới với bề rộng đang có }
+    function ThumbW: Integer;
+    function ThumbH: Integer;
+    function NeedHeight: Integer;
+    procedure Outdate;
+    function NextOld: Integer;                 // -1 = đủ hình rồi
+    procedure SetBmp(I: Integer; B: TBitmap);  // B thuộc về lưới
+    property Cols: Integer read FCols write FCols;
+    property Index: Integer read FIndex write SetIndex;
+    property Play: Integer read FPlay write FPlay;   // mục có dấu phát (video); -1 = không
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
 
   { TSideTabs – dãy thẻ dọc bên trái: biểu tượng trên, chữ dưới; cửa sổ thấp thì chỉ còn biểu tượng (rê chuột hiện tên) }
 
@@ -128,7 +171,12 @@ type
     LstMedia, LstNotice: TListBox;
     ENotice: TMemo;
     EFrom, ETo, EAddr, EPin: TEdit;
-    CDays, CCity, CPreset, CTheme, COcc: TTdkCombo;
+    CDays, CCity, CTheme: TTdkCombo;
+    GPreset, GLayout, GOcc: TThumbGrid;
+    FShot: TTvPreview;         // chỉ để vẽ hình thu nhỏ, không hiện
+    FThumbTimer: TTimer;
+    FThumbSig, FThumbWant: string;
+    FThumbAt: QWord;
     LstSong: TListBox;
     LVid, LTube: TLabel;
     BtnSongDel: TTdkButton;
@@ -160,6 +208,10 @@ type
     procedure SongPick(Sender: TObject);
     procedure ShowVid;
     procedure WidClick(Sender: TObject);
+    procedure LayoutPick(Sender: TObject);
+    procedure ThumbTick(Sender: TObject);
+    function AddGrid(ACols: Integer; Ev: TNotifyEvent): TThumbGrid;
+    procedure FitGrid(G: TThumbGrid);
     procedure LoadPreset;
     procedure ThemeChange(Sender: TObject);
     procedure LoadTheme;
@@ -245,8 +297,10 @@ uses
 
 const
   TAB_LAYOUT = 0;
-  TAB_BACK = 3;
-  TAB_WIDGET = 5;
+  TAB_OCC = 1;
+  TAB_BACK = 4;
+  TAB_WIDGET = 6;
+  LAYOUTS: array[0..5] of string = ('corner', 'center', 'board', 'float', 'greet', 'video');
   { cùng danh sách với trang tùy chỉnh trên TV; tên riêng – không dịch }
   CITY: array[0..19] of record N: string; La, Lo: Double; end = (
     (N: 'Hà Nội'; La: 21.03; Lo: 105.85), (N: 'TP. Hồ Chí Minh'; La: 10.78; Lo: 106.7),   {noi18n}
@@ -1358,6 +1412,46 @@ begin
       DrawIcon(FBmp.Canvas, 'cloud-sun', 'W', its[i].X, its[i].Y, its[i].IW);
 end;
 
+function TTvPreview.Shot(V: TTvProfile; W, H: Integer; From: TTvPreview): TBitmap;
+const
+  K = 2;                       // vẽ gấp đôi rồi thu lại cho nét
+var
+  r: TRaster;
+  li: TLazIntfImage;
+  x, y: Integer;
+  c: TFPColor;
+begin
+  FTick.Enabled := False;
+  FProf := V;
+  FBgKey := '';
+  if (Length(V.BackFiles) > 0) and From.FBgOk and (From.FBgKey <> '') and (From.FBg.W > 0) then
+  begin
+    FBg := RasterCover(From.FBg, W * K, H * K);
+    FBgKey := From.FBgKey;
+    FBgOk := True;
+  end;
+  try
+    Build(W * K, H * K, '');
+  finally
+    FProf := nil;
+  end;
+  r := RasterNew(W * K, H * K);
+  li := FBmp.CreateIntfImage;
+  try
+    for y := 0 to r.H - 1 do
+      for x := 0 to r.W - 1 do
+      begin
+        c := li.Colors[x, y];
+        r.Px[y * r.W + x] := $FF000000 or LongWord(c.Red shr 8) shl 16 or LongWord(c.Green shr 8) shl 8 or LongWord(c.Blue shr 8);
+      end;
+  finally
+    li.Free;
+  end;
+  r := RasterScale(r, W, H);
+  Result := TBitmap.Create;
+  RasterToBmp(r, Result);
+end;
+
 procedure TTvPreview.Paint;
 var
   r, b: TRect;
@@ -1374,6 +1468,242 @@ begin
     Canvas.Draw(r.Left, r.Top, FBmp)
   else if FBmp.Width > 0 then
     Canvas.StretchDraw(r, FBmp);
+end;
+
+{ ───────── TThumbGrid ───────── }
+
+constructor TThumbGrid.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  ControlStyle := ControlStyle + [csOpaque];
+  TabStop := True;
+  FCols := 2;
+  FIndex := -1;
+  FHot := -1;
+  FPlay := -1;
+end;
+
+destructor TThumbGrid.Destroy;
+var
+  i: Integer;
+begin
+  for i := 0 to High(FItems) do
+    FItems[i].Bmp.Free;
+  inherited Destroy;
+end;
+
+procedure TThumbGrid.Add(const ACap: string; const ATip: string);
+begin
+  SetLength(FItems, Length(FItems) + 1);
+  FItems[High(FItems)].Cap := ACap;
+  FItems[High(FItems)].Tip := ATip;
+  FItems[High(FItems)].Old := True;
+end;
+
+function TThumbGrid.CellW: Integer;
+begin
+  Result := (Width + S(8)) div FCols;
+end;
+
+function TThumbGrid.ThumbW: Integer;
+begin
+  Result := Max(16, CellW - S(8) - 2 * S(3));
+end;
+
+function TThumbGrid.ThumbH: Integer;
+begin
+  Result := ThumbW * 9 div 16;
+end;
+
+function TThumbGrid.CellH: Integer;
+begin
+  Result := ThumbH + 2 * S(3) + S(24);
+end;
+
+function TThumbGrid.NeedHeight: Integer;
+begin
+  Result := ((Length(FItems) + FCols - 1) div FCols) * CellH;
+end;
+
+procedure TThumbGrid.Outdate;
+var
+  i: Integer;
+begin
+  for i := 0 to High(FItems) do
+    FItems[i].Old := True;
+end;
+
+function TThumbGrid.NextOld: Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to High(FItems) do
+    if FItems[i].Old then
+      Exit(i);
+  Result := -1;
+end;
+
+procedure TThumbGrid.SetBmp(I: Integer; B: TBitmap);
+begin
+  FItems[I].Bmp.Free;
+  FItems[I].Bmp := B;
+  FItems[I].Old := False;
+  Invalidate;
+end;
+
+function TThumbGrid.At(X, Y: Integer): Integer;
+begin
+  Result := -1;
+  if (X < 0) or (Y < 0) or (X div CellW >= FCols) or (X mod CellW >= CellW - S(8)) then
+    Exit;
+  Result := (Y div CellH) * FCols + X div CellW;
+  if Result > High(FItems) then
+    Result := -1;
+end;
+
+procedure TThumbGrid.SetIndex(V: Integer);
+begin
+  if V = FIndex then
+    Exit;
+  FIndex := V;
+  Invalidate;
+end;
+
+{ người dùng chọn; chọn lại mục đang chọn thì không làm gì }
+procedure TThumbGrid.Pick(I: Integer);
+begin
+  if (I < 0) or (I > High(FItems)) or (I = FIndex) then
+    Exit;
+  Index := I;
+  if Assigned(FOnChange) then
+    FOnChange(Self);
+end;
+
+procedure TThumbGrid.Paint;
+var
+  i, x, y, w, h: Integer;
+  c: TCanvas;
+  t: string;
+begin
+  c := Canvas;
+  c.Font := Font;
+  c.Font.Size := FS(9);
+  c.Brush.Style := bsSolid;
+  c.Brush.Color := clWhite;
+  c.FillRect(ClientRect);
+  w := ThumbW;
+  h := ThumbH;
+  for i := 0 to High(FItems) do
+  begin
+    x := (i mod FCols) * CellW;
+    y := (i div FCols) * CellH;
+    if (i = FIndex) or (i = FHot) then
+    begin
+      c.Brush.Style := bsSolid;
+      c.Brush.Color := IfThen(i = FIndex, ClrPrimary, ClrLine);
+      c.Pen.Color := c.Brush.Color;
+      c.RoundRect(x, y, x + w + 2 * S(3), y + h + 2 * S(3), S(6), S(6));
+    end;
+    if (i = FIndex) and Focused then
+    begin
+      c.Pen.Color := clWhite;
+      c.Brush.Style := bsClear;
+      c.Rectangle(x + S(2), y + S(2), x + w + 2 * S(3) - S(2), y + h + 2 * S(3) - S(2));
+    end;
+    if FItems[i].Bmp <> nil then
+      c.StretchDraw(Bounds(x + S(3), y + S(3), w, h), FItems[i].Bmp)
+    else
+    begin
+      c.Brush.Style := bsSolid;
+      c.Brush.Color := ClrSoft;
+      c.FillRect(Bounds(x + S(3), y + S(3), w, h));
+    end;
+    if i = FPlay then
+    begin
+      c.Brush.Style := bsSolid;
+      c.Brush.Color := ClrNavy;
+      c.Pen.Color := clWhite;
+      c.Ellipse(x + S(3) + w div 2 - S(14), y + S(3) + h div 2 - S(14), x + S(3) + w div 2 + S(14), y + S(3) + h div 2 + S(14));
+      DrawIcon(c, 'play', 'W', x + S(3) + w div 2 - S(7), y + S(3) + h div 2 - S(8), S(16));
+    end;
+    c.Brush.Style := bsClear;
+    c.Font.Color := IfThen(i = FIndex, ClrPrimary, ClrText);
+    c.Font.Style := [];
+    if i = FIndex then
+      c.Font.Style := [fsBold];
+    t := FItems[i].Cap;
+    if c.TextWidth(t) > w then
+    begin
+      while (t <> '') and (c.TextWidth(t + '…') > w) do   {noi18n}
+        t := UTF8Copy(t, 1, UTF8Length(t) - 1);
+      t := TrimRight(t) + '…';   {noi18n}
+    end;
+    c.TextOut(x + S(3), y + h + 2 * S(3) + S(1), t);
+  end;
+end;
+
+procedure TThumbGrid.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  k := At(X, Y);
+  if k = FHot then
+    Exit;
+  FHot := k;
+  ShowHint := False;
+  if k >= 0 then
+  begin
+    Application.CancelHint;
+    Hint := IfThen(FItems[k].Tip <> '', FItems[k].Tip, FItems[k].Cap);
+    ShowHint := True;
+  end;
+  Cursor := IfThen(k >= 0, crHandPoint, crDefault);
+  Invalidate;
+end;
+
+procedure TThumbGrid.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := -1;
+  Invalidate;
+end;
+
+procedure TThumbGrid.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if Button = mbLeft then
+    Pick(At(X, Y));
+end;
+
+procedure TThumbGrid.KeyDown(var Key: Word; Shift: TShiftState);
+var
+  k: Integer;
+begin
+  k := Max(0, FIndex);
+  case Key of
+    VK_LEFT: Dec(k);
+    VK_RIGHT: Inc(k);
+    VK_UP: Dec(k, FCols);
+    VK_DOWN: Inc(k, FCols);
+  else
+    inherited KeyDown(Key, Shift);
+    Exit;
+  end;
+  Key := 0;
+  Pick(k);
+end;
+
+procedure TThumbGrid.DoEnter;
+begin
+  inherited DoEnter;
+  Invalidate;
+end;
+
+procedure TThumbGrid.DoExit;
+begin
+  inherited DoExit;
+  Invalidate;
 end;
 
 { ───────── TSideTabs ───────── }
@@ -1592,12 +1922,20 @@ begin
   FProgTimer := TTimer.Create(Self);
   FProgTimer.Interval := 200;
   FProgTimer.OnTimer := @ProgTick;
+  FShot := TTvPreview.Create(nil, nil);
+  FShot.FTick.Enabled := False;
+  FThumbTimer := TTimer.Create(Self);
+  FThumbTimer.Interval := 30;
+  FThumbTimer.OnTimer := @ThumbTick;
 end;
 
 destructor TTvView.Destroy;
 begin
   if FProgTimer <> nil then
     FProgTimer.Enabled := False;
+  if FThumbTimer <> nil then
+    FThumbTimer.Enabled := False;
+  FreeAndNil(FShot);
   if Link <> nil then
     Link.Cancel;
   CancelJob;
@@ -1692,30 +2030,99 @@ end;
 
 procedure TTvView.PresetChange(Sender: TObject);
 begin
-  if FLock or (CPreset.ItemIndex < 0) or (CPreset.ItemIndex > High(TvPresets)) then
+  if FLock or (GPreset.Index < 0) then
     Exit;
-  P.ApplyPreset(CPreset.ItemIndex);
+  P.ApplyPreset(GPreset.Index);
   LoadUi;
 end;
 
-{ mục cuối "Tự chỉnh" chỉ hiện khi đã sửa khác mọi mẫu }
+{ đã sửa khác mọi mẫu thì không mẫu nào được đánh dấu }
 procedure TTvView.LoadPreset;
-var
-  k, n: Integer;
-  old: Boolean;
 begin
-  k := P.PresetIndex;
-  n := Length(TvPresets);
-  old := FLock;
-  FLock := True;
+  GPreset.Index := P.PresetIndex;
+  GLayout.Index := AnsiIndexStr(P.Str('layout'), LAYOUTS);
+end;
+
+procedure TTvView.LayoutPick(Sender: TObject);
+begin
+  if FLock or (GLayout.Index < 0) then
+    Exit;
+  P.SetStr('layout', LAYOUTS[GLayout.Index]);
+  LoadUi;
+end;
+
+function TTvView.AddGrid(ACols: Integer; Ev: TNotifyEvent): TThumbGrid;
+begin
+  Result := TThumbGrid.Create(Self);
+  Result.Parent := Row(rkAlways, S(40));
+  Result.Cols := ACols;
+  Result.SetBounds(0, S(4), S(378), S(36));
+  Result.OnChange := Ev;
+end;
+
+{ thêm đủ mục rồi: hàng cao vừa lưới }
+procedure TTvView.FitGrid(G: TThumbGrid);
+begin
+  G.Height := G.NeedHeight;
+  G.Parent.Height := G.Height + S(10);
+end;
+
+{ vẽ dần từng hình của thẻ đang mở, mỗi nhịp một hình; đang gõ / kéo thì đợi ngừng tay rồi mới vẽ lại }
+procedure TTvView.ThumbTick(Sender: TObject);
+var
+  sg: string;
+  g: TThumbGrid;
+  i: Integer;
+  v: TTvProfile;
+begin
+  if not IsVisible or Busy then
+    Exit;
+  sg := Format('%d|%s|%d', [P.Rev, Preview.FBgKey, Ord(Preview.FBgOk)]);
+  if sg <> FThumbWant then
+  begin
+    FThumbWant := sg;
+    FThumbAt := GetTickCount64;
+  end;
+  if FThumbSig <> FThumbWant then
+  begin
+    if (FThumbSig <> '') and (GetTickCount64 - FThumbAt < 400) then
+      Exit;
+    FThumbSig := FThumbWant;
+    GPreset.Outdate;
+    GLayout.Outdate;
+    GOcc.Outdate;
+  end;
+  g := nil;
+  if Tabs.Index = TAB_LAYOUT then
+  begin
+    g := GPreset;
+    if g.NextOld < 0 then
+      g := GLayout;
+  end
+  else if Tabs.Index = TAB_OCC then
+    g := GOcc;
+  if g = nil then
+    Exit;
+  i := g.NextOld;
+  if i < 0 then
+    Exit;
+  v := TTvProfile.CreateView(P);
   try
-    if (k < 0) and (CPreset.Items.Count = n) then
-      CPreset.Items.Add(_('Tự chỉnh'))
-    else if (k >= 0) and (CPreset.Items.Count > n) then
-      CPreset.Items.Delete(n);
-    CPreset.ItemIndex := IfThen(k < 0, n, k);
+    if g = GPreset then
+      v.ApplyPreset(i)
+    else if g = GLayout then
+    begin
+      v.SetStr('layout', LAYOUTS[i]);
+      if (LAYOUTS[i] = 'greet') and (v.Str('greeting') = '') then
+        v.SetStr('greeting', _('Lời chúc'));
+    end
+    else if i = 0 then
+      v.SetOccasion('')
+    else
+      v.SetOccasion(TvOccasions[i - 1].Id);
+    g.SetBmp(i, FShot.Shot(v, g.ThumbW, g.ThumbH, Preview));
   finally
-    FLock := old;
+    v.Free;
   end;
 end;
 
@@ -2134,18 +2541,25 @@ begin
       0, S(8), S(370), ClrWarn).Height := S(76);
   end;
   RowHead(_('Bố cục mẫu'), 'wand-sparkles');
-  b := Row(rkAlways, S(80));
-  CPreset := TTdkCombo.Create(Self);
-  CPreset.Parent := b;
-  CPreset.SetBounds(0, S(4), S(370), S(34));
+  GPreset := AddGrid(2, @PresetChange);
   for i := 0 to High(TvPresets) do
-    CPreset.Items.Add(TvPresets[i].Name);
-  CPreset.OnChange := @PresetChange;
-  Cap(b, _('Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên.'), 0, S(42), S(370), ClrMuted).Height := S(36);
+    GPreset.Add(TvPresets[i].Name);
+  FitGrid(GPreset);
+  b := Row(rkAlways, S(24));
+  Cap(b, _('Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên.'), 0, 0, S(370), ClrMuted);
 
-  RowCombo(rkAlways, _('Bố cục'), 'layout', ['corner', 'center', 'board', 'float', 'greet', 'video'],
-    [_('Góc màn hình – logo trên, giờ dưới'), _('Giữa màn hình'), _('Bảng tin ba cột'), _('Di chuyển – chống lưu ảnh trên TV OLED'),
-    _('Lời chúc cỡ lớn'), _('Video kín màn hình, lặp lại')]);
+  RowHead(_('Cách bày'), 'layout-list');
+  GLayout := AddGrid(3, @LayoutPick);
+  GLayout.Add(_('Góc màn hình'), _('Góc màn hình – logo trên, giờ dưới'));
+  GLayout.Add(_('Giữa màn hình'));
+  GLayout.Add(_('Bảng tin ba cột'));
+  GLayout.Add(_('Di chuyển'), _('Di chuyển – chống lưu ảnh trên TV OLED'));
+  GLayout.Add(_('Lời chúc'), _('Lời chúc cỡ lớn'));
+  GLayout.Add(_('Video'), _('Video kín màn hình, lặp lại'));
+  GLayout.Play := 5;
+  FitGrid(GLayout);
+  b := Row(rkGreet, S(28));
+  Cap(b, _('Sửa lời chúc ở thẻ Dịp lễ.'), 0, 0, S(370), ClrMuted);
   RowCombo(rkVideo, _('Video lấy từ'), 'videoSrc', ['file', 'youtube'], [_('Tệp trên máy này'), _('Link YouTube')]);
   b := Row(rkVidFile, S(66));
   bt := MkBtn(b, _('Thêm video…'), 'plus', bkLight, @MediaAddClick);
@@ -2159,16 +2573,15 @@ begin
   b := Row(rkVideo, S(44));
   Cap(b, _('Bố cục này không hiện widget, thời tiết và mã QR.'), 0, 0, S(370), ClrMuted).Height := S(40);
 
+  FTab := Tabs.Add(_('Dịp lễ'), 'sparkles');
   RowHead(_('Mẫu dịp lễ'), 'sparkles');
-  b := Row(rkAlways, S(88));
-  COcc := TTdkCombo.Create(Self);
-  COcc.Parent := b;
-  COcc.SetBounds(0, S(4), S(370), S(34));
-  COcc.Items.Add(_('Không dùng'));
+  GOcc := AddGrid(3, @OccChange);
+  GOcc.Add(_('Không dùng'));
   for i := 0 to High(TvOccasions) do
-    COcc.Items.Add(TvOccasions[i].Name);
-  COcc.OnChange := @OccChange;
-  Cap(b, _('Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn "Không dùng" là về đúng màn hình trước đó.'), 0, S(42), S(370), ClrMuted).Height := S(36);
+    GOcc.Add(TvOccasions[i].Name);
+  FitGrid(GOcc);
+  b := Row(rkAlways, S(44));
+  Cap(b, _('Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn "Không dùng" là về đúng màn hình trước đó.'), 0, 0, S(370), ClrMuted).Height := S(36);
   RowEdit(rkGreet, _('Lời chúc lớn'), 'greeting', 120);
   RowEdit(rkGreet, _('Dòng dưới lời chúc'), 'greetSub', 160);
   RowCheck(rkGreetDate, _('Đếm ngược'), 'greetCount', '', '');
@@ -2581,7 +2994,7 @@ begin
   LoadApps;
   BtnLogoDel.Visible := P.HasLogo;
   LLogo.Caption := IfThen(P.HasLogo, _('Đã có logo.'), _('PNG nền trong suốt là đẹp nhất.'));
-  COcc.ItemIndex := TvOccasionIndex(P.Str('occasion')) + 1;
+  GOcc.Index := TvOccasionIndex(P.Str('occasion')) + 1;
   LoadMediaList(False);
   LoadSongs(False);
   LoadNotices(IfThen(P.NoticeCount > 0, 0, -1));
@@ -2612,11 +3025,11 @@ procedure TTvView.OccChange(Sender: TObject);
 var
   id: string;
 begin
-  if FLock or (COcc.ItemIndex < 0) then
+  if FLock or (GOcc.Index < 0) then
     Exit;
   id := '';
-  if COcc.ItemIndex > 0 then
-    id := TvOccasions[COcc.ItemIndex - 1].Id;
+  if GOcc.Index > 0 then
+    id := TvOccasions[GOcc.Index - 1].Id;
   if id = P.Str('occasion') then
     Exit;
   P.SetOccasion(id);

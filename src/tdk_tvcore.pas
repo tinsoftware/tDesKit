@@ -35,12 +35,15 @@ type
     FDir: string;
     FJson: TJSONObject;
     FRev: Integer;
+    FView: Boolean;            // bản sao chỉ để vẽ – không ghi đĩa
     procedure Normalize;
     procedure WriteJson;
     procedure Changed;
     procedure Touch;
   public
     constructor Create(const ADir: string);
+    { bản sao trong bộ nhớ để vẽ hình thu nhỏ: dùng chung logo, ảnh với Src, sửa gì cũng không ghi ra đĩa }
+    constructor CreateView(Src: TTvProfile);
     destructor Destroy; override;
     procedure Clear;
     { đọc hồ sơ .zip – hỏng thì giữ nguyên bản đang có, trả về lý do }
@@ -1237,6 +1240,14 @@ begin
     MarkSaved;                 // lần đầu: chưa có gì để mất
 end;
 
+constructor TTvProfile.CreateView(Src: TTvProfile);
+begin
+  FView := True;
+  FDir := Src.FDir;
+  FRev := Src.FRev;
+  FJson := TJSONObject(Src.FJson.Clone);
+end;
+
 destructor TTvProfile.Destroy;
 begin
   FJson.Free;
@@ -1435,6 +1446,8 @@ var
   st: TFileStream;
   t: string;
 begin
+  if FView then
+    Exit;
   t := FJson.FormatJSON;
   st := TFileStream.Create(FDir + 'config.json', fmCreate);
   try
@@ -1447,6 +1460,8 @@ end;
 
 procedure TTvProfile.Touch;
 begin
+  if FView then
+    Exit;
   Inc(FRev);
   if FileExists(FDir + 'da-luu') then
     DeleteFile(FDir + 'da-luu');
@@ -1949,6 +1964,12 @@ begin
   end;
 end;
 
+{ cùng thứ tự với app TV (chữ thường, theo mã ký tự) – sắp mặc định của Windows theo ngôn ngữ máy nên có thể lệch với TV }
+function ByTvName(L: TStringList; A, B: Integer): Integer;
+begin
+  Result := CompareStr(UTF8Encode(UnicodeLowerCase(UTF8Decode(L[A]))), UTF8Encode(UnicodeLowerCase(UTF8Decode(L[B]))));
+end;
+
 function ListDir(const Dir: string; Song: Boolean): TStringArray;
 var
   sr: TSearchRec;
@@ -1967,7 +1988,7 @@ begin
     finally
       FindClose(sr);
     end;
-    L.Sort;
+    L.CustomSort(@ByTvName);
     SetLength(Result, L.Count);
     for i := 0 to L.Count - 1 do
       Result[i] := L[i];
@@ -2027,7 +2048,7 @@ begin
   try
     if TvOccasionIndex(Id) >= 0 then
     begin
-      if Str('occasion') = '' then
+      if (Str('occasion') = '') and not FView then
       begin
         o := TJSONObject.Create;
         for k in TV_OCC_KEYS do
@@ -2061,7 +2082,8 @@ begin
         FJson.Strings['layout'] := 'center';
         FJson.Strings['effect'] := 'none';
       end;
-      DeleteFile(FDir + 'truoc.json');
+      if not FView then
+        DeleteFile(FDir + 'truoc.json');
       Normalize;
     end;
   finally
