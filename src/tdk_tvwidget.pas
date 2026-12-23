@@ -40,7 +40,8 @@ type
 
 const
   TV_COL = 560;
-  TV_LAYOUTS: array[0..6] of string = ('corner', 'center', 'board', 'float', 'greet', 'video', 'menu');
+  TV_QR = 238;                 // ô trắng của mã QR ở cỡ 100 %
+  TV_LAYOUTS: array[0..8] of string = ('corner', 'center', 'board', 'float', 'greet', 'video', 'menu', 'right', 'clock');
   TV_WIDGETS: array[0..17] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world', 'wifi',
     'birthday', 'rooms', 'bank', 'rates', 'timer', 'score', 'guest', 'queue', 'video');
   { mã NAPAS của ngân hàng; khớp Bank.kt }
@@ -1429,7 +1430,7 @@ begin
   limit := IfThen(board, bottom, top + (bottom - top) * 100 div MIN_PCT);
   for i := 0 to 2 do
   begin
-    xs[i] := IfThen(board, 96 + i * (TV_COL + GAP), 1920 - 96 - TV_COL);
+    xs[i] := IfThen(board, 96 + i * (TV_COL + GAP), IfThen(J.Get('layout', '') = 'right', 96, 1920 - 96 - TV_COL));
     ys[i] := top;
   end;
   free := nil;
@@ -1493,7 +1494,8 @@ begin
   if not board and (ys[0] - GAP - top > bottom - top) then
   begin
     k := (bottom - top) * 100 div (ys[0] - GAP - top);
-    dy := xs[0] + TV_COL;
+    // giữ mép sát lề màn hình
+    dy := xs[0] + IfThen(J.Get('layout', '') = 'right', 0, TV_COL);
     for i := 0 to High(ops) do
     begin
       ops[i].X := dy - (dy - ops[i].X) * k div 100;
@@ -1503,7 +1505,7 @@ begin
       ops[i].Size := ops[i].Size * k div 100;
     end;
   end
-  else if (J.Get('layout', '') = 'center') and (ys[0] > top) then
+  else if ((J.Get('layout', '') = 'center') or (J.Get('layout', '') = 'clock')) and (ys[0] > top) then
   begin
     dy := (bottom - ys[0] + GAP) div 2;
     for i := 0 to High(ops) do

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2501] of string = (
+  EMB_EN: array[0..2511] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -646,6 +646,10 @@ const
     'Corner',
     'Góc màn hình – logo trên, giờ dưới',
     'Corners – logo on top, time below',
+    'Góc phải',
+    'Right side',
+    'Góc phải – logo, giờ bên phải, widget bên trái',
+    'Right side – logo and clock on the right, widgets on the left',
     'Gói %s không có %s',
     'Package %s does not contain %s',
     'Gõ mã USD, EUR, JPY… hoặc XAU (vàng thế giới) thì TV tự cập nhật mỗi ngày, chỉ để tham khảo. Giá của tiệm vàng, ngân hàng thì tự nhập: Vàng SJC | giá mua | giá bán.',
@@ -924,6 +928,8 @@ const
     'Drag to select the recording region · Enter: done · Esc: cancel',
     'Kéo giãn (méo hình)',
     'Stretch (distorted)',
+    'Kéo mã trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ.',
+    'Drag the code in the preview to move it, drag its bottom-right corner to resize it.',
     'Kéo widget trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ.',
     'Drag a widget in the preview to move it; drag its bottom-right corner to resize it.',
     'Kéo xuống dòng "Bản dựng hệ điều hành Android TV" rồi bấm OK liền 7 lần, tới khi TV báo bạn đã là nhà phát triển.',
@@ -1142,8 +1148,8 @@ const
     'Perpetual Pro key includes updates until %s – this build was released %s. Use an older build or renew updates.',
     'Mã QR hiện khi chiếu kín màn hình, hoặc bật widget QR gửi lời chúc. Địa chỉ: %s',
     'The QR code appears in full screen, or with the Wishes QR widget. Address: %s',
-    'Mã QR ở góc màn hình',
-    'QR code in the corner',
+    'Mã QR trên màn hình',
+    'QR code on the screen',
     'Mã QR, Wi-Fi',
     'QR code, Wi-Fi',
     'Mã ghép nối',
@@ -2386,6 +2392,8 @@ const
     'Close',
     'Đưa lên trước',
     'Move earlier',
+    'Đưa mã về góc màn hình',
+    'Move the code back to the corner',
     'Đưa về chỗ tự động',
     'Return to automatic places',
     'Đầu vào',
@@ -2446,6 +2454,8 @@ const
     'Hills',
     'Đồng hồ',
     'Clock',
+    'Đồng hồ lớn',
+    'Large clock',
     'Đổi',
     'Change',
     'Đổi mã',

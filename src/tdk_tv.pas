@@ -84,7 +84,7 @@ type
     procedure ShowSlide(I: Integer);
   end;
 
-  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
+  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkQrBox, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
     rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong, rkLogo, rkOrder, rkBoxes, rkWv, rkWvFile, rkWvTube,
     rkMenu, rkStaff, rkRooms, rkBank, rkRates, rkRule, rkNameOwn, rkSloOwn);
 
@@ -264,6 +264,7 @@ type
     procedure FillOrder(Sel: Integer);
     procedure BoxesMoved(Sender: TObject);
     procedure BoxesClear(Sender: TObject);
+    procedure QrBoxClear(Sender: TObject);
     procedure FillWvFile;
     procedure WvFilePick(Sender: TObject);
     procedure WvAddClick(Sender: TObject);
@@ -383,7 +384,6 @@ const
   TAB_WIDGET = 6;
   TAB_NOTICE = 8;
   DimText = TColor($00B8A394);  // chữ của phần chưa bật
-  LAYOUTS: array[0..6] of string = ('corner', 'center', 'board', 'float', 'greet', 'video', 'menu');
   { cùng danh sách với trang tùy chỉnh trên TV; tên riêng – không dịch }
   CITY: array[0..19] of record N: string; La, Lo: Double; end = (
     (N: 'Hà Nội'; La: 21.03; Lo: 105.85), (N: 'TP. Hồ Chí Minh'; La: 10.78; Lo: 106.7),   {noi18n}
@@ -647,7 +647,7 @@ var
   its: array of TItem;
   base, logo, qrImg: TRaster;
   F: Double;
-  qrTop, qrW: Integer;
+  qrTop, qrW, qrS: Integer;  // ô trắng của mã QR: chỗ và cạnh theo điểm ảnh; qrS = 0: không có
   panel: Boolean;            // có cột widget bên phải
   Z: Double;                 // khối quá cao thì co lại cho vừa (như SaverView.onLayout)
   cInk, cSoft, cClock: TColor;
@@ -846,19 +846,21 @@ var
     // co lại: cả bề rộng khối cũng co theo, để chữ xuống dòng như cũ
     m := Round(BW * Z);
     if Al = 1 then
-      X := X + (BW - m) div 2;
+      X := X + (BW - m) div 2
+    else if Al = 2 then
+      X := X + BW - m;
     BW := m;
     if FLogo.W > 0 then
     begin
       k := LogoFit(LogoW, LogoH, 480) * F * Z;
       logo := RasterScale(FLogo, Max(1, Round(FLogo.W * k)), Max(1, Round(FLogo.H * k)));
-      AddImg(logo, X + IfThen(Al = 0, 0, (BW - logo.W) div 2), Y);
+      AddImg(logo, X + IfThen(Al = 0, 0, IfThen(Al = 1, (BW - logo.W) div 2, BW - logo.W)), Y);
       Y := Y + logo.H;
     end;
     if FProf.Str('company') <> '' then
-      Y := AddBrand('name', True, False, IfThen(Al = 0, 52, 76) * Z, cInk, Al, X, BW, Y + V(22), 2);
+      Y := AddBrand('name', True, False, IfThen(Al <> 1, 52, IfThen(lay = 'clock', 48, 76)) * Z, cInk, Al, X, BW, Y + V(22), 2);
     if FProf.Str('slogan') <> '' then
-      Y := AddBrand('slogan', False, False, IfThen(Al = 0, 32, 38) * Z, cSoft, Al, X, BW, Y + V(12), 2);
+      Y := AddBrand('slogan', False, False, IfThen(Al <> 1, 32, IfThen(lay = 'clock', 30, 38)) * Z, cSoft, Al, X, BW, Y + V(12), 2);
     Result := Y;
   end;
 
@@ -951,20 +953,31 @@ var
   begin
     an := FProf.Str('clockStyle') = 'analog';
     if FProf.Bool('clock') then
-      Y := ClockAt(Al, X, BW, Y, Px, IfThen(FProf.Str('layout') = 'float', IfThen(an, 300, 200), IfThen(an, 330, 220)), 1080);
+      Y := ClockAt(Al, X, BW, Y, Px, IfThen(lay = 'float', IfThen(an, 300, 200), IfThen(lay = 'clock', IfThen(an, 470, 340), IfThen(an, 330, 220))),
+        IfThen((lay = 'clock') and not panel, 1640, 1080));
     if FProf.Bool('date') then
-      Y := AddText(TvDateText(Now, FProf.Str('lang')), False, True, Round(40 * Z), cInk, Al, X, BW, Y + V(IfThen(shapeClock, 24, 14)), 1);
+      Y := AddText(TvDateText(Now, FProf.Str('lang')), False, True, Round(IfThen(lay = 'clock', 52, 40) * Z), cInk, Al, X, BW, Y + V(IfThen(shapeClock, 24, 14)), 1);
     if FProf.Bool('lunar') then
-      Y := AddText(TvLunarText(Now, FProf.Str('lang')), False, False, Round(32 * Z), cSoft, Al, X, BW, Y + V(10), 1);
+      Y := AddText(TvLunarText(Now, FProf.Str('lang')), False, False, Round(IfThen(lay = 'clock', 38, 32) * Z), cSoft, Al, X, BW, Y + V(10), 1);
     Result := Y;
   end;
 
-  { khối mã QR, căn đáy ở Bottom, mép phải ở Right; trả về bề rộng }
-  function QrBlock(Right, Bottom: Integer): Integer;
+  { ô kéo thả được, theo khung 1920 × 1080 }
+  procedure AddCard(const Id: string; const R: TRect);
+  begin
+    SetLength(FCards, Length(FCards) + 1);
+    FCards[High(FCards)].Id := Id;
+    FCards[High(FCards)].R := R;
+  end;
+
+  { khối mã QR, căn đáy ở Bottom, mép phải ở Right (cách bày góc phải: mép trái ở Left); trả về bề rộng.
+    Người dùng đã tự đặt chỗ thì vẽ ở chỗ đó và trả về 0 (khớp placedQr trong SaverView.kt) }
+  function QrBlock(Left, Right, Bottom: Integer): Integer;
   var
     m: TQrMatrix;
-    n, i, j, side, pad, first, y, lw, lbW: Integer;
+    n, i, j, side, pad, first, y, lw, lbW, k, x0, y0, sz: Integer;
     lb: string;
+    bx: TJSONObject;
   begin
     Result := 0;
     if (FProf.QrText = '') or (lay = 'board') or (lay = 'menu') then
@@ -973,9 +986,26 @@ var
     n := Length(m);
     if n = 0 then
       Exit;
-    side := U(210);
+    lb := FProf.Str('qrLabel');
+    if (lb = '') and (FProf.Str('qr') = 'wifi') then
+      lb := 'Wi-Fi: ' + FProf.Str('ssid');   {noi18n}
+    bx := FProf.Box('qr');
+    if bx <> nil then
+    begin
+      k := bx.Integers['s'];
+      sz := 28 * k div 100;
+      lw := TV_QR * k div 100;
+      x0 := Min(bx.Integers['x'], 1920 - lw);
+      y0 := Min(bx.Integers['y'], 1080 - lw - IfThen(lb = '', 0, sz * 2));
+      pad := Max(1, U(14 * k div 100));
+      side := Max(8, U(lw) - 2 * pad);
+    end
+    else
+    begin
+      side := U(210);
+      pad := Max(2, U(14));
+    end;
     lbW := IfThen(panel, 300, 420);
-    pad := Max(2, U(14));
     qrImg := RasterNew(n * 4, n * 4);
     for j := 0 to n * 4 - 1 do
       for i := 0 to n * 4 - 1 do
@@ -984,10 +1014,20 @@ var
         else
           qrImg.Px[j * n * 4 + i] := $FFFFFFFF;
     qrImg := RasterScale(qrImg, side, side);
-    lb := FProf.Str('qrLabel');
-    if (lb = '') and (FProf.Str('qr') = 'wifi') then
-      lb := 'Wi-Fi: ' + FProf.Str('ssid');   {noi18n}
     first := Length(its);
+    qrS := side + 2 * pad;
+    if bx <> nil then
+    begin
+      qrW := U(x0);
+      qrTop := U(y0);
+      AddImg(qrImg, qrW + pad, qrTop + pad);
+      i := x0 + lw div 2;
+      lbW := Min(420 * k div 100, 2 * Min(i, 1920 - i));
+      if lb <> '' then
+        AddText(lb, False, True, sz, cInk, 1, U(i - lbW div 2), U(lbW), U(y0 + lw + 16 * k div 100), 2);
+      AddCard('qr', Bounds(x0, y0, lw, lw));
+      Exit;
+    end;
     AddImg(qrImg, pad, pad);
     y := side + 2 * pad;
     lw := side + 2 * pad;
@@ -1000,9 +1040,10 @@ var
         its[i].X := its[i].X - (U(lbW) - lw) div 2;
       its[first].X := (lw - side) div 2;
     end;
-    Shift(first, Right - lw, Bottom - y);
+    Shift(first, IfThen(lay = 'right', Left, Right - lw), Bottom - y);
     qrTop := its[first].Y - pad;
     qrW := its[first].X - pad;
+    AddCard('qr', Bounds(Round(qrW / F), Round(qrTop / F), TV_QR, TV_QR));
     Result := lw;
   end;
 
@@ -1031,7 +1072,7 @@ var
     it.IW := U(84);
     SetLength(its, Length(its) + 1);
     its[High(its)] := it;
-    Shift(first, W - U(96) - tw, U(64));
+    Shift(first, IfThen(lay = 'right', U(96), W - U(96) - tw), U(64));
   end;
 
   { widget: nét vẽ do tdk_tvwidget tính, chỉ co theo khung }
@@ -1055,11 +1096,7 @@ var
         'r', 'v':
           begin
             if (o.Kind = 'r') and (o.T <> '') then
-            begin
-              SetLength(FCards, Length(FCards) + 1);
-              FCards[High(FCards)].Id := o.T;
-              FCards[High(FCards)].R := Bounds(o.X, o.Y, o.W, o.H);
-            end;
+              AddCard(o.T, Bounds(o.X, o.Y, o.W, o.H));
             RasterFill(base, U(o.X), U(o.Y), U(o.X + o.W) - U(o.X), U(o.Y + o.H) - U(o.Y), Max(1, U(o.Size)), o.Color);
           end;
         'i':
@@ -1322,10 +1359,12 @@ var
   end;
 
 var
-  i, j, x, y, a, edge, c1, first, bot, nLines, nh, barH, qw, rr, mw, room: Integer;
+  i, j, x, y, a, edge, c1, first, i2, bot, nLines, nh, barH, qw, ll, rr, mw, room: Integer;
   mask: array of Byte;
   li: TLazIntfImage;
   lerr: string;
+  qrTile: TRaster;
+  bm: TBitmap;
 begin
   F := W / 1920;
   Z := 1;
@@ -1340,6 +1379,7 @@ begin
       $FF000000 or HexRgb(FProf.Str('clockColor'), $FFFFFF), acc);
   FDropped := '';
   FCards := nil;
+  qrS := 0;
   panel := TvWidgetsActive(FProf.Json) and (lay <> 'board') and (lay <> 'menu');
   its := nil;
   FBmp.SetSize(W, H);
@@ -1398,8 +1438,14 @@ begin
   if FProf.Str('effect') <> 'none' then
     DrawShapes(TvEffectDraw(FProf.Str('effect')), 0, 0, W / 19200);
 
-  // bố cục; RR: mép phải của phần không có widget
+  // bố cục; LL, RR: mép trái, phải của phần không có widget
+  ll := U(96);
   rr := W - U(IfThen(panel, 96 + TV_COL + 64, 96));
+  if lay = 'right' then
+  begin
+    ll := W - rr;
+    rr := W - U(96);
+  end;
   mw := U(IfThen(panel, 1104, 1240));
   if TvWidgetsActive(FProf.Json) then
     Widgets;
@@ -1418,17 +1464,17 @@ begin
     if ANotice <> '' then
     begin
       first := Length(its);
-      i := U(96) + U(28) + U(8) + U(26);
+      i := ll + U(28) + U(8) + U(26);
       nh := AddText(ANotice, False, True, 38, clWhite, 0, i, rr - U(32) - i, 0, IfThen(FProf.Bool('ticker'), 1, 2), 1.15, False);
       nLines := Length(its) - first;
       if nLines = 0 then
         nh := 0;
       barH := Max(nh, U(48)) + 2 * U(22);
       Shift(first, 0, bot - barH + (barH - nh) div 2);
-      NoticeBar(U(96), bot - barH, rr - U(96), barH);
+      NoticeBar(ll, bot - barH, rr - ll, barH);
       bot := bot - barH - U(40);
     end;
-    qw := QrBlock(rr, bot);
+    qw := QrBlock(ll, rr, bot);
     if (lay = 'board') or (lay = 'menu') then
       BoardHead
     else if lay = 'greet' then
@@ -1455,7 +1501,7 @@ begin
       Z := 1;
       Shift(first, 0, U(64) + (room - y) div 2);
     end
-    else if lay = 'center' then
+    else if (lay = 'center') or (lay = 'clock') then
     begin
       Weather(U(370));
       first := Length(its);
@@ -1466,8 +1512,17 @@ begin
       for i := 0 to 1 do
       begin
         SetLength(its, first);
-        y := Brand(1, U(96) + (rr - U(96) - mw) div 2, mw, 0, 240, 680);
-        y := ClockBlock(1, U(96) + (rr - U(96) - mw) div 2, mw, y + V(48), 170);
+        if lay = 'clock' then
+        begin
+          mw := U(IfThen(panel, 1104, 1640));
+          y := ClockBlock(1, U(96) + (rr - U(96) - mw) div 2, mw, 0, IfThen(not panel, 320, IfThen(FProf.Bool('clock24'), 240, 200)));
+          y := Brand(1, U(96) + (rr - U(96) - mw) div 2, mw, y + V(56), 130, 480);
+        end
+        else
+        begin
+          y := Brand(1, U(96) + (rr - U(96) - mw) div 2, mw, 0, 240, 680);
+          y := ClockBlock(1, U(96) + (rr - U(96) - mw) div 2, mw, y + V(48), 170);
+        end;
         if (i = 1) or (y <= room) then
           Break;
         Z := Max(0.3, room / y);
@@ -1479,7 +1534,7 @@ begin
     begin
       Weather(W);
       first := Length(its);
-      y := ClockBlock(0, U(96), rr - U(96) - qw, 0, 170);
+      y := ClockBlock(IfThen(lay = 'right', 2, 0), ll + IfThen(lay = 'right', qw, 0), rr - ll - qw, 0, 170);
       Shift(first, 0, bot - y);
       // phần cao nhất ở đáy: khối giờ hoặc mã QR
       room := bot - Max(y, IfThen(qw > 0, bot - qrTop, 0)) - U(30) - U(64);
@@ -1487,21 +1542,31 @@ begin
       for i := 0 to 1 do
       begin
         SetLength(its, first);
-        y := Brand(0, U(96), U(IfThen(panel, 1104, 1150)), U(64), 170, 620) - U(64);
+        i2 := U(IfThen(panel, 1104, 1150));
+        y := Brand(IfThen(lay = 'right', 2, 0), IfThen(lay = 'right', rr - i2, ll), i2, U(64), 170, 620) - U(64);
         if (i = 1) or (y <= room) then
           Break;
         Z := Max(0.3, room / y);
       end;
       Z := 1;
     end;
-    if qw > 0 then
-      RasterFill(base, qrW, qrTop, U(210) + 2 * Max(2, U(14)), U(210) + 2 * Max(2, U(14)), U(16), $FFFFFFFF);
+    if qrS > 0 then
+      RasterFill(base, qrW, qrTop, qrS, qrS, qrS * 16 div TV_QR, $FFFFFFFF);
   end;
   for i := 0 to High(its) do
     if its[i].Kind = 'i' then
       RasterBlend(base, its[i].Img, its[i].X, its[i].Y)
     else if its[i].Kind = 'd' then
       DrawShapes(cd, its[i].X, its[i].Y, its[i].IW / cd.W);
+
+  // mã QR tự đặt chỗ nằm trên cùng như trên TV: giữ lại hình, vẽ lại sau khi có chữ của widget
+  qrTile.W := 0;
+  if (qrS > 0) and FProf.HasBox('qr') then
+  begin
+    qrTile := RasterNew(Min(qrS, W - qrW), Min(qrS, H - qrTop));
+    for y := 0 to qrTile.H - 1 do
+      Move(base.Px[(qrTop + y) * W + qrW], qrTile.Px[y * qrTile.W], qrTile.W * SizeOf(LongWord));
+  end;
 
   // bóng chữ: vẽ chữ trắng lên nền đen, làm nhòe rồi tối nền theo đó
   FMask.PixelFormat := pf24bit;
@@ -1547,6 +1612,16 @@ begin
     end
     else if its[i].Kind = 'w' then
       DrawIcon(FBmp.Canvas, 'cloud-sun', 'W', its[i].X, its[i].Y, its[i].IW);
+  if qrTile.W > 0 then
+  begin
+    bm := TBitmap.Create;
+    try
+      RasterToBmp(qrTile, bm);
+      FBmp.Canvas.Draw(qrW, qrTop, bm);
+    finally
+      bm.Free;
+    end;
+  end;
 end;
 
 function TTvPreview.Shot(V: TTvProfile; W, H: Integer; From: TTvPreview): TBitmap;
@@ -1706,6 +1781,12 @@ begin
   V := EnsureRange(V, 0, Max(0, Span - Size));
 end;
 
+{ bề rộng của ô ở cỡ 100 % }
+function CardW(const Id: string): Integer;
+begin
+  Result := IfThen(Id = 'qr', TV_QR, TV_COL);
+end;
+
 procedure TTvPreview.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseDown(Button, Shift, X, Y);
@@ -1776,7 +1857,7 @@ begin
     else if FLineY >= 0 then
       w := w + (py - wy) * FStartR.Width div Max(1, FStartR.Height);
     w := Min(w, Min(1920 - FStartR.Left, (1080 - FStartR.Top) * FStartR.Width div Max(1, FStartR.Height)));
-    w := EnsureRange(w, TV_COL * 40 div 100, TV_COL * 250 div 100);
+    w := EnsureRange(w, CardW(FCards[FHot].Id) * 40 div 100, CardW(FCards[FHot].Id) * 250 div 100);
     FGhost := Bounds(FStartR.Left, FStartR.Top, w, w * FStartR.Height div Max(1, FStartR.Width));
   end;
   Invalidate;
@@ -1795,7 +1876,7 @@ begin
     Exit;
   id := FCards[FHot].Id;
   FHot := -1;
-  FProf.SetBox(id, FGhost.Left, FGhost.Top, (FGhost.Width * 100 + TV_COL div 2) div TV_COL);
+  FProf.SetBox(id, FGhost.Left, FGhost.Top, (FGhost.Width * 100 + CardW(id) div 2) div CardW(id));
   Tick(nil);
   if Assigned(FOnBoxes) then
     FOnBoxes(Self);
@@ -2481,14 +2562,14 @@ end;
 procedure TTvView.LoadPreset;
 begin
   GPreset.Index := P.PresetIndex;
-  GLayout.Index := AnsiIndexStr(P.Str('layout'), LAYOUTS);
+  GLayout.Index := AnsiIndexStr(P.Str('layout'), TV_LAYOUTS);
 end;
 
 procedure TTvView.LayoutPick(Sender: TObject);
 begin
   if FLock or (GLayout.Index < 0) then
     Exit;
-  P.SetStr('layout', LAYOUTS[GLayout.Index]);
+  P.SetStr('layout', TV_LAYOUTS[GLayout.Index]);
   LoadUi;
 end;
 
@@ -2572,8 +2653,8 @@ begin
     end
     else if g = GLayout then
     begin
-      v.SetStr('layout', LAYOUTS[i]);
-      if (LAYOUTS[i] = 'greet') and (v.Str('greeting') = '') then
+      v.SetStr('layout', TV_LAYOUTS[i]);
+      if (TV_LAYOUTS[i] = 'greet') and (v.Str('greeting') = '') then
         v.SetStr('greeting', _('Lời chúc'));
     end
     else if i = 0 then
@@ -2999,6 +3080,12 @@ begin
   BoxesMoved(nil);
 end;
 
+procedure TTvView.QrBoxClear(Sender: TObject);
+begin
+  P.DelBox('qr');
+  BoxesMoved(nil);
+end;
+
 procedure TTvView.FillWvFile;
 var
   f: string;
@@ -3222,6 +3309,8 @@ begin
   GLayout.Add(_('Lời chúc'), _('Lời chúc cỡ lớn'));
   GLayout.Add(_('Video'), _('Video kín màn hình, lặp lại'));
   GLayout.Add(_('Thực đơn'), _('Thực đơn, bảng giá'));
+  GLayout.Add(_('Góc phải'), _('Góc phải – logo, giờ bên phải, widget bên trái'));
+  GLayout.Add(_('Đồng hồ lớn'));
   GLayout.Play := 5;
   FitGrid(GLayout);
   b := Row(rkGreet, S(28));
@@ -3583,11 +3672,16 @@ begin
   RowSpin(rkNotice, _('Mỗi thông báo hiện (giây)'), 'noticeSec', 4, 120, 1);
 
   RowHead(_('Mã QR, Wi-Fi'), 'qr-code');
-  RowCombo(rkAlways, _('Mã QR ở góc màn hình'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
+  RowCombo(rkAlways, _('Mã QR trên màn hình'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
   RowEdit(rkQrLink, _('Link'), 'qrLink', 500);
   RowEdit(rkQrWifi, _('Tên Wi-Fi'), 'ssid', 64);
   RowEdit(rkQrWifi, _('Mật khẩu Wi-Fi'), 'wifiPass', 64);
   RowEdit(rkQrAny, _('Chữ dưới mã'), 'qrLabel', 60);
+  b := Row(rkQrAny, S(44));
+  Cap(b, _('Kéo mã trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ.'), 0, 0, S(370), ClrMuted).Height := S(40);
+  b := Row(rkQrBox, S(44));
+  bt := MkBtn(b, _('Đưa mã về góc màn hình'), 'rotate-ccw', bkLight, @QrBoxClear);
+  bt.SetBounds(0, 0, bt.Width, bt.Height);
   b := Row(rkQrWifi, S(60));
   Cap(b, _('Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách.'), 0, 0, S(370),
     ClrMuted).Height := S(56);
@@ -3787,6 +3881,7 @@ begin
       rkQrLink: on := q = 'link';
       rkQrWifi: on := (q = 'wifi') or wid and P.HasWidget('wifi');
       rkQrAny: on := q <> 'none';
+      rkQrBox: on := (q <> 'none') and P.HasBox('qr');
       rkWeather: on := P.Bool('weather');
       rkPlace: on := P.Bool('weather') and (CCity.ItemIndex = High(CITY) + 1);
       rkNotice: on := LstNotice.ItemIndex >= 0;
@@ -3814,7 +3909,7 @@ begin
       on := True;
     end;
     // phần phụ thuộc một lựa chọn trong cùng thẻ: vẫn hiện, chỉ làm mờ
-    if FRows[i].Kind in [rkClock, rkWeather, rkLogo, rkQrAny, rkNameOwn, rkSloOwn] then
+    if FRows[i].Kind in [rkClock, rkWeather, rkLogo, rkQrAny, rkQrBox, rkNameOwn, rkSloOwn] then
     begin
       DimRow(i, not on);
       on := True;

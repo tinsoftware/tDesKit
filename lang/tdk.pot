@@ -246,7 +246,7 @@ msgstr ""
 msgid "Đã lưu"
 msgstr ""
 
-#: src/tdk_cli.pas:872 src/tdk_tv.pas:4750
+#: src/tdk_cli.pas:872 src/tdk_tv.pas:4845
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr ""
 
@@ -2334,11 +2334,11 @@ msgstr ""
 msgid "Mở app tDesKit trên TV, nhập địa chỉ và mã PIN đang hiện (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu."
 msgstr ""
 
-#: src/tdk_share.pas:211 src/tdk_tv.pas:3635
+#: src/tdk_share.pas:211 src/tdk_tv.pas:3729
 msgid "Địa chỉ TV"
 msgstr ""
 
-#: src/tdk_share.pas:212 src/tdk_tv.pas:3636
+#: src/tdk_share.pas:212 src/tdk_tv.pas:3730
 msgid "Mã PIN"
 msgstr ""
 
@@ -2486,963 +2486,983 @@ msgstr ""
 msgid "Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg) rồi mở lại."
 msgstr ""
 
-#: src/tdk_tv.pas:1870
+#: src/tdk_tv.pas:1951
 msgid "Bấm để bật"
 msgstr ""
 
-#: src/tdk_tv.pas:1870
+#: src/tdk_tv.pas:1951
 msgid "Chưa bật"
 msgstr ""
 
-#: src/tdk_tv.pas:2332
+#: src/tdk_tv.pas:2413
 msgid "Tạo mới"
 msgstr ""
 
-#: src/tdk_tv.pas:2333
+#: src/tdk_tv.pas:2414
 msgid "Mở hồ sơ"
 msgstr ""
 
-#: src/tdk_tv.pas:2334
+#: src/tdk_tv.pas:2415
 msgid "Lưu hồ sơ"
 msgstr ""
 
-#: src/tdk_tv.pas:2336 src/tdk_tvinstall.pas:323 src/tdk_tvinstall.pas:339
+#: src/tdk_tv.pas:2417 src/tdk_tvinstall.pas:323 src/tdk_tvinstall.pas:339
 msgid "Cài app lên TV"
 msgstr ""
 
-#: src/tdk_tv.pas:2337
+#: src/tdk_tv.pas:2418
 msgid "Cập nhật app TV"
 msgstr ""
 
-#: src/tdk_tv.pas:2339
+#: src/tdk_tv.pas:2420
 msgid "Sự kiện"
 msgstr ""
 
-#: src/tdk_tv.pas:2561
+#: src/tdk_tv.pas:2642
 msgid "Tên công ty"
 msgstr ""
 
-#: src/tdk_tv.pas:2562 src/tdk_tv.pas:3224
+#: src/tdk_tv.pas:2643 src/tdk_tv.pas:3311
 msgid "Thực đơn"
 msgstr ""
 
-#: src/tdk_tv.pas:2563
+#: src/tdk_tv.pas:2644
 msgid "Cà phê:"
 msgstr ""
 
-#: src/tdk_tv.pas:2563
+#: src/tdk_tv.pas:2644
 msgid "Cà phê đen | 20.000"
 msgstr ""
 
-#: src/tdk_tv.pas:2563
+#: src/tdk_tv.pas:2644
 msgid "Cà phê sữa | 25.000"
 msgstr ""
 
-#: src/tdk_tv.pas:2563
+#: src/tdk_tv.pas:2644
 msgid "Trà:"
 msgstr ""
 
-#: src/tdk_tv.pas:2563
+#: src/tdk_tv.pas:2644
 msgid "Trà đào | 35.000"
 msgstr ""
 
-#: src/tdk_tv.pas:2564
+#: src/tdk_tv.pas:2645
 msgid "Trà vải | 35.000"
 msgstr ""
 
-#: src/tdk_tv.pas:2567
+#: src/tdk_tv.pas:2648
 msgid "Kính chào quý khách"
 msgstr ""
 
-#: src/tdk_tv.pas:2568
+#: src/tdk_tv.pas:2649
 msgid "Mỗi ngày một niềm vui"
 msgstr ""
 
-#: src/tdk_tv.pas:2569 src/tdk_tvoccasion.pas:80
+#: src/tdk_tv.pas:2650 src/tdk_tvoccasion.pas:80
 msgid "Khai trương"
 msgstr ""
 
-#: src/tdk_tv.pas:2577 src/tdk_tv.pas:3222
+#: src/tdk_tv.pas:2658 src/tdk_tv.pas:3309
 msgid "Lời chúc"
 msgstr ""
 
-#: src/tdk_tv.pas:2608
+#: src/tdk_tv.pas:2689
 msgid "Tự chỉnh"
 msgstr ""
 
-#: src/tdk_tv.pas:2762
+#: src/tdk_tv.pas:2843
 msgid "Đang lấy danh sách app từ TV"
 msgstr ""
 
-#: src/tdk_tv.pas:2776
+#: src/tdk_tv.pas:2857
 msgid "Nhập địa chỉ TV ở khung Gửi sang TV trước, VD 192.168.1.20."
 msgstr ""
 
-#: src/tdk_tv.pas:2807
+#: src/tdk_tv.pas:2888
 msgid "Chưa lấy được danh sách app từ TV."
 msgstr ""
 
-#: src/tdk_tv.pas:2815
+#: src/tdk_tv.pas:2896
 msgid "Đã lấy danh sách app – đánh dấu app muốn hiện rồi bấm Gửi sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:2832
+#: src/tdk_tv.pas:2913
 msgid "Đã ghép"
 msgstr ""
 
-#: src/tdk_tv.pas:2833
+#: src/tdk_tv.pas:2914
 msgid "TV này đã ghép với máy tính: không cần nhập PIN, chỉ cần mở app tDesKit trên TV rồi bấm Gửi sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:2838 src/tdk_tv.pas:3660
+#: src/tdk_tv.pas:2919 src/tdk_tv.pas:3754
 msgid "Mở app tDesKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu. Máy tính và TV cần chung mạng."
 msgstr ""
 
-#: src/tdk_tv.pas:2873
+#: src/tdk_tv.pas:2954
 msgid "Chưa có TV nào – gửi thành công lần đầu là TV được nhớ."
 msgstr ""
 
-#: src/tdk_tv.pas:2879
+#: src/tdk_tv.pas:2960
 msgid "Quên TV %s"
 msgstr ""
 
-#: src/tdk_tv.pas:2982
+#: src/tdk_tv.pas:3063
 msgid "tự đặt chỗ"
 msgstr ""
 
-#: src/tdk_tv.pas:3009
+#: src/tdk_tv.pas:3096
 msgid "Video đầu tiên trong hồ sơ"
 msgstr ""
 
-#: src/tdk_tv.pas:3033 src/tdk_tv.pas:3223 src/tdk_tvwidget.pas:1575
+#: src/tdk_tv.pas:3120 src/tdk_tv.pas:3310 src/tdk_tvwidget.pas:1577
 msgid "Video"
 msgstr ""
 
-#: src/tdk_tv.pas:3158
+#: src/tdk_tv.pas:3245
 msgid "Cỡ chữ (%)"
 msgstr ""
 
-#: src/tdk_tv.pas:3159
+#: src/tdk_tv.pas:3246
 msgid "Dùng phông, màu riêng"
 msgstr ""
 
-#: src/tdk_tv.pas:3161 src/tdk_tv.pas:3294
+#: src/tdk_tv.pas:3248 src/tdk_tv.pas:3383
 msgid "Phông chữ"
 msgstr ""
 
-#: src/tdk_tv.pas:3162 src/tdk_tv.pas:3295
+#: src/tdk_tv.pas:3249 src/tdk_tv.pas:3384
 msgid "Màu chữ"
 msgstr ""
 
-#: src/tdk_tv.pas:3201
+#: src/tdk_tv.pas:3288
 msgid "Bố cục"
 msgstr ""
 
-#: src/tdk_tv.pas:3205
+#: src/tdk_tv.pas:3292
 msgid "App đang chạy bằng quyền quản trị nên Windows chặn bộ gõ tiếng Việt (Unikey, EVKey…). Đóng app rồi mở lại bằng cách bấm đúp bình thường, hoặc chạy bộ gõ bằng quyền quản trị."
 msgstr ""
 
-#: src/tdk_tv.pas:3208
+#: src/tdk_tv.pas:3295
 msgid "Bố cục mẫu"
 msgstr ""
 
-#: src/tdk_tv.pas:3214
+#: src/tdk_tv.pas:3301
 msgid "Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên. Phần bạn chưa nhập thì hình điền ví dụ."
 msgstr ""
 
-#: src/tdk_tv.pas:3216
+#: src/tdk_tv.pas:3303
 msgid "Cách bày"
 msgstr ""
 
-#: src/tdk_tv.pas:3218
+#: src/tdk_tv.pas:3305
 msgid "Góc màn hình"
 msgstr ""
 
-#: src/tdk_tv.pas:3218
+#: src/tdk_tv.pas:3305
 msgid "Góc màn hình – logo trên, giờ dưới"
 msgstr ""
 
-#: src/tdk_tv.pas:3219
+#: src/tdk_tv.pas:3306
 msgid "Giữa màn hình"
 msgstr ""
 
-#: src/tdk_tv.pas:3220
+#: src/tdk_tv.pas:3307
 msgid "Bảng tin ba cột"
 msgstr ""
 
-#: src/tdk_tv.pas:3221
+#: src/tdk_tv.pas:3308
 msgid "Di chuyển"
 msgstr ""
 
-#: src/tdk_tv.pas:3221
+#: src/tdk_tv.pas:3308
 msgid "Di chuyển – chống lưu ảnh trên TV OLED"
 msgstr ""
 
-#: src/tdk_tv.pas:3222
+#: src/tdk_tv.pas:3309
 msgid "Lời chúc cỡ lớn"
 msgstr ""
 
-#: src/tdk_tv.pas:3223 src/tdk_tv.pas:3516
+#: src/tdk_tv.pas:3310 src/tdk_tv.pas:3605
 msgid "Video kín màn hình, lặp lại"
 msgstr ""
 
-#: src/tdk_tv.pas:3224 src/tdk_tv.pas:3515
+#: src/tdk_tv.pas:3311 src/tdk_tv.pas:3604
 msgid "Thực đơn, bảng giá"
 msgstr ""
 
-#: src/tdk_tv.pas:3228
-msgid "Sửa lời chúc ở thẻ Dịp lễ."
-msgstr ""
-
-#: src/tdk_tv.pas:3229
-msgid "Video lấy từ"
-msgstr ""
-
-#: src/tdk_tv.pas:3229 src/tdk_tv.pas:3476
-msgid "Tệp trên máy này"
-msgstr ""
-
-#: src/tdk_tv.pas:3229 src/tdk_tv.pas:3234 src/tdk_tv.pas:3476 src/tdk_tv.pas:3484
-msgid "Link YouTube"
-msgstr ""
-
-#: src/tdk_tv.pas:3231 src/tdk_tv.pas:3482
-msgid "Thêm video…"
-msgstr ""
-
-#: src/tdk_tv.pas:3238 src/tdk_tv.pas:3487
-msgid "Phát cả tiếng của video"
-msgstr ""
-
-#: src/tdk_tv.pas:3240
-msgid "Bố cục này không hiện widget, thời tiết và mã QR."
-msgstr ""
-
-#: src/tdk_tv.pas:3242
-msgid "Tiêu đề thực đơn"
-msgstr ""
-
-#: src/tdk_tv.pas:3243
-msgid "Các món – mỗi dòng một món"
-msgstr ""
-
-#: src/tdk_tv.pas:3246 src/tdk_tvlive.pas:618
-msgid "Hết món / còn món"
-msgstr ""
-
-#: src/tdk_tv.pas:3247
-msgid "VD: Cà phê sữa | 25.000. Dòng kết thúc bằng dấu : là tên nhóm. Chép hai cột Tên, Giá từ Excel rồi dán vào cũng được. Đặt con trỏ ở một món rồi bấm nút trên để báo hết."
-msgstr ""
-
-#: src/tdk_tv.pas:3250
-msgid "Dịp lễ"
-msgstr ""
-
-#: src/tdk_tv.pas:3251
-msgid "Mẫu dịp lễ"
-msgstr ""
-
-#: src/tdk_tv.pas:3253
-msgid "Không dùng"
-msgstr ""
-
-#: src/tdk_tv.pas:3258
-msgid "Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn \"Không dùng\" là về đúng màn hình trước đó."
-msgstr ""
-
-#: src/tdk_tv.pas:3259
-msgid "Lời chúc lớn"
-msgstr ""
-
-#: src/tdk_tv.pas:3260
-msgid "Dòng dưới lời chúc"
-msgstr ""
-
-#: src/tdk_tv.pas:3261 src/tdk_tvlive.pas:559 src/tdk_tvwidget.pas:1562
-msgid "Đếm ngược"
-msgstr ""
-
-#: src/tdk_tv.pas:3263 src/tdk_tv.pas:3264
-msgid "Thương hiệu"
-msgstr ""
-
-#: src/tdk_tv.pas:3266
-msgid "Chọn logo…"
-msgstr ""
-
-#: src/tdk_tv.pas:3268
-msgid "Bỏ logo"
-msgstr ""
-
-#: src/tdk_tv.pas:3271
-msgid "Cỡ logo (%)"
-msgstr ""
-
-#: src/tdk_tv.pas:3272
-msgid "Bo tròn góc logo (%)"
-msgstr ""
-
-#: src/tdk_tv.pas:3273
-msgid "Làm mờ logo (%)"
-msgstr ""
-
-#: src/tdk_tv.pas:3274
-msgid "Nền trắng sau logo"
-msgstr ""
-
-#: src/tdk_tv.pas:3279
-msgid "Tên công ty / tên hiển thị"
-msgstr ""
-
-#: src/tdk_tv.pas:3281
-msgid "Câu giới thiệu"
-msgstr ""
-
-#: src/tdk_tv.pas:3284
-msgid "Chữ, màu"
-msgstr ""
-
-#: src/tdk_tv.pas:3285
-msgid "Phông chữ, màu sắc"
-msgstr ""
-
-#: src/tdk_tv.pas:3287
-msgid "Bộ màu"
-msgstr ""
-
-#: src/tdk_tv.pas:3295
-msgid "Màu đồng hồ"
-msgstr ""
-
-#: src/tdk_tv.pas:3296
-msgid "Màu nhấn"
-msgstr ""
-
-#: src/tdk_tv.pas:3298
-msgid "Nền, nhạc"
-msgstr ""
-
-#: src/tdk_tv.pas:3299
-msgid "Nền"
-msgstr ""
-
-#: src/tdk_tv.pas:3300
-msgid "Loại nền"
-msgstr ""
-
-#: src/tdk_tv.pas:3300
-msgid "Màu chuyển"
-msgstr ""
-
-#: src/tdk_tv.pas:3300 src/tdk_tv.pas:4449
-msgid "Ảnh và video"
-msgstr ""
-
-#: src/tdk_tv.pas:3301
-msgid "Màu trên trái"
-msgstr ""
-
-#: src/tdk_tv.pas:3301
-msgid "Màu dưới phải"
-msgstr ""
-
-#: src/tdk_tv.pas:3305
-msgid "Họa tiết"
+#: src/tdk_tv.pas:3312
+msgid "Góc phải"
 msgstr ""
 
 #: src/tdk_tv.pas:3312
-msgid "Thêm ảnh, video…"
+msgid "Góc phải – logo, giờ bên phải, widget bên trái"
 msgstr ""
 
-#: src/tdk_tv.pas:3314
-msgid "Bỏ mục đang chọn"
-msgstr ""
-
-#: src/tdk_tv.pas:3316
-msgid "Mỗi ảnh hiện (giây)"
+#: src/tdk_tv.pas:3313
+msgid "Đồng hồ lớn"
 msgstr ""
 
 #: src/tdk_tv.pas:3317
-msgid "Làm tối nền (%)"
+msgid "Sửa lời chúc ở thẻ Dịp lễ."
 msgstr ""
 
 #: src/tdk_tv.pas:3318
-msgid "Ảnh trôi chậm"
+msgid "Video lấy từ"
 msgstr ""
 
-#: src/tdk_tv.pas:3318
-msgid "Trộn thứ tự"
+#: src/tdk_tv.pas:3318 src/tdk_tv.pas:3565
+msgid "Tệp trên máy này"
 msgstr ""
 
-#: src/tdk_tv.pas:3322
-msgid "Hiệu ứng động"
+#: src/tdk_tv.pas:3318 src/tdk_tv.pas:3323 src/tdk_tv.pas:3565 src/tdk_tv.pas:3573
+msgid "Link YouTube"
 msgstr ""
 
-#: src/tdk_tv.pas:3324
-msgid "Nhạc nền"
+#: src/tdk_tv.pas:3320 src/tdk_tv.pas:3571
+msgid "Thêm video…"
 msgstr ""
 
-#: src/tdk_tv.pas:3325
-msgid "Phát nhạc nền"
+#: src/tdk_tv.pas:3327 src/tdk_tv.pas:3576
+msgid "Phát cả tiếng của video"
 msgstr ""
 
-#: src/tdk_tv.pas:3326
-msgid "Âm lượng (%)"
+#: src/tdk_tv.pas:3329
+msgid "Bố cục này không hiện widget, thời tiết và mã QR."
 msgstr ""
 
-#: src/tdk_tv.pas:3333
-msgid "Thêm nhạc…"
+#: src/tdk_tv.pas:3331
+msgid "Tiêu đề thực đơn"
 msgstr ""
 
-#: src/tdk_tv.pas:3335
-msgid "Bỏ bài đang chọn"
+#: src/tdk_tv.pas:3332
+msgid "Các món – mỗi dòng một món"
 msgstr ""
 
-#: src/tdk_tv.pas:3337
-msgid "TV phát lần lượt rồi lặp lại. Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng."
+#: src/tdk_tv.pas:3335 src/tdk_tvlive.pas:618
+msgid "Hết món / còn món"
+msgstr ""
+
+#: src/tdk_tv.pas:3336
+msgid "VD: Cà phê sữa | 25.000. Dòng kết thúc bằng dấu : là tên nhóm. Chép hai cột Tên, Giá từ Excel rồi dán vào cũng được. Đặt con trỏ ở một món rồi bấm nút trên để báo hết."
+msgstr ""
+
+#: src/tdk_tv.pas:3339
+msgid "Dịp lễ"
 msgstr ""
 
 #: src/tdk_tv.pas:3340
-msgid "Giờ, thời tiết"
-msgstr ""
-
-#: src/tdk_tv.pas:3341
-msgid "Giờ, lịch, thời tiết"
+msgid "Mẫu dịp lễ"
 msgstr ""
 
 #: src/tdk_tv.pas:3342
-msgid "Đồng hồ"
-msgstr ""
-
-#: src/tdk_tv.pas:3342
-msgid "Kiểu 24 giờ"
-msgstr ""
-
-#: src/tdk_tv.pas:3346
-msgid "Kiểu đồng hồ"
+msgid "Không dùng"
 msgstr ""
 
 #: src/tdk_tv.pas:3347
-msgid "Hiện giây"
+msgid "Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn \"Không dùng\" là về đúng màn hình trước đó."
 msgstr ""
 
 #: src/tdk_tv.pas:3348
-msgid "Ngày dương lịch"
+msgid "Lời chúc lớn"
 msgstr ""
 
-#: src/tdk_tv.pas:3348
-msgid "Ngày âm lịch"
+#: src/tdk_tv.pas:3349
+msgid "Dòng dưới lời chúc"
 msgstr ""
 
-#: src/tdk_tv.pas:3349 src/tdk_tvwidget.pas:1557
-msgid "Thời tiết"
+#: src/tdk_tv.pas:3350 src/tdk_tvlive.pas:559 src/tdk_tvwidget.pas:1564
+msgid "Đếm ngược"
 msgstr ""
 
-#: src/tdk_tv.pas:3351
-msgid "Địa điểm"
+#: src/tdk_tv.pas:3352 src/tdk_tv.pas:3353
+msgid "Thương hiệu"
+msgstr ""
+
+#: src/tdk_tv.pas:3355
+msgid "Chọn logo…"
 msgstr ""
 
 #: src/tdk_tv.pas:3357
-msgid "Nơi khác…"
-msgstr ""
-
-#: src/tdk_tv.pas:3359
-msgid "Tên hiển thị của địa điểm"
+msgid "Bỏ logo"
 msgstr ""
 
 #: src/tdk_tv.pas:3360
-msgid "Vĩ độ (VD 10.78)"
+msgid "Cỡ logo (%)"
 msgstr ""
 
 #: src/tdk_tv.pas:3361
-msgid "Kinh độ (VD 106.70)"
+msgid "Bo tròn góc logo (%)"
+msgstr ""
+
+#: src/tdk_tv.pas:3362
+msgid "Làm mờ logo (%)"
 msgstr ""
 
 #: src/tdk_tv.pas:3363
-msgid "TV tự lấy thời tiết từ MET Norway; nhiệt độ trong khung xem trước chỉ để minh họa."
+msgid "Nền trắng sau logo"
 msgstr ""
 
-#: src/tdk_tv.pas:3364
-msgid "Ngôn ngữ trên màn hình TV"
+#: src/tdk_tv.pas:3368
+msgid "Tên công ty / tên hiển thị"
 msgstr ""
 
-#: src/tdk_tv.pas:3366 src/tdk_tv.pas:3367
-msgid "Widget"
+#: src/tdk_tv.pas:3370
+msgid "Câu giới thiệu"
 msgstr ""
 
-#: src/tdk_tv.pas:3379
-msgid "Thứ tự hiện trên TV"
+#: src/tdk_tv.pas:3373
+msgid "Chữ, màu"
+msgstr ""
+
+#: src/tdk_tv.pas:3374
+msgid "Phông chữ, màu sắc"
+msgstr ""
+
+#: src/tdk_tv.pas:3376
+msgid "Bộ màu"
+msgstr ""
+
+#: src/tdk_tv.pas:3384
+msgid "Màu đồng hồ"
 msgstr ""
 
 #: src/tdk_tv.pas:3385
-msgid "Lên"
+msgid "Màu nhấn"
+msgstr ""
+
+#: src/tdk_tv.pas:3387
+msgid "Nền, nhạc"
 msgstr ""
 
 #: src/tdk_tv.pas:3388
-msgid "Xuống"
+msgid "Nền"
 msgstr ""
 
-#: src/tdk_tv.pas:3392
-msgid "Kéo widget trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ."
+#: src/tdk_tv.pas:3389
+msgid "Loại nền"
+msgstr ""
+
+#: src/tdk_tv.pas:3389
+msgid "Màu chuyển"
+msgstr ""
+
+#: src/tdk_tv.pas:3389 src/tdk_tv.pas:4544
+msgid "Ảnh và video"
+msgstr ""
+
+#: src/tdk_tv.pas:3390
+msgid "Màu trên trái"
+msgstr ""
+
+#: src/tdk_tv.pas:3390
+msgid "Màu dưới phải"
 msgstr ""
 
 #: src/tdk_tv.pas:3394
-msgid "Đưa về chỗ tự động"
-msgstr ""
-
-#: src/tdk_tv.pas:3397
-msgid "Bố cục đang chọn không hiện widget. Đổi sang bố cục khác ở thẻ Bố cục."
+msgid "Họa tiết"
 msgstr ""
 
 #: src/tdk_tv.pas:3401
-msgid "Gọi số, đếm giờ, tỉ số, vòng quay"
+msgid "Thêm ảnh, video…"
 msgstr ""
 
-#: src/tdk_tv.pas:3403 src/tdk_tvlive.pas:654
-msgid "Vòng quay"
+#: src/tdk_tv.pas:3403
+msgid "Bỏ mục đang chọn"
 msgstr ""
 
-#: src/tdk_tv.pas:3404 src/tdk_tvlive.pas:656
-msgid "Gọi số"
+#: src/tdk_tv.pas:3405
+msgid "Mỗi ảnh hiện (giây)"
 msgstr ""
 
-#: src/tdk_tv.pas:3405 src/tdk_tvlive.pas:657 src/tdk_tvlive.pas:664 src/tdk_tvwidget.pas:1571
-msgid "Đếm giờ"
+#: src/tdk_tv.pas:3406
+msgid "Làm tối nền (%)"
 msgstr ""
 
-#: src/tdk_tv.pas:3406 src/tdk_tvlive.pas:658
-msgid "Tỉ số"
+#: src/tdk_tv.pas:3407
+msgid "Ảnh trôi chậm"
 msgstr ""
 
-#: src/tdk_tv.pas:3407 src/tdk_tvlive.pas:655
-msgid "Khách gửi"
-msgstr ""
-
-#: src/tdk_tv.pas:3409
-msgid "Bấm nút để chỉnh và điều khiển ngay trên TV đã nối. Các nút này cũng nằm trong Sự kiện trên thanh công cụ. Nút mờ là widget chưa bật."
+#: src/tdk_tv.pas:3407
+msgid "Trộn thứ tự"
 msgstr ""
 
 #: src/tdk_tv.pas:3411
-msgid "Lời chào (tên khách, đoàn khách)"
+msgid "Hiệu ứng động"
 msgstr ""
 
 #: src/tdk_tv.pas:3413
-msgid "Trích dẫn – mỗi dòng một câu, thêm — Tác giả ở cuối"
+msgid "Nhạc nền"
 msgstr ""
 
 #: src/tdk_tv.pas:3414
-msgid "Ngày riêng trong lịch"
+msgid "Phát nhạc nền"
 msgstr ""
 
 #: src/tdk_tv.pas:3415
-msgid "Ngày riêng – mỗi dòng một ngày"
+msgid "Âm lượng (%)"
 msgstr ""
 
-#: src/tdk_tv.pas:3417
-msgid "VD: 24/12/2026 Khai trương · 15/8 âm Giỗ ông. Có năm thì đếm ngược tới ngày đó, không có năm thì lặp hằng năm."
+#: src/tdk_tv.pas:3422
+msgid "Thêm nhạc…"
 msgstr ""
 
-#: src/tdk_tv.pas:3424 src/tdk_tv.pas:3586 src/tdk_tvoccasion.pas:257
-msgid "Không"
+#: src/tdk_tv.pas:3424
+msgid "Bỏ bài đang chọn"
+msgstr ""
+
+#: src/tdk_tv.pas:3426
+msgid "TV phát lần lượt rồi lặp lại. Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng."
+msgstr ""
+
+#: src/tdk_tv.pas:3429
+msgid "Giờ, thời tiết"
+msgstr ""
+
+#: src/tdk_tv.pas:3430
+msgid "Giờ, lịch, thời tiết"
+msgstr ""
+
+#: src/tdk_tv.pas:3431
+msgid "Đồng hồ"
+msgstr ""
+
+#: src/tdk_tv.pas:3431
+msgid "Kiểu 24 giờ"
 msgstr ""
 
 #: src/tdk_tv.pas:3435
-msgid "Thành phố %d"
+msgid "Kiểu đồng hồ"
 msgstr ""
 
-#: src/tdk_tv.pas:3439
-msgid "Nhập tên và mật khẩu Wi-Fi"
+#: src/tdk_tv.pas:3436
+msgid "Hiện giây"
 msgstr ""
 
-#: src/tdk_tv.pas:3443
-msgid "Sinh nhật nhân viên – mỗi dòng một người"
+#: src/tdk_tv.pas:3437
+msgid "Ngày dương lịch"
 msgstr ""
 
-#: src/tdk_tv.pas:3445
-msgid "VD: Nguyễn Văn An 15/08/1990. Chép hai cột Tên, Ngày sinh từ Excel rồi dán vào cũng được."
+#: src/tdk_tv.pas:3437
+msgid "Ngày âm lịch"
 msgstr ""
 
-#: src/tdk_tv.pas:3447
-msgid "Lịch phòng họp – mỗi dòng một cuộc"
+#: src/tdk_tv.pas:3438 src/tdk_tvwidget.pas:1559
+msgid "Thời tiết"
+msgstr ""
+
+#: src/tdk_tv.pas:3440
+msgid "Địa điểm"
+msgstr ""
+
+#: src/tdk_tv.pas:3446
+msgid "Nơi khác…"
+msgstr ""
+
+#: src/tdk_tv.pas:3448
+msgid "Tên hiển thị của địa điểm"
 msgstr ""
 
 #: src/tdk_tv.pas:3449
-msgid "VD: 24/12 09:00-10:30 Phòng A | Họp giao ban. Thay ngày bằng T2…CN là lặp hằng tuần; không ghi ngày là ngày nào cũng có."
+msgid "Vĩ độ (VD 10.78)"
 msgstr ""
 
-#: src/tdk_tv.pas:3456
-msgid "Chọn ngân hàng"
+#: src/tdk_tv.pas:3450
+msgid "Kinh độ (VD 106.70)"
 msgstr ""
 
-#: src/tdk_tv.pas:3463
-msgid "Ngân hàng nhận tiền"
+#: src/tdk_tv.pas:3452
+msgid "TV tự lấy thời tiết từ MET Norway; nhiệt độ trong khung xem trước chỉ để minh họa."
 msgstr ""
 
-#: src/tdk_tv.pas:3464
-msgid "Số tài khoản"
+#: src/tdk_tv.pas:3453
+msgid "Ngôn ngữ trên màn hình TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3465
-msgid "Tên chủ tài khoản"
+#: src/tdk_tv.pas:3455 src/tdk_tv.pas:3456
+msgid "Widget"
 msgstr ""
 
-#: src/tdk_tv.pas:3466
-msgid "Nội dung chuyển khoản (không bắt buộc)"
+#: src/tdk_tv.pas:3468
+msgid "Thứ tự hiện trên TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3467
-msgid "Số tiền (để trống thì khách tự nhập)"
+#: src/tdk_tv.pas:3474
+msgid "Lên"
 msgstr ""
 
-#: src/tdk_tv.pas:3469
-msgid "Quét thử bằng app ngân hàng của bạn trước khi treo lên TV."
+#: src/tdk_tv.pas:3477
+msgid "Xuống"
 msgstr ""
 
-#: src/tdk_tv.pas:3471
-msgid "Tỷ giá, giá vàng – mỗi dòng một loại, tối đa 6"
+#: src/tdk_tv.pas:3481
+msgid "Kéo widget trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ."
 msgstr ""
 
-#: src/tdk_tv.pas:3473
-msgid "Gõ mã USD, EUR, JPY… hoặc XAU (vàng thế giới) thì TV tự cập nhật mỗi ngày, chỉ để tham khảo. Giá của tiệm vàng, ngân hàng thì tự nhập: Vàng SJC | giá mua | giá bán."
-msgstr ""
-
-#: src/tdk_tv.pas:3476
-msgid "Video của widget"
+#: src/tdk_tv.pas:3483
+msgid "Đưa về chỗ tự động"
 msgstr ""
 
 #: src/tdk_tv.pas:3486
-msgid "TV cần có mạng, YouTube có thể chèn quảng cáo. Video bị chủ kênh chặn nhúng thì không phát được."
+msgid "Bố cục đang chọn không hiện widget. Đổi sang bố cục khác ở thẻ Bố cục."
 msgstr ""
 
 #: src/tdk_tv.pas:3490
-msgid "Lịch phát"
+msgid "Gọi số, đếm giờ, tỉ số, vòng quay"
 msgstr ""
 
-#: src/tdk_tv.pas:3491
-msgid "Tự đổi màn hình theo lịch"
+#: src/tdk_tv.pas:3492 src/tdk_tvlive.pas:654
+msgid "Vòng quay"
 msgstr ""
 
-#: src/tdk_tv.pas:3492
-msgid "Tới dịp lễ thì tự đổi mẫu"
+#: src/tdk_tv.pas:3493 src/tdk_tvlive.pas:656
+msgid "Gọi số"
 msgstr ""
 
-#: src/tdk_tv.pas:3494
-msgid "Tết 23 tháng Chạp – mùng 10, Giáng sinh 18–26/12, năm mới 28/12–3/1, Phụ nữ 6–8/3 và 18–20/10, Nhà giáo 18–20/11, Trung thu 10–15/8 âm. Hết dịp thì tự về màn hình cũ."
+#: src/tdk_tv.pas:3494 src/tdk_tvlive.pas:657 src/tdk_tvlive.pas:664 src/tdk_tvwidget.pas:1573
+msgid "Đếm giờ"
 msgstr ""
 
-#: src/tdk_tv.pas:3497
-msgid "Lịch riêng – dòng trên được ưu tiên"
+#: src/tdk_tv.pas:3495 src/tdk_tvlive.pas:658
+msgid "Tỉ số"
+msgstr ""
+
+#: src/tdk_tv.pas:3496 src/tdk_tvlive.pas:655
+msgid "Khách gửi"
+msgstr ""
+
+#: src/tdk_tv.pas:3498
+msgid "Bấm nút để chỉnh và điều khiển ngay trên TV đã nối. Các nút này cũng nằm trong Sự kiện trên thanh công cụ. Nút mờ là widget chưa bật."
+msgstr ""
+
+#: src/tdk_tv.pas:3500
+msgid "Lời chào (tên khách, đoàn khách)"
+msgstr ""
+
+#: src/tdk_tv.pas:3502
+msgid "Trích dẫn – mỗi dòng một câu, thêm — Tác giả ở cuối"
 msgstr ""
 
 #: src/tdk_tv.pas:3503
-msgid "Thêm"
+msgid "Ngày riêng trong lịch"
 msgstr ""
 
-#: src/tdk_tv.pas:3505 src/tdk_tvlive.pas:518
-msgid "Xóa"
+#: src/tdk_tv.pas:3504
+msgid "Ngày riêng – mỗi dòng một ngày"
 msgstr ""
 
-#: src/tdk_tv.pas:3507 src/tdk_tv.pas:3610
-msgid "Đưa lên trước"
+#: src/tdk_tv.pas:3506
+msgid "VD: 24/12/2026 Khai trương · 15/8 âm Giỗ ông. Có năm thì đếm ngược tới ngày đó, không có năm thì lặp hằng năm."
 msgstr ""
 
-#: src/tdk_tv.pas:3510
-msgid "Lúc đó hiện"
+#: src/tdk_tv.pas:3513 src/tdk_tv.pas:3675 src/tdk_tvoccasion.pas:257
+msgid "Không"
 msgstr ""
 
-#: src/tdk_tv.pas:3518
-msgid "Bố cục: %s"
+#: src/tdk_tv.pas:3524
+msgid "Thành phố %d"
 msgstr ""
 
-#: src/tdk_tv.pas:3520
-msgid "Dịp lễ: %s"
+#: src/tdk_tv.pas:3528
+msgid "Nhập tên và mật khẩu Wi-Fi"
 msgstr ""
 
-#: src/tdk_tv.pas:3522 src/tdk_tv.pas:3562
-msgid "Từ giờ"
-msgstr ""
-
-#: src/tdk_tv.pas:3523 src/tdk_tv.pas:3563
-msgid "Đến giờ"
-msgstr ""
-
-#: src/tdk_tv.pas:3524 src/tdk_tv.pas:3564
-msgid "Ngày hiện"
-msgstr ""
-
-#: src/tdk_tv.pas:3530 src/tdk_tv.pas:3578
-msgid "Mọi ngày"
-msgstr ""
-
-#: src/tdk_tv.pas:3531 src/tdk_tv.pas:3579
-msgid "Thứ Hai – Thứ Sáu"
-msgstr ""
-
-#: src/tdk_tv.pas:3532 src/tdk_tv.pas:3580
-msgid "Thứ Bảy, Chủ nhật"
+#: src/tdk_tv.pas:3532
+msgid "Sinh nhật nhân viên – mỗi dòng một người"
 msgstr ""
 
 #: src/tdk_tv.pas:3534
-msgid "Từ ngày"
+msgid "VD: Nguyễn Văn An 15/08/1990. Chép hai cột Tên, Ngày sinh từ Excel rồi dán vào cũng được."
 msgstr ""
 
-#: src/tdk_tv.pas:3535
-msgid "Đến ngày"
+#: src/tdk_tv.pas:3536
+msgid "Lịch phòng họp – mỗi dòng một cuộc"
 msgstr ""
 
-#: src/tdk_tv.pas:3539
-msgid "Để trống giờ hoặc ngày nghĩa là không giới hạn. Ghi thêm năm (24/12/2026) thì chỉ chạy năm đó."
+#: src/tdk_tv.pas:3538
+msgid "VD: 24/12 09:00-10:30 Phòng A | Họp giao ban. Thay ngày bằng T2…CN là lặp hằng tuần; không ghi ngày là ngày nào cũng có."
 msgstr ""
 
-#: src/tdk_tv.pas:3541
-msgid "Thông báo, QR"
+#: src/tdk_tv.pas:3545
+msgid "Chọn ngân hàng"
 msgstr ""
 
-#: src/tdk_tv.pas:3542
-msgid "Thông báo"
+#: src/tdk_tv.pas:3552
+msgid "Ngân hàng nhận tiền"
 msgstr ""
 
-#: src/tdk_tv.pas:3549
-msgid "Thêm thông báo"
-msgstr ""
-
-#: src/tdk_tv.pas:3551
-msgid "Xóa thông báo"
+#: src/tdk_tv.pas:3553
+msgid "Số tài khoản"
 msgstr ""
 
 #: src/tdk_tv.pas:3554
-msgid "Nội dung"
+msgid "Tên chủ tài khoản"
 msgstr ""
 
-#: src/tdk_tv.pas:3582
-msgid "Chữ chạy"
+#: src/tdk_tv.pas:3555
+msgid "Nội dung chuyển khoản (không bắt buộc)"
+msgstr ""
+
+#: src/tdk_tv.pas:3556
+msgid "Số tiền (để trống thì khách tự nhập)"
+msgstr ""
+
+#: src/tdk_tv.pas:3558
+msgid "Quét thử bằng app ngân hàng của bạn trước khi treo lên TV."
+msgstr ""
+
+#: src/tdk_tv.pas:3560
+msgid "Tỷ giá, giá vàng – mỗi dòng một loại, tối đa 6"
+msgstr ""
+
+#: src/tdk_tv.pas:3562
+msgid "Gõ mã USD, EUR, JPY… hoặc XAU (vàng thế giới) thì TV tự cập nhật mỗi ngày, chỉ để tham khảo. Giá của tiệm vàng, ngân hàng thì tự nhập: Vàng SJC | giá mua | giá bán."
+msgstr ""
+
+#: src/tdk_tv.pas:3565
+msgid "Video của widget"
+msgstr ""
+
+#: src/tdk_tv.pas:3575
+msgid "TV cần có mạng, YouTube có thể chèn quảng cáo. Video bị chủ kênh chặn nhúng thì không phát được."
+msgstr ""
+
+#: src/tdk_tv.pas:3579
+msgid "Lịch phát"
+msgstr ""
+
+#: src/tdk_tv.pas:3580
+msgid "Tự đổi màn hình theo lịch"
+msgstr ""
+
+#: src/tdk_tv.pas:3581
+msgid "Tới dịp lễ thì tự đổi mẫu"
 msgstr ""
 
 #: src/tdk_tv.pas:3583
-msgid "Mỗi thông báo hiện (giây)"
-msgstr ""
-
-#: src/tdk_tv.pas:3585
-msgid "Mã QR, Wi-Fi"
+msgid "Tết 23 tháng Chạp – mùng 10, Giáng sinh 18–26/12, năm mới 28/12–3/1, Phụ nữ 6–8/3 và 18–20/10, Nhà giáo 18–20/11, Trung thu 10–15/8 âm. Hết dịp thì tự về màn hình cũ."
 msgstr ""
 
 #: src/tdk_tv.pas:3586
-msgid "Mã QR ở góc màn hình"
-msgstr ""
-
-#: src/tdk_tv.pas:3586 src/tdk_tv.pas:3587
-msgid "Link"
-msgstr ""
-
-#: src/tdk_tv.pas:3586
-msgid "Wi-Fi cho khách"
-msgstr ""
-
-#: src/tdk_tv.pas:3588
-msgid "Tên Wi-Fi"
-msgstr ""
-
-#: src/tdk_tv.pas:3589
-msgid "Mật khẩu Wi-Fi"
-msgstr ""
-
-#: src/tdk_tv.pas:3590
-msgid "Chữ dưới mã"
+msgid "Lịch riêng – dòng trên được ưu tiên"
 msgstr ""
 
 #: src/tdk_tv.pas:3592
+msgid "Thêm"
+msgstr ""
+
+#: src/tdk_tv.pas:3594 src/tdk_tvlive.pas:518
+msgid "Xóa"
+msgstr ""
+
+#: src/tdk_tv.pas:3596 src/tdk_tv.pas:3704
+msgid "Đưa lên trước"
+msgstr ""
+
+#: src/tdk_tv.pas:3599
+msgid "Lúc đó hiện"
+msgstr ""
+
+#: src/tdk_tv.pas:3607
+msgid "Bố cục: %s"
+msgstr ""
+
+#: src/tdk_tv.pas:3609
+msgid "Dịp lễ: %s"
+msgstr ""
+
+#: src/tdk_tv.pas:3611 src/tdk_tv.pas:3651
+msgid "Từ giờ"
+msgstr ""
+
+#: src/tdk_tv.pas:3612 src/tdk_tv.pas:3652
+msgid "Đến giờ"
+msgstr ""
+
+#: src/tdk_tv.pas:3613 src/tdk_tv.pas:3653
+msgid "Ngày hiện"
+msgstr ""
+
+#: src/tdk_tv.pas:3619 src/tdk_tv.pas:3667
+msgid "Mọi ngày"
+msgstr ""
+
+#: src/tdk_tv.pas:3620 src/tdk_tv.pas:3668
+msgid "Thứ Hai – Thứ Sáu"
+msgstr ""
+
+#: src/tdk_tv.pas:3621 src/tdk_tv.pas:3669
+msgid "Thứ Bảy, Chủ nhật"
+msgstr ""
+
+#: src/tdk_tv.pas:3623
+msgid "Từ ngày"
+msgstr ""
+
+#: src/tdk_tv.pas:3624
+msgid "Đến ngày"
+msgstr ""
+
+#: src/tdk_tv.pas:3628
+msgid "Để trống giờ hoặc ngày nghĩa là không giới hạn. Ghi thêm năm (24/12/2026) thì chỉ chạy năm đó."
+msgstr ""
+
+#: src/tdk_tv.pas:3630
+msgid "Thông báo, QR"
+msgstr ""
+
+#: src/tdk_tv.pas:3631
+msgid "Thông báo"
+msgstr ""
+
+#: src/tdk_tv.pas:3638
+msgid "Thêm thông báo"
+msgstr ""
+
+#: src/tdk_tv.pas:3640
+msgid "Xóa thông báo"
+msgstr ""
+
+#: src/tdk_tv.pas:3643
+msgid "Nội dung"
+msgstr ""
+
+#: src/tdk_tv.pas:3671
+msgid "Chữ chạy"
+msgstr ""
+
+#: src/tdk_tv.pas:3672
+msgid "Mỗi thông báo hiện (giây)"
+msgstr ""
+
+#: src/tdk_tv.pas:3674
+msgid "Mã QR, Wi-Fi"
+msgstr ""
+
+#: src/tdk_tv.pas:3675
+msgid "Mã QR trên màn hình"
+msgstr ""
+
+#: src/tdk_tv.pas:3675 src/tdk_tv.pas:3676
+msgid "Link"
+msgstr ""
+
+#: src/tdk_tv.pas:3675
+msgid "Wi-Fi cho khách"
+msgstr ""
+
+#: src/tdk_tv.pas:3677
+msgid "Tên Wi-Fi"
+msgstr ""
+
+#: src/tdk_tv.pas:3678
+msgid "Mật khẩu Wi-Fi"
+msgstr ""
+
+#: src/tdk_tv.pas:3679
+msgid "Chữ dưới mã"
+msgstr ""
+
+#: src/tdk_tv.pas:3681
+msgid "Kéo mã trong khung xem trước để đổi chỗ, kéo góc dưới bên phải để đổi cỡ."
+msgstr ""
+
+#: src/tdk_tv.pas:3683
+msgid "Đưa mã về góc màn hình"
+msgstr ""
+
+#: src/tdk_tv.pas:3686
 msgid "Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách."
 msgstr ""
 
-#: src/tdk_tv.pas:3595 src/tdk_tv.pas:3596
+#: src/tdk_tv.pas:3689 src/tdk_tv.pas:3690
 msgid "App trên TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3598
+#: src/tdk_tv.pas:3692
 msgid "Đang xem tTVKit trên TV thì bấm mũi tên xuống để mở nhanh các app này. Không chọn app nào thì hiện tất cả."
 msgstr ""
 
-#: src/tdk_tv.pas:3600
+#: src/tdk_tv.pas:3694
 msgid "Lấy danh sách app từ TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3612
+#: src/tdk_tv.pas:3706
 msgid "Dọn app trên TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3614
+#: src/tdk_tv.pas:3708
 msgid "Tắt app không dùng cho TV nhẹ và gọn hơn. Không xóa gì, bật lại lúc nào cũng được. TV cần đang bật Gỡ lỗi như lúc cài app."
 msgstr ""
 
-#: src/tdk_tv.pas:3616
+#: src/tdk_tv.pas:3710
 msgid "Tắt app không dùng…"
 msgstr ""
 
-#: src/tdk_tv.pas:3630 src/tdk_tv.pas:3651 src/tdk_tv.pas:3652
+#: src/tdk_tv.pas:3724 src/tdk_tv.pas:3745 src/tdk_tv.pas:3746
 msgid "Gửi sang TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3645
+#: src/tdk_tv.pas:3739
 msgid "Các TV đã dùng"
 msgstr ""
 
-#: src/tdk_tv.pas:3654
+#: src/tdk_tv.pas:3748
 msgid "Lấy từ TV"
 msgstr ""
 
-#: src/tdk_tv.pas:3655
+#: src/tdk_tv.pas:3749
 msgid "Lấy từ TV: đưa hồ sơ đang dùng trên TV về đây để sửa"
 msgstr ""
 
-#: src/tdk_tv.pas:3657
+#: src/tdk_tv.pas:3751
 msgid "Chiếu màn hình PC"
 msgstr ""
 
-#: src/tdk_tv.pas:3658
+#: src/tdk_tv.pas:3752
 msgid "Chiếu màn hình máy tính này lên TV (tShare)"
 msgstr ""
 
-#: src/tdk_tv.pas:3880
+#: src/tdk_tv.pas:3975
 msgid "Đã có logo."
 msgstr ""
 
-#: src/tdk_tv.pas:3880
+#: src/tdk_tv.pas:3975
 msgid "PNG nền trong suốt là đẹp nhất."
 msgstr ""
 
-#: src/tdk_tv.pas:3935
+#: src/tdk_tv.pas:4030
 msgid "Chưa có video – TV sẽ chiếu ảnh hoặc nền màu."
 msgstr ""
 
-#: src/tdk_tv.pas:3937
+#: src/tdk_tv.pas:4032
 msgid "Có %d video, phát lần lượt rồi lặp lại."
 msgstr ""
 
-#: src/tdk_tv.pas:3940
+#: src/tdk_tv.pas:4035
 msgid "Dán link một video. TV cần có mạng, YouTube có thể chèn quảng cáo và phải phát kèm khung riêng."
 msgstr ""
 
-#: src/tdk_tv.pas:3942
+#: src/tdk_tv.pas:4037
 msgid "Chưa nhận ra video trong link này. Cần link của một video, không phải kênh hay danh sách phát."
 msgstr ""
 
-#: src/tdk_tv.pas:3944
+#: src/tdk_tv.pas:4039
 msgid "Đã nhận ra video. TV cần có mạng; video bị chủ kênh chặn nhúng thì không phát được."
 msgstr ""
 
-#: src/tdk_tv.pas:3993
+#: src/tdk_tv.pas:4088
 msgid "File nhạc"
 msgstr ""
 
-#: src/tdk_tv.pas:4006
+#: src/tdk_tv.pas:4101
 msgid "(chưa có nội dung)"
 msgstr ""
 
-#: src/tdk_tv.pas:4307
+#: src/tdk_tv.pas:4402
 msgid "Chọn màu"
 msgstr ""
 
-#: src/tdk_tv.pas:4346
+#: src/tdk_tv.pas:4441
 msgid "Bản đang soạn chưa lưu ra hồ sơ. Thay bằng bản khác?"
 msgstr ""
 
-#: src/tdk_tv.pas:4357
+#: src/tdk_tv.pas:4452
 msgid "Đã tạo hồ sơ mới."
 msgstr ""
 
-#: src/tdk_tv.pas:4382
+#: src/tdk_tv.pas:4477
 msgid "Đã mở %s"
 msgstr ""
 
-#: src/tdk_tv.pas:4389 src/tdk_tv.pas:4405
+#: src/tdk_tv.pas:4484 src/tdk_tv.pas:4500
 msgid "Hồ sơ tTVKit"
 msgstr ""
 
-#: src/tdk_tv.pas:4399 src/tdk_tv.pas:4579 src/tdk_view.pas:340 src/tdk_view.pas:354
+#: src/tdk_tv.pas:4494 src/tdk_tv.pas:4674 src/tdk_view.pas:340 src/tdk_view.pas:354
 msgid "Đang có việc chạy – chờ xong rồi thử lại."
 msgstr ""
 
-#: src/tdk_tv.pas:4423
+#: src/tdk_tv.pas:4518
 msgid "Đã lưu %s"
 msgstr ""
 
-#: src/tdk_tv.pas:4430
+#: src/tdk_tv.pas:4525
 msgid "Ảnh"
 msgstr ""
 
-#: src/tdk_tv.pas:4484
+#: src/tdk_tv.pas:4579
 msgid "Tối đa 50 thông báo."
 msgstr ""
 
-#: src/tdk_tv.pas:4586
+#: src/tdk_tv.pas:4681
 msgid "Đang thêm file"
 msgstr ""
 
-#: src/tdk_tv.pas:4660 src/tdk_tv.pas:4786
+#: src/tdk_tv.pas:4755 src/tdk_tv.pas:4881
 msgid "Đang cập nhật app trên TV"
 msgstr ""
 
-#: src/tdk_tv.pas:4714
+#: src/tdk_tv.pas:4809
 msgid "Đã cài app và ghép với TV – bấm Gửi sang TV để hiện màn hình đang soạn."
 msgstr ""
 
-#: src/tdk_tv.pas:4717
+#: src/tdk_tv.pas:4812
 msgid "Đã cài app – nhập mã PIN đang hiện trên TV rồi bấm Gửi sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:4770
+#: src/tdk_tv.pas:4865
 msgid "Chưa cập nhật được app trên TV."
 msgstr ""
 
-#: src/tdk_tv.pas:4781
+#: src/tdk_tv.pas:4876
 msgid "Chọn tệp APK có sẵn trên máy này để gửi sang TV?"
 msgstr ""
 
-#: src/tdk_tv.pas:4783
+#: src/tdk_tv.pas:4878
 msgid "App Android (*.apk)"
 msgstr ""
 
-#: src/tdk_tv.pas:4805
+#: src/tdk_tv.pas:4900
 msgid "Đang gửi sang TV"
 msgstr ""
 
-#: src/tdk_tv.pas:4835 src/tdk_tv.pas:4836
+#: src/tdk_tv.pas:4930 src/tdk_tv.pas:4931
 msgid "Chưa gửi được sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:4846 src/tdk_tv.pas:4847
+#: src/tdk_tv.pas:4941 src/tdk_tv.pas:4942
 msgid "Đã gửi – TV đang chiếu thử màn hình mới."
 msgstr ""
 
-#: src/tdk_tv.pas:4849
+#: src/tdk_tv.pas:4944
 msgid "Đã gửi, nhưng app trên TV là bản %s nên chưa hiện được hết các tùy chỉnh mới. Bấm \"Cập nhật app TV\" rồi gửi lại."
 msgstr ""
 
-#: src/tdk_tv.pas:4858
+#: src/tdk_tv.pas:4953
 msgid "Đang lấy hồ sơ từ TV"
 msgstr ""
 
-#: src/tdk_tv.pas:4879
+#: src/tdk_tv.pas:4974
 msgid "Chưa lấy được hồ sơ từ TV."
 msgstr ""
 
-#: src/tdk_tv.pas:4885
+#: src/tdk_tv.pas:4980
 msgid "Đã lấy hồ sơ từ TV – sửa xong bấm Gửi sang TV."
 msgstr ""
 
-#: src/tdk_tv.pas:4898
+#: src/tdk_tv.pas:4993
 msgid "Không đủ chỗ hiện: %s. Bỏ bớt widget khác."
 msgstr ""
 
-#: src/tdk_tv.pas:4899
+#: src/tdk_tv.pas:4994
 msgid "Không đủ chỗ hiện: %s. Bỏ bớt widget khác hoặc chọn bảng tin ba cột."
 msgstr ""
 
-#: src/tdk_tv.pas:4910
+#: src/tdk_tv.pas:5005
 msgid "Đang gửi sang TV: %d%%"
 msgstr ""
 
-#: src/tdk_tv.pas:4972 src/tdk_view.pas:538
+#: src/tdk_tv.pas:5067 src/tdk_view.pas:538
 msgid "Đang có việc chạy. Dừng việc đó và rời chế độ này?"
 msgstr ""
 
@@ -3578,163 +3598,163 @@ msgstr ""
 msgid "Đã bật lại %s."
 msgstr ""
 
-#: src/tdk_tvcore.pas:449 src/tdk_tvcore.pas:473
+#: src/tdk_tvcore.pas:451 src/tdk_tvcore.pas:475
 msgid "Không đọc được ảnh %s – dùng JPG hoặc PNG."
 msgstr ""
 
-#: src/tdk_tvcore.pas:454
+#: src/tdk_tvcore.pas:456
 msgid "Ảnh %s quá lớn – thu nhỏ dưới 60 triệu điểm ảnh rồi thêm lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:1991
+#: src/tdk_tvcore.pas:2001
 msgid "File %s không phải hồ sơ tTVKit hoặc đã hỏng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2057
+#: src/tdk_tvcore.pas:2067
 msgid "Không ghi được hồ sơ."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2371
+#: src/tdk_tvcore.pas:2381
 msgid "Không dùng được %s – chọn file nhạc MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2383
+#: src/tdk_tvcore.pas:2393
 msgid "%s lớn hơn 200 MB – TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2403 src/tdk_tvcore.pas:2495
+#: src/tdk_tvcore.pas:2413 src/tdk_tvcore.pas:2505
 msgid "Không thêm được %s."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2439
+#: src/tdk_tvcore.pas:2449
 msgid "Không dùng được %s – chọn ảnh JPG, PNG, WebP hoặc video MP4, WebM, MKV, MOV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2451
+#: src/tdk_tvcore.pas:2461
 msgid "%s lớn hơn 1 GB – TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2685
+#: src/tdk_tvcore.pas:2695
 msgid "Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2698
+#: src/tdk_tvcore.pas:2708
 msgid "Nhập mã PIN 6 số đang hiện trên TV. TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã. Chỉ cần nhập một lần cho mỗi TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2748
+#: src/tdk_tvcore.pas:2758
 msgid "Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tDesKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2761
+#: src/tdk_tvcore.pas:2771
 msgid "TV không còn ghép với máy này – nhập mã PIN đang hiện trên TV (TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã)."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2762
+#: src/tdk_tvcore.pas:2772
 msgid "App trên TV là bản cũ, chưa có tính năng này – cài bản tDesKit mới lên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2763
+#: src/tdk_tvcore.pas:2773
 msgid "Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2764
+#: src/tdk_tvcore.pas:2774
 msgid "Hồ sơ quá lớn, TV không nhận."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2765
+#: src/tdk_tvcore.pas:2775
 msgid "TV báo hồ sơ bị hỏng – thử gửi lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2766 src/tdk_tvcore.pas:3060
+#: src/tdk_tvcore.pas:2776 src/tdk_tvcore.pas:3070
 msgid "TV hết chỗ trống – xóa bớt ảnh, video."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2768
+#: src/tdk_tvcore.pas:2778
 msgid "TV trả lời lỗi %d – kiểm tra app tDesKit trên TV là bản mới."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2805
+#: src/tdk_tvcore.pas:2815
 msgid "Máy ở địa chỉ này không phải TV đang mở tDesKit."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2968
+#: src/tdk_tvcore.pas:2978
 msgid "TV vào trễ: mã tham gia không còn đúng. Bấm chiếu lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2969
+#: src/tdk_tvcore.pas:2979
 msgid "Máy này đang khóa địa chỉ của TV vì nhập sai mã nhiều lần – chờ ít phút."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2970
+#: src/tdk_tvcore.pas:2980
 msgid "TV nối tới một máy khác, không phải máy này – kiểm tra địa chỉ mạng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2971
+#: src/tdk_tvcore.pas:2981
 msgid "TV không giải mã được cỡ hình này – dừng trình chiếu rồi bấm Chiếu lên TV lại để tDesKit thu nhỏ cho vừa."
 msgstr ""
 
-#: src/tdk_tvcore.pas:2973
+#: src/tdk_tvcore.pas:2983
 msgid "TV không nối ngược được về máy này. Cho phép tDesKit qua tường lửa Windows (mạng Riêng tư) và kiểm tra hai máy cùng mạng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3043
+#: src/tdk_tvcore.pas:3053
 msgid "TV đã thoát khỏi màn hình trình chiếu."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3053
+#: src/tdk_tvcore.pas:3063
 msgid "Tệp APK không mới hơn bản đang chạy trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3054
+#: src/tdk_tvcore.pas:3064
 msgid "Tệp này không phải app tDesKit cho Android TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3055
+#: src/tdk_tvcore.pas:3065
 msgid "Tệp APK ký bằng khóa khác với bản trên TV nên không cập nhật đè được – chỉ dùng bản phát hành chính thức."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3056
+#: src/tdk_tvcore.pas:3066
 msgid "Tệp APK bị hỏng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3057
+#: src/tdk_tvcore.pas:3067
 msgid "TV đang cập nhật – chờ xong rồi thử lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3058
+#: src/tdk_tvcore.pas:3068
 msgid "Việc cài đã bị hủy trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3059
+#: src/tdk_tvcore.pas:3069
 msgid "TV chặn cài ứng dụng. Trên TV, cho phép tDesKit cài ứng dụng không rõ nguồn gốc rồi thử lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3062
+#: src/tdk_tvcore.pas:3072
 msgid "TV không cài được bản mới."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3213
+#: src/tdk_tvcore.pas:3223
 msgid "Chưa tải được thông tin bản mới của app TV (chưa có bản phát hành, hoặc máy này không vào được github.com)."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3237
+#: src/tdk_tvcore.pas:3247
 msgid "Thông tin bản mới của app TV không đúng dạng."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3247
+#: src/tdk_tvcore.pas:3257
 msgid "Tải bản mới của app TV không trọn vẹn – thử lại."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3257
+#: src/tdk_tvcore.pas:3267
 msgid "TV đang hỏi việc cài bản mới – dùng remote làm theo hộp thoại trên TV."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3259
+#: src/tdk_tvcore.pas:3269
 msgid "Đã cập nhật app trên TV: %s → %s."
 msgstr ""
 
-#: src/tdk_tvcore.pas:3261
+#: src/tdk_tvcore.pas:3271
 msgid "TV đã nhận bản mới và đang cài. Cài xong, mở lại app tDesKit trên TV nếu nó chưa tự mở."
 msgstr ""
 
@@ -4358,7 +4378,7 @@ msgstr ""
 msgid "Gọi số thứ tự"
 msgstr ""
 
-#: src/tdk_tvlive.pas:665 src/tdk_tvwidget.pas:1572
+#: src/tdk_tvlive.pas:665 src/tdk_tvwidget.pas:1574
 msgid "Bảng tỉ số"
 msgstr ""
 
@@ -4510,99 +4530,99 @@ msgstr ""
 msgid "Tuyết rơi"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1540
+#: src/tdk_tvwidget.pas:1542
 msgid "Tối giản"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1541
+#: src/tdk_tvwidget.pas:1543
 msgid "Lễ tân"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1542
+#: src/tdk_tvwidget.pas:1544
 msgid "Phòng họp"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1543
+#: src/tdk_tvwidget.pas:1545
 msgid "Văn phòng"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1544
+#: src/tdk_tvwidget.pas:1546
 msgid "Cửa hàng"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1545
+#: src/tdk_tvwidget.pas:1547
 msgid "Gia đình"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1546
+#: src/tdk_tvwidget.pas:1548
 msgid "Khách sạn"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1547
+#: src/tdk_tvwidget.pas:1549
 msgid "Quán cà phê"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1548
+#: src/tdk_tvwidget.pas:1550
 msgid "Lớp học"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1549 src/tdk_tvwidget.pas:1565
+#: src/tdk_tvwidget.pas:1551 src/tdk_tvwidget.pas:1567
 msgid "Giờ thế giới"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1550 src/tdk_tvwidget.pas:1561
+#: src/tdk_tvwidget.pas:1552 src/tdk_tvwidget.pas:1563
 msgid "Lịch vạn niên"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1551
+#: src/tdk_tvwidget.pas:1553
 msgid "Di chuyển (TV OLED)"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1558
+#: src/tdk_tvwidget.pas:1560
 msgid "Lời chào khách"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1559
+#: src/tdk_tvwidget.pas:1561
 msgid "Lịch tháng"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1560
+#: src/tdk_tvwidget.pas:1562
 msgid "Lịch tuần"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1563
+#: src/tdk_tvwidget.pas:1565
 msgid "Ngày lễ sắp tới"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1564
+#: src/tdk_tvwidget.pas:1566
 msgid "Trích dẫn"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1566
+#: src/tdk_tvwidget.pas:1568
 msgid "QR kết nối Wi-Fi"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1567
+#: src/tdk_tvwidget.pas:1569
 msgid "Sinh nhật nhân viên"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1568
+#: src/tdk_tvwidget.pas:1570
 msgid "Lịch phòng họp"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1569
+#: src/tdk_tvwidget.pas:1571
 msgid "QR chuyển khoản"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1570
+#: src/tdk_tvwidget.pas:1572
 msgid "Tỷ giá, giá vàng"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1573
+#: src/tdk_tvwidget.pas:1575
 msgid "QR gửi lời chúc"
 msgstr ""
 
-#: src/tdk_tvwidget.pas:1574
+#: src/tdk_tvwidget.pas:1576
 msgid "Số đang gọi"
 msgstr ""
 

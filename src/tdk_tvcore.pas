@@ -105,6 +105,8 @@ type
     function HasBox(const Id: string): Boolean;
     function BoxCount: Integer;
     procedure SetBox(const Id: string; X, Y, Pct: Integer);
+    { chỗ tự đặt của một ô; nil = để tự động }
+    function Box(const Id: string): TJSONObject;
     procedure DelBox(const Id: string);         // '' = tất cả
     function WidgetVideo: Boolean;              // widget Video đang hiện
     procedure ApplyPreset(I: Integer);
@@ -1540,7 +1542,7 @@ begin
       begin
         t := TJSONObject(TJSONArray(d)[i]);
         s := t.Get('id', '');
-        ok := (s = 'weather') or (AnsiIndexStr(s, TV_WIDGETS) >= 0);
+        ok := (s = 'weather') or (s = 'qr') or (AnsiIndexStr(s, TV_WIDGETS) >= 0);
         for k := 0 to b.Count - 1 do
           ok := ok and (b.Objects[k].Strings['id'] <> s);
         if ok then
@@ -1651,13 +1653,19 @@ begin
   Result := FJson.Arrays['boxes'].Count;
 end;
 
-function TTvProfile.HasBox(const Id: string): Boolean;
+function TTvProfile.Box(const Id: string): TJSONObject;
 var
   i: Integer;
 begin
-  Result := False;
+  Result := nil;
   for i := 0 to BoxCount - 1 do
-    Result := Result or (FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id);
+    if FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id then
+      Result := FJson.Arrays['boxes'].Objects[i];
+end;
+
+function TTvProfile.HasBox(const Id: string): Boolean;
+begin
+  Result := Box(Id) <> nil;
 end;
 
 procedure TTvProfile.DelBox(const Id: string);
@@ -1814,7 +1822,9 @@ end;
 function TTvProfile.NeedVer: string;
 begin
   Result := '';
-  if HasLogo and (Int('logoSize') <> 100) or (Str('company') <> '') and ((Int('nameSize') <> 100) or Bool('nameOwn')) or
+  if HasBox('qr') and (QrText <> '') or (Str('layout') = 'right') or (Str('layout') = 'clock') then
+    Result := '0.8.2'
+  else if HasLogo and (Int('logoSize') <> 100) or (Str('company') <> '') and ((Int('nameSize') <> 100) or Bool('nameOwn')) or
     (Str('slogan') <> '') and ((Int('sloganSize') <> 100) or Bool('sloganOwn')) then
     Result := '0.8.1'
   else if (BoxCount > 0) or WidgetVideo or HasLogo and ((Int('logoRound') > 0) or (Int('logoFade') > 0) or Bool('logoPlate')) then
@@ -3463,8 +3473,15 @@ begin
     a.Normalize;
     Chk(a.HasBox('month') and (a.Json.Arrays['boxes'].Objects[0].Integers['x'] = 1919) and (a.Json.Arrays['boxes'].Objects[0].Integers['y'] = 0) and
       (a.Json.Arrays['boxes'].Objects[0].Integers['s'] = 250) and (a.PresetIndex = -1) and (a.NeedVer = '0.8.0'), 'box');
+    a.SetStr('qr', 'link');
+    a.SetStr('qrLink', 'https://tinsoftware.net');
+    a.SetBox('qr', 40, 50, 160);
+    a.Normalize;
+    Chk(a.HasBox('qr') and (a.NeedVer = '0.8.2'), 'box qr');
     a.DelBox('');
     Chk(a.BoxCount = 0, 'box clear');
+    a.SetStr('qr', 'none');
+    a.SetStr('qrLink', '');
     a.SetStr('color1', '#112233');
     was := a.Json.AsJSON;
     a.SetOccasion('tet');
