@@ -719,13 +719,54 @@ var
     C.Font.Quality := fqAntialiased;
   end;
 
+  { chiều cao dòng và đường chân chữ như TextView trên TV: theo bảng hhea của phông. Windows lấy số usWin – với Chakra Petch
+    cao hơn 40% nên các dòng giãn ra và lệch xuống so với TV. Gọi sau SetFont }
+  procedure TvLine(C: TCanvas; const It: TItem; out LineH, Up: Integer);
+  var
+    px, asc, desc: Integer;
+    a, d: Double;
+    tm: TLCLTextMetric;
+    st: string;
+  begin
+    st := IfThen(It.Face <> '', It.Face, FProf.Str('font'));
+    if st = 'round' then   {noi18n}
+    begin a := 1; d := 0.25; end
+    else if It.Head and (st = 'serif') then   {noi18n}
+    begin a := 1.082; d := 0.251; end
+    else if It.Head and (st = 'hand') then   {noi18n}
+    begin a := 0.92; d := 0.28; end
+    else if It.Head and (st = 'poster') then   {noi18n}
+    begin a := 1.176; d := 0.329; end
+    else if (st = 'modern') or (st = 'serif') or (st = 'hand') or (st = 'poster') then   {noi18n}
+    begin a := 1; d := 0.265; end
+    else if It.Head then
+    begin a := 0.992; d := 0.308; end
+    else
+    begin a := 0.999; d := 0.201; end;
+    px := Abs(C.Font.Height);
+    asc := Round(a * px);
+    desc := Round(d * px);
+    LineH := asc + desc;
+    Up := 0;
+    if C.GetTextMetrics(tm) then
+      Up := tm.Ascender - asc;
+  end;
+
+  procedure TextAt(C: TCanvas; const It: TItem; DY: Integer);
+  var
+    lh, up: Integer;
+  begin
+    TvLine(C, It, lh, up);
+    C.TextOut(It.X, It.Y - up + DY, It.T);
+  end;
+
   { thêm chữ trong ô rộng BW bắt đầu ở X; Al 0 trái, 1 giữa, 2 phải; tự xuống dòng, quá MaxL dòng thì "…". Trả về Y kế tiếp }
   function AddText(const T: string; Head, Bold: Boolean; Px: Integer; Col: TColor; Al, X, BW, Y, MaxL: Integer;
     Spacing: Double = 1; Shade: Boolean = True; const AFace: string = ''): Integer;
   var
     it: TItem;
     rest, ln, wd: string;
-    n, q, tw, lh: Integer;
+    n, q, tw, lh, up: Integer;
   begin
     it.Kind := 't';
     it.Face := AFace;
@@ -736,7 +777,7 @@ var
     it.Col := Col;
     it.Img.Px := nil;
     SetFont(FBmp.Canvas, it);
-    lh := FBmp.Canvas.TextHeight('Ậg');   {noi18n}
+    TvLine(FBmp.Canvas, it, lh, up);
     rest := Trim(StringReplace(StringReplace(T, #13, '', [rfReplaceAll]), #10, ' ', [rfReplaceAll]));
     n := 0;
     while (rest <> '') and (n < MaxL) do
@@ -1580,7 +1621,7 @@ begin
     if (its[i].Kind = 't') and its[i].Shade then
     begin
       SetFont(FMask.Canvas, its[i]);
-      FMask.Canvas.TextOut(its[i].X, its[i].Y + Max(1, U(2)), its[i].T);
+      TextAt(FMask.Canvas, its[i], Max(1, U(2)));
     end;
   mask := nil;
   SetLength(mask, W * H);
@@ -1609,7 +1650,7 @@ begin
     begin
       SetFont(FBmp.Canvas, its[i]);
       FBmp.Canvas.Font.Color := its[i].Col;
-      FBmp.Canvas.TextOut(its[i].X, its[i].Y, its[i].T);
+      TextAt(FBmp.Canvas, its[i], 0);
     end
     else if its[i].Kind = 'w' then
       DrawIcon(FBmp.Canvas, 'cloud-sun', 'W', its[i].X, its[i].Y, its[i].IW);
