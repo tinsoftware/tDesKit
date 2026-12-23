@@ -196,7 +196,7 @@ type
     end;
     FSecs: array of TSecHead;  // tiêu đề tùy chỉnh từng widget
     FSec: Integer;             // nhóm đang dựng, -1 = ngoài nhóm
-    BLive: array[0..3] of TTdkButton;
+    BLive: array[0..4] of TTdkButton;
     FBinds: array of record
       C: TControl;
       Key: string;
@@ -279,6 +279,7 @@ type
     procedure LoadApps;
     procedure AppsClick(Sender: TObject);
     procedure WorkApps;
+    procedure AppsOffClick(Sender: TObject);
     procedure AppsDone(Ok: Boolean; const Err: string);
     function GrabApps(out Err: string): Boolean;
     procedure AppCheck(Sender: TObject);
@@ -373,7 +374,7 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, fpjson, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvlive;
+  StrUtils, DateUtils, fpjson, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive;
 
 const
   TAB_LAYOUT = 0;
@@ -2761,6 +2762,33 @@ begin
   StartJob(@WorkApps, _('Đang lấy danh sách app từ TV'), @AppsDone);
 end;
 
+procedure TTvView.AppsOffClick(Sender: TObject);
+var
+  L: TStringList;
+  ip: string;
+begin
+  if Busy then
+    Exit;
+  ip := Trim(EAddr.Text);
+  ip := Copy(ip, 1, Pos(':', ip + ':') - 1);
+  if Length(ip.Split(['.'])) <> 4 then
+  begin
+    Fail(_('Nhập địa chỉ TV ở khung Gửi sang TV trước, VD 192.168.1.20.'));
+    Exit;
+  end;
+  L := TStringList.Create;
+  try
+    if FileExists(AppsFile(P)) then
+    try
+      L.LoadFromFile(AppsFile(P));
+    except
+    end;
+    TvAppsDialog(ip, L);
+  finally
+    L.Free;
+  end;
+end;
+
 procedure TTvView.WorkApps;
 var
   e: string;
@@ -3370,8 +3398,9 @@ begin
   b := Row(rkDrop, S(44));
   LDrop := Cap(b, '', 0, 0, S(370), ClrDanger);
   LDrop.Height := S(40);
-  Section(['queue', 'timer', 'score', 'guest'], _('Số đang gọi, đếm giờ, tỉ số, lời chúc'), True);
-  b := Row(rkWid, S(84));
+  Section(['queue', 'timer', 'score', 'guest'], _('Gọi số, đếm giờ, tỉ số, vòng quay'), True);
+  b := Row(rkWid, S(124));
+  LiveBtn(b, 4, '', _('Vòng quay'), 'sparkles', 0, 0, S(80));
   LiveBtn(b, 0, 'queue', _('Gọi số'), 'bell', 2, 0, 0);
   LiveBtn(b, 1, 'timer', _('Đếm giờ'), 'clock', 3, S(190), 0);
   LiveBtn(b, 2, 'score', _('Tỉ số'), 'gauge', 4, 0, S(40));
@@ -3580,6 +3609,12 @@ begin
   WrapBox(LstApps);
   BtnAppUp := MkBtn(b, _('Đưa lên trước'), 'arrow-up', bkLight, @AppUpClick);
   BtnAppUp.SetBounds(0, S(186), BtnAppUp.Width, BtnAppUp.Height);
+  RowHead(_('Dọn app trên TV'), 'list-checks');
+  b := Row(rkAlways, S(118));
+  Cap(b, _('Tắt app không dùng cho TV nhẹ và gọn hơn. Không xóa gì, bật lại lúc nào cũng được. TV cần đang bật Gỡ lỗi như lúc cài app.'), 0, 0, S(370),
+    ClrMuted).Height := S(74);
+  bt := MkBtn(b, _('Tắt app không dùng…'), 'power', bkLight, @AppsOffClick);
+  bt.SetBounds(0, S(78), bt.Width, bt.Height);
 end;
 
 procedure TTvView.BuildRight;
@@ -3732,7 +3767,7 @@ begin
     h.Invalidate;
   end;
   for i := 0 to High(BLive) do
-    BLive[i].Enabled := P.HasWidget(BLive[i].Hint);
+    BLive[i].Enabled := (BLive[i].Hint = '') or P.HasWidget(BLive[i].Hint);
   for i := 0 to High(FRows) do
   begin
     case FRows[i].Kind of

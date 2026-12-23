@@ -19,10 +19,10 @@ uses
   tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb;
 
 const
-  CMDS: array[0..25] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..28] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
-    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-selftest');
+    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
 
 var
   StopFlag: Boolean = False;
@@ -137,6 +137,7 @@ begin
   WriteLn(_('Màn hình TV (tTVKit):'));
   WriteLn('  --tv-check <hồ sơ.zip>       ', _('kiểm tra hồ sơ và in tóm tắt'));   {noi18n}
   WriteLn('  --tv-send <hồ sơ.zip> --tv <IP[:cổng]> --pin <6 số> [--preview]   --tv-get <hồ sơ.zip> --tv <IP> --pin <6 số>');   {noi18n}
+  WriteLn('  --tv-apps <IP>   --tv-app-off | --tv-app-on <IP> <tên gói>');   {noi18n}
   WriteLn('  --tv-scan   --tv-install <IP[:cổng]> [--apk tệp.apk] [--pair-port cổng --code 6 số]');   {noi18n}
   WriteLn('  --tv-update [tệp.apk] --tv <IP[:cổng]> [--pin <6 số>]');   {noi18n}
   WriteLn;
@@ -978,6 +979,46 @@ begin
   end;
 end;
 
+{ app trên TV: liệt kê, tắt, bật lại }
+function CmdTvApps(const Cmd: string): Integer;
+var
+  t: TTvApps;
+  a: TTvApp;
+  ip: string;
+  p: Integer;
+begin
+  Result := 1;
+  ip := Pos1(1);
+  p := Pos(':', ip + ':');
+  t := TTvApps.Create;
+  try
+    t.Ip := Copy(ip, 1, p - 1);
+    t.Port := StrToIntDef(Copy(ip, p + 1, 9), 0);
+    t.Load;
+    if (t.Err = '') and (Cmd <> '--tv-apps') then
+    begin
+      t.Pick := Pos1(2);
+      t.PickOff := Cmd = '--tv-app-off';
+      for a in t.List do
+        if (a.Id = t.Pick) and a.Lock then
+          t.Err := _('TV cần app này nên không cho tắt.');
+      if t.Err = '' then
+        t.Change;
+    end;
+    t.Close;
+    if t.Err <> '' then
+    begin
+      WriteLn(StdErr, t.Err);
+      Exit;
+    end;
+    for a in t.List do
+      WriteLn(IfThen(a.Lock, 'lock', IfThen(a.Off, 'off', 'on')), #9, IfThen(a.Sys, 'sys', 'own'), #9, a.Id, #9, a.Name);
+    Result := 0;
+  finally
+    t.Free;
+  end;
+end;
+
 { hồ sơ tTVKit: --tv-check | --tv-send | --tv-get }
 function CmdTv(const Cmd: string): Integer;
 var
@@ -1067,11 +1108,17 @@ begin
   else if a = '--screens' then Result := CmdScreens
   else if a = '--tv-scan' then Result := CmdTvScan
   else if a = '--tv-install' then Result := CmdTvInstall
+  else if (a = '--tv-apps') or (a = '--tv-app-off') or (a = '--tv-app-on') then Result := CmdTvApps(a)
   else if a = '--tv-update' then Result := CmdTvUpdate
   else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
   else if a = '--tv-selftest' then
   begin
     e1 := TvSelfTest(Pos1(1), Pos1(2), Pos1(3));
+    // app TV cần thì phải khóa, app xem phim thì không; tên gói lạ không được lọt vào lệnh chạy trên TV
+    if not (TvAppLocked('com.android.tv.settings') and TvAppLocked('com.google.android.apps.tv.launcherx') and TvAppLocked('com.google.android.gms') and
+      TvAppLocked('com.android.vending') and TvAppLocked('com.google.android.inputmethod.latin') and not TvAppLocked('com.netflix.ninja') and
+      not TvAppLocked('com.google.android.youtube.tv') and TvAppIdOk('com.netflix.ninja') and not TvAppIdOk('a.b;reboot') and not TvAppIdOk('a.b c')) then
+      e1 := e1 + ' tvapps';   {noi18n}
     if e1 = '' then
       WriteLn('tv OK')   {noi18n}
     else

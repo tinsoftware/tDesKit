@@ -29,6 +29,8 @@ function TvWho(const Ip: string; var F: TTvFound): Boolean;
 { mã nhận diện TV suy từ khóa ghép – khớp WebServer.idOf của app TV }
 function TvIdOf(const Token: string): string;
 function LanIp(const Ip: string): Boolean;
+{ cổng có mở không (chờ tối đa WAIT_MS) }
+function OpenPort(const Ip: string; Port: Integer): Boolean;
 
 implementation
 

@@ -13,7 +13,7 @@ procedure TvLiveDialog(const Addr, Pin: string; out SoldMenu: string; StartTab: 
 implementation
 
 uses
-  Classes, SysUtils, Math, StrUtils, Types, Controls, Forms, Graphics, ExtCtrls, StdCtrls, Dialogs, Clipbrd, SyncObjs, fpjson,
+  Classes, SysUtils, Math, StrUtils, Types, LCLType, LCLIntf, Controls, Forms, Graphics, ExtCtrls, StdCtrls, Dialogs, Clipbrd, SyncObjs, fpjson,
   tdk_ui, tdk_field, tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_tvcore, tdk_tv;
 
 type
@@ -108,6 +108,7 @@ type
     procedure BuildScore(B: TWinControl);
     procedure BuildMenu(B: TWinControl);
     procedure Op(const AOp: string; const A: array of const);
+    procedure FitState;
     procedure TabChange(Sender: TObject);
     procedure Tick(Sender: TObject);
     procedure Refresh_;
@@ -645,7 +646,7 @@ begin
   BtnClose.Left := ClientWidth - S(16) - BtnClose.Width;
   BtnHome := Btn(Bot, _('Về màn hình tTVKit'), 'tv', bkLight, @HomeClick, 0, S(11));
   BtnHome.Left := BtnClose.Left - S(8) - BtnHome.Width;
-  LState := Lab(Bot, _('Đang nối với TV…'), S(16), S(9), BtnHome.Left - S(28), S(40), ClrMuted);
+  LState := Lab(Bot, _('Đang nối với TV…'), S(16), S(8), BtnHome.Left - S(28), S(40), ClrMuted);
   LState.Layout := tlCenter;
 
   Tabs := TSideTabs.Create(Self);
@@ -725,6 +726,27 @@ begin
   finally
     o.Free;
   end;
+end;
+
+{ dòng trạng thái dài (báo lỗi nối TV) thì khung đáy cao thêm cho đủ chữ }
+procedure TTvLiveForm.FitState;
+var
+  r: TRect;
+  i, h: Integer;
+begin
+  r := Rect(0, 0, LState.Width, 0);
+  Canvas.Font := LState.Font;
+  DrawText(Canvas.Handle, PChar(LState.Caption), Length(LState.Caption), r, DT_CALCRECT or DT_WORDBREAK or DT_NOPREFIX);
+  h := Max(S(56), r.Bottom + S(20));
+  LState.Height := h - S(16);
+  if h = Bot.Height then
+    Exit;
+  // còn chỗ thì cửa sổ cao thêm, nội dung phía trên giữ nguyên
+  ClientHeight := Min(ClientHeight + h - Bot.Height, Max(ClientHeight, Screen.WorkAreaHeight - S(40)));
+  Bot.Height := h;
+  Tabs.Height := ClientHeight - h;
+  for i := 0 to High(Pages) do
+    Pages[i].Height := ClientHeight - h;
 end;
 
 procedure TTvLiveForm.TabChange(Sender: TObject);
@@ -812,6 +834,7 @@ begin
     LState.Caption := _('TV đang ở màn hình tTVKit.')
   else
     LState.Caption := Format(_('TV đang chiếu kín: %s.'), [FCaps[Max(0, AnsiIndexStr(St.Get('mode', ''), MODES))]]);
+  FitState;
 end;
 
 { chỉ thay khi khác, để danh sách không giật và giữ chỗ đang cuộn }

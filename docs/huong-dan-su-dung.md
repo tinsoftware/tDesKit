@@ -198,7 +198,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 **Sự kiện trên TV** – bấm **Sự kiện** trên thanh công cụ khi app tDesKit đang mở trên TV đã ghép. Mọi thứ bấm ở đây TV đổi ngay, không cần gửi lại hồ sơ.
 **Chiếu kín màn hình TV** cho cả màn hình; **Về màn hình tTVKit** để quay lại.
 
-- Thẻ **Widget** liệt kê tùy chỉnh của mọi widget: đang bật thì mở sẵn (bấm tiêu đề để thu gọn), chưa bật thì chữ mờ, bấm vào là bật. Nhóm *Số đang gọi, đếm giờ, tỉ số, lời chúc* có nút mở thẳng phần điều khiển tương ứng.
+- Thẻ **Widget** liệt kê tùy chỉnh của mọi widget: đang bật thì mở sẵn (bấm tiêu đề để thu gọn), chưa bật thì chữ mờ, bấm vào là bật. Nhóm *Gọi số, đếm giờ, tỉ số, vòng quay* có nút mở thẳng phần điều khiển tương ứng.
 - **Vòng quay may mắn:** dán danh sách tên hoặc phần thưởng, ghi giải đang quay, bấm **Quay** (hoặc **OK** trên remote). Bật *Quay số thay cho tên* để quay số.
   Người trúng được bỏ khỏi vòng quay và lưu vào danh sách; **Chép** để dán sang Excel.
 - **Khách gửi:** bật *Nhận lời chúc*, khách vào cùng Wi-Fi với TV, quét mã QR rồi gửi chữ và ảnh, không cần cài app. Lời chúc chờ bạn bấm **Cho hiện**.
@@ -229,6 +229,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Thực đơn, bảng giá** (thẻ Bố cục, cách bày *Thực đơn, bảng giá*): mỗi dòng một món, VD `Cà phê sữa | 25.000`; dòng kết thúc bằng dấu `:` là tên nhóm. Nhiều món thì TV tự lật trang.
 - **Lịch phát:** bật **Tới dịp lễ thì tự đổi mẫu** để Tết, Giáng sinh… tự hiện rồi tự về; hoặc thêm lịch riêng, VD 06:00–10:00 hiện thực đơn, chiều hiện video. Dòng trên được ưu tiên.
   Lịch chỉ đổi thứ đang hiện, màn hình bạn đã soạn vẫn giữ nguyên.
+- **Tắt app không dùng trên TV** (thẻ App trên TV › *Dọn app trên TV*): app liệt kê app trên TV đang nhập ở khung Gửi sang TV; bấm vào một app để tắt hoặc bật lại. App tắt không chạy và không hiện trên TV, dữ liệu còn nguyên. App TV cần để hoạt động thì bị khóa sẵn. TV phải đang bật Gỡ lỗi như lúc cài app; hãng TV có thể chặn tắt app của họ, và quảng cáo gắn sẵn trong màn hình chính có thể vẫn còn.
 - **Logo** (thẻ Thương hiệu): tăng giảm cỡ từ 50 đến 200 % (app trên TV từ bản **0.8.1**), bo tròn góc, làm mờ theo %, thêm nền trắng phía sau khi logo khó đọc trên ảnh nền. Cần app trên TV từ bản **0.8.0**.
 - **Chữ của tên công ty và câu giới thiệu** (thẻ Thương hiệu): mỗi dòng chỉnh cỡ từ 50 đến 200 %; bật *Dùng phông, màu riêng* để chọn phông và màu khác bộ chung ở thẻ Chữ, màu. Cần app trên TV từ bản **0.8.1**.
 - **Phông chữ, màu sắc:** 6 bộ phông có đủ dấu tiếng Việt, 10 bộ màu có sẵn, hoặc tự chọn màu chữ, màu đồng hồ, màu nhấn.

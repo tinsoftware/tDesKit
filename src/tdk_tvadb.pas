@@ -48,7 +48,33 @@ type
     procedure Close;
   end;
 
+  TTvApp = record
+    Id, Name: string;          // Name '' = chưa biết tên, chỉ có tên gói
+    Off: Boolean;              // đang tắt
+    Lock: Boolean;             // TV cần app này – không cho tắt
+    Sys: Boolean;              // app đi kèm TV
+  end;
+  TTvAppList = array of TTvApp;
+
+  { tắt / bật lại app trên TV (không xóa). Dùng chung cách nối và chờ Cho phép của phần cài }
+  TTvApps = class(TTvInstall)
+  private
+    function OpenTv: Boolean;
+  public
+    List: TTvAppList;
+    Pick: string;              // app cần đổi
+    PickOff: Boolean;
+    procedure Load;
+    procedure Change;
+  end;
+
 function AdbReady: Boolean;
+{ app hệ thống mà tắt đi thì TV có thể không dùng được, hoặc mất đường bật lại }
+function TvAppLocked(const Id: string): Boolean;
+{ tên của các app hay gặp; '' = không biết }
+function TvAppName(const Id: string): string;
+{ tên gói hợp lệ – không cho ký tự lạ lọt vào lệnh chạy trên TV }
+function TvAppIdOk(const Id: string): Boolean;
 
 implementation
 
@@ -292,6 +318,218 @@ begin
   while not FStop and Paired and (GetTickCount64 - t0 < 45000) and not TvWho(Ip, f) do
     Sleep(1500);
   SaveTvAddr(Ip, IfThen(f.Name <> '', f.Name, Model));
+end;
+
+{ ───────── tắt / bật app ───────── }
+
+function TvAppIdOk(const Id: string): Boolean;
+var
+  c: Char;
+begin
+  Result := (Length(Id) in [3..200]) and (Pos('.', Id) > 1) and (Id[1] in ['a'..'z', 'A'..'Z']);
+  for c in Id do
+    Result := Result and (c in ['a'..'z', 'A'..'Z', '0'..'9', '_', '.']);
+end;
+
+function TvAppLocked(const Id: string): Boolean;
+const
+  // đứng đầu tên gói
+  HEAD: array[0..9] of string = ('com.android.', 'android.', 'net.tinsoftware.', 'com.google.android.gms', 'com.google.android.gsf', 'com.google.android.tv.',
+    'com.google.android.ext.', 'com.google.android.inputmethod', 'com.google.android.networkstack', 'com.google.android.modulemetadata');
+  // nằm trong tên gói
+  PART: array[0..21] of string = ('launcher', 'settings', 'systemui', 'inputmethod', 'keyboard', '.ime', 'provider', 'setupwizard', 'provision', 'packageinstaller',
+    'permission', 'webview', 'bluetooth', 'remote', 'tvinput', '.input', 'livetv', '.hdmi', 'update', '.ota', 'factory', 'overlay');
+var
+  s, l: string;
+begin
+  l := LowerCase(Id);
+  if (l = 'android') or (l = 'com.android.vending') then
+    Exit(True);
+  // trình duyệt, app mẫu đi kèm: tắt được
+  if (l = 'com.android.chrome') or (l = 'com.android.browser') then
+    Exit(False);
+  for s in HEAD do
+    if StartsStr(s, l) then
+      Exit(True);
+  for s in PART do
+    if Pos(s, l) > 0 then
+      Exit(True);
+  Result := False;
+end;
+
+function TvAppName(const Id: string): string;
+const
+  N: array[0..19, 0..1] of string = (
+    ('com.google.android.youtube.tv', 'YouTube'), ('com.google.android.youtube.tvmusic', 'YouTube Music'), ('com.google.android.youtube.tvkids', 'YouTube Kids'),
+    ('com.netflix.ninja', 'Netflix'), ('com.amazon.amazonvideo.livingroom', 'Prime Video'), ('com.disney.disneyplus', 'Disney+'),
+    ('com.apple.atve.androidtv.appletv', 'Apple TV'), ('com.spotify.tv.android', 'Spotify'), ('com.google.android.videos', 'Google TV'),
+    ('com.google.android.play.games', 'Google Play Games'), ('com.android.vending', 'Google Play'), ('tv.twitch.android.app', 'Twitch'),
+    ('com.plexapp.android', 'Plex'), ('org.videolan.vlc', 'VLC'), ('org.xbmc.kodi', 'Kodi'), ('com.android.chrome', 'Chrome'),
+    ('com.fplay.activity', 'FPT Play'), ('net.tinsoftware.tdeskit', 'tDesKit'),
+    ('com.google.android.apps.mediashell', 'Chromecast built-in'), ('com.google.android.katniss', 'Google Assistant'));   {noi18n}
+var
+  i: Integer;
+begin
+  for i := 0 to High(N) do
+    if N[i, 0] = Id then
+      Exit(N[i, 1]);
+  if Id = 'com.google.android.tvrecommendations' then
+    Exit(_('Hàng đề xuất trên màn hình chính'));
+  Result := '';
+end;
+
+{ dòng "package:…" hoặc "gói/màn hình" → tên gói }
+function IdsIn(const A: string): TStringArray;
+var
+  o, ln: string;
+begin
+  Result := nil;
+  for ln in A.Split([#10]) do
+  begin
+    o := Trim(ln);
+    if StartsStr('package:', o) then
+      Delete(o, 1, 8);
+    if Pos('/', o) > 0 then
+      o := Copy(o, 1, Pos('/', o) - 1);
+    if TvAppIdOk(o) and (IndexStr(o, Result) < 0) then
+      Insert(o, Result, Length(Result));
+  end;
+end;
+
+{ nối TV; cổng lạ (gỡ lỗi không dây, đã ghép lúc cài) thì hỏi mDNS }
+function TTvApps.OpenTv: Boolean;
+var
+  o, l: string;
+begin
+  Result := False;
+  FStop := False;
+  Err := '';
+  Wait := twNone;
+  PairCode := '';
+  if not AdbReady and not InstallAdb(Err) or FStop then
+    Exit;
+  Adb(['start-server'], o, 15000);
+  if Port <= 0 then
+  begin
+    Port := 5555;
+    if not OpenPort(Ip, 5555) then
+    begin
+      Sleep(1200);
+      if Adb(['mdns', 'services'], o, 8000) then
+        for l in o.Split([#10]) do
+          if (Pos('_adb-tls-connect._tcp', l) > 0) and (Pos(Ip + ':', l) > 0) then
+            Port := StrToIntDef(Trim(Copy(l, Pos(Ip + ':', l) + Length(Ip) + 1, 6)), Port);
+    end;
+  end;
+  if State <> 'device' then
+    Result := Connect
+  else
+    Result := True;
+end;
+
+procedure TTvApps.Load;
+const
+  Q = 'cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.';   {noi18n}
+var
+  own, off, must: TStringArray;
+  o, id: string;
+  a: TTvApp;
+  j: Integer;
+  r: TTvAppList;
+
+  { phần giữa "@tên" và dấu @ kế tiếp }
+  function Part(const N: string): string;
+  var
+    k: Integer;
+  begin
+    k := Pos('@' + N, o) + Length(N) + 1;
+    Result := Copy(o, k, PosEx('@', o, k) - k);
+  end;
+
+  procedure Put(const AId: string; ASys: Boolean);
+  var
+    k: Integer;
+  begin
+    for k := 0 to High(r) do
+      if r[k].Id = AId then
+        Exit;
+    a := Default(TTvApp);
+    a.Id := AId;
+    a.Name := TvAppName(AId);
+    a.Sys := ASys;
+    a.Off := IndexStr(AId, off) >= 0;
+    // app tự cài không nằm trong nhóm hệ thống: chỉ khóa khi đang giữ vai trò (màn hình chính, bàn phím) hoặc là app này
+    a.Lock := (IndexStr(AId, must) >= 0) or StartsStr('net.tinsoftware.', AId) or ASys and TvAppLocked(AId);
+    if a.Lock and a.Off then
+      a.Lock := False;         // đang tắt thì luôn cho bật lại
+    Insert(a, r, Length(r));
+  end;
+
+begin
+  r := nil;
+  if not OpenTv then
+    Exit;
+  FSerial := Ip + ':' + IntToStr(Port);
+  // hỏi một lượt: TV yếu mất vài giây cho mỗi lệnh
+  if not Shell('echo @own; pm list packages -3; echo @off; pm list packages -d; echo @ui; ' + Q + 'LEANBACK_LAUNCHER; ' + Q + 'LAUNCHER; ' +   {noi18n}
+    'echo @must; cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME; ' +   {noi18n}
+    'settings get secure default_input_method; settings get secure enabled_accessibility_services | tr : "\n"; ' +   {noi18n}
+    'echo @more; pm list packages com.google.android.tvrecommendations; echo @end', o, 90000) or (Pos('@end', o) = 0) then   {noi18n}
+  begin
+    if not FStop then
+      Err := _('Chưa đọc được danh sách app từ TV. Bấm Lấy lại danh sách để thử lần nữa.');
+    Exit;
+  end;
+  own := IdsIn(Part('own'));
+  off := IdsIn(Part('off'));
+  must := IdsIn(Part('must'));
+  for id in own do
+    Put(id, False);
+  for id in IdsIn(Part('ui')) do
+    Put(id, True);
+  for id in off do
+    Put(id, True);
+  for id in IdsIn(Part('more')) do
+    Put(id, True);
+  if FStop then
+    Exit;
+  // app tự cài trước, rồi app kèm TV, app bị khóa cuối
+  List := nil;
+  for j := 0 to 2 do
+    for a in r do
+      if IfThen(a.Lock, 2, Ord(a.Sys)) = j then
+        Insert(a, List, Length(List));
+end;
+
+procedure TTvApps.Change;
+var
+  o: string;
+  off: TStringArray;
+  i: Integer;
+  ok: Boolean;
+begin
+  Err := '';
+  for i := 0 to High(List) do
+    if (List[i].Id = Pick) and List[i].Lock then
+      Exit;
+  if not TvAppIdOk(Pick) or not OpenTv then
+    Exit;
+  FSerial := Ip + ':' + IntToStr(Port);
+  // tin vào trạng thái thật trên TV, không tin câu trả lời của lệnh
+  ok := Shell(IfThen(PickOff, 'pm disable-user --user 0 ', 'pm enable --user 0 ') + Pick + ' 2>&1; echo @off; pm list packages -d; echo @end', o, 90000) and   {noi18n}
+    (Pos('@end', o) > 0);
+  off := IdsIn(Copy(o, Pos('@off', o) + 4, MaxInt));
+  if not ok or ((IndexStr(Pick, off) >= 0) <> PickOff) then
+  begin
+    if FStop then
+      Exit;
+    Err := IfThen(PickOff, _('TV không cho tắt app này (hãng TV đã khóa).'), _('TV không bật lại được app này. Thử trong Cài đặt › Ứng dụng trên TV.')) +
+      LineEnding + Copy(Trim(Copy(o, 1, Pos('@off', o + '@off') - 1)), 1, 300);
+    Exit;
+  end;
+  for i := 0 to High(List) do
+    if List[i].Id = Pick then
+      List[i].Off := PickOff;
 end;
 
 procedure TTvInstall.Run;

@@ -212,7 +212,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 **TV events** – click **Events** in the toolbar while the tDesKit app is open on a paired TV. Everything here takes effect on the TV at once, without sending the profile again.
 **Show full screen on TV** uses the whole screen; **Back to tTVKit screen** returns.
 
-- The **Widget** tab lists the settings of every widget: the ones in use are open (click a title to fold it), the others are dimmed and turn on when clicked. The *Now serving, timer, score, wishes* group has buttons that open the matching controls.
+- The **Widget** tab lists the settings of every widget: the ones in use are open (click a title to fold it), the others are dimmed and turn on when clicked. The *Queue, timer, score, lucky wheel* group has buttons that open the matching controls.
 - **Lucky wheel:** paste names or prizes, type the current prize, click **Spin** (or press **OK** on the remote). Turn on *Draw numbers instead of names* for a number draw.
   Winners leave the wheel and go into a list; **Copy** puts it on the clipboard for Excel.
 - **Guests:** turn on *Accept messages*. Guests on the same Wi-Fi as the TV scan the QR code and send text and photos, no app needed. Messages wait until you click **Approve**.
@@ -244,6 +244,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 - **Menu, price list** (Layout tab): one item per line, e.g. `Iced coffee | 25.000`; a line ending in `:` is a group name. Long menus turn pages by themselves.
 - **Schedule:** turn on automatic holiday templates so Tet, Christmas and others appear and go away by themselves, or add your own rules, e.g. the menu from 06:00 to 10:00 and a video in the afternoon.
   Rules higher in the list win. A schedule only changes what is showing; the screen you designed stays as it is.
+- **Turn off unused TV apps** (Apps on the TV tab › *Tidy up TV apps*): lists the apps on the TV entered under Send to TV; click one to turn it off or back on. An app that is off does not run or show up on the TV, and its data is kept. Apps the TV needs are locked. Debugging must be on, as when installing the app; some brands block turning off their own apps, and ads built into the home screen may remain.
 - **Logo** (Brand tab): resize it from 50 to 200 % (TV app **0.8.1** or later), round the corners, fade it by a percentage, or put a white plate behind it when it is hard to read on a photo. Needs TV app **0.8.0** or later.
 - **Company name and tagline text** (Brand tab): size each line from 50 to 200 %; turn on *Use its own font and color* to override the shared font and color from the text tab. Needs TV app **0.8.1** or later.
 - **Fonts and colors:** 6 font sets with full Vietnamese support, 10 color themes, or pick your own text, clock and accent colors.
