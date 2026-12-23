@@ -16,13 +16,13 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb;
 
 const
-  CMDS: array[0..23] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..25] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
-    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-selftest');
+    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-selftest');
 
 var
   StopFlag: Boolean = False;
@@ -137,6 +137,7 @@ begin
   WriteLn(_('Màn hình TV (tTVKit):'));
   WriteLn('  --tv-check <hồ sơ.zip>       ', _('kiểm tra hồ sơ và in tóm tắt'));   {noi18n}
   WriteLn('  --tv-send <hồ sơ.zip> --tv <IP[:cổng]> --pin <6 số> [--preview]   --tv-get <hồ sơ.zip> --tv <IP> --pin <6 số>');   {noi18n}
+  WriteLn('  --tv-scan   --tv-install <IP[:cổng]> [--apk tệp.apk] [--pair-port cổng --code 6 số]');   {noi18n}
   WriteLn('  --tv-update [tệp.apk] --tv <IP[:cổng]> [--pin <6 số>]');   {noi18n}
   WriteLn;
   WriteLn(_('Khác:'));
@@ -879,6 +880,97 @@ begin
   end;
 end;
 
+{ dò TV trong mạng }
+function CmdTvScan: Integer;
+var
+  f: TTvFound;
+  t: TTvInstall;
+begin
+  t := TTvInstall.Create;
+  try
+    for f in t.Find(False) do
+      WriteLn(Format('%s'#9'%s'#9'adb=%d'#9'app=%s'#9'id=%s', [f.Ip, f.Name, f.AdbPort, f.AppVer, f.Id]));   {noi18n}
+    t.Close;
+  finally
+    t.Free;
+  end;
+  Result := 0;
+end;
+
+type
+  TInstThread = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    T: TTvInstall;
+  end;
+
+procedure TInstThread.Execute;
+begin
+  T.Run;
+end;
+
+function CmdTvInstall: Integer;
+const
+  N: array[TTvStep] of string = ('tool', 'apk', 'connect', 'install', 'grant', 'pair', 'done');
+var
+  t: TTvInstall;
+  h: TInstThread;
+  a: string;
+  p: Integer;
+  st: TTvStep;
+  wt: TTvWait;
+begin
+  a := Pos1(1);
+  p := Pos(':', a + ':');
+  t := TTvInstall.Create;
+  h := TInstThread.Create(True);
+  try
+    t.Ip := Copy(a, 1, p - 1);
+    t.Port := StrToIntDef(Copy(a, p + 1, 9), 5555);
+    t.ApkFile := Opt('--apk', '');
+    t.PairPort := StrToIntDef(Opt('--pair-port', ''), 0);
+    t.PairCode := Opt('--code', '');
+    h.T := t;
+    WriteLn(N[tsTool]);
+    Flush(Output);
+    st := tsTool;
+    wt := twNone;
+    h.Start;
+    while not h.Finished do
+    begin
+      if t.Step <> st then
+      begin
+        st := t.Step;
+        WriteLn(N[st]);
+        Flush(Output);
+      end;
+      if t.Wait <> wt then
+      begin
+        wt := t.Wait;
+        if wt = twAllow then
+        begin
+          WriteLn(_('Trên TV: tích "Luôn cho phép" rồi chọn Cho phép.'));
+          Flush(Output);
+        end;
+      end;
+      Sleep(100);
+    end;
+    h.WaitFor;
+    t.Close;
+    if t.Err <> '' then
+    begin
+      WriteLn(StdErr, t.Err);
+      Exit(1);
+    end;
+    WriteLn(Format('model=%s app=%s paired=%s skipped=%s', [t.Model, t.AppVer, BoolToStr(t.Paired, 'yes', 'no'), t.Skipped]));   {noi18n}
+    Result := 0;
+  finally
+    h.Free;
+    t.Free;
+  end;
+end;
+
 { hồ sơ tTVKit: --tv-check | --tv-send | --tv-get }
 function CmdTv(const Cmd: string): Integer;
 var
@@ -966,6 +1058,8 @@ begin
   else if a = '--id' then Result := CmdId
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
+  else if a = '--tv-scan' then Result := CmdTvScan
+  else if a = '--tv-install' then Result := CmdTvInstall
   else if a = '--tv-update' then Result := CmdTvUpdate
   else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
   else if a = '--tv-selftest' then

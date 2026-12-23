@@ -64,8 +64,38 @@ type
     procedure ShowSlide(I: Integer);
   end;
 
-  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
+  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
     rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong);
+
+  { TSideTabs – dãy thẻ dọc bên trái: biểu tượng trên, chữ dưới; cửa sổ thấp thì chỉ còn biểu tượng (rê chuột hiện tên) }
+
+  TSideTabs = class(TCustomControl)
+  private
+    FCaps, FIcons: TStringArray;
+    FIndex, FHot, FMark: Integer;
+    FOnChange: TNotifyEvent;
+    function ItemH: Integer;
+    function TabAt(Y: Integer): Integer;
+    procedure SetIndex(V: Integer);
+    procedure SetMark(V: Integer);
+  protected
+    procedure Paint; override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseLeave; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure Resize; override;
+    procedure DoEnter; override;
+    procedure DoExit; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function Add(const ACap, AIcon: string): Integer;
+    { bề rộng hợp với chiều cao đang có }
+    function NeedWidth(H: Integer): Integer;
+    property Index: Integer read FIndex write SetIndex;
+    property Mark: Integer read FMark write SetMark;   // thẻ có điều cần xem (chấm cam); -1 = không
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
 
   { TTvView }
 
@@ -73,12 +103,15 @@ type
   private
     P: TTvProfile;
     Link: TTvLink;
+    Tabs: TSideTabs;
+    FTab: Integer;             // thẻ đang dựng (BuildLeft)
     PL: TScrollBox;
     PR, PSend: TPanel;
     Preview: TTvPreview;
     FRows: array of record
       Box: TPanel;
       Kind: TRowKind;
+      Tab: Integer;
     end;
     FBinds: array of record
       C: TControl;
@@ -115,6 +148,7 @@ type
     procedure Bind(C: TControl; const Key: string);
     function Cap(B: TWinControl; const T: string; X, Y, W: Integer; Col: TColor): TLabel;
     procedure RowHead(const T, AIcon: string);
+    procedure TabChange(Sender: TObject);
     procedure RowEdit(K: TRowKind; const T, Key: string; MaxLen: Integer);
     procedure RowCombo(K: TRowKind; const T, Key: string; const Vals, Names: array of string);
     procedure RowMemo(K: TRowKind; const T, Key: string; MaxLen, H: Integer);
@@ -187,6 +221,7 @@ type
     function ReplaceOk: Boolean;
     procedure CastClick(Sender: TObject);
     procedure UpdateClick(Sender: TObject);
+    procedure InstallClick(Sender: TObject);
     procedure WorkUpdate;
     procedure UpdateDone(Ok: Boolean; const Err: string);
     function Target: Boolean;
@@ -206,9 +241,12 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvwidget, tdk_tvoccasion, tdk_update;
+  StrUtils, DateUtils, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvwidget, tdk_tvoccasion, tdk_update, tdk_tvinstall;
 
 const
+  TAB_LAYOUT = 0;
+  TAB_BACK = 3;
+  TAB_WIDGET = 5;
   { cùng danh sách với trang tùy chỉnh trên TV; tên riêng – không dịch }
   CITY: array[0..19] of record N: string; La, Lo: Double; end = (
     (N: 'Hà Nội'; La: 21.03; Lo: 105.85), (N: 'TP. Hồ Chí Minh'; La: 10.78; Lo: 106.7),   {noi18n}
@@ -1338,6 +1376,183 @@ begin
     Canvas.StretchDraw(r, FBmp);
 end;
 
+{ ───────── TSideTabs ───────── }
+
+constructor TSideTabs.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  ControlStyle := ControlStyle + [csOpaque];
+  TabStop := True;
+  FHot := -1;
+  FMark := -1;
+end;
+
+function TSideTabs.Add(const ACap, AIcon: string): Integer;
+begin
+  Insert(ACap, FCaps, Length(FCaps));
+  Insert(AIcon, FIcons, Length(FIcons));
+  Result := High(FCaps);
+end;
+
+function TSideTabs.ItemH: Integer;
+begin
+  Result := Max(S(12), Min(S(60), (ClientHeight - S(8)) div Max(1, Length(FCaps))));
+end;
+
+function TSideTabs.NeedWidth(H: Integer): Integer;
+begin
+  Result := IfThen((H - S(8)) div Max(1, Length(FCaps)) >= S(46), S(100), S(46));
+end;
+
+function TSideTabs.TabAt(Y: Integer): Integer;
+begin
+  Result := -1;
+  if Y >= S(4) then
+    Result := (Y - S(4)) div ItemH;
+  if Result > High(FCaps) then
+    Result := -1;
+end;
+
+procedure TSideTabs.SetIndex(V: Integer);
+begin
+  V := EnsureRange(V, 0, High(FCaps));
+  if V = FIndex then
+    Exit;
+  FIndex := V;
+  Invalidate;
+  if Assigned(FOnChange) then
+    FOnChange(Self);
+end;
+
+procedure TSideTabs.SetMark(V: Integer);
+begin
+  if V = FMark then
+    Exit;
+  FMark := V;
+  Invalidate;
+end;
+
+procedure TSideTabs.Paint;
+var
+  i, y, h, ip, x, th: Integer;
+  c: TCanvas;
+  lab: Boolean;
+begin
+  c := Canvas;
+  c.Font := Font;
+  c.Brush.Style := bsSolid;
+  c.Brush.Color := ClrSoft;
+  c.FillRect(ClientRect);
+  c.Pen.Color := ClrLine;
+  c.Line(Width - 1, 0, Width - 1, Height);
+  h := ItemH;
+  lab := Width >= S(80);
+  c.Font.Size := FS(8);
+  th := c.TextHeight('Ậg');   {noi18n}
+  for i := 0 to High(FCaps) do
+  begin
+    y := S(4) + i * h;
+    if (i = FIndex) or (i = FHot) then
+    begin
+      c.Brush.Style := bsSolid;
+      c.Brush.Color := IfThen(i = FIndex, clWhite, ClrLine);
+      c.Pen.Color := IfThen((i = FIndex) and Focused, ClrPrimary, ClrLine);
+      c.RoundRect(S(4), y + S(1), Width - S(4), y + h - S(1), S(8), S(8));
+    end;
+    if i = FIndex then
+    begin
+      c.Brush.Color := ClrPrimary;
+      c.FillRect(0, y + h div 4, S(3), y + h - h div 4);
+    end;
+    ip := Min(S(20), h - S(2));
+    x := IfThen(lab, (h - ip - S(3) - th) div 2, (h - ip) div 2);
+    DrawIcon(c, FIcons[i], IfThen(i = FIndex, 'B', 'D')[1], (Width - ip) div 2, y + x, ip);
+    if i = FMark then
+    begin
+      c.Brush.Style := bsSolid;
+      c.Brush.Color := ClrWarn;
+      c.Pen.Color := ClrWarn;
+      c.Ellipse((Width + ip) div 2, y + x - S(1), (Width + ip) div 2 + S(8), y + x + S(7));
+    end;
+    if lab then
+    begin
+      c.Brush.Style := bsClear;
+      c.Font.Color := IfThen(i = FIndex, ClrPrimary, ClrText);
+      c.Font.Style := [];
+      if i = FIndex then
+        c.Font.Style := [fsBold];
+      c.TextOut((Width - c.TextWidth(FCaps[i])) div 2, y + x + ip + S(3), FCaps[i]);
+    end;
+  end;
+end;
+
+procedure TSideTabs.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  k := TabAt(Y);
+  if k = FHot then
+    Exit;
+  FHot := k;
+  if (k >= 0) and (Width < S(80)) then
+  begin
+    Hint := FCaps[k];
+    ShowHint := True;
+    Application.CancelHint;
+  end
+  else
+    ShowHint := False;
+  Cursor := IfThen(k >= 0, crHandPoint, crDefault);
+  Invalidate;
+end;
+
+procedure TSideTabs.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := -1;
+  Invalidate;
+end;
+
+procedure TSideTabs.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if (Button = mbLeft) and (TabAt(Y) >= 0) then
+  begin
+    if CanFocus then
+      SetFocus;
+    Index := TabAt(Y);
+  end;
+end;
+
+procedure TSideTabs.KeyDown(var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_UP) or (Key = VK_DOWN) then
+  begin
+    Index := FIndex + IfThen(Key = VK_UP, -1, 1);
+    Key := 0;
+  end;
+  inherited KeyDown(Key, Shift);
+end;
+
+procedure TSideTabs.Resize;
+begin
+  inherited Resize;
+  Invalidate;
+end;
+
+procedure TSideTabs.DoEnter;
+begin
+  inherited DoEnter;
+  Invalidate;
+end;
+
+procedure TSideTabs.DoExit;
+begin
+  inherited DoExit;
+  Invalidate;
+end;
+
 { ───────── TTvView: dựng ───────── }
 
 constructor TTvView.Create(AOwner: TComponent; AMode: TMode);
@@ -1350,11 +1565,16 @@ begin
   AddBtn(_('Mở hồ sơ'), 'folder-open', bkLight, @OpenClick);
   AddBtn(_('Lưu hồ sơ'), 'save', bkPrimary, @SaveClick);
   AddGap;
+  AddBtn(_('Cài app lên TV'), 'tv', bkLight, @InstallClick);
   AddBtn(_('Cập nhật app TV'), 'cloud-download', bkLight, @UpdateClick);
 
+  Tabs := TSideTabs.Create(Self);
+  Tabs.Parent := Work;
+  Tabs.Align := alLeft;
   PL := TScrollBox.Create(Self);
   PL.Parent := Work;
   PL.Align := alLeft;
+  PL.Left := S(200);           // sau dãy thẻ
   PL.BorderStyle := bsNone;
   PL.Color := clWhite;
   PL.HorzScrollBar.Visible := False;
@@ -1366,6 +1586,7 @@ begin
   PR.Color := ClrBg;
   BuildLeft;
   BuildRight;
+  Tabs.OnChange := @TabChange;
   Work.OnResize := @Relayout;
   LoadUi;
   FProgTimer := TTimer.Create(Self);
@@ -1397,6 +1618,7 @@ begin
   SetLength(FRows, Length(FRows) + 1);
   FRows[High(FRows)].Box := Result;
   FRows[High(FRows)].Kind := K;
+  FRows[High(FRows)].Tab := FTab;
 end;
 
 procedure TTvView.Bind(C: TControl; const Key: string);
@@ -1904,6 +2126,7 @@ var
   i: Integer;
   vals, names: TStringArray;
 begin
+  FTab := Tabs.Add(_('Bố cục'), 'wand-sparkles');
   if AboveUser then
   begin
     b := Row(rkAlways, S(84));
@@ -1920,29 +2143,6 @@ begin
   CPreset.OnChange := @PresetChange;
   Cap(b, _('Chỉ đổi cách bày và widget; logo, chữ, màu, ảnh giữ nguyên.'), 0, S(42), S(370), ClrMuted).Height := S(36);
 
-  RowHead(_('Mẫu dịp lễ'), 'sparkles');
-  b := Row(rkAlways, S(88));
-  COcc := TTdkCombo.Create(Self);
-  COcc.Parent := b;
-  COcc.SetBounds(0, S(4), S(370), S(34));
-  COcc.Items.Add(_('Không dùng'));
-  for i := 0 to High(TvOccasions) do
-    COcc.Items.Add(TvOccasions[i].Name);
-  COcc.OnChange := @OccChange;
-  Cap(b, _('Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn "Không dùng" là về đúng màn hình trước đó.'), 0, S(42), S(370), ClrMuted).Height := S(36);
-  RowEdit(rkGreet, _('Lời chúc lớn'), 'greeting', 120);
-  RowEdit(rkGreet, _('Dòng dưới lời chúc'), 'greetSub', 160);
-  RowCheck(rkGreetDate, _('Đếm ngược'), 'greetCount', '', '');
-
-  RowHead(_('Thương hiệu'), 'badge-check');
-  b := Row(rkAlways, S(66));
-  bt := MkBtn(b, _('Chọn logo…'), 'image', bkLight, @LogoClick);
-  bt.SetBounds(0, 0, bt.Width, bt.Height);
-  BtnLogoDel := MkBtn(b, _('Bỏ logo'), 'trash-2', bkLight, @LogoDelClick);
-  BtnLogoDel.SetBounds(bt.Width + S(8), 0, BtnLogoDel.Width, BtnLogoDel.Height);
-  LLogo := Cap(b, '', 0, bt.Height + S(5), S(370), ClrMuted);
-  RowEdit(rkAlways, _('Tên công ty / tên hiển thị'), 'company', 80);
-  RowEdit(rkAlways, _('Câu giới thiệu'), 'slogan', 160);
   RowCombo(rkAlways, _('Bố cục'), 'layout', ['corner', 'center', 'board', 'float', 'greet', 'video'],
     [_('Góc màn hình – logo trên, giờ dưới'), _('Giữa màn hình'), _('Bảng tin ba cột'), _('Di chuyển – chống lưu ảnh trên TV OLED'),
     _('Lời chúc cỡ lớn'), _('Video kín màn hình, lặp lại')]);
@@ -1959,6 +2159,32 @@ begin
   b := Row(rkVideo, S(44));
   Cap(b, _('Bố cục này không hiện widget, thời tiết và mã QR.'), 0, 0, S(370), ClrMuted).Height := S(40);
 
+  RowHead(_('Mẫu dịp lễ'), 'sparkles');
+  b := Row(rkAlways, S(88));
+  COcc := TTdkCombo.Create(Self);
+  COcc.Parent := b;
+  COcc.SetBounds(0, S(4), S(370), S(34));
+  COcc.Items.Add(_('Không dùng'));
+  for i := 0 to High(TvOccasions) do
+    COcc.Items.Add(TvOccasions[i].Name);
+  COcc.OnChange := @OccChange;
+  Cap(b, _('Đặt sẵn lời chúc, màu, họa tiết và hiệu ứng. Chọn "Không dùng" là về đúng màn hình trước đó.'), 0, S(42), S(370), ClrMuted).Height := S(36);
+  RowEdit(rkGreet, _('Lời chúc lớn'), 'greeting', 120);
+  RowEdit(rkGreet, _('Dòng dưới lời chúc'), 'greetSub', 160);
+  RowCheck(rkGreetDate, _('Đếm ngược'), 'greetCount', '', '');
+
+  FTab := Tabs.Add(_('Thương hiệu'), 'badge-check');
+  RowHead(_('Thương hiệu'), 'badge-check');
+  b := Row(rkAlways, S(66));
+  bt := MkBtn(b, _('Chọn logo…'), 'image', bkLight, @LogoClick);
+  bt.SetBounds(0, 0, bt.Width, bt.Height);
+  BtnLogoDel := MkBtn(b, _('Bỏ logo'), 'trash-2', bkLight, @LogoDelClick);
+  BtnLogoDel.SetBounds(bt.Width + S(8), 0, BtnLogoDel.Width, BtnLogoDel.Height);
+  LLogo := Cap(b, '', 0, bt.Height + S(5), S(370), ClrMuted);
+  RowEdit(rkAlways, _('Tên công ty / tên hiển thị'), 'company', 80);
+  RowEdit(rkAlways, _('Câu giới thiệu'), 'slogan', 160);
+
+  FTab := Tabs.Add(_('Chữ, màu'), 'type');
   RowHead(_('Phông chữ, màu sắc'), 'type');
   b := Row(rkAlways, S(62));
   Cap(b, _('Bộ màu'), 0, 0, S(370), ClrText);
@@ -1976,6 +2202,7 @@ begin
   RowColor(rkAlways, _('Màu chữ'), 'textColor', _('Màu đồng hồ'), 'clockColor');
   RowColor(rkAlways, _('Màu nhấn'), 'accent', '', '');
 
+  FTab := Tabs.Add(_('Nền, nhạc'), 'palette');
   RowHead(_('Nền'), 'palette');
   RowCombo(rkBack, _('Loại nền'), 'bgMode', ['gradient', 'media'], [_('Màu chuyển'), _('Ảnh và video')]);
   RowColor(rkGradient, _('Màu trên trái'), 'color1', _('Màu dưới phải'), 'color2');
@@ -2017,6 +2244,7 @@ begin
   Cap(b, _('TV phát lần lượt rồi lặp lại. Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng.'), 0, S(152), S(370),
     ClrMuted).Height := S(40);
 
+  FTab := Tabs.Add(_('Giờ, thời tiết'), 'clock');
   RowHead(_('Giờ, lịch, thời tiết'), 'clock');
   RowCheck(rkAlways, _('Đồng hồ'), 'clock', _('Kiểu 24 giờ'), 'clock24');
   SetLength(names, Length(TV_CLOCKS));
@@ -2042,6 +2270,7 @@ begin
   Cap(b, _('TV tự lấy thời tiết từ MET Norway; nhiệt độ trong khung xem trước chỉ để minh họa.'), 0, 0, S(370), ClrMuted).Height := S(40);
   RowCombo(rkAlways, _('Ngôn ngữ trên màn hình TV'), 'lang', ['vi', 'en'], ['Tiếng Việt', 'English']);   {noi18n}
 
+  FTab := Tabs.Add(_('Widget'), 'grid-2x2');
   RowHead(_('Widget'), 'grid-2x2');
   for i := 0 to High(TV_WIDGETS) do
   begin
@@ -2053,6 +2282,8 @@ begin
     CWid[i].SetBounds(IfThen(Odd(i), S(190), 0), 0, S(180), S(26));
     CWid[i].OnChange := @WidClick;
   end;
+  b := Row(rkNoWid, S(64));
+  Cap(b, _('Bố cục đang chọn không hiện widget. Đổi sang bố cục khác ở thẻ Bố cục.'), 0, S(4), S(370), ClrMuted).Height := S(56);
   b := Row(rkDrop, S(44));
   LDrop := Cap(b, '', 0, 0, S(370), ClrDanger);
   LDrop.Height := S(40);
@@ -2076,16 +2307,7 @@ begin
   for i := 1 to 4 do
     RowCombo(rkWorld, Format(_('Thành phố %d'), [i]), 'world' + IntToStr(i), vals, names);
 
-  RowHead(_('Mã QR, Wi-Fi'), 'qr-code');
-  RowCombo(rkAlways, _('Mã QR ở góc màn hình'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
-  RowEdit(rkQrLink, _('Link'), 'qrLink', 500);
-  RowEdit(rkQrWifi, _('Tên Wi-Fi'), 'ssid', 64);
-  RowEdit(rkQrWifi, _('Mật khẩu Wi-Fi'), 'wifiPass', 64);
-  RowEdit(rkQrAny, _('Chữ dưới mã'), 'qrLabel', 60);
-  b := Row(rkQrWifi, S(60));
-  Cap(b, _('Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách.'), 0, 0, S(370),
-    ClrMuted).Height := S(56);
-
+  FTab := Tabs.Add(_('Thông báo, QR'), 'bell');
   RowHead(_('Thông báo'), 'bell');
   b := Row(rkAlways, S(150));
   LstNotice := TListBox.Create(Self);
@@ -2129,6 +2351,17 @@ begin
   RowCheck(rkNotice, _('Chữ chạy'), 'ticker', '', '');
   RowSpin(rkNotice, _('Mỗi thông báo hiện (giây)'), 'noticeSec', 4, 120, 1);
 
+  RowHead(_('Mã QR, Wi-Fi'), 'qr-code');
+  RowCombo(rkAlways, _('Mã QR ở góc màn hình'), 'qr', ['none', 'link', 'wifi'], [_('Không'), _('Link'), _('Wi-Fi cho khách')]);
+  RowEdit(rkQrLink, _('Link'), 'qrLink', 500);
+  RowEdit(rkQrWifi, _('Tên Wi-Fi'), 'ssid', 64);
+  RowEdit(rkQrWifi, _('Mật khẩu Wi-Fi'), 'wifiPass', 64);
+  RowEdit(rkQrAny, _('Chữ dưới mã'), 'qrLabel', 60);
+  b := Row(rkQrWifi, S(60));
+  Cap(b, _('Mật khẩu này nằm trong hồ sơ .zip và ai đứng trước TV cũng quét được – chỉ dùng Wi-Fi dành cho khách.'), 0, 0, S(370),
+    ClrMuted).Height := S(56);
+
+  FTab := Tabs.Add(_('App trên TV'), 'monitor-play');
   RowHead(_('App trên TV'), 'monitor-play');
   b := Row(rkAlways, S(98));
   Cap(b, _('Đang xem tTVKit trên TV thì bấm mũi tên xuống để mở nhanh các app này. Không chọn app nào thì hiện tất cả.'), 0, 0, S(370),
@@ -2145,8 +2378,6 @@ begin
   WrapBox(LstApps);
   BtnAppUp := MkBtn(b, _('Đưa lên trước'), 'arrow-up', bkLight, @AppUpClick);
   BtnAppUp.SetBounds(0, S(186), BtnAppUp.Width, BtnAppUp.Height);
-
-  Row(rkAlways, S(16));
 end;
 
 procedure TTvView.BuildRight;
@@ -2244,6 +2475,12 @@ begin
   LProg.Width := Max(S(200), PSend.ClientWidth - S(32));
 end;
 
+procedure TTvView.TabChange(Sender: TObject);
+begin
+  PL.VertScrollBar.Position := 0;
+  Relayout(nil);
+end;
+
 procedure TTvView.Relayout(Sender: TObject);
 var
   i, y, pos0: Integer;
@@ -2254,6 +2491,8 @@ begin
   wid := (P.Str('layout') <> 'float') and (P.Str('layout') <> 'video');
   vid := P.Str('layout') = 'video';
   PL.Width := S(420);
+  Tabs.Width := Tabs.NeedWidth(Work.ClientHeight);
+  Tabs.Mark := IfThen(wid and (LDrop.Caption <> ''), TAB_WIDGET, -1);
   pos0 := PL.VertScrollBar.Position;
   y := S(2) - pos0;
   q := P.Str('qr');
@@ -2277,6 +2516,7 @@ begin
       rkPlace: on := P.Bool('weather') and (CCity.ItemIndex = High(CITY) + 1);
       rkNotice: on := LstNotice.ItemIndex >= 0;
       rkWid: on := wid;
+      rkNoWid: on := not wid;
       rkDrop: on := LDrop.Caption <> '';
       rkWelcome: on := wid and P.HasWidget('welcome');
       rkQuotes: on := wid and P.HasWidget('quote');
@@ -2287,6 +2527,7 @@ begin
     else
       on := True;
     end;
+    on := on and (FRows[i].Tab = Tabs.Index);
     FRows[i].Box.Visible := on;
     if on then
     begin
@@ -2837,6 +3078,8 @@ begin
   BtnSend.Enabled := True;
   BtnFetch.Enabled := True;
   FSending := False;
+  if (Link.MovedTo <> '') and (EAddr.Text <> Link.MovedTo) then
+    EAddr.Text := Link.MovedTo;
 end;
 
 procedure TTvView.AddFiles(L: TStrings);
@@ -2879,6 +3122,10 @@ begin
   if FNewSong then
     P.SetBool('music', True);
   LoadUi;
+  if FNewMedia and (P.Str('layout') = 'video') then
+    Tabs.Index := TAB_LAYOUT
+  else if FNewMedia or FNewSong then
+    Tabs.Index := TAB_BACK;     // kéo thả vào thì thấy ngay chỗ vừa thêm
   if FNewMedia then
     Preview.ShowSlide(0);
   if Err + FSrcErr <> '' then
@@ -2910,6 +3157,28 @@ begin
     Exit;
   FApk := '';
   StartJob(@WorkUpdate, _('Đang cập nhật app trên TV'), @UpdateDone);
+end;
+
+{ cài app lần đầu bằng ADB: xong thì TV vừa cài thành địa chỉ đang chọn, đã ghép sẵn }
+procedure TTvView.InstallClick(Sender: TObject);
+var
+  ok: Boolean;
+begin
+  if Busy then
+    Exit;
+  if not InstallTvDialog('', ok) then
+    Exit;
+  EAddr.Text := LoadTvAddr;
+  EPin.Text := '';
+  ShowPaired;
+  if ok then
+    SetStatus(_('Đã cài app và ghép với TV – bấm Gửi sang TV để hiện màn hình đang soạn.'))
+  else
+  begin
+    SetStatus(_('Đã cài app – nhập mã PIN đang hiện trên TV rồi bấm Gửi sang TV.'));
+    if EPin.CanFocus then
+      EPin.SetFocus;
+  end;
 end;
 
 procedure TTvView.WorkUpdate;

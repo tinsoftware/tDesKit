@@ -178,13 +178,27 @@ control, clipboard or files.
 Design a branded screensaver for **Android TV / Google TV** on the PC, preview it, then send it to the TV. The TV needs the
 **tDesKit app for Android TV** (Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.
 
-1. Open tDesKit › **tTVKit** (Ctrl+4). The left column holds **Brand** (logo, name, tagline, layout), **Fonts and colors**, **Background**
-   (gradient with a pattern, or photos and videos), **Time, date, weather**, **Notices** (with hours and days), **QR code** (link or guest Wi-Fi) and
-   **Apps on the TV**.
+**Installing the app on a TV for the first time** – click **Install app on TV** in the toolbar and follow 3 steps:
+
+1. **Prepare the TV** (once, with the remote): Settings › System › About › press **OK 7 times** on *Android TV OS build*; go back to
+   System › **Developer options** and turn on **USB debugging** (and **Wireless debugging** if present). No cable needed.
+2. **Choose the TV:** the app finds TVs on the network. If yours is missing, enter its IP (TV: Settings › Network & Internet). If the TV only has
+   Wireless debugging, open *Pair device with pairing code* on it and enter the 6-digit code and port shown.
+3. **Install:** when the TV asks, tick **Always allow** and choose **Allow**. The app installs, grants permissions and pairs with the PC, no PIN needed.
+   Turn debugging off afterwards.
+
+Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use this feature.
+
+**Design and send:**
+
+1. Open tDesKit › **tTVKit** (Ctrl+4). Settings are grouped in vertical tabs on the left: **Layout** (sample layouts, occasions, greeting, video),
+   **Brand** (logo, name, tagline), **Text, colors**, **Background** (with music), **Time, weather**, **Widgets**, **Notices, QR**, **Apps on the TV**.
+   In a low window the tabs show icons only; point at one to see its name.
 2. The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.
 3. On the TV, open the tDesKit app: it shows its **address** and a 6-digit **PIN**. Enter them under **Send to TV**, then click
    **Send to TV** – the TV shows the new screen as soon as it is received. The PIN is only needed **the first time for each TV**; leave it empty afterwards.
    The app remembers the last TV and fills it in next time; the arrow next to the address lists the TVs used before.
+   If the router gives the TV a new IP, the app finds the paired TV again (TV app 0.6.1 or later, open on the TV).
 4. **Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo,
    photos and videos – open it here or on the TV; for several identical TVs, send the same profile to each TV in turn.
 
@@ -249,6 +263,8 @@ tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 
 tDesKit-cli --tv-check profile.zip                                             (check a tTVKit profile)
 tDesKit-cli --tv-send profile.zip --tv 192.168.1.20 --pin 123456 [--preview]   (send to the TV)
 tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456                (get the profile from the TV)
+tDesKit-cli --tv-scan                                                          (find TVs on the network)
+tDesKit-cli --tv-install 192.168.1.20                                          (install the app on a TV with debugging on)
 tDesKit-cli --selftest-crypto
 ```
 

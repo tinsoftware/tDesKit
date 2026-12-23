@@ -165,13 +165,26 @@ Nhiều người cùng xem màn hình của bạn trong mạng nội bộ / VPN 
 Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app
 **tDesKit cho Android TV** (từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.
 
-1. Mở tDesKit › **tTVKit** (Ctrl+4). Cột trái có các phần: **Thương hiệu** (logo, tên, câu giới thiệu, bố cục), **Phông chữ, màu sắc**,
-   **Nền** (màu chuyển kèm họa tiết, hoặc ảnh và video), **Giờ, lịch, thời tiết**, **Thông báo** (đặt được giờ và ngày hiện), **Mã QR** (link hoặc Wi-Fi
-   cho khách), **App trên TV**.
+**Cài app lên TV lần đầu** – bấm **Cài app lên TV** trên thanh công cụ, làm theo 3 bước:
+
+1. **Chuẩn bị TV** (một lần, bằng remote): Cài đặt › Hệ thống › Giới thiệu › bấm **OK 7 lần** ở dòng *Bản dựng hệ điều hành Android TV*; quay lại
+   Hệ thống › **Tùy chọn cho nhà phát triển**, bật **Gỡ lỗi qua USB** (có **Gỡ lỗi không dây** thì bật luôn). Không cần dây cáp.
+2. **Chọn TV:** app tự dò TV trong mạng. Không thấy thì nhập IP (TV: Cài đặt › Mạng và Internet). TV chỉ có Gỡ lỗi không dây thì mở
+   *Ghép nối thiết bị bằng mã ghép nối* trên TV, nhập mã 6 số và cổng đang hiện.
+3. **Cài:** TV hỏi thì tích **Luôn cho phép** rồi chọn **Cho phép**. App tự cài, cấp quyền và ghép với máy tính, không cần PIN. Xong nên tắt Gỡ lỗi.
+
+Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi bạn dùng tính năng này.
+
+**Soạn và gửi:**
+
+1. Mở tDesKit › **tTVKit** (Ctrl+4). Cài đặt chia thành các thẻ dọc bên trái: **Bố cục** (bố cục mẫu, mẫu dịp lễ, lời chúc, video),
+   **Thương hiệu** (logo, tên, câu giới thiệu), **Chữ, màu**, **Nền, nhạc**, **Giờ, thời tiết**, **Widget**, **Thông báo, QR**, **App trên TV**.
+   Cửa sổ thấp thì thẻ chỉ còn biểu tượng, rê chuột để xem tên.
 2. Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
 3. Trên TV, mở app tDesKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận
    xong sẽ hiện luôn. PIN chỉ cần nhập **lần đầu cho mỗi TV**; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại;
-   mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng.
+   mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng. Bộ phát mạng đổi IP của TV thì app tự tìm lại TV đã ghép
+   (app trên TV từ 0.6.1, đang mở).
 4. **Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở
    lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
 
@@ -195,7 +208,7 @@ Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay
 - **Mẫu dịp lễ:** sinh nhật, năm mới, Tết Nguyên đán, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách,
   khuyến mãi. Mỗi mẫu đặt sẵn lời chúc, màu, họa tiết và hiệu ứng; sửa lại lời chúc tùy ý. Năm mới, Tết và Giáng sinh có thêm đếm ngược.
   Gõ `{year}` để tự điền năm, `{tet}` để tự điền tên năm âm lịch. Chọn **Không dùng** là về đúng màn hình trước khi dùng mẫu.
-- **Hiệu ứng động** (phần Nền): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.
+- **Hiệu ứng động** (thẻ Nền, nhạc): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.
 - **Nhạc nền:** thêm file MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV (tối đa 200 MB mỗi file), TV phát lần lượt rồi lặp lại.
 - **Video kín màn hình:** chọn ở **Bố cục**. Lấy video từ tệp trên máy (phát lần lượt, lặp lại) hoặc dán link một video YouTube. YouTube cần mạng,
   có thể chèn quảng cáo, và không phát được video bị chủ kênh chặn nhúng.
@@ -235,6 +248,8 @@ tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 
 tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)
 tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (gửi sang TV)
 tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
+tDesKit-cli --tv-scan                                                       (dò TV trong mạng)
+tDesKit-cli --tv-install 192.168.1.20                                       (cài app lên TV đã bật Gỡ lỗi)
 tDesKit-cli --selftest-crypto
 ```
 

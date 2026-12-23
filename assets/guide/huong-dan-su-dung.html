@@ -156,10 +156,18 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h2 id="6-ttvkit--soạn-màn-hình-tv">6. tTVKit – Soạn màn hình TV</h2>
 <p>Soạn màn hình chờ mang thương hiệu cho <strong>Android TV / Google TV</strong> ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app <strong>tDesKit cho Android TV</strong> (từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.</p>
+<p><strong>Cài app lên TV lần đầu</strong> – bấm <strong>Cài app lên TV</strong> trên thanh công cụ, làm theo 3 bước:</p>
 <ol>
-<li>Mở tDesKit › <strong>tTVKit</strong> (Ctrl+4). Cột trái có các phần: <strong>Thương hiệu</strong> (logo, tên, câu giới thiệu, bố cục), <strong>Phông chữ, màu sắc</strong>, <strong>Nền</strong> (màu chuyển kèm họa tiết, hoặc ảnh và video), <strong>Giờ, lịch, thời tiết</strong>, <strong>Thông báo</strong> (đặt được giờ và ngày hiện), <strong>Mã QR</strong> (link hoặc Wi-Fi cho khách), <strong>App trên TV</strong>.</li>
+<li><strong>Chuẩn bị TV</strong> (một lần, bằng remote): Cài đặt › Hệ thống › Giới thiệu › bấm <strong>OK 7 lần</strong> ở dòng <em>Bản dựng hệ điều hành Android TV</em>; quay lại Hệ thống › <strong>Tùy chọn cho nhà phát triển</strong>, bật <strong>Gỡ lỗi qua USB</strong> (có <strong>Gỡ lỗi không dây</strong> thì bật luôn). Không cần dây cáp.</li>
+<li><strong>Chọn TV:</strong> app tự dò TV trong mạng. Không thấy thì nhập IP (TV: Cài đặt › Mạng và Internet). TV chỉ có Gỡ lỗi không dây thì mở <em>Ghép nối thiết bị bằng mã ghép nối</em> trên TV, nhập mã 6 số và cổng đang hiện.</li>
+<li><strong>Cài:</strong> TV hỏi thì tích <strong>Luôn cho phép</strong> rồi chọn <strong>Cho phép</strong>. App tự cài, cấp quyền và ghép với máy tính, không cần PIN. Xong nên tắt Gỡ lỗi.</li>
+</ol>
+<p>Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi bạn dùng tính năng này.</p>
+<p><strong>Soạn và gửi:</strong></p>
+<ol>
+<li>Mở tDesKit › <strong>tTVKit</strong> (Ctrl+4). Cài đặt chia thành các thẻ dọc bên trái: <strong>Bố cục</strong> (bố cục mẫu, mẫu dịp lễ, lời chúc, video), <strong>Thương hiệu</strong> (logo, tên, câu giới thiệu), <strong>Chữ, màu</strong>, <strong>Nền, nhạc</strong>, <strong>Giờ, thời tiết</strong>, <strong>Widget</strong>, <strong>Thông báo, QR</strong>, <strong>App trên TV</strong>. Cửa sổ thấp thì thẻ chỉ còn biểu tượng, rê chuột để xem tên.</li>
 <li>Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.</li>
-<li>Trên TV, mở app tDesKit: màn hình hiện <strong>địa chỉ</strong> và <strong>mã PIN</strong> 6 số. Nhập vào khung <strong>Gửi sang TV</strong> rồi bấm <strong>Gửi sang TV</strong> – TV nhận xong sẽ hiện luôn. PIN chỉ cần nhập <strong>lần đầu cho mỗi TV</strong>; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại; mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng.</li>
+<li>Trên TV, mở app tDesKit: màn hình hiện <strong>địa chỉ</strong> và <strong>mã PIN</strong> 6 số. Nhập vào khung <strong>Gửi sang TV</strong> rồi bấm <strong>Gửi sang TV</strong> – TV nhận xong sẽ hiện luôn. PIN chỉ cần nhập <strong>lần đầu cho mỗi TV</strong>; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại; mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng. Bộ phát mạng đổi IP của TV thì app tự tìm lại TV đã ghép (app trên TV từ 0.6.1, đang mở).</li>
 <li><strong>Lấy từ TV</strong> đưa hồ sơ đang dùng trên TV về máy tính để sửa. <strong>Lưu hồ sơ</strong> ghi ra một file <code>.zip</code> gồm cài đặt, logo, ảnh, video – mở lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.</li>
 <li>Gửi sang TV <strong>thay toàn bộ</strong> cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm <strong>Lấy từ TV</strong> rồi <strong>Lưu hồ sơ</strong> trước.</li>
 <li>Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu; máy tính giữ một khóa ghép riêng cho từng TV (mã hóa trên máy này). Muốn hủy ghép: trên TV chọn <strong>Quên máy tính, điện thoại đã ghép</strong>.</li>
@@ -173,7 +181,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>App trên TV:</strong> bấm <strong>Lấy danh sách app từ TV</strong>, đánh dấu app hay dùng (YouTube, Apple TV…), <strong>Đưa lên trước</strong> để đổi thứ tự, rồi <strong>Gửi sang TV</strong>. Trên TV, đang xem tTVKit thì bấm <strong>mũi tên xuống</strong> để hiện hàng app, trái / phải để chọn, <strong>OK</strong> để mở, <strong>Back</strong> để đóng.</li>
 <li><strong>Hiện tTVKit khi mở TV:</strong> bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính. TV hỏi quyền <em>Hiện trên ứng dụng khác</em> thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.</li>
 <li><strong>Mẫu dịp lễ:</strong> sinh nhật, năm mới, Tết Nguyên đán, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách, khuyến mãi. Mỗi mẫu đặt sẵn lời chúc, màu, họa tiết và hiệu ứng; sửa lại lời chúc tùy ý. Năm mới, Tết và Giáng sinh có thêm đếm ngược. Gõ <code>{year}</code> để tự điền năm, <code>{tet}</code> để tự điền tên năm âm lịch. Chọn <strong>Không dùng</strong> là về đúng màn hình trước khi dùng mẫu.</li>
-<li><strong>Hiệu ứng động</strong> (phần Nền): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.</li>
+<li><strong>Hiệu ứng động</strong> (thẻ Nền, nhạc): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.</li>
 <li><strong>Nhạc nền:</strong> thêm file MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV (tối đa 200 MB mỗi file), TV phát lần lượt rồi lặp lại.</li>
 <li><strong>Video kín màn hình:</strong> chọn ở <strong>Bố cục</strong>. Lấy video từ tệp trên máy (phát lần lượt, lặp lại) hoặc dán link một video YouTube. YouTube cần mạng, có thể chèn quảng cáo, và không phát được video bị chủ kênh chặn nhúng.</li>
 <li>Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng.</li>
@@ -206,6 +214,8 @@ tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 
 tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)
 tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (gửi sang TV)
 tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
+tDesKit-cli --tv-scan                                                       (dò TV trong mạng)
+tDesKit-cli --tv-install 192.168.1.20                                       (cài app lên TV đã bật Gỡ lỗi)
 tDesKit-cli --selftest-crypto</code></pre>
 <p><code>--host</code> dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ <code>--password</code> hoặc biến môi trường <code>TDK_PASSWORD</code> (không có thì app tạo mật khẩu một lần và in ra).</p>
 <h2 id="8-hỏi-đáp">8. Hỏi đáp</h2>

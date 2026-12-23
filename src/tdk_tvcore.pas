@@ -112,12 +112,15 @@ type
   private
     FBase, FPin, FToken: string;
     FFromStore: Boolean;       // FToken lấy từ khóa ghép đã lưu
-    FStop: Boolean;
+    FStop, FMoved: Boolean;
+    FMovedTo: string;
     FSent, FTotal: Int64;
+    function Stopped: Boolean;
     function Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
     function PairKey: string;
     procedure DropToken;
     function EnsureLogin(out Err: string): Boolean;
+    function Relocate: Boolean;
     function Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
     function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
   public
@@ -141,6 +144,7 @@ type
     procedure Cancel;
     function Percent: Integer;
     property Base: string read FBase;
+    property MovedTo: string read FMovedTo;   // địa chỉ mới của TV vừa tìm lại được; '' = không đổi
   end;
 
 const
@@ -193,6 +197,8 @@ procedure SaveTvAddr(const Addr: string; const Name: string = '');
 { các TV đã dùng, mới nhất trước: mỗi dòng "địa chỉ<Tab>tên TV" }
 procedure LoadTvList(L: TStrings);
 procedure ForgetTv(const Addr: string);
+{ lưu khóa ghép lấy qua ADB lúc cài app }
+procedure SaveTvPair(const Addr, Token: string);
 { '' nếu mọi phép thử đúng. Golden: tệp kết quả mẫu của widget (tests/tv-widgets.txt), '' = bỏ qua }
 function TvSelfTest(const Golden: string = ''; const Decor: string = ''; const Occ: string = ''): string;
 
@@ -200,7 +206,7 @@ implementation
 
 uses
   StrUtils, DateUtils, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
-  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto, tdk_tvwidget, tdk_tvoccasion;
+  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto, tdk_tvwidget, tdk_tvoccasion, tdk_tvfind;
 
 const
   MAX_W = 3840;
@@ -2361,6 +2367,8 @@ begin
       FPin := FPin + Pin[i];
   FToken := '';
   FStop := False;
+  FMoved := False;
+  FMovedTo := '';
   FSent := 0;
   FTotal := 0;
   if StartsText('http://', a) then
@@ -2518,6 +2526,50 @@ begin
   end;
 end;
 
+function TTvLink.Stopped: Boolean;
+begin
+  Result := FStop;
+end;
+
+{ TV đã ghép mà không thấy ở địa chỉ cũ (bộ phát mạng đổi IP): dò trong mạng đúng TV đó theo mã nhận diện. Mỗi lần đặt địa chỉ chỉ dò một lần }
+function TTvLink.Relocate: Boolean;
+var
+  l: TTvFounds;
+  i: Integer;
+  h, t: string;
+  z: TStringList;
+begin
+  Result := False;
+  h := Copy(FBase, 8, 200);
+  if FMoved or FStop or not FFromStore or (FToken = '') or not AnsiEndsStr(':' + IntToStr(TV_PORT), h) or
+    not LanIp(Copy(h, 1, Pos(':', h) - 1)) then
+    Exit;
+  FMoved := True;
+  l := TvScan(True, @Stopped);
+  for i := 0 to High(l) do
+    if l[i].Id = TvIdOf(FToken) then
+    begin
+      t := '';
+      z := TStringList.Create;
+      try
+        LoadTvList(z);
+        for h in z do
+          if SameText(TvOfLine(h), TvOfLine(Copy(FBase, 8, 200))) then
+            t := Copy(h, Pos(#9, h + #9) + 1, 100);
+      finally
+        z.Free;
+      end;
+      t := IfThen(l[i].Name <> '', l[i].Name, t);
+      h := Copy(FBase, 8, 200);
+      SaveTvPair(l[i].Ip, FToken);
+      SaveTvAddr(l[i].Ip, t);
+      ForgetTv(h);
+      FBase := 'http://' + l[i].Ip + ':' + IntToStr(TV_PORT);   {noi18n}
+      FMovedTo := l[i].Ip;
+      Exit(True);
+    end;
+end;
+
 function TTvLink.Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
 var
   code: Integer;
@@ -2526,6 +2578,8 @@ begin
   if not EnsureLogin(Err) then
     Exit;
   code := Call(Method, Path, Body, Resp, Err);
+  if (code = 0) and Relocate then
+    code := Call(Method, Path, Body, Resp, Err);
   if (code >= 200) and (code < 300) then
     Exit(True);
   if code = 401 then
@@ -2589,6 +2643,8 @@ begin
   r := TStringStream.Create('');
   try
     Code := Call(Method, Path, b, r, Err);
+    if (Code = 0) and Relocate then
+      Code := Call(Method, Path, b, r, Err);
     if Code = 401 then
       DropToken;
     if (Code < 200) or (Code > 299) then
@@ -2850,7 +2906,7 @@ end;
 
 function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
 const
-  URL = 'https://github.com/tinsoftware/tTVKit/releases/latest/download/tDesKit-TV-update.json';   {noi18n}
+  URL = 'https://github.com/tinsoftware/tDesKit-releases/releases/download/tv/tDesKit-TV-update.json';   {noi18n}
 var
   js, fn, u, o: string;
   sl: TStringList;
@@ -2986,6 +3042,11 @@ begin
   finally
     L.Free;
   end;
+end;
+
+procedure SaveTvPair(const Addr, Token: string);
+begin
+  SavePassword(PairKeyOf(Addr), Token);
 end;
 
 procedure ForgetTv(const Addr: string);

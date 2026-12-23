@@ -156,10 +156,18 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ol>
 <h2 id="6-ttvkit--design-tv-screens">6. tTVKit – Design TV screens</h2>
 <p>Design a branded screensaver for <strong>Android TV / Google TV</strong> on the PC, preview it, then send it to the TV. The TV needs the <strong>tDesKit app for Android TV</strong> (Android 6.0 or later). Samsung (Tizen) and LG (webOS) TVs cannot install it – add a Google TV box.</p>
+<p><strong>Installing the app on a TV for the first time</strong> – click <strong>Install app on TV</strong> in the toolbar and follow 3 steps:</p>
 <ol>
-<li>Open tDesKit › <strong>tTVKit</strong> (Ctrl+4). The left column holds <strong>Brand</strong> (logo, name, tagline, layout), <strong>Fonts and colors</strong>, <strong>Background</strong> (gradient with a pattern, or photos and videos), <strong>Time, date, weather</strong>, <strong>Notices</strong> (with hours and days), <strong>QR code</strong> (link or guest Wi-Fi) and <strong>Apps on the TV</strong>.</li>
+<li><strong>Prepare the TV</strong> (once, with the remote): Settings › System › About › press <strong>OK 7 times</strong> on <em>Android TV OS build</em>; go back to System › <strong>Developer options</strong> and turn on <strong>USB debugging</strong> (and <strong>Wireless debugging</strong> if present). No cable needed.</li>
+<li><strong>Choose the TV:</strong> the app finds TVs on the network. If yours is missing, enter its IP (TV: Settings › Network &amp; Internet). If the TV only has Wireless debugging, open <em>Pair device with pairing code</em> on it and enter the 6-digit code and port shown.</li>
+<li><strong>Install:</strong> when the TV asks, tick <strong>Always allow</strong> and choose <strong>Allow</strong>. The app installs, grants permissions and pairs with the PC, no PIN needed. Turn debugging off afterwards.</li>
+</ol>
+<p>Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use this feature.</p>
+<p><strong>Design and send:</strong></p>
+<ol>
+<li>Open tDesKit › <strong>tTVKit</strong> (Ctrl+4). Settings are grouped in vertical tabs on the left: <strong>Layout</strong> (sample layouts, occasions, greeting, video), <strong>Brand</strong> (logo, name, tagline), <strong>Text, colors</strong>, <strong>Background</strong> (with music), <strong>Time, weather</strong>, <strong>Widgets</strong>, <strong>Notices, QR</strong>, <strong>Apps on the TV</strong>. In a low window the tabs show icons only; point at one to see its name.</li>
 <li>The frame on the right is a scaled-down TV screen that follows every change. Click a photo in the list to see it as the background.</li>
-<li>On the TV, open the tDesKit app: it shows its <strong>address</strong> and a 6-digit <strong>PIN</strong>. Enter them under <strong>Send to TV</strong>, then click <strong>Send to TV</strong> – the TV shows the new screen as soon as it is received. The PIN is only needed <strong>the first time for each TV</strong>; leave it empty afterwards. The app remembers the last TV and fills it in next time; the arrow next to the address lists the TVs used before.</li>
+<li>On the TV, open the tDesKit app: it shows its <strong>address</strong> and a 6-digit <strong>PIN</strong>. Enter them under <strong>Send to TV</strong>, then click <strong>Send to TV</strong> – the TV shows the new screen as soon as it is received. The PIN is only needed <strong>the first time for each TV</strong>; leave it empty afterwards. The app remembers the last TV and fills it in next time; the arrow next to the address lists the TVs used before. If the router gives the TV a new IP, the app finds the paired TV again (TV app 0.6.1 or later, open on the TV).</li>
 <li><strong>Get from TV</strong> brings the profile now on the TV to the PC for editing. <strong>Save profile</strong> writes one <code>.zip</code> file with the settings, logo, photos and videos – open it here or on the TV; for several identical TVs, send the same profile to each TV in turn.</li>
 <li>Sending <strong>replaces everything</strong> on that TV: settings, logo and photos. To keep the old version, click <strong>Get from TV</strong>, then <strong>Save profile</strong> first.</li>
 <li>The current design is saved on this PC automatically and is still there next time. The PIN is never saved; the PC keeps a separate pairing key for each TV (encrypted on this PC). To unpair, choose <strong>Forget paired computers and phones</strong> on the TV.</li>
@@ -206,6 +214,8 @@ tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 
 tDesKit-cli --tv-check profile.zip                                             (check a tTVKit profile)
 tDesKit-cli --tv-send profile.zip --tv 192.168.1.20 --pin 123456 [--preview]   (send to the TV)
 tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456                (get the profile from the TV)
+tDesKit-cli --tv-scan                                                          (find TVs on the network)
+tDesKit-cli --tv-install 192.168.1.20                                          (install the app on a TV with debugging on)
 tDesKit-cli --selftest-crypto</code></pre>
 <p><code>--host</code> is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow access; the password comes from <code>--password</code> or the <code>TDK_PASSWORD</code> environment variable (otherwise a one-time password is generated and printed).</p>
 <h2 id="8-faq">8. FAQ</h2>
