@@ -36,10 +36,11 @@ export const ARTICLE_HUB = {
 };
 
 const D = '2026-12-22';
+const D2 = '2026-12-24';
 
 export const ARTICLES = [
   {
-    id: 'lan', topic: 'dieu-khien', icon: 'screen-share', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['khoa', 'vpn'],
+    id: 'lan', topic: 'dieu-khien', icon: 'screen-share', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['khoa', 'internet', 'vpn'],
     vi: {
       slug: 'dieu-khien-may-tinh-trong-lan-khong-can-internet', name: 'Điều khiển máy tính trong LAN không cần Internet',
       title: 'Cách điều khiển máy tính khác trong mạng LAN không cần Internet, không tài khoản | tDesKit',
@@ -105,7 +106,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'tep', topic: 'chia-se', icon: 'folder-open', date: D, tools: [], related: ['lan', 'trinhchieu'],
+    id: 'tep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['quanlytep', 'lan', 'trinhchieu'],
     vi: {
       slug: 'gui-tep-giua-hai-may-tinh-trong-lan', name: 'Gửi tệp giữa hai máy tính trong LAN',
       title: 'Cách gửi tệp, lấy tệp giữa hai máy tính trong mạng LAN không cần USB, không cần chia sẻ thư mục | tDesKit',
@@ -115,10 +116,10 @@ export const ARTICLES = [
       secs: [
         { h: 'Gửi tệp sang máy kia', ol: ['Kết nối tới máy kia bằng tRemote (ID + mật khẩu).', 'Kéo thả tệp từ máy bạn vào cửa sổ phiên – hoặc bấm Tệp › Gửi tệp sang máy kia….', 'Tệp lưu ở thư mục Tải về\\tDesKit của máy kia; cửa sổ Tệp hiện tiến độ từng tệp.'] },
         { h: 'Lấy tệp từ máy kia về', ol: ['Trong cửa sổ phiên bấm Tệp.', 'Nhấp đúp để mở thư mục của máy kia, chọn tệp (giữ Ctrl để chọn nhiều).', 'Bấm Lấy về máy này – tệp lưu ở Tải về\\tDesKit máy bạn, bấm Mở thư mục nhận để xem.'] },
-        { h: 'An toàn & giới hạn', ul: ['Tệp đi trong kênh mã hóa đầu cuối của phiên, không qua máy chủ nào.', 'Chỉ khi phiên được quyền điều khiển; người dùng máy kia thu hồi quyền là dừng.', 'Không ghi đè tệp có sẵn: trùng tên thì thêm (2), (3)…', 'Tệp tới 64 GB, kiểm tra chỗ trống ổ đĩa trước khi nhận.'] },
+        { h: 'An toàn & giới hạn', ul: ['Tệp đi trong kênh mã hóa đầu cuối của phiên (máy chủ chuyển tiếp, nếu dùng, không đọc được).', 'Chỉ khi phiên được quyền điều khiển; người dùng máy kia thu hồi quyền là dừng.', 'Không ghi đè tệp có sẵn: trùng tên thì thêm (2), (3)…', 'Tệp tới 64 GB, kiểm tra chỗ trống ổ đĩa trước khi nhận.'] },
       ],
       app: 'tDesKit: truyền tệp trong phiên điều khiển – kéo thả, duyệt thư mục máy kia, tiến độ từng tệp, mã hóa đầu cuối.',
-      faq: [['Gửi cả thư mục được không?', 'Bản hiện tại gửi từng tệp (chọn nhiều tệp một lần được). Nén thư mục thành .zip rồi gửi nếu cần giữ cấu trúc.'], ['Cần cài gì thêm không?', 'Không. Hai máy chỉ cần tDesKit và cùng mạng nội bộ / VPN.']],
+      faq: [['Gửi cả thư mục được không?', 'Được, từ bản 0.1.12: cửa sổ Tệp hai cột gửi / lấy cả thư mục, giữ nguyên cấu trúc – xem bài Quản lý tệp hai cột.'], ['Cần cài gì thêm không?', 'Không. Hai máy chỉ cần tDesKit và cùng mạng nội bộ / VPN.']],
     },
     en: {
       slug: 'send-files-between-two-computers-on-lan', name: 'Send files between two PCs on a LAN',
@@ -129,10 +130,10 @@ export const ARTICLES = [
       secs: [
         { h: 'Send files to the other computer', ol: ['Connect to the other computer with tRemote (ID + password).', 'Drag files from your computer onto the session window – or click Files › Send files to the other computer….', 'Files are saved in Downloads\\tDesKit on the other computer; the Files window shows progress per file.'] },
         { h: 'Fetch files from the other computer', ol: ['Click Files in the session window.', 'Double-click to open the other computer’s folders and select files (hold Ctrl for several).', 'Click Download to this computer – files go to your Downloads\\tDesKit; Open download folder shows them.'] },
-        { h: 'Safety & limits', ul: ['Files travel in the session’s end-to-end encrypted channel, never through a server.', 'Only while the session has control; if the other user revokes control, it stops.', 'Existing files are never overwritten: duplicates get (2), (3)…', 'Files up to 64 GB; free disk space is checked before receiving.'] },
+        { h: 'Safety & limits', ul: ['Files travel in the session’s end-to-end encrypted channel (a relay server, if used, cannot read them).', 'Only while the session has control; if the other user revokes control, it stops.', 'Existing files are never overwritten: duplicates get (2), (3)…', 'Files up to 64 GB; free disk space is checked before receiving.'] },
       ],
       app: 'tDesKit: file transfer inside remote sessions – drag and drop, browse the other computer, per-file progress, end-to-end encrypted.',
-      faq: [['Can I send a whole folder?', 'This version sends files (many at once). Zip a folder first to keep its structure.'], ['Anything else to install?', 'No. Both computers just need tDesKit on the same LAN / VPN.']],
+      faq: [['Can I send a whole folder?', 'Yes, since 0.1.12: the two-pane Files window sends / fetches whole folders, keeping their structure – see the two-pane file manager guide.'], ['Anything else to install?', 'No. Both computers just need tDesKit on the same LAN / VPN.']],
     },
   },
   {
@@ -198,7 +199,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'vpn', topic: 'an-toan', icon: 'lock-keyhole', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['lan', 'khoa'],
+    id: 'vpn', topic: 'an-toan', icon: 'lock-keyhole', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['internet', 'lan', 'khoa'],
     vi: {
       slug: 'dieu-khien-may-tinh-tu-xa-an-toan-qua-vpn', name: 'Điều khiển từ xa an toàn qua VPN',
       title: 'Điều khiển máy tính ở nơi khác an toàn qua VPN, không mở cổng router | tDesKit',
@@ -226,6 +227,109 @@ export const ARTICLES = [
       ],
       app: 'tDesKit: end-to-end encryption even inside the VPN, machine verification codes, password throttling, no account – data never passes a server.',
       faq: [['No VPN?', 'Since 0.1.10, turn on "Allow connections over the Internet by ID" on the computer to control and type its ID – through the relay server, still end-to-end encrypted. A VPN still suits companies that already have one.'], ['Slow VPN?', 'Pick Fast quality and lower FPS; use the bandwidth calculator to check your link.']],
+    },
+  },
+  {
+    id: 'internet', topic: 'dieu-khien', icon: 'globe', date: D2, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['lan', 'vpn', 'rdp'],
+    vi: {
+      slug: 'dieu-khien-may-tinh-o-noi-khac-qua-internet-bang-id', name: 'Điều khiển máy ở nơi khác qua Internet bằng ID',
+      title: 'Điều khiển máy tính ở nơi khác qua Internet bằng ID – không mở cổng router, không cần VPN | tDesKit',
+      desc: 'Điều khiển máy công ty từ nhà (hoặc ngược lại) chỉ bằng ID 9 số: không mở cổng router, không cài VPN, nối thẳng hai máy khi mạng cho phép, mã hóa đầu cuối.',
+      h1: 'Điều khiển máy tính ở nơi khác qua Internet bằng ID',
+      lead: 'Hai máy khác mạng (nhà – công ty, chi nhánh – văn phòng chính, mạng 4G) thường phải mở cổng router hoặc dựng VPN mới vào được. Từ bản 0.1.10, tDesKit cho máy ở bất kỳ đâu gõ ID là kết nối được – vẫn cần mật khẩu và Chấp nhận như trong LAN.',
+      secs: [
+        { h: 'Bật trên máy cần được điều khiển', ol: ['Mở tDesKit › tRemote.', 'Tích Nhận kết nối và Cho phép kết nối qua Internet bằng ID (mặc định tắt – chủ máy tự bật).', 'Dòng dưới hiện "Online qua Internet – máy khác gõ ID … là kết nối được". Gửi người kia ID và mật khẩu (nút Sao chép lời mời).'] },
+        { h: 'Kết nối từ máy ở nơi khác', ol: ['Mở tDesKit › tRemote, gõ ID 9 số (ví dụ 432 374 671) và mật khẩu.', 'Bấm Kết nối. Không thấy máy đó trong mạng nội bộ thì tDesKit tự đi qua Internet.', 'Người dùng máy kia bấm Chấp nhận (hoặc dùng mật khẩu cố định nếu máy không người trực).'] },
+        { h: 'Nối thẳng (P2P) hay qua máy chủ chuyển tiếp?', p: ['tDesKit thử nối thẳng hai máy trước (đục NAT, như cuộc gọi video trên trình duyệt) – nhanh hơn và không qua máy chủ. Mạng không cho (một số mạng di động, router "NAT đối xứng", tường lửa chặn UDP) thì đi qua máy chủ chuyển tiếp của tinsoftware. Thanh trên cửa sổ phiên ghi rõ "trực tiếp qua Internet (P2P)" hay "qua máy chủ chuyển tiếp".'] },
+        { h: 'Có an toàn không?', ul: ['Mọi dữ liệu (hình, chuột, phím, tệp, mật khẩu) mã hóa đầu cuối X25519 + ChaCha20-Poly1305 – máy chủ chỉ chuyển dữ liệu đã mã hóa, không xem được.', 'ID được kiểm bằng khoá riêng của máy kia: không ai đăng ký giả ID của máy bạn, máy chủ cũng không giả được máy.', 'Thử sai mật khẩu nhiều lần bị khoá tạm; máy chủ giới hạn số lần thử theo địa chỉ IP.', 'Không tài khoản, không mở cổng trên router.'] },
+        { h: 'Máy đang khoá màn hình hoặc không có ai ngồi', p: ['Cài Chế độ dịch vụ Windows và đặt mật khẩu cố định trên máy đó, bật kết nối qua Internet trước khi cài / cập nhật dịch vụ – máy online qua Internet cả khi đang khoá màn hình hoặc vừa khởi động lại.'] },
+      ],
+      app: 'tDesKit: điều khiển qua Internet bằng ID 9 số – nối thẳng P2P khi được, máy chủ chuyển tiếp khi không, luôn mã hóa đầu cuối, không tài khoản.',
+      faq: [['Có phải mở cổng 47590 trên router không?', 'Không. Không mở cổng nào ra Internet – máy được điều khiển tự nối đi ra.'], ['Có cần cả hai máy cùng bản tDesKit?', 'Máy được điều khiển cần bản 0.1.10 trở lên để online qua Internet; nối thẳng P2P cần cả hai máy từ 0.1.11.'], ['Tốc độ thế nào?', 'Nối thẳng P2P gần như tốc độ mạng hai đầu; qua máy chủ chuyển tiếp chậm hơn một chút. Chọn chất lượng Nhanh nếu mạng yếu.']],
+    },
+    en: {
+      slug: 'remote-control-a-computer-over-the-internet-by-id', name: 'Control a computer elsewhere over the Internet by ID',
+      title: 'Control a computer in another place over the Internet by ID – no port forwarding, no VPN | tDesKit',
+      desc: 'Reach your office PC from home (or the other way round) with just a 9-digit ID: no port forwarding, no VPN, a direct link when the network allows, end-to-end encrypted.',
+      h1: 'Control a computer elsewhere over the Internet by ID',
+      lead: 'Two computers on different networks (home – office, branch – head office, 4G) usually need port forwarding or a VPN. Since 0.1.10, tDesKit lets a computer anywhere connect by typing the ID – password and Accept still required, as on the LAN.',
+      secs: [
+        { h: 'Turn it on on the computer to control', ol: ['Open tDesKit › tRemote.', 'Tick Accept connections and Allow connections over the Internet by ID (off by default – the owner turns it on).', 'The line below shows "Online over the Internet – others connect by typing ID …". Send the ID and password (Copy invitation).'] },
+        { h: 'Connect from elsewhere', ol: ['Open tDesKit › tRemote, type the 9-digit ID (e.g. 432 374 671) and the password.', 'Click Connect. If that computer is not on your local network, tDesKit goes over the Internet automatically.', 'The other user clicks Accept (or use a fixed password for unattended machines).'] },
+        { h: 'Direct (P2P) or via the relay server?', p: ['tDesKit first tries a direct link between the two computers (NAT hole punching, like browser video calls) – faster and not through any server. If the network does not allow it (some mobile networks, symmetric NAT routers, firewalls blocking UDP) it goes through the tinsoftware relay server. The session bar shows "direct over the Internet (P2P)" or "via relay server".'] },
+        { h: 'Is it safe?', ul: ['Everything (screen, mouse, keys, files, passwords) is end-to-end encrypted with X25519 + ChaCha20-Poly1305 – the server only forwards encrypted data.', 'The ID is checked against the other computer’s private key: nobody can register your ID, and the server cannot impersonate a computer.', 'Repeated wrong passwords are blocked for a while; the server limits attempts per IP address.', 'No account, no ports opened on your router.'] },
+        { h: 'Locked or unattended computer', p: ['Install Windows service mode with a fixed password on that computer and turn on Internet connections before installing / updating the service – it stays online even at the lock screen or right after a restart.'] },
+      ],
+      app: 'tDesKit: remote control over the Internet by 9-digit ID – direct P2P when possible, relay when not, always end-to-end encrypted, no account.',
+      faq: [['Do I need to forward port 47590?', 'No. No port is opened to the Internet – the controlled computer connects outwards.'], ['Do both computers need the same version?', 'The controlled computer needs 0.1.10 or later to be online over the Internet; a direct P2P link needs both on 0.1.11 or later.'], ['How fast is it?', 'Direct P2P is close to the speed of both connections; the relay is a little slower. Pick Fast quality on weak networks.']],
+    },
+  },
+  {
+    id: 'rdp', topic: 'dieu-khien', icon: 'monitor-up', date: D2, tools: [], related: ['khoa', 'internet'],
+    vi: {
+      slug: 'remote-desktop-thu-nho-bi-den-man-hinh-dung-hinh', name: 'Remote Desktop thu nhỏ thì bị đứng hình / màn đen',
+      title: 'Thu nhỏ cửa sổ Remote Desktop (mstsc) thì phần mềm điều khiển từ xa bị đứng hình, màn đen – nguyên nhân và cách sửa | tDesKit',
+      desc: 'Thu nhỏ cửa sổ Remote Desktop (mstsc) là phần mềm điều khiển từ xa mất hình. Vì sao, và cách sửa: giữ hình khi thu nhỏ, chế độ dịch vụ Windows.',
+      h1: 'Thu nhỏ Remote Desktop thì bị đứng hình – vì sao và cách sửa',
+      lead: 'Bạn mở máy văn phòng bằng Remote Desktop (mstsc), rồi điều khiển chính máy đó bằng phần mềm khác: cứ thu nhỏ cửa sổ Remote Desktop là hình đứng, 0 khung/giây. Không phải lỗi phần mềm – đây là cách Windows hoạt động.',
+      secs: [
+        { h: 'Vì sao bị đứng hình?', p: ['Khi máy đang chạy trong một phiên Remote Desktop, màn hình của phiên đó chỉ được vẽ cho cửa sổ mstsc. Cửa sổ thu nhỏ thì Windows ngừng vẽ để tiết kiệm, nên mọi phần mềm chụp / điều khiển màn hình (kể cả quay màn hình) đều không có hình. Mở lại cửa sổ là có hình ngay. Cửa sổ Remote Desktop đã đóng hẳn thì phiên bị ngắt, không còn màn hình để chụp.'] },
+        { h: 'Cách 1 – giữ hình khi thu nhỏ (nhanh nhất)', ol: ['Trên máy đang mở cửa sổ Remote Desktop, khi tDesKit báo lỗi này sẽ hiện nút Giữ hình RDP trên thanh phiên – bấm nút đó.', 'tDesKit bật khoá chính thức RemoteDesktop_SuppressWhenMinimized = 2 của Windows cho tài khoản của bạn (không cần quyền quản trị).', 'Đóng cửa sổ Remote Desktop rồi mở lại – từ đó thu nhỏ vẫn có hình.'] },
+        { h: 'Cách 2 – chế độ dịch vụ Windows', p: ['Cài Chế độ dịch vụ Windows trên máy được điều khiển (tRemote › Dịch vụ Windows…, cần quyền quản trị, mật khẩu cố định). Dịch vụ chạy ở màn hình chính của máy, không phụ thuộc cửa sổ Remote Desktop – vào được cả khi cửa sổ đó đã đóng, khi màn hình khoá hoặc ở màn hình đăng nhập.'] },
+        { h: 'Biết trước để tránh', ul: ['tRemote trên máy đang chạy trong phiên Remote Desktop tự cảnh báo: thu nhỏ / đóng cửa sổ đó thì máy khác mất hình.', 'Nếu chỉ cần điều khiển, có thể bỏ hẳn Remote Desktop và vào thẳng bằng tDesKit (LAN, VPN hoặc qua Internet bằng ID).'] },
+      ],
+      app: 'tDesKit: báo rõ khi phiên Remote Desktop thu nhỏ, nút Giữ hình RDP một chạm, chế độ dịch vụ Windows cho máy không người trực.',
+      faq: [['Bật Giữ hình RDP có ảnh hưởng gì không?', 'Cửa sổ Remote Desktop thu nhỏ vẫn vẽ màn hình nên tốn thêm một chút băng thông và CPU. Tắt bằng cách xoá giá trị RemoteDesktop_SuppressWhenMinimized trong HKEY_CURRENT_USER\\Software\\Microsoft\\Terminal Server Client.'], ['Áp dụng cho phần mềm khác không?', 'Có – đây là cài đặt của Windows, mọi phần mềm chụp / điều khiển màn hình đều có hình khi cửa sổ Remote Desktop thu nhỏ.']],
+    },
+    en: {
+      slug: 'minimized-remote-desktop-black-screen-frozen', name: 'Minimized Remote Desktop: frozen picture / black screen',
+      title: 'Minimizing Remote Desktop (mstsc) freezes remote-control software – why, and how to fix it | tDesKit',
+      desc: 'Minimize Remote Desktop (mstsc) and other remote tools lose the picture. Why it happens, and the fixes: keep rendering when minimized, Windows service mode.',
+      h1: 'Minimized Remote Desktop freezes the picture – why and how to fix it',
+      lead: 'You open the office PC with Remote Desktop (mstsc) and also control it with another tool: minimize the Remote Desktop window and the picture freezes at 0 fps. It is not a software bug – it is how Windows works.',
+      secs: [
+        { h: 'Why does it freeze?', p: ['When a computer runs inside a Remote Desktop session, that session’s screen is drawn only for the mstsc window. Minimize the window and Windows stops drawing to save resources, so every screen capture / remote control tool (screen recorders too) gets no picture. Restore the window and the picture is back. If the Remote Desktop window was closed, the session is disconnected and there is no screen to capture.'] },
+        { h: 'Fix 1 – keep the picture when minimized (fastest)', ol: ['On the computer running the Remote Desktop window, tDesKit shows a Keep RDP picture button on the session bar when this happens – click it.', 'tDesKit sets Windows’ official RemoteDesktop_SuppressWhenMinimized = 2 for your account (no admin rights needed).', 'Close Remote Desktop and open it again – from then on minimizing keeps the picture.'] },
+        { h: 'Fix 2 – Windows service mode', p: ['Install Windows service mode on the controlled computer (tRemote › Windows service…, admin rights, fixed password). The service runs on the computer’s main screen, independent of Remote Desktop – it works even when that window is closed, at the lock screen or the sign-in screen.'] },
+        { h: 'Know it in advance', ul: ['tRemote on a computer running inside a Remote Desktop session warns you: minimizing / closing that window stops the picture for others.', 'If you only need control, skip Remote Desktop and connect with tDesKit directly (LAN, VPN or over the Internet by ID).'] },
+      ],
+      app: 'tDesKit: clear message when the Remote Desktop session is minimized, one-click Keep RDP picture button, Windows service mode for unattended machines.',
+      faq: [['Any side effect of Keep RDP picture?', 'A minimized Remote Desktop window keeps drawing, using a little more bandwidth and CPU. Turn it off by deleting RemoteDesktop_SuppressWhenMinimized under HKEY_CURRENT_USER\\Software\\Microsoft\\Terminal Server Client.'], ['Does it help other software?', 'Yes – it is a Windows setting, so every screen capture / remote tool keeps its picture while Remote Desktop is minimized.']],
+    },
+  },
+  {
+    id: 'quanlytep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['tep', 'internet'],
+    vi: {
+      slug: 'quan-ly-tep-hai-cot-gui-thu-muc-giua-hai-may', name: 'Quản lý tệp hai cột: gửi cả thư mục giữa hai máy',
+      title: 'Quản lý tệp hai cột khi điều khiển từ xa: gửi / lấy cả thư mục, tạo thư mục, đổi tên, xoá an toàn | tDesKit',
+      desc: 'Cửa sổ Tệp hai cột như trình FTP: Máy này | Máy kia, gửi hoặc lấy cả thư mục vào đúng chỗ, tạo thư mục, đổi tên, xoá vào Thùng rác có xác nhận – mã hóa đầu cuối.',
+      h1: 'Quản lý tệp hai cột: gửi, lấy cả thư mục giữa hai máy',
+      lead: 'Từ bản 0.1.12, cửa sổ Tệp trong phiên điều khiển tDesKit có hai cột như trình FTP: bên trái máy bạn, bên phải máy kia. Chọn tệp hoặc cả thư mục rồi bấm một nút – tệp vào đúng thư mục đang mở ở cột bên kia.',
+      secs: [
+        { h: 'Mở cửa sổ Tệp', ol: ['Kết nối tới máy kia bằng tRemote.', 'Trên thanh phiên bấm Tệp.', 'Cột trái Máy này, cột phải Máy kia: nhấp đúp để mở thư mục, nút ↑ để lên cấp, gõ đường dẫn rồi Enter để nhảy tới.'] },
+        { h: 'Gửi / lấy tệp và thư mục', ul: ['Chọn tệp hoặc thư mục (giữ Ctrl / Shift để chọn nhiều) rồi bấm Gửi sang máy kia → hoặc ← Lấy về máy này.', 'Đích là thư mục đang mở ở cột bên kia; thư mục đi kèm mọi cấp con, giữ nguyên cấu trúc và tên tiếng Việt.', 'Nhấp đúp một tệp để chuyển ngay; kéo thả tệp / thư mục từ Explorer để gửi vào thư mục đang mở bên máy kia.', 'Trùng tên thì thêm (2), (3)… – không ghi đè. Dưới cùng là tiến độ từng tệp.'] },
+        { h: 'Tạo thư mục, đổi tên', p: ['Mỗi cột có nút Thư mục mới (Ctrl+Shift+N), Đổi tên (F2) và menu chuột phải – làm được trên cả máy bạn lẫn máy kia khi phiên có quyền điều khiển.'] },
+        { h: 'Xoá an toàn – chỉ trên máy này', ul: ['Xoá chỉ có ở cột Máy này; tệp trên máy kia không xoá được từ xa (máy kia cũng tự từ chối lệnh xoá).', 'Hộp thoại liệt kê từng mục, số tệp bên trong mỗi thư mục, tổng dung lượng, cảnh báo thư mục lớn.', 'Phải tích "Tôi đã kiểm tra danh sách trên…" mới bấm được Chuyển vào Thùng rác; Esc là Huỷ.', 'Luôn vào Thùng rác (Windows, Linux) – khôi phục được. Không vào được Thùng rác (ổ mạng, USB) thì không xoá gì.'] },
+        { h: 'An toàn khi chép', ul: ['Tệp đi trong kênh mã hóa đầu cuối của phiên – trong LAN, VPN hay qua Internet.', 'Máy nhận chỉ ghi vào thư mục được chọn, bỏ mọi đường dẫn có "..".', 'Chế độ dịch vụ Windows chỉ cho duyệt / ghi trong C:\\Users\\Public.'] },
+      ],
+      app: 'tDesKit: cửa sổ Tệp hai cột – gửi / lấy cả thư mục, tạo thư mục, đổi tên, xoá vào Thùng rác có xác nhận, mã hóa đầu cuối.',
+      faq: [['Máy kia dùng bản cũ thì sao?', 'Vẫn gửi / lấy được tệp lẻ; tệp gửi đi vào Tải về\\tDesKit bên đó. Cập nhật cả hai máy lên 0.1.12 trở lên để dùng đủ tính năng.'], ['Vì sao không xoá được tệp trên máy kia?', 'Để tránh xoá nhầm dữ liệu của người khác từ xa. Cần xoá thì người dùng máy đó tự xoá, hoặc bạn điều khiển màn hình máy đó và xoá bằng trình quản lý tệp của máy.']],
+    },
+    en: {
+      slug: 'two-pane-file-manager-send-folders-between-computers', name: 'Two-pane file manager: send whole folders',
+      title: 'Two-pane file manager in remote sessions: send / fetch folders, new folder, rename, safe delete | tDesKit',
+      desc: 'A two-pane Files window like an FTP client: send or fetch whole folders, new folder, rename, delete to the Recycle Bin with confirmation – end-to-end encrypted.',
+      h1: 'Two-pane file manager: send and fetch whole folders',
+      lead: 'Since 0.1.12, the Files window in a tDesKit session has two panes like an FTP client: your computer on the left, the other one on the right. Select files or whole folders and click one button – they land in the folder open on the other side.',
+      secs: [
+        { h: 'Open the Files window', ol: ['Connect to the other computer with tRemote.', 'Click Files on the session bar.', 'Left pane This computer, right pane Other computer: double-click to open a folder, ↑ to go up, type a path and press Enter to jump.'] },
+        { h: 'Send / fetch files and folders', ul: ['Select files or folders (Ctrl / Shift for several), then click Send to other computer → or ← Download to this computer.', 'The target is the folder open in the other pane; folders are copied with all subfolders, keeping structure and non-English names.', 'Double-click a file to transfer it at once; drag files / folders from Explorer to send them to the folder open on the other computer.', 'Name clashes get (2), (3)… – nothing is overwritten. The bottom shows each file’s progress.'] },
+        { h: 'New folder, rename', p: ['Each pane has New folder (Ctrl+Shift+N), Rename (F2) and a right-click menu – on your computer and on the other one, while the session has control.'] },
+        { h: 'Safe delete – this computer only', ul: ['Delete exists only in the This computer pane; files on the other computer cannot be deleted remotely (it refuses delete requests too).', 'The dialog lists every item, the files inside each folder, the total size and warns about large folders.', 'You must tick "I have checked the list above…" before Move to Recycle Bin is enabled; Esc cancels.', 'Items always go to the Recycle Bin / Trash (Windows, Linux) – restorable. If that is not possible (network drive, USB), nothing is deleted.'] },
+        { h: 'Safe copying', ul: ['Files travel in the session’s end-to-end encrypted channel – on the LAN, a VPN or over the Internet.', 'The receiver only writes into the chosen folder and drops any path containing "..".', 'Windows service mode only browses / writes inside C:\\Users\\Public.'] },
+      ],
+      app: 'tDesKit: two-pane Files window – send / fetch whole folders, new folder, rename, delete to the Recycle Bin with confirmation, end-to-end encrypted.',
+      faq: [['What if the other computer has an older version?', 'Single files still work; sent files go to Downloads\\tDesKit there. Update both computers to 0.1.12 or later for everything.'], ['Why can’t I delete files on the other computer?', 'To avoid deleting someone else’s data by mistake. The user of that computer deletes them, or you control its screen and use its own file manager.']],
     },
   },
 ];
