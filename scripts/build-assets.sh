@@ -8,8 +8,9 @@ TMP=$(mktemp -d)
 python3 scripts/gen_assets.py "$TMP/package/icons"
 rm -f assets/tdk_assets.res
 if command -v lazres >/dev/null 2>&1; then
-  # lazres nhận tham số "file=TÊN"; chạy theo lô để tránh dòng lệnh quá dài
-  xargs -a assets/gen/reslist.txt lazres assets/tdk_assets.res >/dev/null
+  # lazres nhận tham số "file=TÊN" và GHI ĐÈ tệp .res mỗi lần gọi → phải gọi đúng MỘT lần: nâng bộ đệm xargs (mặc định 128 KB –
+  # đường dẫn dài sẽ bị chia lô, chỉ còn lô cuối) và dừng nếu vẫn bị chia
+  xargs -s 2000000 -x -a assets/gen/reslist.txt lazres assets/tdk_assets.res >/dev/null
 else
   python3 scripts/make_res.py assets/gen/reslist.txt assets/tdk_assets.res
 fi
