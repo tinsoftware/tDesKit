@@ -113,7 +113,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'tep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['quanlytep', 'lan', 'trinhchieu'],
+    id: 'tep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['quanlytep', 'lan', 'trinhchieu', 'teplon'],
     vi: {
       slug: 'gui-tep-giua-hai-may-tinh-trong-lan', name: 'Gửi tệp giữa hai máy tính trong LAN',
       title: 'Gửi tệp giữa hai máy tính trong LAN, không cần USB | tDesKit',
@@ -206,7 +206,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'vpn', topic: 'an-toan', icon: 'lock-keyhole', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['internet', 'lan', 'khoa'],
+    id: 'vpn', topic: 'an-toan', icon: 'lock-keyhole', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['internet', 'lan', 'khoa', 'congrdp'],
     vi: {
       slug: 'dieu-khien-may-tinh-tu-xa-an-toan-qua-vpn', name: 'Điều khiển từ xa an toàn qua VPN',
       title: 'Điều khiển máy tính từ xa an toàn qua VPN | tDesKit',
@@ -237,7 +237,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'internet', topic: 'dieu-khien', icon: 'globe', date: D2, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['lan', 'vpn', 'rdp'],
+    id: 'internet', topic: 'dieu-khien', icon: 'globe', date: D2, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['lan', 'vpn', 'rdp', 'lamtainha'],
     vi: {
       slug: 'dieu-khien-may-tinh-o-noi-khac-qua-internet-bang-id', name: 'Điều khiển máy ở nơi khác qua Internet bằng ID',
       title: 'Điều khiển máy tính qua Internet bằng ID, không VPN | tDesKit',
@@ -272,7 +272,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'rdp', topic: 'dieu-khien', icon: 'monitor-up', date: D2, tools: [], related: ['khoa', 'internet'],
+    id: 'rdp', topic: 'dieu-khien', icon: 'monitor-up', date: D2, tools: [], related: ['khoa', 'internet', 'winhome'],
     vi: {
       slug: 'remote-desktop-thu-nho-bi-den-man-hinh-dung-hinh', name: 'Remote Desktop thu nhỏ thì bị đứng hình / màn đen',
       title: 'Remote Desktop thu nhỏ bị đứng hình, màn đen: cách sửa | tDesKit',
@@ -305,7 +305,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'quanlytep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['tep', 'internet'],
+    id: 'quanlytep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['tep', 'internet', 'teplon'],
     vi: {
       slug: 'quan-ly-tep-hai-cot-gui-thu-muc-giua-hai-may', name: 'Quản lý tệp hai cột: gửi cả thư mục giữa hai máy',
       title: 'Gửi cả thư mục giữa hai máy bằng cửa sổ tệp hai cột | tDesKit',
