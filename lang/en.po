@@ -2197,11 +2197,11 @@ msgstr "Show tinsoftware app suggestions in the status bar"
 msgid "Dữ liệu"
 msgstr "Data"
 
-#: src/tdk_settings.pas:367 src/tdk_settings.pas:963
+#: src/tdk_settings.pas:367 src/tdk_settings.pas:962
 msgid "Dữ liệu lưu tại: "
 msgstr "Data stored in: "
 
-#: src/tdk_settings.pas:367 src/tdk_settings.pas:963
+#: src/tdk_settings.pas:367 src/tdk_settings.pas:962
 msgid "  (portable – cạnh file exe)"
 msgstr "  (portable – next to the exe)"
 
@@ -2341,31 +2341,31 @@ msgstr "(optional – but coffee makes the code run faster)"
 msgid "Hướng dẫn"
 msgstr "Guides"
 
-#: src/tdk_settings.pas:958
+#: src/tdk_settings.pas:957
 msgid "Hướng dẫn dòng lệnh"
 msgstr "Command-line guide"
 
-#: src/tdk_settings.pas:961
+#: src/tdk_settings.pas:960
 msgid "Quyền riêng tư"
 msgstr "Privacy"
 
-#: src/tdk_settings.pas:965
+#: src/tdk_settings.pas:964
 msgid "Bản quyền nội dung"
 msgstr "Content rights"
 
-#: src/tdk_settings.pas:968
+#: src/tdk_settings.pas:967
 msgid "Phím tắt"
 msgstr "Keyboard shortcuts"
 
-#: src/tdk_settings.pas:969
+#: src/tdk_settings.pas:968
 msgid "F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1…4 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay"
 msgstr "F1 guide · Ctrl+, settings · Esc home screen · Ctrl+1…4 switch mode · in a session: Ctrl+Alt+Enter toggles full screen, F9 starts / stops recording"
 
-#: src/tdk_settings.pas:972
+#: src/tdk_settings.pas:971
 msgid "Dòng lệnh: tDesKit-cli --help · Công cụ: ffmpeg, ffprobe, ffplay (tự tải khi cần)."
 msgstr "Command line: tDesKit-cli --help · Tools: ffmpeg, ffprobe, ffplay (downloaded when needed)."
 
-#: src/tdk_settings.pas:974
+#: src/tdk_settings.pas:973
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · FFmpeg (LGPL / GPL, chạy như chương trình riêng)."
 msgstr "Chakra Petch, Exo 2 fonts (SIL OFL) · Lucide icons (ISC) · FFmpeg (LGPL / GPL, run as a separate program)."
 

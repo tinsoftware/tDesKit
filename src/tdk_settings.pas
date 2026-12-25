@@ -947,13 +947,12 @@ begin
   box.SetBounds(S(24), y0, tw, y - y0);
   bar.SetBounds(S(24), y0 + S(6), S(3), y - y0 - S(12));
   Inc(y, S(10));
-  // hướng dẫn: tiêu đề riêng, mỗi mục một dòng
+  // hướng dẫn: tiêu đề riêng, các link chung một dòng (tGKIT mục 7)
   L(_('Hướng dẫn'), True, ClrInk, S(20));
   x := S(24);
   Ico('book-open', 'D');
   R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
-  Inc(y, S(24));
-  x := S(24);
+  Inc(x, S(24));
   Ico('square-terminal', 'D');
   R(_('Hướng dẫn dòng lệnh'), False, ClrPrimary, @CliGuideClick);
   Inc(y, S(24));
