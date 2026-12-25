@@ -2138,11 +2138,11 @@ msgstr ""
 msgid "Dữ liệu"
 msgstr ""
 
-#: src/tdk_settings.pas:366 src/tdk_settings.pas:942
+#: src/tdk_settings.pas:366 src/tdk_settings.pas:941
 msgid "Dữ liệu lưu tại: "
 msgstr ""
 
-#: src/tdk_settings.pas:366 src/tdk_settings.pas:942
+#: src/tdk_settings.pas:366 src/tdk_settings.pas:941
 msgid "  (portable – cạnh file exe)"
 msgstr ""
 
@@ -2275,38 +2275,38 @@ msgid "Ủng hộ tinsoftware"
 msgstr ""
 
 #: src/tdk_settings.pas:919
-msgid "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"
+msgid "(cà phê giúp code chạy nhanh hơn)"
 msgstr ""
 
 #: src/tdk_settings.pas:930
 msgid "Hướng dẫn"
 msgstr ""
 
-#: src/tdk_settings.pas:937
+#: src/tdk_settings.pas:936
 msgid "Hướng dẫn dòng lệnh"
 msgstr ""
 
-#: src/tdk_settings.pas:940
+#: src/tdk_settings.pas:939
 msgid "Quyền riêng tư"
 msgstr ""
 
-#: src/tdk_settings.pas:944
+#: src/tdk_settings.pas:943
 msgid "Bản quyền nội dung"
 msgstr ""
 
-#: src/tdk_settings.pas:947
+#: src/tdk_settings.pas:946
 msgid "Phím tắt"
 msgstr ""
 
-#: src/tdk_settings.pas:948
+#: src/tdk_settings.pas:947
 msgid "F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1, Ctrl+2 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay"
 msgstr ""
 
-#: src/tdk_settings.pas:951
+#: src/tdk_settings.pas:950
 msgid "Dòng lệnh: tDesKit-cli --help · Công cụ: ffmpeg, ffprobe, ffplay (tự tải khi cần)."
 msgstr ""
 
-#: src/tdk_settings.pas:953
+#: src/tdk_settings.pas:952
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · FFmpeg (LGPL / GPL, chạy như chương trình riêng)."
 msgstr ""
 

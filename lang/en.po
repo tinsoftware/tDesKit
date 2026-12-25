@@ -2137,11 +2137,11 @@ msgstr "Show tinsoftware app suggestions in the status bar"
 msgid "Dữ liệu"
 msgstr "Data"
 
-#: src/tdk_settings.pas:366 src/tdk_settings.pas:942
+#: src/tdk_settings.pas:366 src/tdk_settings.pas:941
 msgid "Dữ liệu lưu tại: "
 msgstr "Data stored in: "
 
-#: src/tdk_settings.pas:366 src/tdk_settings.pas:942
+#: src/tdk_settings.pas:366 src/tdk_settings.pas:941
 msgid "  (portable – cạnh file exe)"
 msgstr "  (portable – next to the exe)"
 
@@ -2274,38 +2274,38 @@ msgid "Ủng hộ tinsoftware"
 msgstr "Support tinsoftware"
 
 #: src/tdk_settings.pas:919
-msgid "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"
-msgstr "(optional – but coffee makes the code run faster)"
+msgid "(cà phê giúp code chạy nhanh hơn)"
+msgstr "(coffee makes the code run faster)"
 
 #: src/tdk_settings.pas:930
 msgid "Hướng dẫn"
 msgstr "Guides"
 
-#: src/tdk_settings.pas:937
+#: src/tdk_settings.pas:936
 msgid "Hướng dẫn dòng lệnh"
 msgstr "Command-line guide"
 
-#: src/tdk_settings.pas:940
+#: src/tdk_settings.pas:939
 msgid "Quyền riêng tư"
 msgstr "Privacy"
 
-#: src/tdk_settings.pas:944
+#: src/tdk_settings.pas:943
 msgid "Bản quyền nội dung"
 msgstr "Content rights"
 
-#: src/tdk_settings.pas:947
+#: src/tdk_settings.pas:946
 msgid "Phím tắt"
 msgstr "Keyboard shortcuts"
 
-#: src/tdk_settings.pas:948
+#: src/tdk_settings.pas:947
 msgid "F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1, Ctrl+2 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay"
 msgstr "F1 guide · Ctrl+, settings · Esc home screen · Ctrl+1, Ctrl+2 switch mode · in a session: Ctrl+Alt+Enter toggles full screen, F9 starts / stops recording"
 
-#: src/tdk_settings.pas:951
+#: src/tdk_settings.pas:950
 msgid "Dòng lệnh: tDesKit-cli --help · Công cụ: ffmpeg, ffprobe, ffplay (tự tải khi cần)."
 msgstr "Command line: tDesKit-cli --help · Tools: ffmpeg, ffprobe, ffplay (downloaded when needed)."
 
-#: src/tdk_settings.pas:953
+#: src/tdk_settings.pas:952
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · FFmpeg (LGPL / GPL, chạy như chương trình riêng)."
 msgstr "Chakra Petch, Exo 2 fonts (SIL OFL) · Lucide icons (ISC) · FFmpeg (LGPL / GPL, run as a separate program)."
 
@@ -5080,6 +5080,9 @@ msgstr "Another tinsoftware app – click to open it if installed, otherwise its
 #: tdk.lpr:49
 msgid "tDesKit đang chạy."
 msgstr "tDesKit is already running."
+
+#~ msgid "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"
+#~ msgstr "(optional – but coffee makes the code run faster)"
 
 #~ msgid "App đã cài xong, đang chờ app mở trên TV để ghép với máy này – có thể mất 1–2 phút. App chưa tự mở thì mở bằng remote. Không muốn chờ thì bấm Dừng: app vẫn còn trên TV, lần đầu gửi thì nhập mã PIN."
 #~ msgstr "The app is installed. Waiting for it to open on the TV to pair with this PC – this can take 1–2 minutes. If it does not open, open it with the remote. To skip, click Stop: the app stays on the TV and you enter the PIN the first time you send."
