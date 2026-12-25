@@ -151,7 +151,10 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   (`file`, `fdir`, `fops`, `svc`, `sas`, `present`, `chat`, `allscr`), máy điều khiển chỉ dùng khi thấy (`HasCap`). `M_CHAT` (21) gửi ở luồng
   phiên (`FOutChat` – giao diện không gửi mạng); `allscr` = màn hình số N (bằng số màn hình) là cả desktop ảo, `CurMon` ánh xạ toạ độ.
   Lịch sử kết nối `DataDir/history.csv` (`AppendHistory` khi phiên đóng, `FResult` ok / viewer / denied / password / blocked) – không ghi
-  mật khẩu / nội dung. Mã hóa card đồ hoạ: `THostOpts.HwEnc` → `GHwEnc`, `ProbeHwEncoder`, `GHwBad`; chưa có máy có card để thử trong CI.
+  mật khẩu / nội dung; tên máy kia tự khai → `PeerLabel` (bỏ ký tự điều khiển) và `CsvQ` – không cho chèn dòng giả. Chat đánh số tuyệt
+  đối (`FChatBase`; tin đã bỏ bớt trả `SessId = 0`). Mã hóa card đồ hoạ: `THostOpts.HwEnc` → `GHwEnc`, `ProbeHwEncoder` thử bằng đúng
+  `HwEncArgs` lúc chạy, `GHwBad` chỉ đặt khi x264 chạy được ngay sau (lỗi chụp không đổ cho card), chiều ngang ≤ 4096; tất cả màn hình không
+  đổi `GCapMode`. Chưa có máy có card để thử trong CI.
   Kiểm thử nhiều màn hình trên Xvfb: `TDK_MONITORS="640x800+0+0,640x800+640+0"`. Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
   thu nhỏ → máy điều khiển hiện nút **Giữ hình RDP** (`SetRdpKeepRender` trong `tdk_capture`).
 

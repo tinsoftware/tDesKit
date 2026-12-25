@@ -926,6 +926,9 @@ end;
 procedure TRemoteClient.SetScreen(I: Integer);
 begin
   FLock.Enter;
+  // như lúc nhận M_ACCEPT: 0..số màn hình-1, hoặc = số màn hình (tất cả) khi máy kia báo "allscr" và có ≥ 2 màn hình
+  if (I < 0) or (I > Length(FScreens)) or ((I = Length(FScreens)) and ((Pos(',allscr,', FCaps) = 0) or (Length(FScreens) < 2))) then   {noi18n}
+    I := 0;
   FScreen := I;
   FLock.Leave;
   if State = csActive then

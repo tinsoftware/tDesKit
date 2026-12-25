@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2605] of string = (
+  EMB_EN: array[0..2607] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -1752,6 +1752,8 @@ const
     'Rays',
     'Tin nhắn mời gồm ID máy này, mã tham gia, cách xem – dán vào Zalo / email gửi người xem',
     'Invitation message with this computer''s ID, join code and how to watch – paste it into chat / email for viewers',
+    'Tin quá dài – chia thành nhiều tin ngắn hơn.',
+    'The message is too long – split it into shorter messages.',
     'Tiêu đề',
     'Title',
     'Tiêu đề thực đơn',

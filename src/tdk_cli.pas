@@ -476,7 +476,7 @@ begin
       begin
         cm := srv.ChatGet(nChat);
         Inc(nChat);
-        if cm.Mine then
+        if cm.Mine or (cm.SessId = 0) then
           Continue;
         WriteLn('chat ', cm.Who, ': ', cm.Text);   {noi18n}
         Flush(Output);

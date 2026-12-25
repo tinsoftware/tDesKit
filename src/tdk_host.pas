@@ -224,11 +224,10 @@ type
     FFails: array of TFailRec;
     FLog, FClipIn: TStringList;
     FChat: array of TChatMsg;
+    FChatBase: Integer;   // số thứ tự tuyệt đối của FChat[0] (tin cũ bị bỏ bớt)
     FRunning: Boolean;
     procedure RelaySync;
     procedure AddLog(const S: string);
-    { chat: luồng phiên ghi tin nhận; giao diện đọc theo số thứ tự, gửi bằng SendChat (False = phiên không còn / máy kia không chat được) }
-    procedure AddChat(SessId: Integer; const Who, Text: string; Mine: Boolean);
     function IsBlocked(const Addr: string; out RetrySec: Integer): Boolean;
     procedure RecordFail(const Addr: string);
     procedure ClearFail(const Addr: string);
@@ -241,6 +240,8 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    { chat: luồng phiên ghi tin nhận (AddChat); giao diện đọc theo số thứ tự tuyệt đối, gửi bằng SendChat (False = phiên không còn) }
+    procedure AddChat(SessId: Integer; const Who, Text: string; Mine: Boolean);
     function ChatCount: Integer;
     function ChatGet(I: Integer): TChatMsg;
     function SendChat(SessId: Integer; const Text: string): Boolean;
@@ -507,14 +508,33 @@ begin
   Result := LoadFixedKey <> '';
 end;
 
+{ tên máy kia tự khai lúc bắt tay: bỏ ký tự điều khiển, tối đa 64 byte – hiện ở danh sách phiên, nhật ký, lịch sử }
+function PeerLabel(const S: string): string;
+var
+  i: Integer;
+begin
+  Result := Copy(Trim(S), 1, 64);
+  for i := 1 to Length(Result) do
+    if Ord(Result[i]) < 32 then
+      Result[i] := ' ';
+end;
+
 function HistFile: string;
 begin
   Result := DataDir + 'history.csv';   {noi18n}
 end;
 
+{ ô CSV trong ngoặc kép; mọi ký tự điều khiển (CR, LF, tab…) thành dấu cách – tên máy kia tự khai, không được chèn dòng giả vào lịch sử }
 function CsvQ(const S: string): string;
+var
+  i: Integer;
+  t: string;
 begin
-  Result := '"' + StringReplace(StringReplace(S, '"', '""', [rfReplaceAll]), LineEnding, ' ', [rfReplaceAll]) + '"';
+  t := Copy(S, 1, 128);
+  for i := 1 to Length(t) do
+    if Ord(t[i]) < 32 then
+      t[i] := ' ';
+  Result := '"' + StringReplace(t, '"', '""', [rfReplaceAll]) + '"';
 end;
 
 var
@@ -537,9 +557,15 @@ var
   f: TextFile;
   sl: TStringList;
   fn, ln: string;
+  fs: TFormatSettings;
+  sz: Int64;
+  i: Integer;
 begin
   fn := HistFile;
-  ln := FormatDateTime('yyyy-mm-dd hh:nn:ss', Start) + ',' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Stop) + ',' +   {noi18n}
+  fs := DefaultFormatSettings;
+  fs.DateSeparator := '-';
+  fs.TimeSeparator := ':';
+  ln := FormatDateTime('yyyy-mm-dd hh:nn:ss', Start, fs) + ',' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Stop, fs) + ',' +   {noi18n}
     CsvQ(Name) + ',' + CsvQ(Addr) + ',' + Res;
   GHistLock.Enter;
   try
@@ -550,8 +576,19 @@ begin
         sl := TStringList.Create;
         try
           sl.LoadFromFile(fn);
-          while sl.Count > 3000 do
+          // giữ khoảng 512 KB mới nhất (theo byte – không ghi lại cả tệp mỗi lần thêm)
+          sz := 0;
+          i := sl.Count;
+          while (i > 0) and (sz + Length(sl[i - 1]) + 2 <= 512 * 1024) do
+          begin
+            Dec(i);
+            Inc(sz, Length(sl[i]) + 2);
+          end;
+          while i > 0 do   // bỏ các dòng cũ hơn
+          begin
             sl.Delete(0);
+            Dec(i);
+          end;
           sl.SaveToFile(fn);
         finally
           sl.Free;
@@ -696,6 +733,21 @@ var
   GHwProbe: string = '?';   // '?' chưa thử · '' không có · tên bộ mã hóa
   GHwBad: Boolean = False;  // đã chạy thử trong phiên mà không ra hình → thôi dùng tới khi mở lại app
 
+{ tham số bộ mã hóa card đồ hoạ – dùng chung cho chạy thật và bước thử (ProbeHwEncoder): độ trễ thấp nhất, không khung B,
+  chèn lại SPS / PPS ở mỗi khung khoá (như repeat-headers của x264) }
+function HwEncArgs(const C, Crf, MaxR, Bufs: string; Fps: Integer): TStringArray;
+begin
+  if C = 'h264_nvenc' then   {noi18n}
+    Result := ['-c:v', C, '-preset', 'p1', '-tune', 'ull', '-zerolatency', '1', '-rc', 'vbr', '-cq', Crf, '-b:v', '0',
+      '-maxrate', MaxR, '-bufsize', Bufs, '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe']   {noi18n}
+  else if C = 'h264_qsv' then   {noi18n}
+    Result := ['-c:v', C, '-preset', 'veryfast', '-b:v', MaxR, '-maxrate', MaxR, '-bufsize', Bufs, '-look_ahead', '0',
+      '-low_power', '1', '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe']   {noi18n}
+  else
+    Result := ['-c:v', C, '-usage', 'ultralowlatency', '-quality', 'speed', '-rc', 'vbr_peak', '-b:v', MaxR,
+      '-maxrate', MaxR, '-bufsize', Bufs, '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe'];   {noi18n}
+end;
+
 function ProbeHwEncoder: string;
 var
   c: TStringArray;
@@ -720,7 +772,9 @@ begin
     try
       p.Executable := FFmpegExe;
       p.Parameters.AddStrings(['-hide_banner', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=10',   {noi18n}
-        '-frames:v', '5', '-vf', 'format=nv12', '-c:v', c[i], '-f', 'null', '-']);   {noi18n}
+        '-frames:v', '5', '-vf', 'format=nv12']);   {noi18n}
+      p.Parameters.AddStrings(HwEncArgs(c[i], '25', '8M', '2M', 10));   // đúng tham số lúc chạy thật   {noi18n}
+      p.Parameters.AddStrings(['-f', 'null', '-']);   {noi18n}
       p.Options := [poNoConsole];
       p.ShowWindow := swoHIDE;
       try
@@ -756,6 +810,8 @@ begin
     Fps := 5;
   if Fps > 60 then
     Fps := 60;
+  if (HwCodec <> '') and ((MaxW <= 0) or (MaxW > 4096)) then
+    MaxW := 4096;   // giới hạn chiều ngang của bộ mã hóa H.264 trên card
   if (MaxW > 0) and (R.W > MaxW) then
   begin
     OW := EvenDown(MaxW);
@@ -789,16 +845,8 @@ begin
     Result[High(Result)] := inp[i];
   end;
   Result := Concat(Result, ['-an', '-vf', vf]);
-  // card đồ hoạ: độ trễ thấp nhất, không khung B, chèn lại SPS / PPS ở mỗi khung khoá (như repeat-headers của x264)
-  if HwCodec = 'h264_nvenc' then   {noi18n}
-    Result := Concat(Result, ['-c:v', HwCodec, '-preset', 'p1', '-tune', 'ull', '-zerolatency', '1', '-rc', 'vbr', '-cq', crf, '-b:v', '0',
-      '-maxrate', maxr, '-bufsize', bufs, '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe'])   {noi18n}
-  else if HwCodec = 'h264_qsv' then   {noi18n}
-    Result := Concat(Result, ['-c:v', HwCodec, '-preset', 'veryfast', '-b:v', maxr, '-maxrate', maxr, '-bufsize', bufs, '-look_ahead', '0',
-      '-low_power', '1', '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe'])   {noi18n}
-  else if HwCodec = 'h264_amf' then   {noi18n}
-    Result := Concat(Result, ['-c:v', HwCodec, '-usage', 'ultralowlatency', '-quality', 'speed', '-rc', 'vbr_peak', '-b:v', maxr,
-      '-maxrate', maxr, '-bufsize', bufs, '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe'])   {noi18n}
+  if HwCodec <> '' then
+    Result := Concat(Result, HwEncArgs(HwCodec, crf, maxr, bufs, Fps))
   else
   {$IFDEF DARWIN}
   Result := Concat(Result, ['-c:v', 'h264_videotoolbox', '-realtime', '1', '-b:v', maxr, '-g', IntToStr(Fps * 2)]);
@@ -984,10 +1032,9 @@ begin
   if (pass = 1) and (hw = '') then
     Break;
   if pass = 1 then
-  begin
-    GHwBad := True;   // card đồ hoạ không ra hình → x264 cho các phiên sau
-    hw := '';
-  end;
+    hw := '';   // card đồ hoạ không ra hình → thử x264; x264 chạy được thì mới coi là lỗi card (không phải lỗi chụp)
+  if FScreen < 0 then
+    modes := 1;
   for attempt := 1 to modes do
   begin
     // thử Desktop Duplication trước – trừ khi lần trước chỉ gdigrab chạy được (máy này / phiên RDP không có DDA)
@@ -1021,12 +1068,15 @@ begin
     if not FStopFlag and (FProc.OutAvail > 0) then
     begin
       if useDda then Enc := 'dda' else Enc := 'gdi';   {noi18n}
-      GCapMode := IfThen(useDda, 1, 2);   // lần sau thử cách vừa chạy được trước
+      if FScreen >= 0 then
+        GCapMode := IfThen(useDda, 1, 2);   // lần sau thử cách vừa chạy được trước (tất cả màn hình không tính – chỉ có gdigrab)
       {$IFDEF DARWIN}
       Enc := 'videotoolbox';   {noi18n}
       {$ENDIF}
       if hw <> '' then
         Enc := Enc + '+' + Copy(hw, 6, MaxInt);   // VD gdi+nvenc   {noi18n}
+      if pass = 1 then
+        GHwBad := True;   // chụp được, chỉ card không mã hóa được → các phiên sau dùng x264
       Exit(True);
     end;
     ReadErr;
@@ -1367,7 +1417,7 @@ begin
       Exit;
     end;
     FServer.FLock.Enter;
-    FInfo.Name := info.PeerName;
+    FInfo.Name := PeerLabel(info.PeerName);
     FServer.FLock.Leave;
     if not FConn.Recv(t, p) or (t <> M_AUTH) or (Length(p) < 33) then
       Exit;
@@ -1510,9 +1560,10 @@ begin
         FServer.FLock.Leave;
       end;
       if cn > 0 then
-      begin
+      try
         for k := 0 to chatL.Count - 1 do
           FConn.Send(M_CHAT, chatL[k]);
+      finally
         FreeAndNil(chatL);
       end;
       if GetTickCount64 - FLastTick >= 1000 then
@@ -2153,7 +2204,10 @@ begin
   FLock.Enter;
   try
     if Length(FChat) >= 2000 then
-      FChat := Copy(FChat, 1000, MaxInt);   // giữ 1000 tin gần nhất (số thứ tự giao diện đang giữ tự lùi về đầu)
+    begin
+      FChat := Copy(FChat, 1000, MaxInt);   // giữ 1000 tin gần nhất; số thứ tự tuyệt đối không đổi
+      Inc(FChatBase, 1000);
+    end;
     SetLength(FChat, Length(FChat) + 1);
     FChat[High(FChat)].SessId := SessId;
     FChat[High(FChat)].Who := Who;
@@ -2168,7 +2222,7 @@ end;
 function THostServer.ChatCount: Integer;
 begin
   FLock.Enter;
-  Result := Length(FChat);
+  Result := FChatBase + Length(FChat);   // số thứ tự tuyệt đối của tin kế tiếp
   FLock.Leave;
 end;
 
@@ -2176,8 +2230,9 @@ function THostServer.ChatGet(I: Integer): TChatMsg;
 begin
   FLock.Enter;
   try
-    if (I >= 0) and (I < Length(FChat)) then
-      Result := FChat[I]
+    // I là số thứ tự tuyệt đối; tin đã bị bỏ bớt (I < FChatBase) → bản ghi rỗng (SessId = 0), bên gọi bỏ qua
+    if (I >= FChatBase) and (I - FChatBase < Length(FChat)) then
+      Result := FChat[I - FChatBase]
     else
       Result := Default(TChatMsg);
   finally

@@ -571,6 +571,7 @@ end;
 
 destructor TRemoteView.Destroy;
 begin
+  FreeAndNil(FChats);   // các cửa sổ chat do Self sở hữu, LCL tự giải phóng
   if FTick <> nil then
     FTick.Enabled := False;
   if FFinder <> nil then
@@ -1469,12 +1470,12 @@ var
   live: Boolean;
   a: TSessionInfos;
 begin
-  if FChatN > FServer.ChatCount then
-    FChatN := 0;   // máy chủ đã bỏ bớt tin cũ
   while FChatN < FServer.ChatCount do
   begin
-    m := FServer.ChatGet(FChatN);
+    m := FServer.ChatGet(FChatN);   // số thứ tự tuyệt đối – tin đã bị máy chủ bỏ bớt trả SessId = 0
     Inc(FChatN);
+    if m.SessId = 0 then
+      Continue;
     f := ChatFor(m.SessId, m.Who, not m.Mine);
     if f = nil then
       Continue;

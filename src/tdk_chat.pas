@@ -62,7 +62,7 @@ begin
   FEdit.WordWrap := True;
   FEdit.ScrollBars := ssNone;
   FEdit.WantReturns := False;
-  FEdit.MaxLength := 2000;
+  FEdit.MaxLength := 4096;
   FEdit.OnKeyDown := @EditKeyDown;
   FBtn := TTdkButton.Create(Self);
   FBtn.Parent := Self;
@@ -115,6 +115,11 @@ begin
   t := Trim(FEdit.Text);
   if t = '' then
     Exit;
+  if Length(t) > 4096 then   // byte UTF-8 (tiếng Việt ~2–3 byte / chữ)
+  begin
+    AddNote(_('Tin quá dài – chia thành nhiều tin ngắn hơn.'));
+    Exit;
+  end;
   if (not Assigned(FSend)) or not FSend(Self, t) then
   begin
     AddNote(_('Chưa gửi được: phiên đã đóng hoặc máy kia chưa hỗ trợ chat.'));
