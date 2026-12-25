@@ -19,6 +19,9 @@ export const TOPICS = [
   { id: 'an-toan', slug: { vi: 'bao-mat-mang', en: 'security-network' }, icon: 'lock-keyhole',
     vi: ['Bảo mật & mạng', 'Điều khiển từ xa an toàn: mã hóa, xác minh máy, VPN, tường lửa.'],
     en: ['Security & network', 'Safe remote access: encryption, machine verification, VPN, firewall.'] },
+  { id: 'tv', slug: { vi: 'man-hinh-tv', en: 'tv-screens' }, icon: 'monitor-play',
+    vi: ['Màn hình TV', 'Màn hình chờ, thực đơn, sự kiện trên Android TV / Google TV, chiếu màn hình máy tính lên TV.'],
+    en: ['TV screens', 'Idle screens, menus and events on Android TV / Google TV, casting your computer screen to a TV.'] },
 ];
 
 export const ARTICLE_HUB = {
@@ -37,6 +40,7 @@ export const ARTICLE_HUB = {
 
 const D = '2026-12-22';
 const D2 = '2026-12-24';
+const D3 = '2026-12-25';
 
 export const ARTICLES = [
   {
@@ -332,6 +336,2251 @@ export const ARTICLES = [
       faq: [['What if the other computer has an older version?', 'Single files still work; sent files go to Downloads\\tDesKit there. Update both computers to 0.1.12 or later for everything.'], ['Why can’t I delete files on the other computer?', 'To avoid deleting someone else’s data by mistake. The user of that computer deletes them, or you control its screen and use its own file manager.']],
     },
   },
+  {
+    "id": "idmay",
+    "topic": "dieu-khien",
+    "icon": "key-round",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "lan",
+      "maxacminh",
+      "internet"
+    ],
+    "vi": {
+      "slug": "id-may-9-so-la-gi-alias-ma-xac-minh",
+      "name": "ID máy 9 số, alias và mã xác minh",
+      "title": "ID máy 9 số là gì? Alias, mã xác minh và cách đổi ID trong phần mềm điều khiển từ xa | tDesKit",
+      "desc": "ID máy 9 số của tDesKit sinh từ khoá mã hóa riêng, không lấy từ MAC hay tên máy. Cách đặt alias dễ nhớ, xem mã xác minh và tạo ID mới khi cần.",
+      "h1": "ID máy 9 số, alias và mã xác minh trong tDesKit",
+      "lead": "Mỗi máy cài tDesKit có một ID 9 chữ số (ví dụ 432 374 671) để người khác gõ kết nối. Bài này giải thích ID lấy từ đâu, alias dùng làm gì và khi nào cần tạo ID mới.",
+      "secs": [
+        {
+          "h": "ID máy lấy từ đâu?",
+          "p": [
+            "ID tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy tDesKit. ID không lấy từ địa chỉ MAC, số sê-ri hay tên máy nên không ai tra ngược ra thông tin máy bạn được. Gõ ID để kết nối là cách an toàn nhất: tDesKit tự kiểm máy trả lời đúng là máy giữ khoá của ID đó."
+          ]
+        },
+        {
+          "h": "Alias – tên dễ nhớ để gõ",
+          "ol": [
+            "Mở tRemote, bấm nút bút chì cạnh dòng Tên · alias.",
+            "Đặt tên hiển thị (VD \"Máy kế toán\") và alias (VD pc-ketoan: chữ a-z, số, dấu gạch ngang, 3–32 ký tự).",
+            "Máy khác trong mạng gõ pc-ketoan thay cho ID. Alias chỉ để dễ nhớ – lần đầu kết nối bằng alias app vẫn hỏi xác minh."
+          ]
+        },
+        {
+          "h": "Mã xác minh",
+          "p": [
+            "Cạnh ID là mã xác minh đầy đủ dạng ABCD-EFGH-JKLM-NPQR. Khi kết nối bằng địa chỉ IP hoặc alias lần đầu, so mã này với màn hình máy kia rồi mới bấm Có."
+          ]
+        },
+        {
+          "h": "Khi nào cần ID mới?",
+          "ul": [
+            "Chép thư mục dữ liệu (bản portable) sang máy khác: hai máy trùng ID – tDesKit phát hiện và hỏi tạo ID mới.",
+            "Muốn đổi ID vì đã chia sẻ quá rộng: dòng lệnh tDesKit-cli --new-id.",
+            "Đổi ID thì những người đã lưu máy bạn cần dùng ID mới."
+          ]
+        }
+      ],
+      "app": "tDesKit: ID 9 số từ khoá riêng của máy, alias dễ gõ, mã xác minh chống giả mạo – không tài khoản.",
+      "faq": [
+        [
+          "ID có đổi khi cài lại Windows không?",
+          "Có, nếu xoá thư mục dữ liệu của tDesKit. Giữ thư mục dữ liệu (hoặc bản portable) thì ID giữ nguyên."
+        ],
+        [
+          "Hai máy đặt trùng alias thì sao?",
+          "Tìm thấy nhiều máy cùng alias, app liệt kê và đề nghị kết nối bằng ID hoặc địa chỉ IP."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "9-digit-computer-id-alias-verification-code",
+      "name": "9-digit computer ID, alias and verification code",
+      "title": "What is the 9-digit computer ID? Alias, verification code and getting a new ID | tDesKit",
+      "desc": "tDesKit’s 9-digit ID comes from the computer’s own encryption key, not its MAC address or name. Set an alias, check the verification code, get a new ID.",
+      "h1": "9-digit computer ID, alias and verification code in tDesKit",
+      "lead": "Every computer running tDesKit has a 9-digit ID (e.g. 432 374 671) that others type to connect. Here is where the ID comes from, what the alias is for and when to create a new ID.",
+      "secs": [
+        {
+          "h": "Where does the ID come from?",
+          "p": [
+            "The ID is derived from the computer’s own encryption key, generated randomly the first time tDesKit runs. It is not taken from the MAC address, serial number or computer name, so nobody can trace it back to your machine. Typing the ID is the safest way to connect: tDesKit checks that the answering computer really holds that ID’s key."
+          ]
+        },
+        {
+          "h": "Alias – an easy name to type",
+          "ol": [
+            "Open tRemote and click the pencil next to Name · alias.",
+            "Set a display name (e.g. \"Accounting PC\") and an alias (e.g. pc-accounting: a-z, digits, hyphen, 3–32 characters).",
+            "Others on the network type pc-accounting instead of the ID. The alias is only a convenience – the first connection by alias still asks you to verify."
+          ]
+        },
+        {
+          "h": "Verification code",
+          "p": [
+            "Next to the ID is the full verification code, like ABCD-EFGH-JKLM-NPQR. When connecting by IP address or alias for the first time, compare it with the other screen before clicking Yes."
+          ]
+        },
+        {
+          "h": "When do you need a new ID?",
+          "ul": [
+            "You copied the data folder (portable version) to another computer: both have the same ID – tDesKit notices and offers a new one.",
+            "You shared the ID too widely: run tDesKit-cli --new-id.",
+            "After a new ID, people who saved your computer need the new one."
+          ]
+        }
+      ],
+      "app": "tDesKit: a 9-digit ID from the computer’s own key, easy aliases, a verification code against impersonation – no account.",
+      "faq": [
+        [
+          "Does the ID change after reinstalling Windows?",
+          "Yes, if tDesKit’s data folder is deleted. Keep the data folder (or the portable copy) and the ID stays."
+        ],
+        [
+          "Two computers with the same alias?",
+          "If several match, tDesKit lists them and asks you to connect by ID or IP address."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "khongnguoitruc",
+    "topic": "dieu-khien",
+    "icon": "server",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "khoa",
+      "matkhau",
+      "internet"
+    ],
+    "vi": {
+      "slug": "truy-cap-khong-nguoi-truc-mat-khau-co-dinh",
+      "name": "Truy cập máy không người trực bằng mật khẩu cố định",
+      "title": "Truy cập máy tính không người trực (unattended access) bằng mật khẩu cố định an toàn | tDesKit",
+      "desc": "Điều khiển máy chủ, máy build, máy ở chi nhánh không cần ai bấm Chấp nhận: đặt mật khẩu cố định, bật truy cập không người trực, nhớ mật khẩu đã mã hóa ở máy điều khiển.",
+      "h1": "Truy cập máy không người trực bằng mật khẩu cố định",
+      "lead": "Máy chủ, máy build hay máy ở chi nhánh thường không có ai ngồi để bấm Chấp nhận. tDesKit cho phép vào thẳng bằng một mật khẩu cố định do chủ máy đặt – vẫn có dải báo đang bị điều khiển và ngắt được bất cứ lúc nào.",
+      "secs": [
+        {
+          "h": "Bật trên máy cần điều khiển",
+          "ol": [
+            "Mở tRemote, tích Nhận kết nối.",
+            "Bấm Đặt mật khẩu cố định… – ít nhất 10 ký tự, nên dài và khó đoán.",
+            "Tích Truy cập không người trực. Ai có mật khẩu cố định là vào thẳng, không cần bấm Chấp nhận."
+          ]
+        },
+        {
+          "h": "Mật khẩu được lưu thế nào?",
+          "p": [
+            "Máy được điều khiển chỉ lưu mật khẩu dạng đã băm (PBKDF2) và mã hóa bằng khoá của máy – không xem lại được. Ở máy điều khiển, tuỳ chọn Nhớ mật khẩu cố định lưu mật khẩu đã mã hóa bằng khoá riêng của máy đó: chép thư mục dữ liệu sang máy khác cũng không mở được."
+          ]
+        },
+        {
+          "h": "Máy khoá màn hình, vừa khởi động lại",
+          "p": [
+            "Mật khẩu cố định của ứng dụng thường chỉ dùng khi đã có người đăng nhập. Muốn vào cả màn hình khoá, màn hình đăng nhập và sau khi khởi động lại, cài thêm Chế độ dịch vụ Windows (cần quyền quản trị)."
+          ]
+        },
+        {
+          "h": "Giữ an toàn",
+          "ul": [
+            "Chỉ bật trên máy của bạn, giữ kín mật khẩu, đổi khi có người nghỉ việc.",
+            "Sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút, lần sau lâu hơn.",
+            "Muốn tạm khoá: bỏ tích Truy cập không người trực."
+          ]
+        }
+      ],
+      "app": "tDesKit: truy cập không người trực bằng mật khẩu cố định ≥ 10 ký tự, lưu đã băm và mã hóa, khoá dò mật khẩu, dải báo luôn hiện.",
+      "faq": [
+        [
+          "Có cần mở máy chủ suốt?",
+          "Máy phải bật và tDesKit (hoặc dịch vụ Windows) đang chạy. Dùng chế độ dịch vụ để tự chạy sau khởi động lại."
+        ],
+        [
+          "Điều khiển qua Internet được không?",
+          "Được – bật thêm Cho phép kết nối qua Internet bằng ID."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "unattended-access-with-a-fixed-password",
+      "name": "Unattended access with a fixed password",
+      "title": "Unattended remote access to a computer with a secure fixed password | tDesKit",
+      "desc": "Control servers, build machines and branch PCs with nobody there to click Accept: set a fixed password, turn on unattended access, remember it encrypted on your computer.",
+      "h1": "Unattended access with a fixed password",
+      "lead": "Servers, build machines and branch PCs often have nobody to click Accept. tDesKit lets you connect directly with a fixed password the owner sets – the \"being controlled\" banner still shows and the session can be ended at any time.",
+      "secs": [
+        {
+          "h": "Turn it on on the computer to control",
+          "ol": [
+            "Open tRemote and tick Accept connections.",
+            "Click Set fixed password… – at least 10 characters, long and hard to guess.",
+            "Tick Unattended access. Anyone with the fixed password connects directly, without Accept."
+          ]
+        },
+        {
+          "h": "How is the password stored?",
+          "p": [
+            "The controlled computer only stores the password hashed (PBKDF2) and encrypted with its own key – it cannot be read back. On the controlling computer, Remember fixed password keeps it encrypted with that computer’s own key: copying the data folder elsewhere does not unlock it."
+          ]
+        },
+        {
+          "h": "Locked screen, just restarted",
+          "p": [
+            "An app-level fixed password works once someone is signed in. To reach the lock screen, sign-in screen and a freshly restarted PC, also install Windows service mode (admin rights)."
+          ]
+        },
+        {
+          "h": "Stay safe",
+          "ul": [
+            "Only enable it on your own computers, keep the password private, change it when staff leave.",
+            "5 wrong passwords block that address for 1 minute, longer the next time.",
+            "To pause it, untick Unattended access."
+          ]
+        }
+      ],
+      "app": "tDesKit: unattended access with a ≥ 10-character fixed password, stored hashed and encrypted, password-guessing lockout, always-visible banner.",
+      "faq": [
+        [
+          "Must the computer stay on?",
+          "Yes, with tDesKit (or the Windows service) running. Service mode starts it again after a restart."
+        ],
+        [
+          "Over the Internet?",
+          "Yes – also turn on Allow connections over the Internet by ID."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "nhieumanhinh",
+    "topic": "dieu-khien",
+    "icon": "monitor",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "lan",
+      "chatluong"
+    ],
+    "vi": {
+      "slug": "dieu-khien-may-tinh-nhieu-man-hinh",
+      "name": "Điều khiển máy tính có nhiều màn hình",
+      "title": "Điều khiển từ xa máy tính có 2–3 màn hình: chọn màn hình, toàn màn hình, tỉ lệ 1:1 | tDesKit",
+      "desc": "Máy kia có 2–3 màn hình? Chọn từng màn hình trong cửa sổ phiên, xem vừa cửa sổ hoặc 1:1 nét chữ, toàn màn hình Ctrl+Alt+Enter, màn hình DPI khác nhau vẫn đúng toạ độ.",
+      "h1": "Điều khiển máy tính có nhiều màn hình",
+      "lead": "Máy văn phòng, máy lập trình thường có hai, ba màn hình. Trong phiên tDesKit bạn chọn xem màn hình nào, phóng 1:1 để đọc chữ nhỏ và điều khiển đúng vị trí kể cả khi các màn hình có tỉ lệ phóng to khác nhau.",
+      "secs": [
+        {
+          "h": "Chọn màn hình",
+          "ol": [
+            "Kết nối tới máy kia bằng tRemote.",
+            "Trên thanh phiên, ô màn hình liệt kê từng màn hình của máy kia (hiện khi có từ 2 màn hình).",
+            "Chọn màn hình cần xem – hình chuyển ngay, không cần kết nối lại."
+          ]
+        },
+        {
+          "h": "Vừa cửa sổ, 1:1 và toàn màn hình",
+          "ul": [
+            "Vừa cửa sổ: thấy cả màn hình máy kia trong cửa sổ của bạn.",
+            "1:1: mỗi điểm ảnh máy kia đúng một điểm ảnh màn hình bạn – đọc code, bảng tính rõ nhất.",
+            "Toàn màn hình: Ctrl+Alt+Enter để bật / tắt."
+          ]
+        },
+        {
+          "h": "DPI khác nhau, toạ độ vẫn đúng",
+          "p": [
+            "tDesKit đọc vị trí và tỉ lệ phóng to (DPI) của từng màn hình, chụp theo pixel thật và gửi chuột theo toạ độ của cả màn hình ảo – màn hình đặt bên trái hay phía trên màn hình chính vẫn bấm đúng chỗ."
+          ]
+        },
+        {
+          "h": "Mẹo",
+          "ul": [
+            "Chọn chất lượng Nét chữ khi LAN có dây để đọc chữ nhỏ.",
+            "Màn hình lớn (2K, 4K) tốn băng thông hơn – dùng công cụ Tính băng thông để ước lượng."
+          ]
+        }
+      ],
+      "app": "tDesKit: chọn từng màn hình máy kia, 1:1 nét chữ, toàn màn hình, nhận biết DPI từng màn hình.",
+      "faq": [
+        [
+          "Xem tất cả màn hình cùng lúc được không?",
+          "Bản hiện tại xem từng màn hình một và chuyển nhanh trong ô màn hình."
+        ],
+        [
+          "Mở nhiều máy cùng lúc?",
+          "Được – mỗi máy một cửa sổ phiên riêng."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-control-a-multi-monitor-computer",
+      "name": "Remote control a multi-monitor computer",
+      "title": "Remote control a computer with 2–3 monitors: pick a screen, full screen, 1:1 scale | tDesKit",
+      "desc": "Other computer has 2–3 monitors? Pick each screen, fit to window or 1:1 for sharp text, full screen with Ctrl+Alt+Enter, correct clicks across mixed DPI.",
+      "h1": "Remote control a multi-monitor computer",
+      "lead": "Office and developer PCs often have two or three monitors. In a tDesKit session you pick which screen to view, zoom 1:1 for small text and click exactly where you mean, even when the monitors use different scaling.",
+      "secs": [
+        {
+          "h": "Pick a screen",
+          "ol": [
+            "Connect to the other computer with tRemote.",
+            "On the session bar, the screen box lists each of its monitors (shown when there are 2 or more).",
+            "Pick one – the picture switches at once, no reconnect."
+          ]
+        },
+        {
+          "h": "Fit, 1:1 and full screen",
+          "ul": [
+            "Fit to window: the whole remote screen inside your window.",
+            "1:1: one remote pixel per screen pixel – best for code and spreadsheets.",
+            "Full screen: Ctrl+Alt+Enter toggles it."
+          ]
+        },
+        {
+          "h": "Mixed DPI, correct clicks",
+          "p": [
+            "tDesKit reads each monitor’s position and scaling (DPI), captures real pixels and sends mouse positions in virtual-desktop coordinates – monitors left of or above the main one still click in the right place."
+          ]
+        },
+        {
+          "h": "Tips",
+          "ul": [
+            "Pick Sharp text quality on a wired LAN for small fonts.",
+            "Large screens (2K, 4K) use more bandwidth – estimate it with the bandwidth calculator."
+          ]
+        }
+      ],
+      "app": "tDesKit: pick each remote monitor, 1:1 sharp view, full screen, per-monitor DPI awareness.",
+      "faq": [
+        [
+          "See all monitors at once?",
+          "This version shows one monitor at a time with fast switching."
+        ],
+        [
+          "Several computers at once?",
+          "Yes – each computer gets its own session window."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tiengviet",
+    "topic": "dieu-khien",
+    "icon": "languages",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "lan",
+      "hotro"
+    ],
+    "vi": {
+      "slug": "go-tieng-viet-khi-dieu-khien-may-tinh-tu-xa",
+      "name": "Gõ tiếng Việt khi điều khiển máy tính từ xa",
+      "title": "Gõ tiếng Việt khi điều khiển máy tính từ xa không lỗi dấu (Unikey, EVKey) | tDesKit",
+      "desc": "Điều khiển từ xa hay bị mất dấu, nhảy chữ khi gõ tiếng Việt? Với tDesKit chỉ cần bật Unikey / EVKey trên máy bạn – chữ đã ghép dấu được gửi nguyên vẹn sang máy kia.",
+      "h1": "Gõ tiếng Việt khi điều khiển máy tính từ xa",
+      "lead": "Lỗi quen thuộc khi điều khiển từ xa: gõ \"Việt\" ra \"Vieejt\" hoặc dấu nhảy lung tung, vì hai bộ gõ ở hai máy cùng xử lý phím. tDesKit gửi chữ đã ghép dấu nên chỉ cần một bộ gõ – ở máy của bạn.",
+      "secs": [
+        {
+          "h": "Cách gõ đúng",
+          "ol": [
+            "Bật Unikey, EVKey hoặc bộ gõ quen dùng trên máy điều khiển (máy bạn đang ngồi).",
+            "Kết nối và bấm vào ô cần gõ trong cửa sổ phiên.",
+            "Gõ bình thường – chữ đã có dấu được gửi sang máy kia nguyên vẹn. Không cần bật bộ gõ ở máy kia."
+          ]
+        },
+        {
+          "h": "Phím tắt vẫn là phím",
+          "p": [
+            "Các tổ hợp như Ctrl+C, Ctrl+V, Alt+Tab (trong cửa sổ phiên), F5 được gửi dạng phím. Chỉ các phím chữ được gửi dạng chữ – vì vậy phím tắt và gõ dấu không lẫn nhau."
+          ]
+        },
+        {
+          "h": "Không gõ được tiếng Việt?",
+          "ul": [
+            "tDesKit chạy bằng quyền quản trị thì Windows chặn Unikey / EVKey gửi chữ vào nó – đóng rồi mở tDesKit bình thường, hoặc chạy bộ gõ bằng quyền quản trị.",
+            "Máy kia cũng bật bộ gõ kiểu Telex: tắt bớt một bên để tránh ghép dấu hai lần.",
+            "Máy Linux được điều khiển nhận cả chữ ngoài bàn phím (tDesKit gán tạm mã phím trống)."
+          ]
+        }
+      ],
+      "app": "tDesKit: gửi chữ đã ghép dấu từ bộ gõ của máy điều khiển – tiếng Việt chuẩn, không cần bộ gõ ở máy kia.",
+      "faq": [
+        [
+          "Gõ được tiếng Trung, Nhật không?",
+          "Được – mọi chữ bộ gõ máy bạn tạo ra đều gửi dạng Unicode."
+        ],
+        [
+          "Dán chữ dài thì sao?",
+          "Dùng Gửi clipboard trên thanh phiên rồi Ctrl+V ở máy kia (khi phiên cho phép clipboard)."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "typing-accented-text-in-remote-desktop",
+      "name": "Typing accented text in remote desktop",
+      "title": "Type Vietnamese and accented text in remote desktop without broken characters | tDesKit",
+      "desc": "Remote desktop scrambling accents? Keep your input method (Unikey, EVKey, IME) on your own computer – tDesKit sends finished characters unchanged.",
+      "h1": "Typing accented text in a remote session",
+      "lead": "A classic remote-desktop problem: typing \"Việt\" gives \"Vieejt\" because input methods on both computers process the keys. tDesKit sends finished characters, so you only need one input method – on your own computer.",
+      "secs": [
+        {
+          "h": "How to type correctly",
+          "ol": [
+            "Turn on Unikey, EVKey or your usual input method on the controlling computer.",
+            "Connect and click into the field in the session window.",
+            "Type normally – finished characters arrive unchanged. No input method needed on the other computer."
+          ]
+        },
+        {
+          "h": "Shortcuts stay shortcuts",
+          "p": [
+            "Combinations like Ctrl+C, Ctrl+V, Alt+Tab (inside the session window) and F5 are sent as keys. Only character keys are sent as text – so shortcuts and accents never mix."
+          ]
+        },
+        {
+          "h": "Still not working?",
+          "ul": [
+            "If tDesKit runs as administrator, Windows blocks Unikey / EVKey from typing into it – reopen tDesKit normally, or run the input method as administrator.",
+            "Input method also on the other computer: turn one off to avoid double accents.",
+            "A controlled Linux computer also receives characters missing from its keyboard layout (tDesKit maps spare key codes)."
+          ]
+        }
+      ],
+      "app": "tDesKit: sends finished text from your own input method – correct accents, no input method needed on the other side.",
+      "faq": [
+        [
+          "Chinese, Japanese?",
+          "Yes – anything your input method produces is sent as Unicode."
+        ],
+        [
+          "Pasting long text?",
+          "Use Send clipboard on the session bar, then Ctrl+V on the other side (when clipboard is allowed)."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hotro",
+    "topic": "dieu-khien",
+    "icon": "users",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "internet",
+      "tiengviet",
+      "luadao"
+    ],
+    "vi": {
+      "slug": "ho-tro-may-tinh-tu-xa-cho-nguoi-than",
+      "name": "Hỗ trợ máy tính từ xa cho người thân, đồng nghiệp",
+      "title": "Cách hỗ trợ máy tính từ xa cho bố mẹ, người thân, đồng nghiệp bằng lời mời Zalo | tDesKit",
+      "desc": "Hướng dẫn người thân gửi lời mời qua Zalo, bạn dán lời mời là vào máy – không tài khoản, mật khẩu một lần, người kia bấm Chấp nhận và ngắt được bất cứ lúc nào.",
+      "h1": "Hỗ trợ máy tính từ xa cho người thân, đồng nghiệp",
+      "lead": "Bố mẹ không in được, đồng nghiệp kẹt cài đặt phần mềm – vào máy họ sửa nhanh hơn hướng dẫn qua điện thoại. Với tDesKit chỉ cần một tin nhắn lời mời, không tài khoản, không đọc số cho nhau.",
+      "secs": [
+        {
+          "h": "Người cần hỗ trợ làm",
+          "ol": [
+            "Tải tDesKit (bản portable, giải nén là chạy), mở tRemote, tích Nhận kết nối.",
+            "Bấm Sao chép lời mời, dán vào Zalo / Messenger / email gửi bạn. Lời mời có tên máy, ID, mật khẩu một lần và link tải.",
+            "Khi bạn kết nối, bấm Chấp nhận."
+          ]
+        },
+        {
+          "h": "Bạn làm",
+          "ol": [
+            "Sao chép cả tin nhắn lời mời.",
+            "Mở tDesKit › tRemote, bấm Dán lời mời – ID và mật khẩu tự điền.",
+            "Bấm Kết nối. Khác mạng thì người kia cần bật thêm Cho phép kết nối qua Internet bằng ID."
+          ]
+        },
+        {
+          "h": "Người được hỗ trợ luôn nắm quyền",
+          "ul": [
+            "Mật khẩu một lần, bấm Đổi là mật khẩu cũ hết tác dụng.",
+            "Dải báo luôn nổi trên màn hình khi có người điều khiển, có nút Ngắt.",
+            "Có thể cho chỉ xem, tắt quyền điều khiển giữa chừng.",
+            "Không trả lời trong 55 giây thì tự từ chối."
+          ]
+        },
+        {
+          "h": "Mẹo hỗ trợ nhanh",
+          "ul": [
+            "Bật Unikey trên máy bạn để gõ tiếng Việt vào máy kia.",
+            "Dùng Tệp để gửi bộ cài, tài liệu sang máy kia.",
+            "Xong việc bấm Ngắt và nhắc người kia bỏ tích Nhận kết nối."
+          ]
+        }
+      ],
+      "app": "tDesKit: lời mời một chạm qua Zalo, mật khẩu một lần, người được hỗ trợ bấm Chấp nhận và ngắt bất cứ lúc nào.",
+      "faq": [
+        [
+          "Người lớn tuổi có tự làm được không?",
+          "Chỉ cần mở app, tích một ô và bấm Sao chép lời mời – có thể hướng dẫn qua điện thoại trong một phút."
+        ],
+        [
+          "Có mất phí không?",
+          "Không tài khoản, không thuê bao để kết nối."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-support-for-family-and-colleagues",
+      "name": "Remote support for family and colleagues",
+      "title": "Help family and colleagues remotely with a one-tap invitation | tDesKit",
+      "desc": "They send an invitation by chat, you paste it and connect – no account, a one-time password, they click Accept and can end the session at any time.",
+      "h1": "Remote support for family and colleagues",
+      "lead": "Parents can’t print, a colleague is stuck installing software – fixing it on their computer is faster than explaining by phone. With tDesKit one invitation message is enough: no account, no reading numbers aloud.",
+      "secs": [
+        {
+          "h": "The person who needs help",
+          "ol": [
+            "Download tDesKit (portable, unzip and run), open tRemote, tick Accept connections.",
+            "Click Copy invitation and paste it into a chat or email to you. It contains the computer name, ID, one-time password and a download link.",
+            "When you connect, click Accept."
+          ]
+        },
+        {
+          "h": "You",
+          "ol": [
+            "Copy the whole invitation message.",
+            "Open tDesKit › tRemote and click Paste invitation – ID and password fill in.",
+            "Click Connect. On different networks, they also turn on Allow connections over the Internet by ID."
+          ]
+        },
+        {
+          "h": "They stay in control",
+          "ul": [
+            "One-time password – click Change and the old one stops working.",
+            "An always-on-top banner shows while someone is connected, with an End button.",
+            "They can allow view-only or revoke control mid-session.",
+            "No answer within 55 seconds means Deny."
+          ]
+        },
+        {
+          "h": "Faster support",
+          "ul": [
+            "Use your own input method to type into their computer.",
+            "Use Files to send installers and documents.",
+            "End the session when done and remind them to untick Accept connections."
+          ]
+        }
+      ],
+      "app": "tDesKit: one-tap invitations by chat, one-time passwords, Accept / End always with the person being helped.",
+      "faq": [
+        [
+          "Can older people manage it?",
+          "They open the app, tick one box and click Copy invitation – easy to guide by phone in a minute."
+        ],
+        [
+          "Any fees?",
+          "No account and no subscription to connect."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "linux",
+    "topic": "dieu-khien",
+    "icon": "laptop",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "cli",
+      "lan"
+    ],
+    "vi": {
+      "slug": "dieu-khien-may-linux-ubuntu-raspberry-pi-tu-xa",
+      "name": "Điều khiển máy Linux, Ubuntu, Raspberry Pi từ xa",
+      "title": "Điều khiển máy Linux (Ubuntu X11) và Raspberry Pi từ xa trong LAN, không cần VNC | tDesKit",
+      "desc": "Điều khiển máy Ubuntu / Debian (phiên X11) bằng tDesKit, cài thư viện cần thiết, dùng tDesKit-cli trên Raspberry Pi ARM64 làm máy không giao diện, lưu ý Wayland.",
+      "h1": "Điều khiển máy Linux, Ubuntu, Raspberry Pi từ xa",
+      "lead": "tDesKit chạy trên Linux x86_64 cả hai vai: điều khiển máy khác hoặc cho máy khác điều khiển. Máy ARM như Raspberry Pi 4/5 dùng bản dòng lệnh tDesKit-cli.",
+      "secs": [
+        {
+          "h": "Cài trên Ubuntu / Debian",
+          "ol": [
+            "Tải tDesKit-linux-x86_64.tar.gz ở trang phát hành, giải nén.",
+            "Cài thư viện: sudo apt install libgtk2.0-0 ffmpeg libxtst6.",
+            "Chạy ./tDesKit, mở tRemote, tích Nhận kết nối."
+          ]
+        },
+        {
+          "h": "Phiên X11, chưa hỗ trợ Wayland",
+          "p": [
+            "tDesKit chụp màn hình bằng X11 và giả lập phím chuột bằng XTest. Ubuntu mới mặc định Wayland – ở màn hình đăng nhập chọn \"Ubuntu on Xorg\". Đang ở Wayland thì tDesKit báo rõ chưa hỗ trợ."
+          ]
+        },
+        {
+          "h": "Raspberry Pi, máy ARM",
+          "ul": [
+            "Bản tDesKit-cli-linux-arm64 chạy được trên Raspberry Pi 4/5, mini PC ARM.",
+            "Làm máy được điều khiển: tDesKit-cli --host --password <mật khẩu> (cần phiên đồ hoạ X11 đang chạy).",
+            "Quay màn hình bằng dòng lệnh: tDesKit-cli --record-screen video.mp4 --seconds 30."
+          ]
+        },
+        {
+          "h": "Gõ chữ trên Linux",
+          "p": [
+            "Máy Linux được điều khiển nhận cả chữ không có trên bàn phím (tiếng Việt, ký hiệu): tDesKit gán tạm vào mã phím trống rồi trả lại."
+          ]
+        }
+      ],
+      "app": "tDesKit: điều khiển máy Linux X11 bằng giao diện hoặc dòng lệnh, có bản ARM64 cho Raspberry Pi.",
+      "faq": [
+        [
+          "Có bản .deb không?",
+          "Hiện là bản .tar.gz giải nén là chạy."
+        ],
+        [
+          "Điều khiển Windows từ Linux được không?",
+          "Được – hai chiều Windows ↔ Linux đều dùng chung giao thức."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-control-linux-ubuntu-raspberry-pi",
+      "name": "Remote control Linux, Ubuntu and Raspberry Pi",
+      "title": "Remote control Linux (Ubuntu X11) and Raspberry Pi on a LAN without VNC | tDesKit",
+      "desc": "Control Ubuntu / Debian (X11 session) with tDesKit, install the needed libraries, run tDesKit-cli on a Raspberry Pi ARM64 as a headless host, and the Wayland caveat.",
+      "h1": "Remote control Linux, Ubuntu and Raspberry Pi",
+      "lead": "tDesKit runs on Linux x86_64 in both roles: control other computers or be controlled. ARM boards such as Raspberry Pi 4/5 use the command-line tDesKit-cli.",
+      "secs": [
+        {
+          "h": "Install on Ubuntu / Debian",
+          "ol": [
+            "Download tDesKit-linux-x86_64.tar.gz from the releases page and unpack it.",
+            "Install libraries: sudo apt install libgtk2.0-0 ffmpeg libxtst6.",
+            "Run ./tDesKit, open tRemote, tick Accept connections."
+          ]
+        },
+        {
+          "h": "X11 sessions, not Wayland yet",
+          "p": [
+            "tDesKit captures the screen through X11 and injects input with XTest. Recent Ubuntu defaults to Wayland – choose \"Ubuntu on Xorg\" at the sign-in screen. Under Wayland tDesKit says clearly that it is not supported yet."
+          ]
+        },
+        {
+          "h": "Raspberry Pi and ARM",
+          "ul": [
+            "tDesKit-cli-linux-arm64 runs on Raspberry Pi 4/5 and ARM mini PCs.",
+            "As a controlled computer: tDesKit-cli --host --password <password> (an X11 desktop session must be running).",
+            "Command-line screen recording: tDesKit-cli --record-screen video.mp4 --seconds 30."
+          ]
+        },
+        {
+          "h": "Typing on Linux",
+          "p": [
+            "A controlled Linux computer also receives characters missing from its keyboard (accents, symbols): tDesKit temporarily maps them to spare key codes."
+          ]
+        }
+      ],
+      "app": "tDesKit: control Linux X11 computers from the GUI or the command line, with an ARM64 build for Raspberry Pi.",
+      "faq": [
+        [
+          "Is there a .deb?",
+          "Currently a .tar.gz you unpack and run."
+        ],
+        [
+          "Control Windows from Linux?",
+          "Yes – Windows ↔ Linux both ways use the same protocol."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cli",
+    "topic": "dieu-khien",
+    "icon": "file-text",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "linux",
+      "khongnguoitruc"
+    ],
+    "vi": {
+      "slug": "dieu-khien-tu-xa-bang-dong-lenh-tdeskit-cli",
+      "name": "Tự động hoá điều khiển từ xa bằng dòng lệnh",
+      "title": "Dùng dòng lệnh tDesKit-cli: máy không giao diện, gửi tệp, quay màn hình bằng script | tDesKit",
+      "desc": "tDesKit-cli chạy không cần cửa sổ: biến máy build thành máy được điều khiển, gửi / lấy tệp, liệt kê thư mục, tìm máy trong mạng, quay màn hình theo lịch bằng script.",
+      "h1": "Tự động hoá bằng dòng lệnh tDesKit-cli",
+      "lead": "Quản trị viên và lập trình viên thường cần làm việc không có giao diện: máy build trong tủ rack, script chép log hằng đêm, quay màn hình kiểm thử. tDesKit-cli làm được cả.",
+      "secs": [
+        {
+          "h": "Máy được điều khiển không giao diện",
+          "p": [
+            "tDesKit-cli --host --password <mật khẩu> [--fixed-password <mk cố định>] [--alias may-build]. Mật khẩu có thể lấy từ biến môi trường TDK_PASSWORD; không có thì app tạo mật khẩu một lần và in ra. Chỉ chạy khi bạn chủ động cho phép."
+          ]
+        },
+        {
+          "h": "Gửi, lấy tệp bằng script",
+          "ul": [
+            "Gửi: tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf (gửi được cả thư mục, --to chọn thư mục đích).",
+            "Lấy: --get \"C:\\Users\\Public\\log.txt\" --into D:\\logs.",
+            "Xem thư mục máy kia: --ls \"C:\\Users\\Public\"."
+          ]
+        },
+        {
+          "h": "Tìm máy, kiểm tra",
+          "ul": [
+            "tDesKit-cli --discover liệt kê máy tDesKit trong mạng.",
+            "tDesKit-cli --id in ID máy này; --screens in màn hình và trạng thái chụp.",
+            "tDesKit-cli --selftest-crypto chạy kiểm thử mã hóa theo vector chuẩn RFC."
+          ]
+        },
+        {
+          "h": "Quay màn hình theo lịch",
+          "p": [
+            "tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30 – ghép với Task Scheduler / cron để quay tự động."
+          ]
+        }
+      ],
+      "app": "tDesKit-cli: máy không giao diện, gửi / lấy tệp, tìm máy, quay màn hình – dùng được trong script và lịch chạy.",
+      "faq": [
+        [
+          "Có chạy trên Linux không?",
+          "Có – x86_64 và ARM64."
+        ],
+        [
+          "Kết nối bằng ID có cần --fp không?",
+          "Không – gõ ID là tự xác minh. Kết nối bằng IP thì thêm --fp <mã xác minh>."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-control-from-the-command-line-tdeskit-cli",
+      "name": "Automate remote control from the command line",
+      "title": "tDesKit-cli: headless host, file transfer and scripted screen recording | tDesKit",
+      "desc": "tDesKit-cli runs without a window: turn a build machine into a controlled host, send / fetch files, list folders, find computers and record the screen from scripts.",
+      "h1": "Automate with the tDesKit-cli command line",
+      "lead": "Admins and developers often work without a GUI: build machines in a rack, nightly log collection, recorded test runs. tDesKit-cli handles all of it.",
+      "secs": [
+        {
+          "h": "Headless controlled computer",
+          "p": [
+            "tDesKit-cli --host --password <password> [--fixed-password <fixed>] [--alias build-box]. The password can come from the TDK_PASSWORD environment variable; otherwise a one-time password is generated and printed. Only run it when you mean to allow access."
+          ]
+        },
+        {
+          "h": "Scripted file transfer",
+          "ul": [
+            "Send: tDesKit-cli --connect 432374671 --password <pw> --send a.zip --send b.pdf (folders too, --to picks the target folder).",
+            "Fetch: --get \"C:\\Users\\Public\\log.txt\" --into D:\\logs.",
+            "List a remote folder: --ls \"C:\\Users\\Public\"."
+          ]
+        },
+        {
+          "h": "Discover and check",
+          "ul": [
+            "tDesKit-cli --discover lists tDesKit computers on the network.",
+            "tDesKit-cli --id prints this computer’s ID; --screens prints monitors and capture state.",
+            "tDesKit-cli --selftest-crypto runs the encryption tests against RFC vectors."
+          ]
+        },
+        {
+          "h": "Scheduled screen recording",
+          "p": [
+            "tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 --fit fill --seconds 30 – combine with Task Scheduler / cron."
+          ]
+        }
+      ],
+      "app": "tDesKit-cli: headless host, file transfer, discovery, screen recording – ready for scripts and schedules.",
+      "faq": [
+        [
+          "Linux too?",
+          "Yes – x86_64 and ARM64."
+        ],
+        [
+          "Do I need --fp when connecting by ID?",
+          "No – the ID verifies itself. When connecting by IP, add --fp <verification code>."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "chatluong",
+    "topic": "dieu-khien",
+    "icon": "gauge",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "nhieumanhinh",
+      "loiketnoi"
+    ],
+    "vi": {
+      "slug": "dieu-khien-tu-xa-bi-giat-lag-cach-khac-phuc",
+      "name": "Điều khiển từ xa bị giật, lag – cách khắc phục",
+      "title": "Điều khiển máy tính từ xa bị giật, lag, chữ mờ: chọn chất lượng, FPS và mạng phù hợp | tDesKit",
+      "desc": "Hình giật, trễ hay chữ mờ khi điều khiển từ xa? Chọn chất lượng Nhanh / Cân bằng / Nét chữ, xem độ trễ và Mbps trên thanh phiên, dùng dây mạng, ước lượng băng thông.",
+      "h1": "Điều khiển từ xa bị giật, lag – cách khắc phục",
+      "lead": "Độ mượt của phiên điều khiển phụ thuộc mạng, độ phân giải màn hình và chất lượng hình bạn chọn. tDesKit hiện số liệu ngay trên thanh phiên để biết chỗ nghẽn.",
+      "secs": [
+        {
+          "h": "Đọc thanh phiên",
+          "p": [
+            "Thanh trên cửa sổ phiên ghi kiểu kết nối (LAN, P2P, máy chủ chuyển tiếp), độ trễ (ms), tốc độ (Mbps) và khung hình / giây. Độ trễ cao là do mạng; khung hình thấp mà tốc độ thấp là máy kia đang ít thay đổi hoặc bị giới hạn."
+          ]
+        },
+        {
+          "h": "Chọn chất lượng",
+          "ul": [
+            "Nhanh: Wi-Fi yếu, mạng di động – ít tốn băng thông nhất.",
+            "Cân bằng: dùng hằng ngày.",
+            "Nét chữ: LAN có dây, đọc code, bảng tính.",
+            "Đổi được ngay trong phiên, không cần kết nối lại."
+          ]
+        },
+        {
+          "h": "Mạng tốt hơn",
+          "ul": [
+            "Cắm dây mạng thay Wi-Fi ở một hoặc cả hai đầu.",
+            "Qua Internet: nối thẳng P2P nhanh hơn đi qua máy chủ chuyển tiếp.",
+            "Thu nhỏ cửa sổ phiên hoặc chọn màn hình độ phân giải thấp hơn.",
+            "Dùng công cụ Tính băng thông trên web để ước lượng trước."
+          ]
+        },
+        {
+          "h": "Máy kia không có hình",
+          "p": [
+            "Máy kia khoá màn hình, đang hiện UAC hoặc chạy trong phiên Remote Desktop bị thu nhỏ thì Windows không cho chụp – tDesKit báo lý do và tự thử lại mỗi 3 giây."
+          ]
+        }
+      ],
+      "app": "tDesKit: H.264 độ trễ thấp, ba mức chất lượng đổi ngay trong phiên, số liệu độ trễ / Mbps / FPS trên thanh phiên.",
+      "faq": [
+        [
+          "Cần mạng bao nhiêu?",
+          "Màn hình Full HD thường vài Mbps ở mức Cân bằng; dùng công cụ Tính băng thông để có con số theo màn hình và chất lượng của bạn."
+        ],
+        [
+          "Có nghe được tiếng máy kia không?",
+          "Bản hiện tại chỉ truyền hình, chưa truyền âm thanh."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "laggy-remote-desktop-how-to-fix",
+      "name": "Laggy remote desktop – how to fix it",
+      "title": "Laggy, choppy or blurry remote desktop: choose quality, FPS and network | tDesKit",
+      "desc": "Choppy picture, delay or blurry text? Choose Fast / Balanced / Sharp text, read latency and Mbps on the session bar, use a cable, estimate bandwidth.",
+      "h1": "Laggy remote desktop – how to fix it",
+      "lead": "How smooth a session feels depends on the network, the screen resolution and the quality you choose. tDesKit shows the numbers on the session bar so you can see the bottleneck.",
+      "secs": [
+        {
+          "h": "Read the session bar",
+          "p": [
+            "The bar at the top of the session window shows the connection type (LAN, P2P, relay), latency (ms), speed (Mbps) and frames per second. High latency comes from the network; low FPS with low speed means little is changing or the link is limited."
+          ]
+        },
+        {
+          "h": "Choose a quality",
+          "ul": [
+            "Fast: weak Wi-Fi, mobile data – least bandwidth.",
+            "Balanced: everyday use.",
+            "Sharp text: wired LAN, code, spreadsheets.",
+            "Switch during the session, no reconnect."
+          ]
+        },
+        {
+          "h": "Improve the network",
+          "ul": [
+            "Use a cable instead of Wi-Fi on one or both ends.",
+            "Over the Internet, a direct P2P link is faster than the relay.",
+            "Make the session window smaller or pick a lower-resolution monitor.",
+            "Use the web bandwidth calculator to estimate first."
+          ]
+        },
+        {
+          "h": "No picture at all",
+          "p": [
+            "If the other computer is locked, shows UAC or runs in a minimized Remote Desktop session, Windows blocks capture – tDesKit tells you why and retries every 3 seconds."
+          ]
+        }
+      ],
+      "app": "tDesKit: low-latency H.264, three quality levels switchable mid-session, latency / Mbps / FPS on the session bar.",
+      "faq": [
+        [
+          "How much bandwidth?",
+          "Full HD usually needs a few Mbps at Balanced; the bandwidth calculator gives numbers for your screen and quality."
+        ],
+        [
+          "Can I hear the other computer?",
+          "This version streams video only, no audio yet."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "loiketnoi",
+    "topic": "dieu-khien",
+    "icon": "circle-help",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "tuonglua",
+      "lan",
+      "internet"
+    ],
+    "vi": {
+      "slug": "khong-ket-noi-duoc-phan-mem-dieu-khien-tu-xa",
+      "name": "Không kết nối được máy kia – kiểm tra từng bước",
+      "title": "Không tìm thấy máy, không kết nối được khi điều khiển từ xa: kiểm tra từng bước | tDesKit",
+      "desc": "Kiểm tra khi không kết nối được: Nhận kết nối, tường lửa, mạng Riêng / Công cộng, cùng dải mạng, sai mật khẩu, mã xác minh khác, khác mạng thì bật Internet.",
+      "h1": "Không kết nối được máy kia – kiểm tra từng bước",
+      "lead": "Phần lớn lỗi kết nối nằm ở vài chỗ quen thuộc. Làm lần lượt danh sách dưới đây, thường chỉ vài phút là xong.",
+      "secs": [
+        {
+          "h": "1. Máy kia đã sẵn sàng chưa?",
+          "ul": [
+            "Đã mở tDesKit › tRemote và tích Nhận kết nối.",
+            "Đang dùng chế độ dịch vụ Windows thì mật khẩu một lần tạm không dùng – dùng mật khẩu cố định."
+          ]
+        },
+        {
+          "h": "2. Tường lửa và loại mạng (Windows)",
+          "ul": [
+            "tRemote báo tường lửa có thể chặn thì bấm Mở tường lửa… (cần quyền quản trị).",
+            "Mạng Windows đang là Công cộng thì đổi sang Riêng (Private).",
+            "Đổi chỗ cài tDesKit thì bấm Mở tường lửa… lại – luật gắn với đường dẫn file chạy."
+          ]
+        },
+        {
+          "h": "3. Có cùng mạng không?",
+          "ul": [
+            "Tìm máy trong mạng chỉ thấy máy cùng mạng nội bộ / VPN.",
+            "Thử kết nối thẳng bằng địa chỉ IP và ping địa chỉ đó.",
+            "Khác mạng (nhà – công ty): bật Cho phép kết nối qua Internet bằng ID trên máy kia rồi gõ ID."
+          ]
+        },
+        {
+          "h": "4. Thông báo thường gặp",
+          "ul": [
+            "Sai mật khẩu: mật khẩu một lần đổi mỗi lần bấm Đổi; sai 5 lần bị khoá tạm 1 phút.",
+            "Mã xác minh khác lần trước: khoá máy kia đã đổi (cài lại, tạo ID mới) hoặc có thể bị giả mạo – kiểm tra với người dùng máy kia.",
+            "Máy kia chưa online qua Internet: chưa bật tuỳ chọn Internet hoặc chưa mở tDesKit / dịch vụ."
+          ]
+        }
+      ],
+      "app": "tDesKit: nút Mở tường lửa…, tự tìm máy từng card mạng, tự chuyển sang Internet khi gõ ID, thông báo lỗi rõ nguyên nhân.",
+      "faq": [
+        [
+          "Có phải mở cổng router không?",
+          "Không – trong LAN không cần, qua Internet dùng tuỳ chọn kết nối bằng ID."
+        ],
+        [
+          "Máy dùng VPN có tìm thấy không?",
+          "tDesKit gửi tìm máy riêng ra từng card mạng (LAN, Wi-Fi, VPN); không thấy thì nhập địa chỉ IP VPN."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "cannot-connect-remote-desktop-checklist",
+      "name": "Cannot connect – a step-by-step checklist",
+      "title": "Remote desktop cannot find or connect to the other computer: step-by-step checklist | tDesKit",
+      "desc": "Checklist when the connection fails: Accept connections, firewall, Private / Public network, same subnet, wrong password, changed code, Internet option.",
+      "h1": "Cannot connect – a step-by-step checklist",
+      "lead": "Most connection problems come down to a few usual suspects. Go through this list in order – it usually takes a few minutes.",
+      "secs": [
+        {
+          "h": "1. Is the other computer ready?",
+          "ul": [
+            "tDesKit › tRemote is open with Accept connections ticked.",
+            "With Windows service mode running, the one-time password is paused – use the fixed password."
+          ]
+        },
+        {
+          "h": "2. Firewall and network type (Windows)",
+          "ul": [
+            "If tRemote warns about the firewall, click Open firewall… (admin rights).",
+            "If Windows treats the network as Public, switch it to Private.",
+            "After moving tDesKit, click Open firewall… again – the rule is tied to the program path."
+          ]
+        },
+        {
+          "h": "3. Same network?",
+          "ul": [
+            "Find computers only sees machines on the same LAN / VPN.",
+            "Try connecting directly by IP address and ping it.",
+            "Different networks (home – office): turn on Allow connections over the Internet by ID on the other computer and type its ID."
+          ]
+        },
+        {
+          "h": "4. Common messages",
+          "ul": [
+            "Wrong password: the one-time password changes with every Change click; 5 mistakes lock it for a minute.",
+            "Verification code changed: the other computer’s key changed (reinstall, new ID) or it may be an impersonator – check with its user.",
+            "Not online over the Internet: the Internet option is off or tDesKit / the service is not running."
+          ]
+        }
+      ],
+      "app": "tDesKit: Open firewall… button, discovery on every network adapter, automatic Internet fallback by ID, clear error messages.",
+      "faq": [
+        [
+          "Do I need port forwarding?",
+          "No – not on a LAN, and over the Internet use the connect-by-ID option."
+        ],
+        [
+          "Computers on a VPN?",
+          "tDesKit sends discovery on each adapter (LAN, Wi-Fi, VPN); if not found, enter the VPN IP address."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tuonglua",
+    "topic": "an-toan",
+    "icon": "shield-alert",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "loiketnoi",
+      "lan"
+    ],
+    "vi": {
+      "slug": "mo-tuong-lua-windows-cho-phan-mem-dieu-khien-tu-xa",
+      "name": "Mở tường lửa Windows cho phần mềm điều khiển từ xa",
+      "title": "Mở tường lửa Windows đúng cách cho phần mềm điều khiển từ xa (TCP 47590, UDP 47591) | tDesKit",
+      "desc": "Tường lửa Windows chặn kết nối đến? Nút Mở tường lửa… của tDesKit thêm luật chỉ cho mạng Riêng / Tên miền, đúng file chạy – không mở cổng ra Internet, không cần sửa tay.",
+      "h1": "Mở tường lửa Windows cho phần mềm điều khiển từ xa",
+      "lead": "Máy nhận kết nối cần cho phép kết nối đến qua tường lửa. Mở sai (mở hết cho mạng Công cộng, mở cổng trên router) là rủi ro. tDesKit làm đúng phạm vi bằng một nút.",
+      "secs": [
+        {
+          "h": "Làm bằng một nút",
+          "ol": [
+            "Mở tRemote, tích Nhận kết nối.",
+            "tDesKit kiểm luật tường lửa cho đúng file đang chạy; nếu có thể bị chặn sẽ hiện nút Mở tường lửa….",
+            "Bấm nút, Windows hỏi quyền quản trị – bấm Có."
+          ]
+        },
+        {
+          "h": "tDesKit mở những gì?",
+          "ul": [
+            "TCP 47590 – nhận kết nối điều khiển.",
+            "UDP 47591 – trả lời khi máy khác bấm Tìm máy trong mạng.",
+            "Chỉ cho mạng Riêng / Tên miền, không cho mạng Công cộng (quán cà phê, sân bay).",
+            "Gắn với đường dẫn file chạy của tDesKit."
+          ]
+        },
+        {
+          "h": "Mạng đang là Công cộng?",
+          "p": [
+            "Vào Cài đặt Windows › Mạng › thuộc tính mạng đang dùng, chọn Riêng (Private). Chỉ làm với mạng bạn tin cậy như mạng công ty, mạng nhà."
+          ]
+        },
+        {
+          "h": "Không mở cổng ra Internet",
+          "p": [
+            "Đừng chuyển tiếp cổng 47590 trên router. Cần điều khiển từ nơi khác thì bật Cho phép kết nối qua Internet bằng ID – máy tự nối đi ra, không mở cổng nào."
+          ]
+        }
+      ],
+      "app": "tDesKit: kiểm và mở tường lửa đúng file, đúng cổng, chỉ mạng Riêng / Tên miền – một nút, có hỏi quyền quản trị.",
+      "faq": [
+        [
+          "Chế độ dịch vụ có tự mở tường lửa không?",
+          "Có – cài dịch vụ thêm luật cho tDesKit-cli và gỡ dịch vụ thì xoá luật."
+        ],
+        [
+          "Dùng phần mềm diệt virus có tường lửa riêng?",
+          "Cho phép tDesKit trong tường lửa đó với cùng cổng TCP 47590, UDP 47591."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "open-windows-firewall-for-remote-desktop-software",
+      "name": "Open Windows Firewall for remote desktop software",
+      "title": "Open Windows Firewall the right way for remote desktop software (TCP 47590, UDP 47591) | tDesKit",
+      "desc": "Windows Firewall blocking incoming connections? tDesKit’s Open firewall… button adds rules only for Private / Domain networks and the exact program – no Internet ports.",
+      "h1": "Open Windows Firewall for remote desktop software",
+      "lead": "A computer that accepts connections must let them through the firewall. Opening too much (all Public networks, router port forwarding) is risky. tDesKit opens exactly what is needed with one button.",
+      "secs": [
+        {
+          "h": "One button",
+          "ol": [
+            "Open tRemote and tick Accept connections.",
+            "tDesKit checks the firewall rules for the exact program; if it may be blocked, an Open firewall… button appears.",
+            "Click it; Windows asks for admin rights – click Yes."
+          ]
+        },
+        {
+          "h": "What does tDesKit open?",
+          "ul": [
+            "TCP 47590 – incoming control connections.",
+            "UDP 47591 – answers when others click Find computers.",
+            "Only Private / Domain networks, never Public ones (cafés, airports).",
+            "Tied to tDesKit’s program path."
+          ]
+        },
+        {
+          "h": "Network set to Public?",
+          "p": [
+            "Go to Windows Settings › Network › properties of the current network and choose Private. Only for networks you trust, such as office or home."
+          ]
+        },
+        {
+          "h": "No Internet ports",
+          "p": [
+            "Do not forward port 47590 on your router. To reach the computer from elsewhere, turn on Allow connections over the Internet by ID – it connects outwards, no ports opened."
+          ]
+        }
+      ],
+      "app": "tDesKit: checks and opens the firewall for the exact program and ports, Private / Domain only – one button, with an admin prompt.",
+      "faq": [
+        [
+          "Does service mode open the firewall too?",
+          "Yes – installing the service adds rules for tDesKit-cli and uninstalling removes them."
+        ],
+        [
+          "Antivirus with its own firewall?",
+          "Allow tDesKit there with the same ports, TCP 47590 and UDP 47591."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "maxacminh",
+    "topic": "an-toan",
+    "icon": "shield-check",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "idmay",
+      "matkhau"
+    ],
+    "vi": {
+      "slug": "ma-xac-minh-may-chong-gia-mao-khi-dieu-khien-tu-xa",
+      "name": "Mã xác minh máy – chống giả mạo khi điều khiển từ xa",
+      "title": "Mã xác minh máy và máy đã tin: chống giả mạo (man-in-the-middle) khi điều khiển từ xa | tDesKit",
+      "desc": "Làm sao biết bạn đang kết nối đúng máy? tDesKit kiểm khoá máy kia bằng ID và mã xác minh, nhớ máy đã tin và cảnh báo khi khoá đổi – chống kẻ đứng giữa.",
+      "h1": "Mã xác minh máy – chống giả mạo khi điều khiển từ xa",
+      "lead": "Mã hóa chỉ an toàn khi bạn đang nói chuyện đúng máy. Nếu kẻ xấu chen giữa và giả làm máy kia, bạn sẽ gõ mật khẩu cho hắn. tDesKit kiểm danh tính máy bằng khoá mã hóa trước khi gửi bất cứ thứ gì.",
+      "secs": [
+        {
+          "h": "Kết nối bằng ID – tự kiểm",
+          "p": [
+            "ID 9 số tính từ khoá của máy kia. Gõ ID để kết nối thì tDesKit kiểm máy trả lời có đúng khoá đó không; sai là dừng ngay. Không cần làm gì thêm – kể cả khi đi qua máy chủ chuyển tiếp, máy chủ cũng không giả được."
+          ]
+        },
+        {
+          "h": "Kết nối bằng IP hoặc alias lần đầu",
+          "ol": [
+            "App hiện ID và mã xác minh của máy kia (dạng ABCD-EFGH-JKLM-NPQR).",
+            "So với màn hình máy kia (gọi điện, nhắn tin cho người dùng máy đó).",
+            "Khớp thì bấm Có – máy được ghi vào danh sách máy đã tin."
+          ]
+        },
+        {
+          "h": "Cảnh báo khi khoá đổi",
+          "p": [
+            "Lần sau kết nối, tDesKit so khoá với lần trước. Khoá đổi (cài lại, tạo ID mới – hoặc bị giả mạo) thì app hỏi lại thay vì tự vào. Không chắc thì hỏi người dùng máy kia trước khi bấm Có."
+          ]
+        },
+        {
+          "h": "Mật khẩu không lộ",
+          "p": [
+            "Mật khẩu không gửi đi dạng chữ: hai máy chứng minh biết mật khẩu bằng HMAC trên bản ghi bắt tay đã mã hóa, nên kẻ nghe lén không lấy được mật khẩu."
+          ]
+        }
+      ],
+      "app": "tDesKit: ID gắn với khoá máy, mã xác minh 80 bit, danh sách máy đã tin, cảnh báo khi khoá đổi, mật khẩu không đi dạng chữ.",
+      "faq": [
+        [
+          "Mã xác minh có bí mật không?",
+          "Không – đó là dấu vân tay của khoá công khai, chia sẻ thoải mái. Bí mật là khoá riêng nằm trên máy."
+        ],
+        [
+          "Xoá máy đã tin thế nào?",
+          "Danh sách máy đã tin nằm trong tRemote; xoá máy khỏi danh sách thì lần sau app hỏi xác minh lại."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "computer-verification-code-against-impersonation",
+      "name": "Verification codes against impersonation",
+      "title": "Computer verification codes and trusted computers: stop man-in-the-middle attacks | tDesKit",
+      "desc": "How do you know you reached the right computer? tDesKit checks the other key by ID and verification code, remembers trusted computers and warns when a key changes.",
+      "h1": "Verification codes – stopping impersonation in remote control",
+      "lead": "Encryption only protects you if you are talking to the right computer. If an attacker sits in the middle pretending to be it, you would type your password to them. tDesKit verifies the computer’s identity by its key before sending anything.",
+      "secs": [
+        {
+          "h": "Connect by ID – self-verifying",
+          "p": [
+            "The 9-digit ID is derived from the other computer’s key. Connect by ID and tDesKit checks the answering computer holds that key; if not, it stops. Nothing else to do – even through the relay server, the server cannot impersonate it."
+          ]
+        },
+        {
+          "h": "First connection by IP or alias",
+          "ol": [
+            "tDesKit shows the other ID and verification code (like ABCD-EFGH-JKLM-NPQR).",
+            "Compare with the other screen (call or message its user).",
+            "If they match, click Yes – it is added to trusted computers."
+          ]
+        },
+        {
+          "h": "Warning when a key changes",
+          "p": [
+            "Next time, tDesKit compares the key with the previous one. If it changed (reinstall, new ID – or impersonation), it asks again instead of connecting. When unsure, check with the other user before clicking Yes."
+          ]
+        },
+        {
+          "h": "Passwords never travel in plain text",
+          "p": [
+            "The password is never sent as text: both sides prove they know it with an HMAC over the encrypted handshake transcript, so eavesdroppers cannot capture it."
+          ]
+        }
+      ],
+      "app": "tDesKit: IDs bound to keys, 80-bit verification codes, trusted computers, warnings on key change, no plain-text passwords.",
+      "faq": [
+        [
+          "Is the verification code secret?",
+          "No – it is the fingerprint of the public key, safe to share. The secret is the private key on the computer."
+        ],
+        [
+          "How do I forget a trusted computer?",
+          "Trusted computers are listed in tRemote; remove one and the next connection asks for verification again."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "luadao",
+    "topic": "an-toan",
+    "icon": "triangle-alert",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "matkhau",
+      "hotro"
+    ],
+    "vi": {
+      "slug": "canh-giac-lua-dao-dieu-khien-may-tinh-tu-xa",
+      "name": "Cảnh giác lừa đảo điều khiển máy tính từ xa",
+      "title": "Cảnh giác lừa đảo yêu cầu cài phần mềm điều khiển từ xa: dấu hiệu và cách tự bảo vệ | tDesKit",
+      "desc": "Kẻ gian giả ngân hàng, công an, kỹ thuật viên để xin điều khiển máy tính. Dấu hiệu nhận biết, điều không bao giờ làm, và cách tDesKit giúp bạn nắm quyền.",
+      "h1": "Cảnh giác lừa đảo điều khiển máy tính từ xa",
+      "lead": "Phần mềm điều khiển từ xa là công cụ hữu ích – và cũng là thứ kẻ lừa đảo hay dụ nạn nhân cài. Không phần mềm nào chống được nếu bạn tự đưa mật khẩu cho người lạ, nên hiểu dấu hiệu là quan trọng nhất.",
+      "secs": [
+        {
+          "h": "Dấu hiệu lừa đảo",
+          "ul": [
+            "Người lạ gọi điện tự xưng ngân hàng, công an, nhà mạng, \"kỹ thuật viên Microsoft\" và giục cài phần mềm điều khiển.",
+            "Đe doạ: tài khoản bị khoá, máy nhiễm virus, có lệnh bắt – phải làm ngay.",
+            "Đòi bạn mở app ngân hàng, đọc mã OTP hoặc để họ \"kiểm tra\" khi họ đang điều khiển."
+          ]
+        },
+        {
+          "h": "Những điều không bao giờ làm",
+          "ul": [
+            "Không gửi ID + mật khẩu cho người bạn không tự liên hệ trước.",
+            "Không mở app ngân hàng, ví điện tử khi người khác đang điều khiển máy.",
+            "Không bật truy cập không người trực theo lời người lạ.",
+            "Nghi ngờ: bấm Ngắt ngay, gọi lại số tổng đài chính thức."
+          ]
+        },
+        {
+          "h": "tDesKit giúp bạn nắm quyền",
+          "ul": [
+            "Mặc định không nhận kết nối – bạn tự tích mới mở.",
+            "Mỗi lần có người xin vào đều phải bấm Chấp nhận; không trả lời thì tự từ chối sau 55 giây.",
+            "Đang bị điều khiển thì dải báo luôn nổi trên màn hình, có nút Ngắt – không có chế độ chạy ẩn.",
+            "Tắt quyền điều khiển (chỉ cho xem) giữa phiên; xoá tệp từ xa bị từ chối."
+          ]
+        },
+        {
+          "h": "Lỡ cho người lạ vào máy",
+          "ol": [
+            "Bấm Ngắt, bỏ tích Nhận kết nối, rút mạng nếu cần.",
+            "Gọi ngân hàng khoá thẻ / tài khoản, đổi mật khẩu email, ngân hàng từ một máy khác.",
+            "Kiểm tra máy bằng phần mềm diệt virus, báo cơ quan chức năng."
+          ]
+        }
+      ],
+      "app": "tDesKit: mặc định không nhận kết nối, luôn hỏi Chấp nhận, dải báo không thể ẩn, ngắt và thu hồi quyền bất cứ lúc nào.",
+      "faq": [
+        [
+          "Ngân hàng có bao giờ yêu cầu điều khiển máy tính?",
+          "Không. Ngân hàng, công an không yêu cầu cài phần mềm điều khiển hay đọc mã OTP qua điện thoại."
+        ],
+        [
+          "tDesKit có chạy ẩn được không?",
+          "Không. Khi có người điều khiển, dải báo luôn hiện – kể cả ở chế độ dịch vụ trên màn hình khoá."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-desktop-scams-warning-signs",
+      "name": "Remote desktop scams – warning signs",
+      "title": "Beware of scammers asking you to install remote desktop software: signs and self-defence | tDesKit",
+      "desc": "Scammers pose as banks, police or tech support to get remote control of your computer. Warning signs, things never to do, and tDesKit features that keep you in control.",
+      "h1": "Beware of remote desktop scams",
+      "lead": "Remote desktop software is a useful tool – and a favourite of scammers. No software can protect you if you hand a stranger your password, so recognising the signs matters most.",
+      "secs": [
+        {
+          "h": "Warning signs",
+          "ul": [
+            "A stranger calls claiming to be your bank, the police, your carrier or \"Microsoft support\" and urges you to install remote control software.",
+            "Threats: your account is frozen, your PC is infected, there is a warrant – act now.",
+            "They ask you to open your banking app, read an OTP or let them \"check\" while they control the PC."
+          ]
+        },
+        {
+          "h": "Never do this",
+          "ul": [
+            "Never send your ID and password to someone you did not contact first.",
+            "Never open banking or wallet apps while someone else controls the computer.",
+            "Never enable unattended access because a stranger asks.",
+            "In doubt: click End now and call the official hotline yourself."
+          ]
+        },
+        {
+          "h": "tDesKit keeps you in control",
+          "ul": [
+            "Off by default – you have to tick Accept connections.",
+            "Every request needs your Accept; no answer means Deny after 55 seconds.",
+            "While controlled, an always-on-top banner with an End button shows – there is no hidden mode.",
+            "Revoke control (view only) mid-session; remote file deletion is refused."
+          ]
+        },
+        {
+          "h": "If a stranger already got in",
+          "ol": [
+            "Click End, untick Accept connections, unplug the network if needed.",
+            "Call your bank to freeze cards / accounts, change email and banking passwords from another device.",
+            "Scan the computer with antivirus software and report it to the authorities."
+          ]
+        }
+      ],
+      "app": "tDesKit: off by default, always asks to Accept, a banner that cannot be hidden, end and revoke at any time.",
+      "faq": [
+        [
+          "Do banks ever ask to control your computer?",
+          "No. Banks and police do not ask you to install remote control software or read OTP codes over the phone."
+        ],
+        [
+          "Can tDesKit run hidden?",
+          "No. While someone is connected the banner always shows – even in service mode at the lock screen."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "matkhau",
+    "topic": "an-toan",
+    "icon": "lock-keyhole",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "maxacminh",
+      "khongnguoitruc",
+      "luadao"
+    ],
+    "vi": {
+      "slug": "mat-khau-mot-lan-chap-nhan-tu-choi-dieu-khien-tu-xa",
+      "name": "Mật khẩu một lần, Chấp nhận / Từ chối và quyền từng phiên",
+      "title": "Mật khẩu một lần, hộp Chấp nhận / Từ chối và quyền từng phiên khi điều khiển từ xa | tDesKit",
+      "desc": "tDesKit bảo vệ máy được điều khiển: mật khẩu một lần, Chấp nhận / Từ chối tự hết hạn, khoá dò mật khẩu, chỉ xem, tắt quyền điều khiển giữa phiên.",
+      "h1": "Mật khẩu một lần, Chấp nhận và quyền từng phiên",
+      "lead": "Một phiên điều khiển an toàn cần ba lớp: biết mật khẩu, được người dùng máy đồng ý, và chỉ có đúng quyền cần thiết. tDesKit có đủ cả ba, mặc định bật.",
+      "secs": [
+        {
+          "h": "Mật khẩu một lần",
+          "ul": [
+            "8 ký tự ngẫu nhiên, hiện trên tRemote; bấm Đổi là mật khẩu cũ hết tác dụng.",
+            "Không bao giờ được lưu ở máy điều khiển.",
+            "Sai 5 lần: địa chỉ đó bị khoá 1 phút, lần sau lâu hơn; mỗi lần sai trả lời chậm lại."
+          ]
+        },
+        {
+          "h": "Chấp nhận / Từ chối",
+          "p": [
+            "Có người xin vào, hộp thoại hiện tên máy và địa chỉ (cả \"Internet <IP>\" khi qua mạng ngoài). Bạn chọn cho điều khiển chuột – bàn phím hay chỉ xem, có cho clipboard không, rồi bấm Chấp nhận. Không trả lời trong 55 giây thì tự từ chối."
+          ]
+        },
+        {
+          "h": "Đổi quyền giữa phiên",
+          "ul": [
+            "Danh sách Đang kết nối tới máy này: Ngắt phiên hoặc Bật / tắt quyền điều khiển bất cứ lúc nào.",
+            "Quyền được kiểm ở máy bạn với từng thao tác – tắt là có hiệu lực ngay.",
+            "Mất kết nối: mọi phím, nút chuột đang giữ được nhả ra."
+          ]
+        },
+        {
+          "h": "Clipboard an toàn",
+          "p": [
+            "Đồng bộ clipboard chỉ khi phiên cho phép, và không gửi nội dung đã có trong clipboard từ trước khi phiên bắt đầu – tránh lộ mật khẩu vừa chép."
+          ]
+        }
+      ],
+      "app": "tDesKit: mật khẩu một lần, Chấp nhận tự hết hạn, khoá dò mật khẩu, quyền điều khiển / clipboard bật tắt giữa phiên.",
+      "faq": [
+        [
+          "Muốn máy luôn vào được không cần bấm Chấp nhận?",
+          "Đặt mật khẩu cố định và bật Truy cập không người trực – chỉ trên máy của bạn."
+        ],
+        [
+          "Mật khẩu một lần có lưu lại không?",
+          "Không – máy điều khiển chỉ có thể nhớ mật khẩu cố định (đã mã hóa)."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "one-time-password-accept-deny-session-permissions",
+      "name": "One-time password, Accept / Deny and session permissions",
+      "title": "One-time passwords, Accept / Deny prompts and per-session permissions in remote control | tDesKit",
+      "desc": "How tDesKit protects the controlled computer: one-time password, expiring Accept / Deny, guessing lockout, view-only, revoke control mid-session.",
+      "h1": "One-time password, Accept and session permissions",
+      "lead": "A safe session needs three layers: knowing the password, the user’s consent, and only the permissions needed. tDesKit has all three, on by default.",
+      "secs": [
+        {
+          "h": "One-time password",
+          "ul": [
+            "8 random characters shown in tRemote; click Change and the old one stops working.",
+            "Never stored on the controlling computer.",
+            "5 wrong tries lock that address for 1 minute, longer next time; each wrong try is answered slowly."
+          ]
+        },
+        {
+          "h": "Accept / Deny",
+          "p": [
+            "When someone asks to connect, a dialog shows the computer name and address (including \"Internet <IP>\" from outside). Choose mouse-and-keyboard control or view only, clipboard or not, then click Accept. No answer within 55 seconds means Deny."
+          ]
+        },
+        {
+          "h": "Change permissions mid-session",
+          "ul": [
+            "Connected to this computer list: End the session or toggle control at any time.",
+            "Permissions are checked on your computer for every action – revoking takes effect immediately.",
+            "If the connection drops, every held key and mouse button is released."
+          ]
+        },
+        {
+          "h": "Safe clipboard",
+          "p": [
+            "Clipboard sync only works when the session allows it, and content already on the clipboard before the session started is never sent – so a password you just copied stays private."
+          ]
+        }
+      ],
+      "app": "tDesKit: one-time passwords, expiring Accept prompt, guessing lockout, control / clipboard permissions you can toggle mid-session.",
+      "faq": [
+        [
+          "Connect without clicking Accept?",
+          "Set a fixed password and enable Unattended access – only on your own computers."
+        ],
+        [
+          "Is the one-time password saved?",
+          "No – the controlling computer can only remember fixed passwords (encrypted)."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "lophoc",
+    "topic": "chia-se",
+    "icon": "presentation",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "trinhchieu",
+      "chieutv"
+    ],
+    "vi": {
+      "slug": "trinh-chieu-man-hinh-cho-lop-hoc-phong-hop-qua-lan",
+      "name": "Trình chiếu màn hình cho lớp học, phòng họp qua LAN",
+      "title": "Trình chiếu màn hình máy tính cho cả lớp học, phòng họp qua mạng LAN không cần dây HDMI | tDesKit",
+      "desc": "Giáo viên, người thuyết trình chiếu màn hình lên máy của học viên qua LAN: mã tham gia 6 số, người xem chỉ xem, thêm người xem không làm máy chậm, ngắt từng người.",
+      "h1": "Trình chiếu màn hình cho lớp học, phòng họp qua LAN",
+      "lead": "Phòng máy, lớp đào tạo, buổi họp nhóm: mỗi người nhìn màn hình của mình rõ hơn nhìn máy chiếu ở cuối phòng. tShare trong tDesKit chiếu màn hình của bạn tới nhiều máy cùng lúc qua mạng nội bộ.",
+      "secs": [
+        {
+          "h": "Người trình chiếu",
+          "ol": [
+            "Mở tDesKit › tShare (Ctrl+3), chọn màn hình và chất lượng (Nét chữ cho tài liệu, mã nguồn).",
+            "Bấm BẮT ĐẦU TRÌNH CHIẾU – app hiện ID máy và mã tham gia 6 số.",
+            "Bấm Sao chép lời mời, gửi vào nhóm lớp / nhóm họp."
+          ]
+        },
+        {
+          "h": "Người xem",
+          "ol": [
+            "Mở tDesKit › tShare › Xem trình chiếu.",
+            "Chọn máy đang trình chiếu trong danh sách (hoặc nhập ID / địa chỉ), nhập mã tham gia.",
+            "Bấm Xem. Người xem chỉ xem – không điều khiển, không clipboard, không tệp."
+          ]
+        },
+        {
+          "h": "Vì sao không làm máy chậm",
+          "p": [
+            "tShare dùng một bộ mã hoá chung cho mọi người xem: thêm 5 hay 30 người xem thì máy trình chiếu cũng chỉ nén hình một lần. Người xem mạng chậm tự bắt lại hình sau khoảng 2 giây mà không kéo chậm người khác."
+          ]
+        },
+        {
+          "h": "Kiểm soát buổi chiếu",
+          "ul": [
+            "Dải báo \"Đang trình chiếu – N người xem\" ở mép dưới màn hình, có nút dừng.",
+            "Danh sách Người xem: ngắt từng người.",
+            "Đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi chiếu."
+          ]
+        }
+      ],
+      "app": "tDesKit tShare: trình chiếu một – nhiều qua LAN, mã tham gia, người xem chỉ xem, một bộ mã hoá cho mọi người xem.",
+      "faq": [
+        [
+          "Có giới hạn số người xem không?",
+          "Máy nhận tới 60 phiên khi đang trình chiếu; thực tế phụ thuộc băng thông mạng."
+        ],
+        [
+          "Chiếu lên TV phòng họp được không?",
+          "Được với Android TV / Google TV cài app tDesKit – xem bài chiếu màn hình lên TV."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "present-your-screen-to-a-classroom-over-lan",
+      "name": "Present your screen to a classroom over LAN",
+      "title": "Present your computer screen to a whole classroom or meeting room over LAN – no HDMI cable | tDesKit",
+      "desc": "Stream your screen to every attendee’s computer over the LAN: 6-digit join code, view-only viewers, more viewers without slowing down, remove anyone.",
+      "h1": "Present your screen to a classroom or meeting room over LAN",
+      "lead": "Computer labs, training rooms, team meetings: everyone reads their own screen better than a projector at the back. tShare in tDesKit streams your screen to many computers at once over the local network.",
+      "secs": [
+        {
+          "h": "The presenter",
+          "ol": [
+            "Open tDesKit › tShare (Ctrl+3), pick a screen and a quality (Sharp text for documents and code).",
+            "Click START PRESENTING – the computer ID and a 6-digit join code appear.",
+            "Click Copy invitation and post it to the class or meeting chat."
+          ]
+        },
+        {
+          "h": "Viewers",
+          "ol": [
+            "Open tDesKit › tShare › Watch a presentation.",
+            "Pick the presenting computer in the list (or enter its ID / address) and type the join code.",
+            "Click Watch. Viewers only watch – no control, clipboard or files."
+          ]
+        },
+        {
+          "h": "Why it stays fast",
+          "p": [
+            "tShare uses one shared encoder for all viewers: with 5 or 30 viewers the presenting computer still compresses the picture once. A viewer on a slow network catches up in about 2 seconds without slowing anyone else."
+          ]
+        },
+        {
+          "h": "Stay in control",
+          "ul": [
+            "A \"Presenting – N viewers\" banner at the bottom of the screen, with a stop button.",
+            "Viewers list: remove anyone individually.",
+            "Close chats, passwords and private windows before you start."
+          ]
+        }
+      ],
+      "app": "tDesKit tShare: one-to-many presenting over LAN, join codes, view-only viewers, one encoder for everyone.",
+      "faq": [
+        [
+          "Any limit on viewers?",
+          "Up to 60 sessions while presenting; in practice it depends on network bandwidth."
+        ],
+        [
+          "Show it on the meeting-room TV?",
+          "Yes, on Android TV / Google TV with the tDesKit app – see the guide on casting to a TV."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "chieutv",
+    "topic": "tv",
+    "icon": "monitor-play",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "lophoc",
+      "manhinhcho",
+      "trinhchieu"
+    ],
+    "vi": {
+      "slug": "chieu-man-hinh-may-tinh-len-android-tv-google-tv",
+      "name": "Chiếu màn hình máy tính lên Android TV, Google TV",
+      "title": "Chiếu màn hình máy tính lên Android TV / Google TV qua Wi-Fi không cần dây HDMI | tDesKit",
+      "desc": "Chiếu màn hình PC lên TV phòng họp, lớp học qua mạng nội bộ: nhập địa chỉ TV và mã PIN một lần, TV tự nối về máy tính, nhiều người vẫn xem cùng lúc trên máy của họ.",
+      "h1": "Chiếu màn hình máy tính lên Android TV, Google TV",
+      "lead": "TV phòng họp ở xa bàn, dây HDMI không đủ dài, mỗi người một laptop – chiếu qua Wi-Fi tiện hơn nhiều. tDesKit chiếu màn hình máy tính lên Android TV / Google TV đã cài app tDesKit, trong mạng nội bộ.",
+      "secs": [
+        {
+          "h": "Lần đầu",
+          "ol": [
+            "Cài app tDesKit cho Android TV (trên máy tính: tTVKit › Cài app lên TV, làm theo 3 bước).",
+            "Mở app tDesKit trên TV – màn hình hiện địa chỉ và mã PIN.",
+            "Trên máy tính mở tShare, nhập địa chỉ TV và mã PIN, bấm Chiếu lên TV. Lần sau không cần PIN."
+          ]
+        },
+        {
+          "h": "Khi đang chiếu",
+          "ul": [
+            "TV hiện màn hình máy tính sau vài giây.",
+            "Dừng trình chiếu: TV tự về màn hình tTVKit.",
+            "Về tTVKit: chỉ TV thôi xem, người xem khác trên máy tính vẫn xem tiếp.",
+            "TV cũng tự vào xem được: trên TV chọn Xem trình chiếu (tShare), chọn máy tính, nhập mã tham gia bằng remote."
+          ]
+        },
+        {
+          "h": "Giới hạn hiện tại",
+          "ul": [
+            "Chỉ có hình, chưa có tiếng.",
+            "Hình tối đa 1920×1080, 20 hình / giây – hợp với slide, tài liệu, bảng tính.",
+            "TV nối ngược về máy tính ở cổng 47590: lần đầu Windows hỏi tường lửa thì chọn Cho phép (mạng Riêng tư)."
+          ]
+        },
+        {
+          "h": "TV nào dùng được?",
+          "p": [
+            "Android TV, Google TV (từ Android 6.0) và hộp Google TV. TV Samsung (Tizen), LG (webOS) không cài được app – cắm thêm một hộp Google TV."
+          ]
+        }
+      ],
+      "app": "tDesKit: chiếu màn hình PC lên Android TV qua mạng nội bộ, ghép một lần bằng PIN, xem chung với người xem tShare.",
+      "faq": [
+        [
+          "Có cần Internet không?",
+          "Không – máy tính và TV chỉ cần cùng mạng nội bộ."
+        ],
+        [
+          "Chiếu video có tiếng được không?",
+          "Chưa – bản hiện tại chỉ chiếu hình."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "cast-computer-screen-to-android-tv-google-tv",
+      "name": "Cast your computer screen to Android TV / Google TV",
+      "title": "Cast your computer screen to Android TV / Google TV over Wi-Fi without HDMI | tDesKit",
+      "desc": "Show your PC screen on the meeting-room or classroom TV over the local network: enter the TV address and PIN once, other viewers keep watching on PCs.",
+      "h1": "Cast your computer screen to Android TV / Google TV",
+      "lead": "The meeting-room TV is far from the desk, the HDMI cable is too short, everyone has a laptop – casting over Wi-Fi is easier. tDesKit casts your screen to an Android TV / Google TV with the tDesKit app, on the local network.",
+      "secs": [
+        {
+          "h": "First time",
+          "ol": [
+            "Install the tDesKit app for Android TV (on the PC: tTVKit › Install app on TV, 3 steps).",
+            "Open the tDesKit app on the TV – it shows its address and a PIN.",
+            "On the PC open tShare, enter the TV address and PIN, click Cast to TV. No PIN needed next time."
+          ]
+        },
+        {
+          "h": "While casting",
+          "ul": [
+            "The TV shows the PC screen after a few seconds.",
+            "Stop presenting: the TV returns to its tTVKit screen.",
+            "Back to tTVKit: only the TV stops watching; viewers on PCs continue.",
+            "The TV can also join by itself: Watch a presentation (tShare) on the TV, pick the PC, enter the join code with the remote."
+          ]
+        },
+        {
+          "h": "Current limits",
+          "ul": [
+            "Picture only, no sound yet.",
+            "Up to 1920×1080 at 20 frames per second – fine for slides, documents, spreadsheets.",
+            "The TV connects back to the PC on port 47590: allow it when Windows asks the first time (Private network)."
+          ]
+        },
+        {
+          "h": "Which TVs?",
+          "p": [
+            "Android TV, Google TV (Android 6.0 or later) and Google TV boxes. Samsung (Tizen) and LG (webOS) TVs cannot install the app – add a Google TV box."
+          ]
+        }
+      ],
+      "app": "tDesKit: cast your PC screen to Android TV on the local network, pair once with a PIN, share with tShare viewers.",
+      "faq": [
+        [
+          "Internet needed?",
+          "No – the PC and TV only need the same local network."
+        ],
+        [
+          "Video with sound?",
+          "Not yet – this version casts the picture only."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "manhinhcho",
+    "topic": "tv",
+    "icon": "layout-grid",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "menutv",
+      "vongquay",
+      "chieutv"
+    ],
+    "vi": {
+      "slug": "man-hinh-cho-tv-cua-hang-le-tan-logo-dong-ho",
+      "name": "Làm màn hình chờ TV cho cửa hàng, quầy lễ tân",
+      "title": "Làm màn hình chờ TV có logo, đồng hồ, thời tiết, mã QR cho cửa hàng, lễ tân, văn phòng | tDesKit",
+      "desc": "Biến Android TV thành màn hình thương hiệu: logo, giờ, thời tiết, thông báo chữ chạy, QR Wi-Fi, chuyển khoản VietQR, lịch phòng họp – soạn và xem trước trên máy tính.",
+      "h1": "Làm màn hình chờ TV cho cửa hàng, quầy lễ tân",
+      "lead": "TV ở sảnh, quầy lễ tân hay cửa hàng thường để màn hình đen hoặc quảng cáo của hãng. tTVKit trong tDesKit soạn màn hình chờ mang thương hiệu của bạn trên máy tính rồi gửi sang Android TV.",
+      "secs": [
+        {
+          "h": "Soạn trên máy tính",
+          "ol": [
+            "Mở tDesKit › tTVKit (Ctrl+4). Chọn bố cục mẫu: lễ tân, phòng họp, văn phòng, cửa hàng, quán cà phê, khách sạn, lớp học…",
+            "Thẻ Thương hiệu: logo, tên, câu giới thiệu. Thẻ Chữ, màu: 6 bộ phông có đủ dấu tiếng Việt, 10 bộ màu.",
+            "Khung bên phải là TV thu nhỏ, đổi ngay theo từng thay đổi."
+          ]
+        },
+        {
+          "h": "Gửi sang TV",
+          "ol": [
+            "Mở app tDesKit trên TV – màn hình hiện địa chỉ và mã PIN.",
+            "Nhập vào khung Gửi sang TV, bấm Gửi sang TV. PIN chỉ cần lần đầu cho mỗi TV.",
+            "Lưu hồ sơ ra file .zip để dùng lại cho nhiều TV giống nhau."
+          ]
+        },
+        {
+          "h": "Widget hay dùng",
+          "ul": [
+            "Đồng hồ (số, kim, LED, thẻ lật), thời tiết tự cập nhật.",
+            "QR kết nối Wi-Fi cho khách, QR chuyển khoản VietQR (quét thử trước khi treo).",
+            "Lời chào khách, sinh nhật nhân viên, lịch phòng họp, đếm ngược, ngày lễ sắp tới.",
+            "Thông báo chữ chạy liên tục ở mép màn hình."
+          ]
+        },
+        {
+          "h": "Tự hiện khi mở TV",
+          "p": [
+            "Trong bảng chọn của app trên TV, bật Hiện tTVKit khi mở TV – TV khởi động hay thức dậy là màn hình chờ tự hiện."
+          ]
+        }
+      ],
+      "app": "tDesKit tTVKit: màn hình chờ thương hiệu cho Android TV – bố cục mẫu, widget, chữ chạy, QR, soạn và xem trước trên PC.",
+      "faq": [
+        [
+          "TV Samsung, LG dùng được không?",
+          "Không cài được app; cắm thêm một hộp Google TV."
+        ],
+        [
+          "Có cần Internet không?",
+          "Gửi hồ sơ chỉ cần mạng nội bộ; thời tiết, tỷ giá cần Internet trên TV."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "tv-screen-saver-for-shops-and-reception-logo-clock",
+      "name": "Branded TV screen for shops and reception",
+      "title": "Branded Android TV screen with logo, clock, weather and QR codes for shops, reception, offices | tDesKit",
+      "desc": "Turn an Android TV into a branded screen: logo, clock, weather, scrolling notices, Wi-Fi QR, VietQR payment, meeting-room schedule – designed and previewed on your PC.",
+      "h1": "A branded TV screen for shops and reception desks",
+      "lead": "TVs in lobbies, reception desks and shops usually show a black screen or the maker’s ads. tTVKit in tDesKit designs a branded idle screen on your PC and sends it to an Android TV.",
+      "secs": [
+        {
+          "h": "Design on the PC",
+          "ol": [
+            "Open tDesKit › tTVKit (Ctrl+4). Pick a layout preset: reception, meeting room, office, shop, café, hotel, classroom…",
+            "Brand tab: logo, name, tagline. Text & colours: 6 font sets with full Vietnamese accents, 10 colour themes.",
+            "The right pane is a miniature TV that updates as you edit."
+          ]
+        },
+        {
+          "h": "Send to the TV",
+          "ol": [
+            "Open the tDesKit app on the TV – it shows an address and a PIN.",
+            "Enter them under Send to TV and click Send to TV. The PIN is only needed the first time per TV.",
+            "Save the profile as a .zip to reuse it on several TVs."
+          ]
+        },
+        {
+          "h": "Popular widgets",
+          "ul": [
+            "Clock (digital, analogue, LED, flip) and live weather.",
+            "Guest Wi-Fi QR and VietQR bank-transfer QR (test-scan before going live).",
+            "Welcome message, staff birthdays, meeting-room schedule, countdown, upcoming holidays.",
+            "A scrolling notice along the edge of the screen."
+          ]
+        },
+        {
+          "h": "Show it when the TV turns on",
+          "p": [
+            "In the TV app’s menu, enable Show tTVKit when the TV starts – after boot or wake-up the screen appears by itself."
+          ]
+        }
+      ],
+      "app": "tDesKit tTVKit: branded idle screens for Android TV – layout presets, widgets, scrolling notices, QR codes, designed and previewed on the PC.",
+      "faq": [
+        [
+          "Samsung or LG TVs?",
+          "They cannot install the app; add a Google TV box."
+        ],
+        [
+          "Internet needed?",
+          "Sending profiles needs only the local network; weather and exchange rates need Internet on the TV."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "vongquay",
+    "topic": "tv",
+    "icon": "rotate-cw",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "manhinhcho",
+      "menutv"
+    ],
+    "vi": {
+      "slug": "vong-quay-may-man-goi-so-dem-gio-tren-tv-su-kien",
+      "name": "Vòng quay may mắn, gọi số, đếm giờ trên TV sự kiện",
+      "title": "Vòng quay may mắn, gọi số thứ tự, đếm giờ, tỉ số trên TV cho sự kiện, tất niên, quầy dịch vụ | tDesKit",
+      "desc": "TV thành màn hình sự kiện: vòng quay may mắn, gọi số có chuông, đếm giờ, tỉ số, khách quét QR gửi lời chúc – điều khiển từ PC, điện thoại, remote.",
+      "h1": "Vòng quay may mắn, gọi số, đếm giờ trên TV sự kiện",
+      "lead": "Tiệc tất niên cần bốc thăm, quầy dịch vụ cần gọi số, cuộc thi cần đồng hồ và tỉ số. Cửa sổ Sự kiện của tTVKit điều khiển những thứ này trên Android TV ngay lập tức, không cần gửi lại hồ sơ.",
+      "secs": [
+        {
+          "h": "Vòng quay may mắn",
+          "ul": [
+            "Dán danh sách tên hoặc phần thưởng, ghi giải đang quay, bấm Quay (hoặc OK trên remote).",
+            "Người trúng được bỏ khỏi vòng quay và lưu danh sách; Chép để dán sang Excel.",
+            "Bật Quay số thay cho tên để quay số; bật để khách quét mã trên TV tự ghi tên."
+          ]
+        },
+        {
+          "h": "Gọi số, đếm giờ, tỉ số",
+          "ul": [
+            "Gọi số tiếp (F9), Gọi lại (F10); TV có chuông và đọc số nếu có giọng đọc cho ngôn ngữ đang dùng.",
+            "Đếm ngược số phút đã đặt hoặc bấm giờ từ 0; hết giờ có chuông và đếm phần quá giờ.",
+            "Bảng tỉ số hai đội, thêm bớt điểm."
+          ]
+        },
+        {
+          "h": "Khách gửi lời chúc",
+          "p": [
+            "Bật Nhận lời chúc: khách cùng Wi-Fi với TV quét mã QR rồi gửi chữ và ảnh, không cần cài app. Lời chúc chờ bạn bấm Cho hiện. Xong việc nên tắt nhận hoặc bấm Đổi mã QR."
+          ]
+        },
+        {
+          "h": "Điều khiển bằng gì?",
+          "ul": [
+            "Cửa sổ Sự kiện trên PC (khi app tDesKit đang mở trên TV đã ghép).",
+            "Điện thoại: mở trang tùy chỉnh bằng mã QR trong app trên TV.",
+            "Remote TV (app TV từ 0.8.3): OK gọi số, lên / xuống thêm bớt phút, trái / phải chọn đội."
+          ]
+        }
+      ],
+      "app": "tDesKit tTVKit: vòng quay, gọi số, đếm giờ, tỉ số, lời chúc của khách – điều khiển trực tiếp trên Android TV.",
+      "faq": [
+        [
+          "Có cần Internet không?",
+          "Không – PC, điện thoại và TV chỉ cần cùng mạng nội bộ."
+        ],
+        [
+          "Dữ liệu sự kiện lưu ở đâu?",
+          "Trên TV; PC không lưu. Danh sách người trúng chép ra Excel được."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "lucky-wheel-queue-numbers-timer-on-event-tv",
+      "name": "Lucky wheel, queue numbers and timer on an event TV",
+      "title": "Lucky wheel draw, queue numbers, countdown timer and scoreboard on a TV for events and service desks | tDesKit",
+      "desc": "Turn a TV into an event screen: lucky-wheel draws, queue numbers with a chime, timer, scoreboard, guest wishes by QR – from a PC, phone or remote.",
+      "h1": "Lucky wheel, queue numbers and timer on an event TV",
+      "lead": "Year-end parties need prize draws, service desks need queue numbers, contests need a timer and scores. tTVKit’s Event window controls these on an Android TV instantly, without resending the profile.",
+      "secs": [
+        {
+          "h": "Lucky wheel",
+          "ul": [
+            "Paste a list of names or prizes, note the current prize, click Spin (or OK on the remote).",
+            "Winners are removed from the wheel and listed; Copy pastes them into Excel.",
+            "Turn on numbers instead of names, or let guests scan the TV code to add their own names."
+          ]
+        },
+        {
+          "h": "Queue numbers, timer, scores",
+          "ul": [
+            "Next number (F9), Call again (F10); the TV chimes and reads the number aloud if it has a voice for the language.",
+            "Count down the set minutes or count up from 0; at zero it chimes and counts overtime.",
+            "Two-team scoreboard with plus / minus."
+          ]
+        },
+        {
+          "h": "Guest wishes",
+          "p": [
+            "Turn on Receive wishes: guests on the TV’s Wi-Fi scan the QR code and send text and photos, no app needed. Wishes wait for your Show. Turn receiving off afterwards or click Change QR code."
+          ]
+        },
+        {
+          "h": "Control it from",
+          "ul": [
+            "The Event window on the PC (with the tDesKit app open on a paired TV).",
+            "A phone: open the settings page via the QR code in the TV app.",
+            "The TV remote (TV app 0.8.3+): OK calls the next number, up / down adjust minutes, left / right pick a team."
+          ]
+        }
+      ],
+      "app": "tDesKit tTVKit: lucky wheel, queue numbers, timer, scoreboard and guest wishes – controlled live on an Android TV.",
+      "faq": [
+        [
+          "Internet needed?",
+          "No – PC, phone and TV only need the same local network."
+        ],
+        [
+          "Where is event data stored?",
+          "On the TV; the PC stores nothing. Winner lists can be copied to Excel."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "menutv",
+    "topic": "tv",
+    "icon": "list",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "manhinhcho",
+      "vongquay"
+    ],
+    "vi": {
+      "slug": "thuc-don-bang-gia-tren-tv-quan-ca-phe-nha-hang",
+      "name": "Thực đơn, bảng giá trên TV cho quán cà phê, nhà hàng",
+      "title": "Làm thực đơn, bảng giá điện tử trên TV cho quán cà phê, nhà hàng, tiệm bánh | tDesKit",
+      "desc": "Thực đơn điện tử trên Android TV: gõ mỗi dòng một món, nhóm món, tự lật trang, báo hết món một chạm, lịch phát sáng thực đơn chiều video – soạn trên máy tính.",
+      "h1": "Thực đơn, bảng giá trên TV cho quán cà phê, nhà hàng",
+      "lead": "In lại bảng giá mỗi lần đổi món rất tốn công. Với tTVKit, thực đơn hiện trên Android TV, đổi giá hay báo hết món chỉ cần vài cú bấm trên máy tính.",
+      "secs": [
+        {
+          "h": "Nhập thực đơn",
+          "ol": [
+            "Mở tDesKit › tTVKit, thẻ Bố cục, chọn cách bày Thực đơn, bảng giá.",
+            "Gõ mỗi dòng một món, VD: Cà phê sữa | 25.000.",
+            "Dòng kết thúc bằng dấu hai chấm là tên nhóm, VD: Đồ uống nóng:. Nhiều món thì TV tự lật trang."
+          ]
+        },
+        {
+          "h": "Báo hết món",
+          "p": [
+            "Trong cửa sổ Sự kiện, bấm đúp vào món trong thực đơn đang có trên TV để báo hết hoặc còn – TV đổi ngay, không cần gửi lại hồ sơ."
+          ]
+        },
+        {
+          "h": "Lịch phát theo giờ",
+          "ul": [
+            "Thẻ Lịch phát: VD 06:00–10:00 hiện thực đơn bữa sáng, buổi chiều hiện video quảng cáo.",
+            "Bật Tới dịp lễ thì tự đổi mẫu để Tết, Giáng sinh tự hiện rồi tự về.",
+            "Dòng trên được ưu tiên; màn hình bạn đã soạn vẫn giữ nguyên."
+          ]
+        },
+        {
+          "h": "Thêm cho đẹp",
+          "ul": [
+            "Ảnh nền món ăn, logo quán, 10 bộ màu có sẵn.",
+            "QR Wi-Fi cho khách, QR chuyển khoản VietQR.",
+            "Nhạc nền MP3 / M4A (chỉ dùng nhạc bạn có quyền phát nơi công cộng)."
+          ]
+        }
+      ],
+      "app": "tDesKit tTVKit: thực đơn điện tử trên Android TV – nhập theo dòng, tự lật trang, báo hết món, lịch phát theo giờ.",
+      "faq": [
+        [
+          "Nhiều TV cùng một thực đơn?",
+          "Lưu hồ sơ .zip rồi gửi lần lượt cho từng TV."
+        ],
+        [
+          "Đổi giá có phải gửi lại không?",
+          "Đổi món, đổi giá thì gửi lại hồ sơ; báo hết món thì đổi ngay trong cửa sổ Sự kiện."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "digital-menu-board-on-tv-for-cafes-restaurants",
+      "name": "Digital menu board on a TV for cafés and restaurants",
+      "title": "Digital menu and price board on a TV for cafés, restaurants and bakeries | tDesKit",
+      "desc": "A digital menu on Android TV: one line per item, groups, automatic paging, one-tap sold-out, schedules like breakfast menu mornings, video afternoons.",
+      "h1": "A digital menu board on a TV for cafés and restaurants",
+      "lead": "Reprinting the price list every time the menu changes is tedious. With tTVKit the menu shows on an Android TV, and changing a price or marking an item sold out takes a few clicks on the PC.",
+      "secs": [
+        {
+          "h": "Enter the menu",
+          "ol": [
+            "Open tDesKit › tTVKit, Layout tab, choose the Menu, price list arrangement.",
+            "Type one item per line, e.g. Latte | 25.000.",
+            "A line ending in a colon is a group name, e.g. Hot drinks:. Long menus flip pages automatically."
+          ]
+        },
+        {
+          "h": "Sold out",
+          "p": [
+            "In the Event window, double-click an item of the menu currently on the TV to mark it sold out or available – the TV updates instantly, no resend needed."
+          ]
+        },
+        {
+          "h": "Schedules",
+          "ul": [
+            "Schedule tab: e.g. 06:00–10:00 shows the breakfast menu, afternoons show a promo video.",
+            "Turn on automatic holiday templates so Tết or Christmas appear and then return.",
+            "Lines higher up win; your designed screen stays untouched."
+          ]
+        },
+        {
+          "h": "Make it look good",
+          "ul": [
+            "Food background photos, your logo, 10 colour themes.",
+            "Guest Wi-Fi QR and VietQR payment QR.",
+            "Background music MP3 / M4A (only music you are licensed to play in public)."
+          ]
+        }
+      ],
+      "app": "tDesKit tTVKit: digital menus on Android TV – line-by-line entry, auto paging, sold-out marking, time schedules.",
+      "faq": [
+        [
+          "Same menu on several TVs?",
+          "Save the .zip profile and send it to each TV in turn."
+        ],
+        [
+          "Do price changes need a resend?",
+          "Item and price changes need a resend; sold-out marks change instantly from the Event window."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "quayvung",
+    "topic": "quay",
+    "icon": "scissors",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quay",
+      "quaymicro"
+    ],
+    "vi": {
+      "slug": "quay-mot-vung-man-hinh-chinh-xac-tung-pixel",
+      "name": "Quay một vùng màn hình chính xác từng pixel",
+      "title": "Quay một vùng màn hình chính xác từng pixel: chọn vùng bằng chuột, phím mũi tên, khoá tỉ lệ | tDesKit",
+      "desc": "Quay đúng một cửa sổ, một phần màn hình: kéo chọn vùng, 8 điểm neo, phím mũi tên dịch 1 px, khoá tỉ lệ 16:9 / 9:16 / 1:1, nhập toạ độ X Y Rộng Cao – hình không mờ.",
+      "h1": "Quay một vùng màn hình chính xác từng pixel",
+      "lead": "Quay cả màn hình rồi cắt lại thì mất thời gian và hình bị phóng mờ. tRecord cho chọn đúng vùng cần quay đến từng điểm ảnh, kể cả trên màn hình phụ.",
+      "secs": [
+        {
+          "h": "Chọn vùng bằng chuột",
+          "ol": [
+            "Mở tDesKit › tRecord, nguồn chọn Vùng chọn, bấm Chọn trên màn hình.",
+            "Kéo để vẽ vùng, kéo bên trong để di chuyển, kéo 8 điểm neo để đổi cỡ.",
+            "Phím mũi tên dịch 1 px (Shift 10 px, Ctrl đổi cỡ), Enter xong, Esc huỷ."
+          ]
+        },
+        {
+          "h": "Nhập toạ độ chính xác",
+          "p": [
+            "Nhập X, Y, Rộng, Cao theo pixel thật của màn hình. Màn hình đặt bên trái hoặc phía trên màn hình chính có toạ độ âm – tRecord vẫn quay đúng."
+          ]
+        },
+        {
+          "h": "Khung xuất và tỉ lệ",
+          "ul": [
+            "Giữ kích thước vùng quay, hoặc khung sẵn 16:9, 9:16 (Shorts, TikTok, Reels), 1:1, 4:5, 4:3, 21:9.",
+            "Khác tỉ lệ: Vừa khung (viền đen), Lấp đầy (cắt mép) hoặc Kéo giãn.",
+            "Tích Khoá tỉ lệ để khi kéo chọn vùng luôn đúng tỉ lệ khung xuất."
+          ]
+        },
+        {
+          "h": "Vì sao hình không mờ",
+          "p": [
+            "Vùng quay được chụp theo pixel thật (nhận biết DPI) và giữ nguyên kích thước khi không cần đổi khung. Kích thước lẻ được cắt bớt 1 px thay vì kéo giãn, vì chuẩn H.264 phổ biến cần chiều chẵn."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: chọn vùng bằng chuột hoặc toạ độ, dịch 1 px, khoá tỉ lệ, khung dọc 9:16 – hình nét như gốc.",
+      "faq": [
+        [
+          "Ô REC có lọt vào video không?",
+          "Không – ô nổi ● REC đặt bên ngoài vùng quay."
+        ],
+        [
+          "Quay một cửa sổ đang di chuyển?",
+          "tRecord quay theo vùng cố định trên màn hình; đặt cửa sổ đứng yên trong vùng đã chọn."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "record-a-screen-region-pixel-exact",
+      "name": "Record a screen region pixel-exact",
+      "title": "Record an exact screen region: select with the mouse, arrow keys, locked aspect ratio | tDesKit",
+      "desc": "Record exactly one window or part of the screen: drag a region, 8 handles, arrow keys move 1 px, lock 16:9 / 9:16 / 1:1, or type X Y Width Height – no blurry scaling.",
+      "h1": "Record a screen region pixel-exact",
+      "lead": "Recording the full screen and cropping later wastes time and blurs the picture. tRecord lets you select the exact region down to the pixel, on secondary monitors too.",
+      "secs": [
+        {
+          "h": "Select with the mouse",
+          "ol": [
+            "Open tDesKit › tRecord, choose Region as the source, click Select on screen.",
+            "Drag to draw, drag inside to move, drag the 8 handles to resize.",
+            "Arrow keys move 1 px (Shift 10 px, Ctrl resizes), Enter confirms, Esc cancels."
+          ]
+        },
+        {
+          "h": "Type exact coordinates",
+          "p": [
+            "Enter X, Y, Width, Height in real screen pixels. Monitors left of or above the main one have negative coordinates – tRecord still records the right place."
+          ]
+        },
+        {
+          "h": "Output frame and ratio",
+          "ul": [
+            "Keep the region size, or a preset 16:9, 9:16 (Shorts, TikTok, Reels), 1:1, 4:5, 4:3, 21:9.",
+            "Different ratio: Fit (black bars), Fill (crop edges) or Stretch.",
+            "Tick Lock ratio so the region you drag always matches the output frame."
+          ]
+        },
+        {
+          "h": "Why it stays sharp",
+          "p": [
+            "The region is captured in real pixels (DPI aware) and kept at its size when no reframing is needed. Odd sizes are trimmed by 1 px instead of stretched, because common H.264 needs even dimensions."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: region by mouse or coordinates, 1-px nudging, locked ratios, vertical 9:16 – as sharp as the original.",
+      "faq": [
+        [
+          "Does the REC badge show in the video?",
+          "No – the ● REC badge sits outside the recorded region."
+        ],
+        [
+          "Recording a moving window?",
+          "tRecord records a fixed screen region; keep the window inside it."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "quaymicro",
+    "topic": "quay",
+    "icon": "mic-vocal",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quay",
+      "quayvung"
+    ],
+    "vi": {
+      "slug": "quay-man-hinh-co-tieng-micro-mp4-mkv",
+      "name": "Quay màn hình có tiếng micro, chọn MP4 hay MKV",
+      "title": "Quay màn hình máy tính có tiếng micro để làm video hướng dẫn: MP4 hay MKV, FPS, chất lượng | tDesKit",
+      "desc": "Quay video hướng dẫn có lời nói: bật micro mặc định, chọn 15–60 khung / giây, Nhẹ / Cân bằng / Nét, MP4 hay MKV, F9 bắt đầu – dừng, tệp không hỏng khi máy tắt đột ngột.",
+      "h1": "Quay màn hình có tiếng micro, chọn MP4 hay MKV",
+      "lead": "Video hướng dẫn phần mềm, bài giảng, báo lỗi cho đồng nghiệp đều cần hình rõ và lời nói. tRecord quay màn hình kèm micro với vài lựa chọn đơn giản.",
+      "secs": [
+        {
+          "h": "Quay nhanh",
+          "ol": [
+            "Mở tDesKit › tRecord, chọn màn hình hoặc vùng.",
+            "Tích Micro (micro mặc định của máy) và Con trỏ chuột nếu cần.",
+            "Bấm Bắt đầu quay hoặc F9; bấm Dừng hoặc F9 để lưu. Danh sách Đã quay bên phải, bấm đúp để mở."
+          ]
+        },
+        {
+          "h": "Chọn thông số",
+          "ul": [
+            "15–30 khung / giây cho hướng dẫn phần mềm; 60 cho thao tác nhanh, trò chơi.",
+            "Nhẹ cho tệp nhỏ gửi qua chat; Nét cho chữ nhỏ, mã nguồn.",
+            "Khung dọc 9:16 cho Shorts, TikTok, Reels."
+          ]
+        },
+        {
+          "h": "MP4 hay MKV?",
+          "ul": [
+            "MP4: mở được ở hầu hết điện thoại, trình duyệt, mạng xã hội – chọn khi cần chia sẻ.",
+            "MKV: hợp để lưu trữ, chỉnh sửa tiếp bằng phần mềm dựng phim.",
+            "tDesKit ghi MP4 kiểu phân mảnh: máy tắt đột ngột vẫn mở được phần đã quay."
+          ]
+        },
+        {
+          "h": "Chưa có ở bản sơ bộ",
+          "p": [
+            "Tạm dừng / tiếp tục, âm thanh hệ thống (tiếng phát ra từ loa), webcam, vẽ chú thích. Cần quay nhanh trên trình duyệt thì dùng công cụ Quay màn hình online trên trang này."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: quay màn hình kèm micro, 15–60 FPS, MP4 phân mảnh an toàn hoặc MKV, F9 bắt đầu – dừng.",
+      "faq": [
+        [
+          "Có ghi được tiếng phát ra từ máy tính không?",
+          "Bản sơ bộ ghi micro; âm thanh hệ thống nằm trong lộ trình tRecord đầy đủ."
+        ],
+        [
+          "Quay được bao lâu?",
+          "Không giới hạn thời gian – chỉ phụ thuộc chỗ trống ổ đĩa."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "screen-recording-with-microphone-mp4-or-mkv",
+      "name": "Screen recording with microphone – MP4 or MKV",
+      "title": "Record your screen with microphone narration for tutorials: MP4 or MKV, FPS, quality | tDesKit",
+      "desc": "Record tutorials with your voice: default microphone, 15–60 FPS, Light / Balanced / Sharp, MP4 or MKV, F9 start / stop, files survive a sudden power-off.",
+      "h1": "Screen recording with microphone – MP4 or MKV",
+      "lead": "Software tutorials, lectures and bug reports need a clear picture and narration. tRecord records your screen with the microphone using a few simple choices.",
+      "secs": [
+        {
+          "h": "Quick recording",
+          "ol": [
+            "Open tDesKit › tRecord, pick a monitor or a region.",
+            "Tick Microphone (the default mic) and Mouse cursor if needed.",
+            "Click Start recording or press F9; Stop or F9 again saves. The Recorded list on the right opens files with a double-click."
+          ]
+        },
+        {
+          "h": "Choose settings",
+          "ul": [
+            "15–30 FPS for software tutorials; 60 for fast actions and games.",
+            "Light for small files to share in chat; Sharp for small text and code.",
+            "Vertical 9:16 for Shorts, TikTok, Reels."
+          ]
+        },
+        {
+          "h": "MP4 or MKV?",
+          "ul": [
+            "MP4: plays on almost every phone, browser and social network – choose it for sharing.",
+            "MKV: good for archiving and further editing.",
+            "tDesKit writes fragmented MP4: after a sudden power-off the recorded part still opens."
+          ]
+        },
+        {
+          "h": "Not in the preview yet",
+          "p": [
+            "Pause / resume, system audio (sound from the speakers), webcam, annotations. For a quick in-browser recording, use the online screen recorder on this site."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: screen recording with microphone, 15–60 FPS, crash-safe fragmented MP4 or MKV, F9 start / stop.",
+      "faq": [
+        [
+          "Can it record computer sound?",
+          "The preview records the microphone; system audio is on the tRecord roadmap."
+        ],
+        [
+          "How long can I record?",
+          "No time limit – only free disk space."
+        ]
+      ]
+    }
+  }
 ];
 
 export const artPath = (lang, a) => ARTICLE_HUB.path[lang === 'en' ? 'en' : 'vi'] + (a ? '/' + a[lang === 'en' ? 'en' : 'vi'].slug : '');
