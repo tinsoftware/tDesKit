@@ -85,6 +85,10 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    computer's name, address and connection type (LAN / Internet / P2P). Stored only on this computer (`history.csv` in the data folder),
    with no passwords or session content; **Clear history** removes it all.
 
+- **Let the controlling computer hear this computer's sound** (on by default): the controlling person hears what plays from this
+  computer's speakers (videos, notifications, calls) – Opus at ~64 kb/s, end-to-end encrypted, never recorded. Untick it and the sound
+  stops at once, even in running sessions. Windows captures the default speakers; Linux needs PulseAudio / PipeWire. Without an output
+  device the Sound button does not appear on the other side.
 - **Encode video on the graphics card** (off by default): when ticked, this computer uses the H.264 encoder of an NVIDIA (NVENC), Intel
   (Quick Sync) or AMD (AMF) card – lighter on the CPU, smoother on 2K / 4K screens. With no supported card, an old driver or no picture,
   tDesKit falls back to the normal encoder (x264) automatically. Presenting (tShare) always uses the normal encoder.
@@ -131,7 +135,8 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    the other screen and click **Yes** if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.
 4. Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's **screen**
    (multi-monitor – the last item **All screens** shows the whole multi-monitor desktop in one frame), **Quality**, **1:1 / Fit window**,
-   **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Chat** (message the person at the other computer), **Files**,
+   **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Sound** (hear the other computer – click to mute; it then stops sending
+   to save bandwidth), **Chat** (message the person at the other computer), **Files**,
    **Disconnect**. If the connection drops → **Reconnect**.
 
 - **Typing Vietnamese / accented text:** use the input method (Unikey, EVKey…) **on the controlling computer** – composed text is sent as is.
@@ -314,6 +319,7 @@ tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password <pw> --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
 tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
 tDesKit-cli --connect 432374671 --password <pw> --screen all --chat "Hello"   (view all screens, send a message)
+tDesKit-cli --connect 432374671 --password <pw> --save-audio sound.ogg    (save the other computer's sound as Opus; --no-audio: no sound)
 tDesKit-cli --host --hwenc ...     (encode on the graphics card when available)   ·   tDesKit-cli --history   (connection history)
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
 tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (over the Internet by ID)

@@ -2597,7 +2597,8 @@ export const ARTICLES = [
     "related": [
       "hotro",
       "hotrovanphong",
-      "lichsu"
+      "lichsu",
+      "amthanh"
     ],
     "vi": {
       "slug": "nhan-tin-chat-khi-dieu-khien-may-tinh-tu-xa",
@@ -3974,6 +3975,128 @@ export const ARTICLES = [
         [
           "Does a Pro version need an account?",
           "tKit licences use a licence key; no account is needed to connect."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "amthanh",
+    "topic": "dieu-khien",
+    "icon": "volume-2",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "chat",
+      "dungluongmang",
+      "hotrovanphong"
+    ],
+    "vi": {
+      "slug": "nghe-am-thanh-may-kia-khi-dieu-khien-tu-xa",
+      "name": "Nghe âm thanh máy kia khi điều khiển từ xa",
+      "title": "Nghe âm thanh máy kia khi điều khiển từ xa | tDesKit",
+      "desc": "Nghe tiếng video, thông báo, lỗi phát ra từ máy kia khi điều khiển từ xa: Opus ~64 kb/s mã hóa đầu cuối, chủ máy cho hoặc không, người điều khiển tắt bằng một nút.",
+      "h1": "Nghe âm thanh máy kia khi điều khiển từ xa",
+      "lead": "Sửa lỗi \"máy không có tiếng\", kiểm tra bài giảng, nghe tiếng báo lỗi của phần mềm – nhiều việc cần nghe được máy kia chứ không chỉ nhìn. tDesKit gửi kèm âm thanh đang phát trên máy được điều khiển.",
+      "secs": [
+        {
+          "h": "Người điều khiển",
+          "ol": [
+            "Kết nối như bình thường – nếu máy kia cho phép, thanh cửa sổ phiên có nút Âm thanh và tiếng tự phát ra loa máy bạn.",
+            "Bấm Âm thanh để tắt tiếng (nút đổi thành Tắt tiếng); máy kia ngừng gửi nên đỡ tốn mạng.",
+            "Bấm lại để nghe tiếp."
+          ]
+        },
+        {
+          "h": "Chủ máy được điều khiển",
+          "ul": [
+            "Ô Cho máy điều khiển nghe âm thanh máy này trong tRemote – mặc định bật.",
+            "Bỏ tích thì tiếng dừng ngay, kể cả phiên đang chạy.",
+            "Dải báo đang bị điều khiển vẫn luôn hiện như thường."
+          ]
+        },
+        {
+          "h": "Chất lượng và dung lượng",
+          "ul": [
+            "Âm thanh nén Opus khoảng 64 kb/s – rất nhỏ so với hình (vài Mbps).",
+            "Đi trong cùng kênh mã hóa đầu cuối với hình, qua LAN, P2P hay máy chủ chuyển tiếp đều vậy.",
+            "Không lưu âm thanh ra đĩa."
+          ]
+        },
+        {
+          "h": "Hệ điều hành",
+          "ul": [
+            "Máy được điều khiển Windows: thu tiếng của loa mặc định.",
+            "Máy được điều khiển Linux: cần PulseAudio hoặc PipeWire (bản desktop thường có sẵn).",
+            "Máy không có thiết bị phát âm thanh (một số máy chủ, máy ảo) thì nút Âm thanh không hiện.",
+            "Chưa có: gửi tiếng micro của bạn sang máy kia, âm thanh trong trình chiếu tShare."
+          ]
+        }
+      ],
+      "app": "tDesKit: nghe âm thanh máy kia trong phiên điều khiển – Opus nhẹ, mã hóa đầu cuối, chủ máy cho phép, tắt bằng một nút.",
+      "faq": [
+        [
+          "Âm thanh có bị trễ so với hình không?",
+          "tDesKit giữ trễ âm thanh thấp (khoảng 0,1–0,2 giây); mạng chập chờn có thể lệch nhẹ."
+        ],
+        [
+          "Ghi lại tiếng máy kia được không?",
+          "Dòng lệnh có --save-audio để ghi ra tệp Opus khi cần kiểm thử."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "hear-the-remote-computer-sound",
+      "name": "Hear the remote computer’s sound",
+      "title": "Hear the other computer’s sound remotely | tDesKit",
+      "desc": "Hear videos, notifications and error beeps from the computer you control: Opus at ~64 kb/s, end-to-end encrypted, the owner allows it, you mute with one button.",
+      "h1": "Hear the remote computer’s sound",
+      "lead": "Fixing \"no sound\", checking a lecture, hearing an app’s error beep – many jobs need to hear the other computer, not just see it. tDesKit sends the sound playing on the controlled computer along with the picture.",
+      "secs": [
+        {
+          "h": "The person controlling",
+          "ol": [
+            "Connect as usual – if the other computer allows it, the session bar shows a Sound button and the sound plays on your speakers.",
+            "Click Sound to mute (it turns into Muted); the other computer stops sending, saving bandwidth.",
+            "Click again to listen."
+          ]
+        },
+        {
+          "h": "The owner of the controlled computer",
+          "ul": [
+            "Let the controlling computer hear this computer’s sound in tRemote – on by default.",
+            "Untick it and the sound stops at once, even in running sessions.",
+            "The being-controlled bar is always shown as usual."
+          ]
+        },
+        {
+          "h": "Quality and bandwidth",
+          "ul": [
+            "Sound is Opus at about 64 kb/s – tiny compared with video (a few Mbps).",
+            "It travels in the same end-to-end encrypted channel as the picture, over LAN, P2P or relay.",
+            "Sound is never saved to disk."
+          ]
+        },
+        {
+          "h": "Operating systems",
+          "ul": [
+            "Controlled Windows PC: captures the default speakers.",
+            "Controlled Linux PC: needs PulseAudio or PipeWire (usual on desktops).",
+            "No audio output device (some servers, VMs): the Sound button does not appear.",
+            "Not yet: sending your microphone to the other side, sound in tShare presentations."
+          ]
+        }
+      ],
+      "app": "tDesKit: hear the other computer during remote control – light Opus, end-to-end encrypted, owner-approved, one-click mute.",
+      "faq": [
+        [
+          "Is the sound behind the picture?",
+          "tDesKit keeps audio latency low (about 0.1–0.2 s); unstable networks can drift slightly."
+        ],
+        [
+          "Can I record the other computer’s sound?",
+          "The command line has --save-audio to write an Opus file for testing."
         ]
       ]
     }

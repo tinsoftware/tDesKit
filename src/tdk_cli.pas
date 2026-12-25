@@ -16,10 +16,10 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio;
 
 const
-  CMDS: array[0..29] of string = ('--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..30] of string = ('--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
     '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
@@ -574,6 +574,10 @@ begin
     c.SaveFile := Opt('--save', '');
     c.MaxW := StrToIntDef(Opt('--maxw', '1920'), 1920);
     c.Quality := StrToIntDef(Opt('--quality', '1'), 1);
+    // tiếng máy kia: dòng lệnh không phát; --save-audio <tệp.ogg> ghi luồng Opus nhận được; --no-audio tắt hẳn
+    c.NoAudioPlay := True;
+    c.AudioSaveFile := Opt('--save-audio', '');
+    c.SetAudioOn((c.AudioSaveFile <> '') and not Flag('--no-audio'));
     c.NoDecode := FFmpegExe = '';
     c.Go;
     secs := StrToIntDef(Opt('--seconds', '10'), 10);
@@ -598,7 +602,10 @@ begin
           c.AnswerTrust(False);
         end;
         if last = csActive then
+        begin
           tAct := GetTickCount64;
+          WriteLn('caps audio=', BoolToStr(c.CanAudio, 'yes', 'no'), ' chat=', BoolToStr(c.HasCap('chat'), 'yes', 'no'));   {noi18n}
+        end;
       end;
       if last = csClosed then
         Break;
@@ -1157,6 +1164,11 @@ begin
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
   else if a = '--history' then Result := CmdHistory
+  else if a = '--audio-check' then
+  begin
+    if AudioCaptureCheck(e1) then WriteLn('audio OK ', e1) else WriteLn('audio unavailable: ', e1);   {noi18n}
+    Result := 0;
+  end
   else if a = '--tv-scan' then Result := CmdTvScan
   else if a = '--tv-install' then Result := CmdTvInstall
   else if (a = '--tv-apps') or (a = '--tv-app-off') or (a = '--tv-app-on') then Result := CmdTvApps(a)

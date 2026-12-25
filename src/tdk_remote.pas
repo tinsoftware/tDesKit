@@ -41,7 +41,7 @@ type
     FServer: THostServer;
     FOpts: THostOpts;
     FPass: string;
-    XListen, XControl, XClip, XUnattended, XRelay, XHwEnc: TCheckBox;
+    XListen, XControl, XClip, XUnattended, XRelay, XHwEnc, XAudio: TCheckBox;
     LRelay: TLabel;
     LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed, LSvc: TLabel;
     BtnName, BtnFw, BtnPaste: TTdkButton;
@@ -418,6 +418,13 @@ begin
   XClip.Caption := _('Mặc định cho đồng bộ clipboard (chữ)');
   XClip.SetBounds(S(20), y, S(520), S(24));
   y := y + S(28);
+  XAudio := TCheckBox.Create(Self);
+  XAudio.Parent := PL;
+  XAudio.Caption := _('Cho máy điều khiển nghe âm thanh máy này');
+  XAudio.Hint := _('Tiếng đang phát ra loa (video, cuộc gọi, thông báo) – mã hóa đầu cuối, người điều khiển tắt được ở phía họ.');
+  XAudio.ShowHint := True;
+  XAudio.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(28);
   XHwEnc := TCheckBox.Create(Self);
   XHwEnc.Parent := PL;
   XHwEnc.Caption := _('Mã hóa hình bằng card đồ hoạ khi có (NVIDIA / Intel / AMD)');
@@ -545,11 +552,13 @@ begin
   XControl.Checked := FOpts.AllowControl;
   XClip.Checked := FOpts.AllowClipboard;
   XHwEnc.Checked := FOpts.HwEnc;
+  XAudio.Checked := FOpts.AllowAudio;
   XUnattended.Checked := FOpts.Unattended;
   XListen.OnChange := @ListenChange;
   XControl.OnChange := @OptsChange;
   XClip.OnChange := @OptsChange;
   XHwEnc.OnChange := @OptsChange;
+  XAudio.OnChange := @OptsChange;
   XUnattended.OnChange := @UnattendedChange;
   XRemember.Checked := FOpts.RememberPass;
   XRelay.Checked := FOpts.Relay;
@@ -709,6 +718,7 @@ begin
   FOpts.AllowControl := XControl.Checked;
   FOpts.AllowClipboard := XClip.Checked;
   FOpts.HwEnc := XHwEnc.Checked;
+  FOpts.AllowAudio := XAudio.Checked;
   FOpts.Unattended := XUnattended.Checked;
   if not FServer.Start(FOpts, err) then
   begin

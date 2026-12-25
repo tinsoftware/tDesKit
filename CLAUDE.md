@@ -87,6 +87,7 @@ phối hợp app tKit: `docs/prd.md`.
 | `tdk_tvinstall` | cửa sổ "Cài app lên TV" 3 bước, hình minh họa menu TV tự vẽ (`TTvCard`) | có |
 | `tdk_tvlive` | cửa sổ "Sự kiện trên TV" (vòng quay, khách gửi, gọi số, đếm giờ, tỉ số, hết món): luồng nền `TTvLive` gửi lệnh `POST /api/live {op…}` lần lượt và hỏi `GET /api/live` mỗi 1,5 giây, cửa sổ đọc bản chép (`Snap`) theo bộ đếm giờ; 404 = app TV cũ. Trạng thái nằm trên TV (`Live.kt` kho tTVKit), PC không lưu. **Không dùng `TTdkCombo` trong hộp thoại** – danh sách xổ xuống không nhận chuột trên GTK | có |
 | `tdk_tv` | tTVKit: cột cài đặt chia thẻ dọc (`TSideTabs`; `FTab := Tabs.Add` trước các hàng của thẻ; hình thu nhỏ bố cục / dịp lễ: `TThumbGrid` + `ThumbTick` vẽ từng hình bằng `TTvPreview.Shot` trên `TTvProfile.CreateView`; hàng `Row…` tự gắn khoá hồ sơ), `TTvPreview` vẽ đúng tọa độ 1920 × 1080 của `SaverView.kt`, gửi / lấy hồ sơ; bản nháp `DataDir/tv`, không lưu mã PIN, không ghi mật khẩu Wi-Fi vào log | có |
+| `tdk_audio` | âm thanh máy kia: `TAudioPump` (thu + Opus), `TAudioPlayer` (giải + phát), `AudioCaptureAvailable` | không |
 | `tdk_chat` | cửa sổ chat dùng chung (máy điều khiển + máy được điều khiển), Enter gửi, không lưu nội dung | có |
 | `tdk_histform` | cửa sổ Lịch sử kết nối (`LoadHistory`, Xoá lịch sử) | có |
 | `tdk_filesform` | cửa sổ **Tệp** hai cột (`TFilePane` Máy này / Máy kia: lên cấp, đường dẫn, làm mới), Gửi sang máy kia → / ← Lấy về máy này (tệp hoặc thư mục, đích = thư mục đang mở cột bên kia), bấm đúp tệp = chuyển, kéo thả từ Explorer, tiến độ từng lượt; máy kia không báo `fdir` → hành vi cũ (Tải về\tDesKit) | có |
@@ -155,6 +156,10 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   đối (`FChatBase`; tin đã bỏ bớt trả `SessId = 0`). Mã hóa card đồ hoạ: `THostOpts.HwEnc` → `GHwEnc`, `ProbeHwEncoder` thử bằng đúng
   `HwEncArgs` lúc chạy, `GHwBad` chỉ đặt khi x264 chạy được ngay sau (lỗi chụp không đổ cho card), chiều ngang ≤ 4096; tất cả màn hình không
   đổi `GCapMode`. Chưa có máy có card để thử trong CI.
+  **Âm thanh** (`tdk_audio`, khả năng `audio`, `M_AUDIO` = 22): `TAudioPump` ở luồng phiên bật / tắt theo `M_CONFIG.audio` (`SetAudio`,
+  chủ máy `THostOpts.AllowAudio` – bỏ tích là dừng ngay), Windows WASAPI loopback (COM) → s16le stdin ffmpeg (bù khoảng lặng theo đồng hồ),
+  Linux ffmpeg `-f pulse -i @DEFAULT_MONITOR@`; Opus trong Ogg, mỗi luồng mới bắt đầu bằng trang `OpusHead` (`IsAudioStreamStart`) –
+  máy điều khiển chỉ mở `TAudioPlayer` từ trang đó. CI Linux: PulseAudio + `module-null-sink` + tiếng bíp, `--save-audio`, kiểm ≥ −30 dB.
   Kiểm thử nhiều màn hình trên Xvfb: `TDK_MONITORS="640x800+0+0,640x800+640+0"`. Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
   thu nhỏ → máy điều khiển hiện nút **Giữ hình RDP** (`SetRdpKeepRender` trong `tdk_capture`).
 
@@ -172,4 +177,5 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   thử nghiệm – chỉ cảnh báo, ảnh 3 màn hình, zip, Release).
 - CI Windows cài thử **chế độ dịch vụ** (`--service-install`, kết nối 127.0.0.1 bằng mật khẩu cố định, gửi tệp vào Public\Downloads, gỡ);
   màn hình khoá / UAC thật chỉ thử được trên máy thật (CI không khoá màn hình được).
-- **Chưa kiểm được trong CI:** Windows ↔ máy thật (DPI hỗn hợp, nhiều màn hình, bộ gõ Unikey / EVKey, tường lửa), mạng Wi-Fi, iMac Boot Camp.
+- **Chưa kiểm được trong CI:** âm thanh WASAPI loopback / waveOut trên Windows (máy CI không có thiết bị phát – `--audio-check` báo
+  `no render endpoint 80070490`; gói loa ảo VB-Cable không tạo thiết bị khi chưa khởi động lại), Windows ↔ máy thật (DPI hỗn hợp, nhiều màn hình, bộ gõ Unikey / EVKey, tường lửa), mạng Wi-Fi, iMac Boot Camp.

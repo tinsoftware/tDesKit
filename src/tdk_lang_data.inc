@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2653] of string = (
+  EMB_EN: array[0..2663] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -266,6 +266,8 @@ const
     'Stop watching on the TV and show the tTVKit screen again',
     'Cho hiện',
     'Approve',
+    'Cho máy điều khiển nghe âm thanh máy này',
+    'Let the controlling computer hear this computer''s sound',
     'Cho phép',
     'Allow',
     'Cho phép gỡ lỗi?',
@@ -1801,6 +1803,8 @@ const
     'Title on TV',
     'Tiến độ',
     'Progress',
+    'Tiếng đang phát ra loa (video, cuộc gọi, thông báo) – mã hóa đầu cuối, người điều khiển tắt được ở phía họ.',
+    'Whatever plays from the speakers (videos, calls, notifications) – end-to-end encrypted; the controlling person can mute it on their side.',
     'Tiếp tục',
     'Continue',
     'Toàn màn hình',
@@ -1947,6 +1951,8 @@ const
     'Turn off unused apps…',
     'Tắt kết nối qua Internet.',
     'Internet connections off.',
+    'Tắt tiếng',
+    'Muted',
     'Tết',
     'Lunar New Year',
     'Tết 23 tháng Chạp – mùng 10, Giáng sinh 18–26/12, năm mới 28/12–3/1, Phụ nữ 6–8/3 và 18–20/10, Nhà giáo 18–20/11, Trung thu 10–15/8 âm. Hết dịp thì tự về màn hình cũ.',
@@ -2313,6 +2319,8 @@ const
     'Getting the app list from the TV',
     'Đang lấy hồ sơ từ TV',
     'Getting the profile from the TV',
+    'Đang nghe tiếng máy kia – bấm để tắt (máy kia thôi gửi, đỡ tốn mạng)',
+    'Hearing the other computer – click to mute (it stops sending, saving bandwidth)',
     'Đang nhận kết nối',
     'Accepting connections',
     'Đang nhận kết nối – đưa địa chỉ và mật khẩu một lần cho người cần điều khiển máy này.',
@@ -2511,6 +2519,8 @@ const
     'Stopped accepting connections.',
     'Đã tắt nhận điều khiển – máy này vẫn đang trình chiếu (tShare).',
     'Remote control turned off – this computer is still presenting (tShare).',
+    'Đã tắt tiếng máy kia – bấm để nghe lại',
+    'The other computer is muted – click to hear it again',
     'Đã điền từ lời mời – bấm Kết nối.',
     'Filled in from the invitation – click Connect.',
     'Đã điều khiển / xem',

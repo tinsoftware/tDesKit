@@ -39,7 +39,7 @@ type
     Bar: TPanel;
     LblName, LblState: TLabel;
     CScreen, CQuality: TTdkCombo;
-    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp, BtnChat: TTdkButton;
+    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp, BtnChat, BtnAudio: TTdkButton;
     FFiles: TFilesForm;
     FChat: TChatForm;
     View: TRemoteCanvas;
@@ -68,6 +68,8 @@ type
     procedure ClipClick(Sender: TObject);
     procedure FilesClick(Sender: TObject);
     procedure ChatClick(Sender: TObject);
+    procedure AudioClick(Sender: TObject);
+    procedure AudioLook;
     function ChatSend(Sender: TObject; const S: string): Boolean;
     procedure EnsureChat;
     procedure SasClick(Sender: TObject);
@@ -322,6 +324,13 @@ begin
   BtnChat.OnClick := @ChatClick;
   BtnChat.FitWidth;
   BtnChat.Visible := False;
+  BtnAudio := TTdkButton.Create(Self);
+  BtnAudio.Parent := Bar;
+  BtnAudio.Kind := bkDark;
+  BtnAudio.OnClick := @AudioClick;
+  BtnAudio.ShowHint := True;
+  BtnAudio.Visible := False;
+  AudioLook;
   BtnSas := TTdkButton.Create(Self);
   BtnSas.Parent := Bar;
   BtnSas.Kind := bkDark;
@@ -482,6 +491,11 @@ begin
     BtnFiles.SetBounds(r - BtnFiles.Width, (Bar.Height - BtnFiles.Height) div 2, BtnFiles.Width, BtnFiles.Height);
     r := BtnFiles.Left - S(6);
   end;
+  if BtnAudio.Visible then
+  begin
+    BtnAudio.SetBounds(r - BtnAudio.Width, (Bar.Height - BtnAudio.Height) div 2, BtnAudio.Width, BtnAudio.Height);
+    r := BtnAudio.Left - S(6);
+  end;
   if BtnChat.Visible then
   begin
     BtnChat.SetBounds(r - BtnChat.Width, (Bar.Height - BtnChat.Height) div 2, BtnChat.Width, BtnChat.Height);
@@ -631,6 +645,8 @@ begin
       BtnClip.Visible := FClient.CanClip;
       BtnFiles.Visible := FClient.HasCap('file') and FClient.CanControl;
       BtnChat.Visible := FClient.HasCap('chat');   {noi18n}
+      BtnAudio.Visible := FClient.CanAudio;
+      AudioLook;
       BtnSas.Visible := FClient.HasCap('sas') and FClient.CanControl;
       BarResize(nil);
     end;
@@ -759,6 +775,33 @@ begin
     FFiles := TFilesForm.CreateFor(Self, FClient, Caption);
   FFiles.Show;
   FFiles.BringToFront;
+end;
+
+{ nút Âm thanh: biểu tượng loa / loa gạch theo trạng thái }
+procedure TRemoteForm.AudioLook;
+begin
+  if (FClient = nil) or FClient.AudioOn then
+  begin
+    BtnAudio.Icon := 'volume-2';
+    BtnAudio.Caption := _('Âm thanh');
+    BtnAudio.Hint := _('Đang nghe tiếng máy kia – bấm để tắt (máy kia thôi gửi, đỡ tốn mạng)');
+  end
+  else
+  begin
+    BtnAudio.Icon := 'volume-x';
+    BtnAudio.Caption := _('Tắt tiếng');
+    BtnAudio.Hint := _('Đã tắt tiếng máy kia – bấm để nghe lại');
+  end;
+  BtnAudio.FitWidth;
+end;
+
+procedure TRemoteForm.AudioClick(Sender: TObject);
+begin
+  if FClient = nil then
+    Exit;
+  FClient.SetAudioOn(not FClient.AudioOn);
+  AudioLook;
+  BarResize(nil);
 end;
 
 procedure TRemoteForm.EnsureChat;

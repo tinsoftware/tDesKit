@@ -78,6 +78,9 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    khoá), tên máy kia, địa chỉ và cách nối (LAN / Internet / P2P). Chỉ lưu trên máy này (`history.csv` trong thư mục dữ liệu), không
    có mật khẩu hay nội dung phiên; nút **Xoá lịch sử** xoá hết.
 
+- **Cho máy điều khiển nghe âm thanh máy này** (mặc định bật): người điều khiển nghe được tiếng đang phát ra loa máy này (video, thông
+  báo, cuộc gọi) – nén Opus ~64 kb/s, đi trong kênh mã hóa đầu cuối, không lưu lại. Bỏ tích thì tiếng dừng ngay, kể cả phiên đang chạy.
+  Windows thu tiếng loa mặc định; Linux cần PulseAudio / PipeWire. Không có loa / thiết bị phát thì nút Âm thanh không hiện ở máy kia.
 - **Mã hóa hình bằng card đồ hoạ** (mặc định tắt): tích ô này thì máy được điều khiển dùng bộ mã hóa H.264 của card NVIDIA (NVENC),
   Intel (Quick Sync) hoặc AMD (AMF) – nhẹ CPU, mượt hơn ở màn hình 2K / 4K. Máy không có card hỗ trợ, driver cũ hoặc card không ra hình
   thì tDesKit tự dùng lại cách thường (x264) – không cần làm gì. Trình chiếu (tShare) luôn dùng cách thường.
@@ -120,7 +123,8 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 4. Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có
    nhiều màn hình – mục cuối **Tất cả màn hình** xem cả bàn làm việc nhiều màn hình trong một khung), **Chất lượng**, **1:1 / Vừa cửa sổ**,
-   **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Chat** (nhắn tin với người ngồi máy kia), **Tệp**, **Ngắt**.
+   **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Âm thanh** (nghe tiếng máy kia – bấm để tắt, máy kia thôi gửi cho đỡ tốn
+   mạng), **Chat** (nhắn tin với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
 - **Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn.
@@ -299,6 +303,7 @@ tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off /
 tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
 tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
 tDesKit-cli --connect 432374671 --password <mk> --screen all --chat "Chào bạn"   (xem tất cả màn hình, nhắn tin)
+tDesKit-cli --connect 432374671 --password <mk> --save-audio tieng.ogg    (ghi tiếng máy kia ra tệp Opus; --no-audio: không nhận tiếng)
 tDesKit-cli --host --hwenc ...     (mã hóa hình bằng card đồ hoạ khi có)   ·   tDesKit-cli --history   (lịch sử kết nối tới máy này)
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (qua Internet bằng ID)

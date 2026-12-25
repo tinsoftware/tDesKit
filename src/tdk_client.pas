@@ -11,7 +11,7 @@ unit tdk_client;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer, tdk_relay;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer, tdk_relay, tdk_audio;
 
 type
   TClientState = (csConnecting, csVerify, csAuth, csWaiting, csActive, csClosed);
@@ -83,6 +83,10 @@ type
     FOpReplies: TStringList;   // trả lời M_FILE_OP chưa đọc
     FDecoder: TDecoder;
     FSave: TFileStream;
+    FAudioSave: TFileStream;
+    FPlayer: TAudioPlayer;
+    FAudioOn: Boolean;
+    FAudioBytes: Int64;
     FClipIn: string;
     FChatIn: TStringList;   // tin nhắn máy kia gửi, chờ giao diện / CLI đọc
     FHasClip: Boolean;
@@ -104,6 +108,8 @@ type
     function ResolveTarget(out Err: string): Boolean;
   protected
     procedure Execute; override;
+    procedure HandleAudio(const P: string);
+    procedure StopPlayer;
   public
     Host: string;
     Port: Integer;
@@ -119,6 +125,8 @@ type
     ExpectFp: string;         // (dòng lệnh) mã xác minh 80 bit phải khớp
     ExpectId: string;         // ID 9 số người dùng gõ – khoá máy kia phải khớp (tự xác minh, không hỏi)
     SaveFile: string;         // (dòng lệnh / thử) ghi luồng H.264 nhận được
+    AudioSaveFile: string;    // (dòng lệnh / thử) ghi luồng Ogg / Opus nhận được
+    NoAudioPlay: Boolean;     // không phát tiếng (dòng lệnh)
     NoDecode: Boolean;
     constructor Create;
     destructor Destroy; override;
@@ -158,6 +166,11 @@ type
     function PopChat(out S: string): Boolean;
     { máy kia xem được tất cả màn hình một lúc (mục cuối danh sách màn hình) }
     function CanAllScreens: Boolean;
+    { tiếng máy kia (máy kia báo "audio"): bật / tắt – tắt thì máy kia thôi gửi; mặc định bật }
+    procedure SetAudioOn(On: Boolean);
+    function AudioOn: Boolean;
+    function CanAudio: Boolean;
+    function AudioBytes: Int64;
     procedure SetScreen(I: Integer);
     procedure SetQuality(Q: Integer);
     procedure SetMaxW(W: Integer);
@@ -453,6 +466,7 @@ begin
   FreeOnTerminate := False;
   FLock := TCriticalSection.Create;
   FChatIn := TStringList.Create;
+  FAudioOn := True;
   FWake := TEvent.Create(nil, True, False, '');
   Port := TDK_PORT;
   Fps := 30;
@@ -612,6 +626,62 @@ begin
   finally
     FLock.Leave;
   end;
+end;
+
+function TRemoteClient.CanAudio: Boolean;
+begin
+  Result := HasCap('audio');   {noi18n}
+end;
+
+function TRemoteClient.AudioOn: Boolean;
+begin
+  Result := FAudioOn;
+end;
+
+function TRemoteClient.AudioBytes: Int64;
+begin
+  Result := FAudioBytes;
+end;
+
+procedure TRemoteClient.SetAudioOn(On: Boolean);
+begin
+  FAudioOn := On;
+  if State = csActive then
+    SendConfig;   // tắt: máy kia dừng thu; luồng nhận tự dừng phát khi thấy FAudioOn = False
+end;
+
+procedure TRemoteClient.StopPlayer;
+begin
+  if FPlayer = nil then
+    Exit;
+  FPlayer.StopPlayer;
+  FPlayer.WaitFor;
+  FreeAndNil(FPlayer);
+end;
+
+{ luồng nhận: trang Ogg / Opus → tệp thử và / hoặc bộ phát; mỗi lần máy kia bật lại tiếng là một luồng mới (có OpusHead) }
+procedure TRemoteClient.HandleAudio(const P: string);
+var
+  isNew: Boolean;
+begin
+  if not FAudioOn then
+  begin
+    StopPlayer;
+    Exit;
+  end;
+  Inc(FAudioBytes, Length(P));
+  isNew := IsAudioStreamStart(P);
+  if FAudioSave <> nil then
+    FAudioSave.WriteBuffer(P[1], Length(P));
+  if NoAudioPlay then
+    Exit;
+  if isNew then
+  begin
+    StopPlayer;
+    FPlayer := TAudioPlayer.Create;
+  end;
+  if FPlayer <> nil then
+    FPlayer.Feed(P);
 end;
 
 function TRemoteClient.CanAllScreens: Boolean;
@@ -920,7 +990,8 @@ end;
 
 procedure TRemoteClient.SendConfig;
 begin
-  Push(M_CONFIG, Format('{"screen":%d,"fps":%d,"quality":%d,"maxw":%d}', [ScreenIdx, Fps, Quality, MaxW]));   {noi18n}
+  Push(M_CONFIG, Format('{"screen":%d,"fps":%d,"quality":%d,"maxw":%d,"audio":%s}', [ScreenIdx, Fps, Quality, MaxW,
+    BoolToStr(FAudioOn and HasCap('audio'), 'true', 'false')]));   {noi18n}
 end;
 
 procedure TRemoteClient.SetScreen(I: Integer);
@@ -1317,6 +1388,8 @@ begin
     ParseAccept(p);
     if SaveFile <> '' then
       FSave := TFileStream.Create(SaveFile, fmCreate);
+    if AudioSaveFile <> '' then
+      FAudioSave := TFileStream.Create(AudioSaveFile, fmCreate);
     SetState(csActive);
     SendConfig;
     SockSetTimeout(sock.Handle, 20000);
@@ -1329,6 +1402,9 @@ begin
           SetState(csClosed, _('Mất kết nối với máy kia.'));
         Break;
       end;
+      // vừa tắt tiếng: đóng bộ phát (máy kia đã thôi gửi nên không còn gói nào tới để tự đóng)
+      if not FAudioOn and (FPlayer <> nil) then
+        StopPlayer;
       case t of
         M_VIDEO_START: StartVideo(p);
         M_VIDEO:
@@ -1356,6 +1432,9 @@ begin
             FLock.Leave;
           end;
         M_PERMS: ParsePerms(p);
+        M_AUDIO:
+          if (p <> '') and (Length(p) <= 64 * 1024) then
+            HandleAudio(p);
         M_CHAT:
           if (p <> '') and (Length(p) <= 4096) then
           begin
@@ -1395,6 +1474,8 @@ begin
     if FDecoder <> nil then
       FDecoder.Stop;
     FreeAndNil(FSave);
+    FreeAndNil(FAudioSave);
+    StopPlayer;
     if State <> csClosed then
       SetState(csClosed);
   end;
