@@ -62,7 +62,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#7-command-line">7. Command line</a>
 <a href="#8-faq">8. FAQ</a></nav>
 <main><h1 id="tdeskit-user-guide">tDesKit user guide</h1>
-<p>tDesKit is a desktop toolkit from tinsoftware: <strong>control another computer on your local network</strong> and <strong>record the screen</strong> with pixel-exact regions. One window, 2 modes that work today: <strong>tRemote</strong> remote desktop, <strong>tRecord</strong> screen recorder. Other parts (screenshot, audio recorder, file transfer, remote terminal…) only appear once they are finished.</p>
+<p>tDesKit is a desktop toolkit from tinsoftware: <strong>control other computers by ID</strong> (on the local network or over the Internet), <strong>file transfer</strong>, <strong>presenting</strong>, <strong>TV screens</strong> and pixel-exact <strong>screen recording</strong>. One window, 4 modes that work today: <strong>tRemote</strong> remote desktop, <strong>tRecord</strong> screen recorder, <strong>tShare</strong> presenting, <strong>tTVKit</strong> TV screens. Other parts (screenshot, audio recorder, remote terminal…) only appear once they are finished.</p>
 <blockquote><p>Preview 0.1. Bugs or feature requests: tinsoftware89@gmail.com</p></blockquote>
 <h2 id="1-installation">1. Installation</h2>
 <ul>
@@ -109,6 +109,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>While the service runs, one-time passwords are paused (the service holds the connection port). Changing the fixed password offers to update the service.</li>
 <li>Click <strong>Windows service…</strong> › <strong>Remove service</strong> to uninstall (restores the Ctrl+Alt+Del policy and firewall rules).</li>
 <li>Files sent to a computer running the service are saved in <code>C:\Users\Public\Downloads\tDesKit</code>; browsing / downloading is limited to <code>C:\Users\Public</code>.</li>
+<li>On install, tDesKit copies <code>tDesKit-cli.exe</code> and ffmpeg into the service folder (<code>%ProgramData%\tDesKit\service\bin</code>, writable only by SYSTEM and Administrators) and runs them from there. <strong>After updating tDesKit, click Windows service… › Update</strong> so the service uses the new version. Browsing is never allowed through junctions / folder links that point outside <code>C:\Users\Public</code>.</li>
 </ul></li>
 <li><strong>The controlling side sees no picture</strong> (message <em>Windows does not allow capture</em>…): this computer is <strong>locked</strong>, showing a <strong>UAC</strong> / Ctrl+Alt+Del dialog, the screen is off / asleep, or the computer is used through <strong>Windows Remote Desktop</strong> with that window minimized / closed. Windows does not let normal programs capture these screens (a security limit). Unlock / answer the dialog on this computer – tDesKit <strong>retries every 3 seconds</strong> and the picture comes back as soon as Windows allows it, no reconnect needed.</li>
 </ol>
@@ -252,7 +253,7 @@ tDesKit-cli --selftest-crypto</code></pre>
 <li><strong>What if the other computer is locked / at the sign-in screen?</strong> Install <strong>Windows service mode</strong> on that computer (section 3) – without the service Windows does not let normal programs capture or control the lock screen, UAC or Ctrl+Alt+Del.</li>
 <li><strong>Choppy picture?</strong> Choose <em>Fast</em> quality, use a cable instead of Wi-Fi, or make the session window smaller.</li>
 <li><strong>Frozen picture / 0 fps while the other computer is open in Remote Desktop (mstsc)?</strong> When the Remote Desktop window is <strong>minimized</strong>, Windows stops drawing that session's screen, so nothing can capture it (other tools too). Fix: restore the Remote Desktop window; or on <strong>the computer running Remote Desktop</strong> click <strong>Keep RDP picture</strong> (shown on the tDesKit session bar when this happens – it sets Windows' <code>RemoteDesktop_SuppressWhenMinimized</code>, no admin rights needed), then close and reopen Remote Desktop; or install <strong>Windows service mode</strong> on the controlled computer (the service runs on the main screen, independent of Remote Desktop). If the Remote Desktop window was <strong>closed</strong>, only service mode can connect.</li>
-<li><strong>Privacy:</strong> screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control / record computers you own or whose user agrees.</li>
+<li><strong>Privacy:</strong> screen, input, clipboard, files and recordings are always end-to-end encrypted and never sent to tinsoftware; over the Internet via the relay server, the server only sees encrypted data. Only control / record computers you own or whose user agrees.</li>
 </ul>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>

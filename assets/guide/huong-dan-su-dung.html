@@ -62,7 +62,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#7-dòng-lệnh">7. Dòng lệnh</a>
 <a href="#8-hỏi-đáp">8. Hỏi đáp</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tdeskit">Hướng dẫn sử dụng tDesKit</h1>
-<p>tDesKit là bộ công cụ máy tính của tinsoftware: <strong>điều khiển máy tính khác trong mạng nội bộ</strong> và <strong>quay màn hình</strong> chính xác từng pixel. Một cửa sổ, 2 chế độ đã chạy được: <strong>tRemote</strong> điều khiển từ xa, <strong>tRecord</strong> quay màn hình. Các phần khác (chụp màn hình, ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.</p>
+<p>tDesKit là bộ công cụ máy tính của tinsoftware: <strong>điều khiển máy tính khác bằng ID</strong> (trong mạng nội bộ hoặc qua Internet), <strong>truyền tệp</strong>, <strong>trình chiếu</strong>, <strong>soạn màn hình TV</strong> và <strong>quay màn hình</strong> chính xác từng pixel. Một cửa sổ, 4 chế độ đã chạy được: <strong>tRemote</strong> điều khiển từ xa, <strong>tRecord</strong> quay màn hình, <strong>tShare</strong> trình chiếu, <strong>tTVKit</strong> màn hình TV. Các phần khác (chụp màn hình, ghi âm, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.</p>
 <blockquote><p>Bản thử nghiệm 0.1. Gặp lỗi hoặc cần thêm tính năng: tinsoftware89@gmail.com</p></blockquote>
 <h2 id="1-cài-đặt">1. Cài đặt</h2>
 <ul>
@@ -108,7 +108,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Khi có người kết nối, màn hình máy này vẫn luôn hiện <strong>dải báo có nút Ngắt</strong> (kể cả trên màn hình khoá).</li>
 <li>Khi dịch vụ đang chạy, mật khẩu một lần tạm không dùng (dịch vụ giữ cổng nhận kết nối). Đổi mật khẩu cố định thì app hỏi cập nhật dịch vụ.</li>
 <li>Bấm lại nút <strong>Dịch vụ Windows…</strong> › <strong>Gỡ dịch vụ</strong> để gỡ (trả lại chính sách Ctrl+Alt+Del, luật tường lửa như cũ).</li>
-<li>Tệp gửi tới máy chạy dịch vụ lưu ở <code>C:\Users\Public\Downloads\tDesKit</code>; duyệt / lấy tệp chỉ trong <code>C:\Users\Public</code>.</li>
+<li>Tệp gửi tới máy chạy dịch vụ lưu ở <code>C:\Users\Public\Downloads\tDesKit</code>; duyệt / lấy tệp chỉ trong <code>C:\Users\Public</code> (không đi qua junction / lối tắt thư mục trỏ ra ngoài).</li>
+<li>Khi cài, tDesKit chép <code>tDesKit-cli.exe</code> và ffmpeg vào thư mục của dịch vụ (<code>%ProgramData%\tDesKit\service\bin</code>, chỉ SYSTEM và Administrators ghi được) rồi chạy từ đó. <strong>Cập nhật tDesKit xong thì bấm Dịch vụ Windows… › Cập nhật</strong> để dịch vụ dùng bản mới.</li>
 </ul></li>
 <li><strong>Máy điều khiển không thấy hình</strong> (báo <em>Windows không cho chụp</em>…): máy này đang <strong>khoá màn hình</strong>, đang hiện hộp thoại <strong>UAC</strong> / Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua <strong>Remote Desktop của Windows</strong> mà cửa sổ đó bị thu nhỏ / đã đóng. Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này – tDesKit <strong>tự thử lại mỗi 3 giây</strong>, hình hiện lại ngay khi Windows cho chụp, không cần kết nối lại.</li>
 </ol>
@@ -252,7 +253,7 @@ tDesKit-cli --selftest-crypto</code></pre>
 <li><strong>Máy kia đang khoá màn hình / ở màn hình đăng nhập thì sao?</strong> Cài <strong>chế độ dịch vụ Windows</strong> trên máy đó (mục 3) – không có dịch vụ thì Windows không cho chương trình thường chụp / điều khiển màn hình khoá, UAC, Ctrl+Alt+Del.</li>
 <li><strong>Hình bị giật?</strong> Chọn chất lượng <em>Nhanh</em>, dùng dây mạng thay Wi-Fi, hoặc thu nhỏ cửa sổ phiên.</li>
 <li><strong>Máy kia đang được mở qua Remote Desktop (mstsc) thì hình đứng / 0 khung?</strong> Khi cửa sổ Remote Desktop <strong>thu nhỏ</strong>, Windows ngừng vẽ màn hình của phiên đó nên không ai chụp được (kể cả phần mềm khác). Cách xử lý: mở lại cửa sổ Remote Desktop; hoặc trên <strong>máy đang mở Remote Desktop</strong> bấm <strong>Giữ hình RDP</strong> (hiện trên thanh phiên tDesKit khi gặp lỗi này – bật khoá <code>RemoteDesktop_SuppressWhenMinimized</code> của Windows, không cần quyền quản trị) rồi đóng và mở lại cửa sổ Remote Desktop; hoặc cài <strong>Chế độ dịch vụ Windows</strong> trên máy được điều khiển (dịch vụ chạy ở màn hình chính, không phụ thuộc cửa sổ Remote Desktop). Cửa sổ Remote Desktop <strong>đã đóng</strong> thì chỉ chế độ dịch vụ vào được.</li>
-<li><strong>Quyền riêng tư:</strong> hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.</li>
+<li><strong>Quyền riêng tư:</strong> hình, thao tác, clipboard, tệp, bản quay luôn mã hóa đầu cuối và không gửi về tinsoftware; khi kết nối qua Internet đi qua máy chủ chuyển tiếp thì máy chủ chỉ thấy dữ liệu đã mã hóa. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.</li>
 </ul>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>

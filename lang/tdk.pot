@@ -274,79 +274,79 @@ msgstr ""
 msgid "Chưa có ffmpeg trên máy này."
 msgstr ""
 
-#: src/tdk_client.pas:1082
+#: src/tdk_client.pas:1089
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr ""
 
-#: src/tdk_client.pas:1097
+#: src/tdk_client.pas:1104
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr ""
 
-#: src/tdk_client.pas:1099
+#: src/tdk_client.pas:1106
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1101
+#: src/tdk_client.pas:1108
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr ""
 
-#: src/tdk_client.pas:1138
+#: src/tdk_client.pas:1145
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
 msgstr ""
 
-#: src/tdk_client.pas:1139
+#: src/tdk_client.pas:1146
 msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
 msgstr ""
 
-#: src/tdk_client.pas:1151
+#: src/tdk_client.pas:1158
 msgid "Không kết nối được tới máy kia"
 msgstr ""
 
-#: src/tdk_client.pas:1152
+#: src/tdk_client.pas:1159
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr ""
 
-#: src/tdk_client.pas:1168
+#: src/tdk_client.pas:1175
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr ""
 
-#: src/tdk_client.pas:1176
+#: src/tdk_client.pas:1183
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr ""
 
-#: src/tdk_client.pas:1186
+#: src/tdk_client.pas:1193
 msgid "Đã huỷ kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1201 src/tdk_client.pas:1206 src/tdk_client.pas:1254 src/tdk_xfer.pas:929
+#: src/tdk_client.pas:1208 src/tdk_client.pas:1213 src/tdk_client.pas:1261 src/tdk_xfer.pas:991
 msgid "Mất kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1233
+#: src/tdk_client.pas:1240
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr ""
 
-#: src/tdk_client.pas:1237
+#: src/tdk_client.pas:1244
 msgid "Sai mật khẩu."
 msgstr ""
 
-#: src/tdk_client.pas:1260
+#: src/tdk_client.pas:1267
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr ""
 
-#: src/tdk_client.pas:1262 src/tdk_client.pas:1322
+#: src/tdk_client.pas:1269 src/tdk_client.pas:1331
 msgid "Máy kia đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1267
+#: src/tdk_client.pas:1274
 msgid "Máy kia trả lời không đúng."
 msgstr ""
 
-#: src/tdk_client.pas:1282
+#: src/tdk_client.pas:1289
 msgid "Mất kết nối với máy kia."
 msgstr ""
 
-#: src/tdk_client.pas:1320
+#: src/tdk_client.pas:1329
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr ""
 
@@ -618,135 +618,135 @@ msgstr ""
 msgid "Không tìm thấy."
 msgstr ""
 
-#: src/tdk_host.pas:727
+#: src/tdk_host.pas:801
 msgid "Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về."
 msgstr ""
 
-#: src/tdk_host.pas:735 src/tdk_host.pas:776
+#: src/tdk_host.pas:809 src/tdk_host.pas:849
 msgid "tDesKit tự thử lại…"
 msgstr ""
 
-#: src/tdk_host.pas:765
+#: src/tdk_host.pas:838
 msgid "Không quay được màn hình máy này."
 msgstr ""
 
-#: src/tdk_host.pas:767
+#: src/tdk_host.pas:840
 msgid "Windows từ chối quyền chụp: màn hình có thể đang khoá, tắt hoặc ở chế độ ngủ, hoặc máy đang được mở qua Remote Desktop của Windows mà cửa sổ đó bị thu nhỏ / đã đóng."
 msgstr ""
 
-#: src/tdk_host.pas:773
+#: src/tdk_host.pas:846
 msgid "Máy này đang chạy trong phiên Remote Desktop mà cửa sổ Remote Desktop đang thu nhỏ – Windows ngừng vẽ màn hình nên không có hình."
 msgstr ""
 
-#: src/tdk_host.pas:774
+#: src/tdk_host.pas:847
 msgid "Mở lại cửa sổ đó; hoặc trên máy đang mở Remote Desktop bấm \"Giữ hình RDP\" (thanh phiên tDesKit) rồi mở lại Remote Desktop; hoặc cài Chế độ dịch vụ Windows trên máy này."
 msgstr ""
 
-#: src/tdk_host.pas:832 src/tdk_host.pas:1503
+#: src/tdk_host.pas:906 src/tdk_host.pas:1585
 msgid "Không đọc được màn hình của máy này."
 msgstr ""
 
-#: src/tdk_host.pas:898
+#: src/tdk_host.pas:972
 msgid "%s (%s) gửi Ctrl+Alt+Del"
 msgstr ""
 
-#: src/tdk_host.pas:900
+#: src/tdk_host.pas:974
 msgid "Ctrl+Alt+Del chỉ gửi được khi máy kia chạy tDesKit ở chế độ dịch vụ Windows."
 msgstr ""
 
-#: src/tdk_host.pas:963
+#: src/tdk_host.pas:1037
 msgid "%s: bắt tay thất bại (%s)"
 msgstr ""
 
-#: src/tdk_host.pas:974
+#: src/tdk_host.pas:1048
 msgid "%s: đang bị khoá vì nhập sai mật khẩu nhiều lần"
 msgstr ""
 
-#: src/tdk_host.pas:1009
+#: src/tdk_host.pas:1083
 msgid "%s (%s): sai mật khẩu"
 msgstr ""
 
-#: src/tdk_host.pas:1022
+#: src/tdk_host.pas:1096
 msgid "%s (%s) xin điều khiển máy này – chờ chấp nhận"
 msgstr ""
 
-#: src/tdk_host.pas:1029
+#: src/tdk_host.pas:1103
 msgid "%s (%s): không được chấp nhận"
 msgstr ""
 
-#: src/tdk_host.pas:1058
+#: src/tdk_host.pas:1132
 msgid "%s (%s) đang xem trình chiếu"
 msgstr ""
 
-#: src/tdk_host.pas:1066
+#: src/tdk_host.pas:1140
 msgid "%s (%s) đang xem / điều khiển máy này"
 msgstr ""
 
-#: src/tdk_host.pas:1098
+#: src/tdk_host.pas:1172
 msgid "%s (%s) đã ngắt kết nối"
 msgstr ""
 
-#: src/tdk_host.pas:1192
+#: src/tdk_host.pas:1267
 msgid "Nhận tệp từ %s (%s): %s"
 msgstr ""
 
-#: src/tdk_host.pas:1221
+#: src/tdk_host.pas:1296
 msgid "Không cho xoá tệp từ xa – chỉ người dùng máy này xoá được."
 msgstr ""
 
-#: src/tdk_host.pas:1228
+#: src/tdk_host.pas:1303
 msgid "%s (%s) – tệp: %s %s"
 msgstr ""
 
-#: src/tdk_host.pas:1237
+#: src/tdk_host.pas:1312
 msgid "Không lấy được tệp này."
 msgstr ""
 
-#: src/tdk_host.pas:1245
+#: src/tdk_host.pas:1320
 msgid "Thư mục trống."
 msgstr ""
 
-#: src/tdk_host.pas:1252
+#: src/tdk_host.pas:1334
 msgid "%s (%s) lấy tệp: %s"
 msgstr ""
 
-#: src/tdk_host.pas:1491
+#: src/tdk_host.pas:1573
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:1496
+#: src/tdk_host.pas:1578
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr ""
 
-#: src/tdk_host.pas:1521
+#: src/tdk_host.pas:1603
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr ""
 
-#: src/tdk_host.pas:1550 src/tdk_share.pas:476
+#: src/tdk_host.pas:1638 src/tdk_share.pas:476
 msgid "Đã dừng trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:1845
+#: src/tdk_host.pas:1982
 msgid "Không tạo được cổng mạng."
 msgstr ""
 
-#: src/tdk_host.pas:1858
+#: src/tdk_host.pas:1995
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr ""
 
-#: src/tdk_host.pas:1866
+#: src/tdk_host.pas:2003
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr ""
 
-#: src/tdk_host.pas:1880
+#: src/tdk_host.pas:2017
 msgid "Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối)."
 msgstr ""
 
-#: src/tdk_host.pas:1885
+#: src/tdk_host.pas:2022
 msgid "Tắt kết nối qua Internet."
 msgstr ""
 
-#: src/tdk_host.pas:1958
+#: src/tdk_host.pas:2095
 msgid "Đã dừng nhận kết nối"
 msgstr ""
 
@@ -1998,7 +1998,7 @@ msgstr ""
 msgid "Cài dịch vụ lỗi (mã %d)."
 msgstr ""
 
-#: src/tdk_remote.pas:1040 src/tdk_winsvc.pas:303
+#: src/tdk_remote.pas:1040 src/tdk_winsvc.pas:351
 msgid "Đặt mật khẩu cố định trước (dịch vụ chỉ nhận kết nối bằng mật khẩu cố định)."
 msgstr ""
 
@@ -2490,23 +2490,23 @@ msgstr ""
 msgid "tDesKit · Đang trình chiếu màn hình này – %d người xem"
 msgstr ""
 
-#: src/tdk_tools.pas:76
+#: src/tdk_tools.pas:79
 msgid "Đang tải %s …"
 msgstr ""
 
-#: src/tdk_tools.pas:80
+#: src/tdk_tools.pas:83
 msgid "Lỗi tải: "
 msgstr ""
 
-#: src/tdk_tools.pas:178 src/tdk_tools.pas:200 src/tdk_tools.pas:214
+#: src/tdk_tools.pas:181 src/tdk_tools.pas:203 src/tdk_tools.pas:217
 msgid "Không tìm thấy đủ file trong gói tải về."
 msgstr ""
 
-#: src/tdk_tools.pas:196
+#: src/tdk_tools.pas:199
 msgid "Đang giải nén ffmpeg…"
 msgstr ""
 
-#: src/tdk_tools.pas:217 src/tdk_view.pas:446
+#: src/tdk_tools.pas:220 src/tdk_view.pas:446
 msgid "Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg) rồi mở lại."
 msgstr ""
 
@@ -4766,99 +4766,107 @@ msgstr ""
 msgid "Có thay đổi chưa lưu. Vẫn rời đi (bỏ thay đổi)?"
 msgstr ""
 
-#: src/tdk_winsvc.pas:293
+#: src/tdk_winsvc.pas:291
+msgid "Không chép được tDesKit-cli / ffmpeg sang %s (dịch vụ cũ còn chạy?)."
+msgstr ""
+
+#: src/tdk_winsvc.pas:341
 msgid "Cần quyền quản trị để cài dịch vụ."
 msgstr ""
 
-#: src/tdk_winsvc.pas:309
+#: src/tdk_winsvc.pas:357
 msgid "Chưa có ffmpeg – mở tDesKit để tải về trước."
 msgstr ""
 
-#: src/tdk_winsvc.pas:328
+#: src/tdk_winsvc.pas:376
 msgid "Không chép được dữ liệu sang %s."
 msgstr ""
 
-#: src/tdk_winsvc.pas:360
+#: src/tdk_winsvc.pas:419
 msgid "Không tạo được dịch vụ (mã %d)."
 msgstr ""
 
-#: src/tdk_winsvc.pas:363
+#: src/tdk_winsvc.pas:422
 msgid "tDesKit – truy cập không người trực (mật khẩu cố định) kể cả khi màn hình khoá / màn hình đăng nhập."
 msgstr ""
 
-#: src/tdk_winsvc.pas:375
+#: src/tdk_winsvc.pas:434
 msgid "Đã cài dịch vụ nhưng chưa chạy được (mã %d)."
 msgstr ""
 
-#: src/tdk_winsvc.pas:395
+#: src/tdk_winsvc.pas:454
 msgid "Cần quyền quản trị để gỡ dịch vụ."
 msgstr ""
 
-#: src/tdk_winsvc.pas:602
+#: src/tdk_winsvc.pas:662
 msgid "--service chỉ dùng cho Trình quản lý dịch vụ Windows. Cài bằng: tDesKit-cli --service-install"
 msgstr ""
 
-#: src/tdk_winsvc.pas:659 src/tdk_winsvc.pas:665 src/tdk_winsvc.pas:671
+#: src/tdk_winsvc.pas:719 src/tdk_winsvc.pas:725 src/tdk_winsvc.pas:731
 msgid "Chế độ dịch vụ chỉ có trên Windows."
 msgstr ""
 
-#: src/tdk_xfer.pas:236
+#: src/tdk_xfer.pas:250
 msgid "Chỉ được thao tác trong thư mục được phép."
 msgstr ""
 
-#: src/tdk_xfer.pas:242
+#: src/tdk_xfer.pas:256
 msgid "Tên không hợp lệ (không dùng \\ / : * ? \" < > |)."
 msgstr ""
 
-#: src/tdk_xfer.pas:250
+#: src/tdk_xfer.pas:264
 msgid "Không thấy thư mục."
 msgstr ""
 
-#: src/tdk_xfer.pas:256 src/tdk_xfer.pas:276
+#: src/tdk_xfer.pas:270 src/tdk_xfer.pas:290
 msgid "Đã có mục trùng tên."
 msgstr ""
 
-#: src/tdk_xfer.pas:265 src/tdk_xfer.pas:285
+#: src/tdk_xfer.pas:279 src/tdk_xfer.pas:299
 msgid "Không đổi tên / xoá được ổ đĩa hoặc thư mục gốc."
 msgstr ""
 
-#: src/tdk_xfer.pas:270 src/tdk_xfer.pas:290
+#: src/tdk_xfer.pas:284 src/tdk_xfer.pas:304
 msgid "Không thấy tệp / thư mục."
 msgstr ""
 
-#: src/tdk_xfer.pas:299
+#: src/tdk_xfer.pas:313
 msgid "Không đưa vào Thùng rác được (ổ mạng, USB hoặc khác ổ đĩa) – chưa xoá gì. Xoá bằng trình quản lý tệp của máy nếu chắc chắn."
 msgstr ""
 
-#: src/tdk_xfer.pas:314
+#: src/tdk_xfer.pas:328
 msgid "Không thực hiện được (tệp đang mở hoặc không có quyền)."
 msgstr ""
 
-#: src/tdk_xfer.pas:430
+#: src/tdk_xfer.pas:471
 msgid "Chỉ được xem trong thư mục được phép."
 msgstr ""
 
-#: src/tdk_xfer.pas:473
+#: src/tdk_xfer.pas:514
 msgid "Không mở được thư mục."
 msgstr ""
 
-#: src/tdk_xfer.pas:596
+#: src/tdk_xfer.pas:644
 msgid "Không được ghi vào thư mục này."
 msgstr ""
 
-#: src/tdk_xfer.pas:715
+#: src/tdk_xfer.pas:763
 msgid "Tệp quá lớn."
 msgstr ""
 
-#: src/tdk_xfer.pas:727
+#: src/tdk_xfer.pas:773
+msgid "Không nhận tệp máy kia tự gửi sang (chưa yêu cầu lấy về)."
+msgstr ""
+
+#: src/tdk_xfer.pas:789
 msgid "Ổ đĩa máy nhận không đủ chỗ."
 msgstr ""
 
-#: src/tdk_xfer.pas:820
+#: src/tdk_xfer.pas:882
 msgid "Tệp nhận không đủ dữ liệu."
 msgstr ""
 
-#: src/tdk_xfer.pas:891 src/tdk_xfer.pas:956
+#: src/tdk_xfer.pas:953 src/tdk_xfer.pas:1018
 msgid "Đã huỷ."
 msgstr ""
 

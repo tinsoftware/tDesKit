@@ -37,6 +37,9 @@ begin
   d := GetEnvironmentVariable('TDK_FFMPEG_DIR');
   if (d <> '') and FileExists(IncludeTrailingPathDelimiter(d) + ExeName(Base)) then
     Exit(IncludeTrailingPathDelimiter(d) + ExeName(Base));
+  // chế độ dịch vụ (LocalSystem): không tìm ở nơi khác – thư mục người dùng / PATH có thể bị thay tệp
+  if GetEnvironmentVariable('TDK_FFMPEG_ONLY') = '1' then
+    Exit('');
   Result := FindTool(Base);
 end;
 

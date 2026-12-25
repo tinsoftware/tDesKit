@@ -1,8 +1,9 @@
 # Hướng dẫn sử dụng tDesKit
 
-tDesKit là bộ công cụ máy tính của tinsoftware: **điều khiển máy tính khác trong mạng nội bộ** và **quay màn hình** chính xác
-từng pixel. Một cửa sổ, 2 chế độ đã chạy được: **tRemote** điều khiển từ xa, **tRecord** quay màn hình. Các phần khác (chụp màn hình,
-ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.
+tDesKit là bộ công cụ máy tính của tinsoftware: **điều khiển máy tính khác bằng ID** (trong mạng nội bộ hoặc qua Internet), **truyền tệp**,
+**trình chiếu**, **soạn màn hình TV** và **quay màn hình** chính xác từng pixel. Một cửa sổ, 4 chế độ đã chạy được: **tRemote** điều khiển
+từ xa, **tRecord** quay màn hình, **tShare** trình chiếu, **tTVKit** màn hình TV. Các phần khác (chụp màn hình, ghi âm, dòng lệnh từ xa…)
+chỉ hiện khi đã làm xong.
 
 > Bản thử nghiệm 0.1. Gặp lỗi hoặc cần thêm tính năng: tinsoftware89@gmail.com
 
@@ -83,7 +84,10 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
   - Khi có người kết nối, màn hình máy này vẫn luôn hiện **dải báo có nút Ngắt** (kể cả trên màn hình khoá).
   - Khi dịch vụ đang chạy, mật khẩu một lần tạm không dùng (dịch vụ giữ cổng nhận kết nối). Đổi mật khẩu cố định thì app hỏi cập nhật dịch vụ.
   - Bấm lại nút **Dịch vụ Windows…** › **Gỡ dịch vụ** để gỡ (trả lại chính sách Ctrl+Alt+Del, luật tường lửa như cũ).
-  - Tệp gửi tới máy chạy dịch vụ lưu ở `C:\Users\Public\Downloads\tDesKit`; duyệt / lấy tệp chỉ trong `C:\Users\Public`.
+  - Tệp gửi tới máy chạy dịch vụ lưu ở `C:\Users\Public\Downloads\tDesKit`; duyệt / lấy tệp chỉ trong `C:\Users\Public` (không đi qua
+    junction / lối tắt thư mục trỏ ra ngoài).
+  - Khi cài, tDesKit chép `tDesKit-cli.exe` và ffmpeg vào thư mục của dịch vụ (`%ProgramData%\tDesKit\service\bin`, chỉ SYSTEM và
+    Administrators ghi được) rồi chạy từ đó. **Cập nhật tDesKit xong thì bấm Dịch vụ Windows… › Cập nhật** để dịch vụ dùng bản mới.
 - **Máy điều khiển không thấy hình** (báo *Windows không cho chụp*…): máy này đang **khoá màn hình**, đang hiện hộp thoại **UAC** /
   Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua **Remote Desktop của Windows** mà cửa sổ đó bị thu nhỏ / đã đóng.
   Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này –
@@ -313,5 +317,5 @@ mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD`
   của Windows, không cần quyền quản trị) rồi đóng và mở lại cửa sổ Remote Desktop; hoặc cài **Chế độ dịch vụ Windows** trên máy được
   điều khiển (dịch vụ chạy ở màn hình chính, không phụ thuộc cửa sổ Remote Desktop). Cửa sổ Remote Desktop **đã đóng** thì chỉ chế độ
   dịch vụ vào được.
-- **Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển /
-  ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.
+- **Quyền riêng tư:** hình, thao tác, clipboard, tệp, bản quay luôn mã hóa đầu cuối và không gửi về tinsoftware; khi kết nối qua Internet
+  đi qua máy chủ chuyển tiếp thì máy chủ chỉ thấy dữ liệu đã mã hóa. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.

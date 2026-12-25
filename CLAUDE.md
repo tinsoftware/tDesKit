@@ -33,7 +33,12 @@
     quyền Ghi màn hình / Trợ năng của macOS). Màn hình khoá / đăng nhập / UAC / Ctrl+Alt+Del chỉ qua **chế độ dịch vụ Windows** do chủ
     máy tự cài bằng quyền quản trị (`tdk_winsvc` – cơ chế dịch vụ + `SendSAS` chính thức của Windows): chỉ mật khẩu cố định, luôn có
     dải báo `tdk_winbanner`, gỡ là trả lại chính sách / tường lửa như cũ; dịch vụ chạy LocalSystem nên **không** cho duyệt / lấy tệp ngoài
-    `C:\Users\Public`.
+    `C:\Users\Public` (`InRoot` từ chối cả junction / symlink bên trong gốc) và **không chạy tệp trong thư mục người dùng ghi được**: cài dịch
+    vụ chép `tDesKit-cli.exe` + ffmpeg (+ DLL) vào `%ProgramData%\tDesKit\service\bin` (chỉ SYSTEM + Administrators), `TDK_FFMPEG_ONLY=1`
+    (không tìm ffmpeg cạnh exe / PATH). Cập nhật app → bấm Cập nhật dịch vụ để chép lại.
+  - Máy điều khiển không tin máy kia mù quáng: `M_CLIP` chỉ nhận khi phiên cho clipboard (≤ 1 MB); tệp chỉ nhận khi chính mình yêu cầu
+    (`TXferBook.StrictDir` + `AllowDir` / `PlainBudget` cho máy kia bản cũ). Máy được điều khiển: tối đa 3 kết nối chưa xác thực mỗi địa chỉ,
+    cắt bắt tay quá 60 giây (`ReapStale`), không gửi mạng khi đang giữ `THostServer.FLock` (`TrySend`, clipboard gửi kèm khung hình).
   - **Xoá tệp chỉ do người dùng máy này** (cửa sổ Tệp, cột Máy này, hộp thoại xác nhận kỹ) và **luôn vào Thùng rác** – không vào được thì
     không xoá; máy được điều khiển **từ chối** `M_FILE_OP` "del" (không có xoá từ xa, kể cả CLI / bản cũ). Không thêm lại xoá từ xa.
   - Người xem trình chiếu (tShare) **chỉ xem** – không nhập, không clipboard, không tệp; vào bằng mã tham gia khi chủ máy đang trình chiếu.

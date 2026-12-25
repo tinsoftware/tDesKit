@@ -92,6 +92,8 @@ begin
   end;
   if ff <> '' then
     SetEnvironmentVariableW('TDK_FFMPEG_DIR', PWideChar(UnicodeString(ff)));
+  // chỉ dùng ffmpeg trong thư mục của dịch vụ – không tìm cạnh exe / PATH (thư mục người dùng ghi được)
+  SetEnvironmentVariableW('TDK_FFMPEG_ONLY', '1');
   {$ENDIF}
 end;
 
@@ -273,6 +275,52 @@ begin
   Result := CopyFileW(PWideChar(UnicodeString(A)), PWideChar(UnicodeString(B)), False);
 end;
 
+{ chép tDesKit-cli.exe + ffmpeg.exe (+ *.dll cạnh ffmpeg) vào Dst (thư mục của dịch vụ, chỉ SYSTEM + Administrators ghi được) }
+function CopyServiceBinaries(const Dst, FFDir: string; out Err: string): Boolean;
+var
+  sr: TSearchRec;
+  d: string;
+begin
+  Result := False;
+  Err := '';
+  d := IncludeTrailingPathDelimiter(Dst);
+  ForceDirectories(d);
+  if not CopyFileRaw(CliExe, d + ExtractFileName(CliExe)) or
+    not CopyFileRaw(IncludeTrailingPathDelimiter(FFDir) + 'ffmpeg.exe', d + 'ffmpeg.exe') then
+  begin
+    Err := Format(_('Không chép được tDesKit-cli / ffmpeg sang %s (dịch vụ cũ còn chạy?).'), [d]);
+    Exit;
+  end;
+  if FindFirst(IncludeTrailingPathDelimiter(FFDir) + '*.dll', faAnyFile, sr) = 0 then
+  try
+    repeat
+      CopyFileRaw(IncludeTrailingPathDelimiter(FFDir) + sr.Name, d + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+  Result := True;
+end;
+
+{ xoá service\bin khi gỡ dịch vụ }
+procedure RemoveServiceBinaries(const Dst: string);
+var
+  sr: TSearchRec;
+  d: string;
+begin
+  d := IncludeTrailingPathDelimiter(Dst);
+  if FindFirst(d + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Attr and faDirectory) = 0 then
+        SysUtils.DeleteFile(d + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+  RemoveDir(d);
+end;
+
 function SvcInstall(const FromData: string; out Err: string): Boolean;
 var
   sc, h: THandle;
@@ -350,9 +398,20 @@ begin
     finally
       ini.Free;
     end;
+    // 3b. dịch vụ chạy LocalSystem: KHÔNG chạy tệp trong thư mục người dùng ghi được (thay tệp = chạy mã bằng quyền SYSTEM) –
+    //     chép tDesKit-cli + ffmpeg (kèm DLL nếu có) vào service\bin (chỉ SYSTEM + Administrators, kế thừa từ icacls ở trên)
+    if not CopyServiceBinaries(string(sd) + 'bin', string(ff), Err) then
+      Exit;
+    ini := TIniFile.Create(string(sd) + 'svc.ini');
+    try
+      ini.WriteString('service', 'ffmpeg_dir', string(sd) + 'bin');
+      ini.WriteString('service', 'exe', string(sd) + 'bin' + PathDelim + ExtractFileName(CliExe));
+    finally
+      ini.Free;
+    end;
     FirewallRules(True);
     // 4. tạo dịch vụ tự chạy, tự khởi động lại khi lỗi
-    bin := UnicodeString('"' + CliExe + '" --service');   {noi18n}
+    bin := UnicodeString('"' + string(sd) + 'bin' + PathDelim + ExtractFileName(CliExe) + '" --service');   {noi18n}
     h := CreateServiceW_(sc, SVC_NAME, SVC_DISPLAY, SERVICE_ALL_ACCESS_, SERVICE_WIN32_OWN_PROCESS_, SERVICE_AUTO_START_,
       SERVICE_ERROR_NORMAL_, PWideChar(bin), nil, nil, nil, nil, nil);
     if h = 0 then
@@ -418,6 +477,7 @@ begin
     SysUtils.DeleteFile(ServiceDataDir + 'host.key');
     SysUtils.DeleteFile(ServiceDataDir + 'remote.json');
     SysUtils.DeleteFile(ServiceDataDir + 'svc.ini');
+    RemoveServiceBinaries(ServiceDataDir + 'bin');
     Result := True;
   finally
     CloseServiceHandle_(sc);
