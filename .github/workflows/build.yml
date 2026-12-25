@@ -446,14 +446,6 @@ jobs:
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
       # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
-      # loa ảo cho máy CI (Windows Server không có thiết bị âm thanh) để thử WASAPI loopback – hỏng thì bỏ qua
-      - name: Loa ảo (thử âm thanh)
-        continue-on-error: true
-        run: |
-          Set-Service Audiosrv -StartupType Automatic
-          choco install vb-cable -y --no-progress
-          Start-Service Audiosrv
-          Get-CimInstance Win32_SoundDevice | Select-Object Name, Status | Format-Table
       - name: Kiểm thử Remote Desktop + quay màn hình (Windows)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -480,7 +472,7 @@ jobs:
           }
           $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'sai' --trust --seconds 2 2>&1
           if ($o -match '^state active') { throw 'Sai mật khẩu mà vẫn vào được' }
-          # âm thanh (WASAPI loopback): máy CI có thể không có thiết bị phát – chỉ báo, không làm CI đỏ
+          # âm thanh (WASAPI loopback): máy CI Windows không có thiết bị phát (0x80070490) – chỉ kiểm phiên vẫn chạy, in lý do
           # phát tiếng bíp ra loa mặc định trong lúc nhận (Media.SoundPlayer)
           $beep = Start-Job { $p = New-Object Media.SoundPlayer 'C:\Windows\Media\Alarm01.wav'; for ($i = 0; $i -lt 8; $i++) { $p.PlaySync() } }
           $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'Mat-Khau-1' --trust --seconds 6 --save-audio out/rx.ogg 2>&1

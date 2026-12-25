@@ -177,4 +177,5 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   thử nghiệm – chỉ cảnh báo, ảnh 3 màn hình, zip, Release).
 - CI Windows cài thử **chế độ dịch vụ** (`--service-install`, kết nối 127.0.0.1 bằng mật khẩu cố định, gửi tệp vào Public\Downloads, gỡ);
   màn hình khoá / UAC thật chỉ thử được trên máy thật (CI không khoá màn hình được).
-- **Chưa kiểm được trong CI:** Windows ↔ máy thật (DPI hỗn hợp, nhiều màn hình, bộ gõ Unikey / EVKey, tường lửa), mạng Wi-Fi, iMac Boot Camp.
+- **Chưa kiểm được trong CI:** âm thanh WASAPI loopback / waveOut trên Windows (máy CI không có thiết bị phát – `--audio-check` báo
+  `no render endpoint 80070490`; gói loa ảo VB-Cable không tạo thiết bị khi chưa khởi động lại), Windows ↔ máy thật (DPI hỗn hợp, nhiều màn hình, bộ gõ Unikey / EVKey, tường lửa), mạng Wi-Fi, iMac Boot Camp.
