@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2607] of string = (
+  EMB_EN: array[0..2609] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -2046,6 +2046,8 @@ const
     'Watch a presentation',
     'Xem và điều khiển máy khác bằng ID – trong mạng nội bộ hoặc qua Internet; truyền tệp; cho phép máy khác điều khiển máy này. Mã hóa đầu cuối, có mật khẩu và xác nhận.',
     'View and control another computer by ID – on the local network or over the Internet; transfer files; let others control this computer. End-to-end encrypted, with password and confirmation.',
+    'Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi.',
+    'View, search and record cameras of any brand on one screen (ONVIF / RTSP), camera & NVR health.',
     'Xong',
     'Done',
     'Xoá %d mục trên MÁY NÀY (%s)?',
