@@ -8,11 +8,11 @@ unit tdk_tvwidget;
 interface
 
 uses
-  Classes, SysUtils, fpjson;
+  Classes, SysUtils, Types, fpjson;
 
 type
   TTvOp = record
-    Kind: Char;                    // r ô bo góc · t chữ · i biểu tượng thời tiết · q mã QR
+    Kind: Char;                    // r ô bo góc · t chữ · i biểu tượng thời tiết · q mã QR · v ô video; ô r của thẻ widget có T = mã widget
     X, Y, W, H, Size: Integer;     // Size: cỡ chữ, hoặc bán kính góc
     Font: Char;                    // h đầu đề · b đậm · r thường
     Align, Lines: Integer;         // 0 trái, 1 giữa, 2 phải
@@ -22,7 +22,7 @@ type
   TTvOps = array of TTvOp;
 
   TTvPreset = record
-    Name, Layout, Widgets: string;     // Widgets: cách nhau bởi dấu cách
+    Id, Name, Layout, Widgets: string;     // Widgets: cách nhau bởi dấu cách
     Clock, Date, Lunar, Ticker: Boolean;
   end;
 
@@ -34,9 +34,27 @@ type
     Dst: Char;
   end;
 
+  TTvBank = record
+    Bin, Name: string;
+  end;
+
 const
   TV_COL = 560;
-  TV_WIDGETS: array[0..8] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world', 'wifi');
+  TV_QR = 238;                 // ô trắng của mã QR ở cỡ 100 %
+  TV_LAYOUTS: array[0..8] of string = ('corner', 'center', 'board', 'float', 'greet', 'video', 'menu', 'right', 'clock');
+  TV_WIDGETS: array[0..17] of string = ('welcome', 'month', 'week', 'almanac', 'countdown', 'upcoming', 'quote', 'world', 'wifi',
+    'birthday', 'rooms', 'bank', 'rates', 'timer', 'score', 'guest', 'queue', 'video');
+  { mã NAPAS của ngân hàng; khớp Bank.kt }
+  TV_BANKS: array[0..33] of TTvBank = (
+    (Bin: '970436'; Name: 'Vietcombank'), (Bin: '970415'; Name: 'VietinBank'), (Bin: '970418'; Name: 'BIDV'), (Bin: '970405'; Name: 'Agribank'),   {noi18n}
+    (Bin: '970407'; Name: 'Techcombank'), (Bin: '970422'; Name: 'MB Bank'), (Bin: '970416'; Name: 'ACB'), (Bin: '970432'; Name: 'VPBank'),   {noi18n}
+    (Bin: '970423'; Name: 'TPBank'), (Bin: '970403'; Name: 'Sacombank'), (Bin: '970437'; Name: 'HDBank'), (Bin: '970441'; Name: 'VIB'),   {noi18n}
+    (Bin: '970443'; Name: 'SHB'), (Bin: '970431'; Name: 'Eximbank'), (Bin: '970426'; Name: 'MSB'), (Bin: '970440'; Name: 'SeABank'),   {noi18n}
+    (Bin: '970448'; Name: 'OCB'), (Bin: '970449'; Name: 'LPBank'), (Bin: '970428'; Name: 'Nam A Bank'), (Bin: '970409'; Name: 'Bac A Bank'),   {noi18n}
+    (Bin: '970412'; Name: 'PVcomBank'), (Bin: '970429'; Name: 'SCB'), (Bin: '970427'; Name: 'VietABank'), (Bin: '970425'; Name: 'ABBANK'),   {noi18n}
+    (Bin: '970452'; Name: 'KienlongBank'), (Bin: '970419'; Name: 'NCB'), (Bin: '970454'; Name: 'BVBank'), (Bin: '970438'; Name: 'BaoViet Bank'),   {noi18n}
+    (Bin: '970400'; Name: 'Saigonbank'), (Bin: '970433'; Name: 'Vietbank'), (Bin: '970424'; Name: 'Shinhan Bank'), (Bin: '970430'; Name: 'PGBank'),   {noi18n}
+    (Bin: '546034'; Name: 'Cake'), (Bin: '963388'; Name: 'Timo'));   {noi18n}
   TV_CITIES: array[0..13] of TTvCity = (
     (Id: 'hanoi'; Vi: 'Hà Nội'; En: 'Hanoi'; Off: 420; Dst: '-'), (Id: 'tokyo'; Vi: 'Tokyo'; En: 'Tokyo'; Off: 540; Dst: '-'),   {noi18n}
     (Id: 'seoul'; Vi: 'Seoul'; En: 'Seoul'; Off: 540; Dst: '-'), (Id: 'beijing'; Vi: 'Bắc Kinh'; En: 'Beijing'; Off: 480; Dst: '-'),   {noi18n}
@@ -48,7 +66,10 @@ const
 
 function TvWidgetsActive(J: TJSONObject): Boolean;
 { J: cấu hình đã chuẩn hóa. Offset: phút lệch so với UTC. Dropped: các widget hết chỗ, cách nhau bởi dấu phẩy }
-function TvWidgetsBuild(J: TJSONObject; Y, M, D, Minute, Offset: Integer; const WxTemp, WxSky, WxIcon: string; out Dropped: string): TTvOps;
+{ X: thứ đổi liên tục không nằm trong hồ sơ (Widgets.Extra): fx, fxDate, timer, timerName, a, b, teamA, teamB, guest, queue, counter, tick; nil = không có }
+function TvWidgetsBuild(J: TJSONObject; Y, M, D, Minute, Offset: Integer; const WxTemp, WxSky, WxIcon: string; out Dropped: string; X: TJSONObject = nil): TTvOps;
+{ chuỗi mã VietQR; '' nếu thiếu ngân hàng / số tài khoản }
+function TvBankCode(const Bin, Acc, Sum, Note: string): string;
 function TvOpText(const O: TTvOp): string;
 
 { tên đã dịch; thứ tự và giá trị khớp Preset trong Widgets.kt }
@@ -83,10 +104,12 @@ type
 
 const
   GAP = 24;
+  MIN_PCT = 75;
   WHITE = $FFFFFFFF;
   SOFT = $FFE2E8F0;
   DIM = $FF94A3B8;
   RED = $FFFCA5A5;
+  AMBER = $FFFBBF24;
   CARD = $8C0B1220;
   DOW_VI: array[0..6] of string = ('Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật');   {noi18n}
   DOW_EN: array[0..6] of string = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday');   {noi18n}
@@ -306,6 +329,454 @@ begin
   end;
 end;
 
+{ ───── VietQR ───── }
+
+{ nội dung chuyển khoản chỉ nhận chữ không dấu và số }
+function PlainText(const S: string): string;
+const
+  FROM: array[0..13] of string = ('àáảãạăằắẳẵặâầấẩẫậ', 'ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬ', 'èéẻẽẹêềếểễệ', 'ÈÉẺẼẸÊỀẾỂỄỆ', 'ìíỉĩị', 'ÌÍỈĨỊ', 'òóỏõọôồốổỗộơờớởỡợ',   {noi18n}
+    'ÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢ', 'ùúủũụưừứửữự', 'ÙÚỦŨỤƯỪỨỬỮỰ', 'ỳýỷỹỵ', 'ỲÝỶỸỴ', 'đ', 'Đ');   {noi18n}
+  INTO = 'aAeEiIoOuUyYdD';
+var
+  u: UnicodeString;
+  i, k: Integer;
+  c: Char;
+begin
+  Result := '';
+  u := UTF8Decode(S);
+  for i := 1 to Length(u) do
+  begin
+    c := ' ';
+    if Ord(u[i]) < 128 then
+      c := Chr(Ord(u[i]))
+    else
+      for k := 0 to High(FROM) do
+        if Pos(u[i], UTF8Decode(FROM[k])) > 0 then
+          c := INTO[k + 1];
+    if not (c in ['a'..'z', 'A'..'Z', '0'..'9']) then
+      c := ' ';
+    if (c <> ' ') or ((Result <> '') and (Result[Length(Result)] <> ' ')) then
+      Result := Result + c;
+  end;
+  Result := Trim(Result);
+end;
+
+function TvBankCode(const Bin, Acc, Sum, Note: string): string;
+
+  function F(const Id, V: string): string;
+  begin
+    Result := Id + Format('%.2d', [Length(V)]) + V;
+  end;
+
+var
+  n: string;
+  crc: LongWord;
+  c: Char;
+  i: Integer;
+begin
+  if (Bin = '') or (Acc = '') then
+    Exit('');
+  n := Trim(Copy(PlainText(Note), 1, 50));
+  Result := '000201' + F('01', IfThen(Sum = '', '11', '12')) + F('38', F('00', 'A000000727') + F('01', F('00', Bin) + F('01', Acc)) + F('02', 'QRIBFTTA')) +
+    F('53', '704');
+  if Sum <> '' then
+    Result := Result + F('54', Sum);
+  Result := Result + F('58', 'VN');
+  if n <> '' then
+    Result := Result + F('62', F('08', n));
+  Result := Result + '6304';
+  crc := $FFFF;
+  for c in Result do
+  begin
+    crc := crc xor (LongWord(Ord(c)) shl 8);
+    for i := 1 to 8 do
+      if crc and $8000 <> 0 then
+        crc := (crc shl 1) xor $1021
+      else
+        crc := crc shl 1;
+    crc := crc and $FFFF;
+  end;
+  Result := Result + IntToHex(crc, 4);
+end;
+
+{ ───── số tiền, danh sách nhân viên, lịch phòng, thực đơn ───── }
+
+function GroupText(const Digits: string; En: Boolean): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to Length(Digits) do
+  begin
+    if (i > 1) and ((Length(Digits) - i + 1) mod 3 = 0) then
+      Result := Result + IfThen(En, ',', '.');
+    Result := Result + Digits[i];
+  end;
+end;
+
+{ từ triệu trở lên làm tròn nghìn, dưới một nghìn lấy một số lẻ }
+function MoneyText(V: Double; En: Boolean): string;
+var
+  n: Int64;
+begin
+  if V < 1000 then
+  begin
+    n := Floor64(V * 10 + 0.5);
+    Exit(GroupText(IntToStr(n div 10), En) + IfThen(En, '.', ',') + IntToStr(n mod 10));
+  end;
+  if V >= 1e6 then
+    n := Floor64(V / 1000 + 0.5) * 1000
+  else
+    n := Floor64(V + 0.5);
+  Result := GroupText(IntToStr(n), En);
+end;
+
+type
+  TPerson = record
+    D, M: Integer;
+    Name: string;
+  end;
+  TPeople = array of TPerson;
+  TBooking = record
+    A, B: Integer;
+    Room, Topic: string;
+  end;
+  TBookings = array of TBooking;
+  TDish = record
+    Name, Price: string;
+    Head, Sold: Boolean;
+  end;
+  TDishes = array of TDish;
+
+{ vị trí ký tự đầu tiên thuộc Chars; 0 = không có }
+function FirstOf(const S: string; const Chars: TSysCharSet): Integer;
+begin
+  for Result := 1 to Length(S) do
+    if S[Result] in Chars then
+      Exit;
+  Result := 0;
+end;
+
+function ParseStaff(const S: string): TPeople;
+const
+  SEP = [' ', #9, ',', ';', '|'];
+
+  function Birth(const W: string; out P: TPerson): Boolean;
+  var
+    a: TStringArray;
+    x: string;
+    c: Char;
+  begin
+    Result := False;
+    a := W.Split(['/', '-']);
+    if (Length(a) < 2) or (Length(a) > 3) then
+      Exit;
+    for x in a do
+    begin
+      if (x = '') or (Length(x) > 4) then
+        Exit;
+      for c in x do
+        if not (c in ['0'..'9']) then
+          Exit;
+    end;
+    P.D := StrToInt(a[0]);
+    P.M := StrToInt(a[1]);
+    Result := (P.D in [1..31]) and (P.M in [1..12]);
+  end;
+
+  function Strip(const W: string): string;
+  var
+    a, b: Integer;
+  begin
+    a := 1;
+    b := Length(W);
+    while (a <= b) and (W[a] in SEP) do
+      Inc(a);
+    while (b >= a) and (W[b] in SEP) do
+      Dec(b);
+    Result := Copy(W, a, b - a + 1);
+  end;
+
+var
+  l: string;
+  i, j: Integer;
+  p: TPerson;
+begin
+  Result := nil;
+  for l in Lines(S) do
+  begin
+    i := FirstOf(l, SEP);
+    if i = 0 then
+      Continue;
+    j := Length(l);
+    while not (l[j] in SEP) do
+      Dec(j);
+    if Birth(Copy(l, 1, i - 1), p) then
+      p.Name := Strip(Copy(l, i, MaxInt))
+    else if Birth(Copy(l, j + 1, MaxInt), p) then
+      p.Name := Strip(Copy(l, 1, j - 1))
+    else
+      Continue;
+    if p.Name = '' then
+      Continue;
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)] := p;
+  end;
+end;
+
+{ sinh 29/2 thì năm thường mừng ngày 28/2 }
+function BornOn(const P: TPerson; Jd: Integer): Boolean;
+var
+  t: TDay;
+begin
+  t := FromJd(Jd);
+  Result := (P.D = t.D) and (P.M = t.M) or (P.D = 29) and (P.M = 2) and (t.D = 28) and (t.M = 2) and (FromJd(Jd + 1).M = 3);
+end;
+
+function ParseClock(const S: string; out V: Integer): Boolean;
+var
+  p, h, m: Integer;
+begin
+  p := Pos(':', S);
+  Result := (p in [2, 3]) and (Length(S) = p + 2) and (FirstOf(S, [#0..#255] - ['0'..'9', ':']) = 0) and TryStrToInt(Copy(S, 1, p - 1), h) and
+    TryStrToInt(Copy(S, p + 1, 2), m) and (h < 24) and (m < 60);
+  if Result then
+    V := h * 60 + m;
+end;
+
+{ "[T2 | 24/12 | 24/12/2026] 09:00-10:30 Phòng A | Họp giao ban"; chỉ lấy dòng của ngày T }
+function ParseRooms(const S: string; const T: TDay; Dow: Integer): TBookings;
+var
+  a, w: string;
+  b: TBooking;
+  k, i: Integer;
+  n: TStringArray;
+
+  function Word1: string;
+  var
+    p: Integer;
+  begin
+    p := FirstOf(a, [' ', #9]);
+    if p = 0 then
+      p := Length(a) + 1;
+    Result := Copy(a, 1, p - 1);
+    a := Trim(Copy(a, p, MaxInt));
+  end;
+
+begin
+  Result := nil;
+  for a in Lines(StringReplace(S, '–', '-', [rfReplaceAll])) do   {noi18n}
+  begin
+    w := Word1;
+    k := AnsiIndexText(w, SHORT_VI);
+    if k < 0 then
+      k := AnsiIndexText(w, SHORT_EN);
+    if k >= 0 then
+    begin
+      if k <> Dow then
+        Continue;
+      w := Word1;
+    end
+    else if Pos('/', w) > 0 then
+    begin
+      n := w.Split(['/']);
+      if (Length(n) < 2) or (Length(n) > 3) or (StrToIntDef(n[0], 0) <> T.D) or (StrToIntDef(n[1], 0) <> T.M) or
+        ((Length(n) = 3) and (StrToIntDef(n[2], 0) <> T.Y)) then
+        Continue;
+      w := Word1;
+    end;
+    k := Pos('-', w);
+    if (k = 0) or not ParseClock(Copy(w, 1, k - 1), b.A) or not ParseClock(Copy(w, k + 1, MaxInt), b.B) then
+      Continue;
+    k := FirstOf(a, ['|', #9]);
+    b.Topic := '';
+    b.Room := a;
+    if k > 0 then
+    begin
+      b.Room := Trim(Copy(a, 1, k - 1));
+      b.Topic := Trim(Copy(a, k + 1, MaxInt));
+    end;
+    if (b.B <= b.A) or (b.Room = '') then
+      Continue;
+    { chèn theo giờ bắt đầu; cùng giờ thì giữ thứ tự }
+    SetLength(Result, Length(Result) + 1);
+    i := High(Result);
+    while (i > 0) and (Result[i - 1].A > b.A) do
+    begin
+      Result[i] := Result[i - 1];
+      Dec(i);
+    end;
+    Result[i] := b;
+  end;
+end;
+
+function ParseMenu(const S: string): TDishes;
+var
+  a: string;
+  d: TDish;
+  k: Integer;
+begin
+  Result := nil;
+  for a in Lines(S) do
+  begin
+    d.Price := '';
+    d.Sold := False;
+    d.Head := (a[1] = '#') or (a[Length(a)] = ':');
+    if d.Head then
+      d.Name := Trim(a.TrimLeft(['#']).TrimRight([':']))
+    else
+    begin
+      d.Name := a;
+      d.Sold := AnsiStartsText('x ', a);
+      if d.Sold then
+        d.Name := Trim(Copy(a, 3, MaxInt));
+      k := FirstOf(d.Name, ['|', #9]);
+      if k > 0 then
+      begin
+        d.Price := Trim(Copy(d.Name, k + 1, MaxInt));
+        d.Name := Trim(Copy(d.Name, 1, k - 1));
+      end;
+    end;
+    if d.Name = '' then
+      Continue;
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)] := d;
+  end;
+end;
+
+{ cột của từng dòng; tiêu đề nhóm không nằm trơ ở cuối cột }
+function MenuFlow(const L: TDishes; Per: Integer): TIntegerDynArray;
+var
+  i, col, n: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(L));
+  col := 0;
+  n := 0;
+  for i := 0 to High(L) do
+  begin
+    if (n >= Per) or ((n > 0) and L[i].Head and (n = Per - 1)) then
+    begin
+      Inc(col);
+      n := 0;
+    end;
+    Result[i] := col;
+    Inc(n);
+  end;
+end;
+
+{ bố cục thực đơn: chữ to nhất mà vẫn đủ chỗ; quá dài thì chia trang, 15 giây lật một trang }
+function MenuBuild(J: TJSONObject; Bottom, Tick: Integer): TTvOps;
+const
+  FULL = 1728;
+  SIZES: array[0..6] of Integer = (60, 54, 48, 42, 38, 34, 32);
+var
+  l: TDishes;
+  at: TIntegerDynArray;
+  top, size, cols, i, k, n, s, most, pages, page, rh, cw, x0, px, py, pw: Integer;
+  acc: LongWord;
+  en, ok: Boolean;
+  tail: string;
+
+  procedure Add(AKind: Char; AX, AY, AW, AH, ASize: Integer; AFont: Char; AAlign: Integer; AColor: LongWord; const AText: string);
+  begin
+    SetLength(Result, Length(Result) + 1);
+    with Result[High(Result)] do
+    begin
+      Kind := AKind;
+      X := AX;
+      Y := AY;
+      W := AW;
+      H := AH;
+      Size := ASize;
+      Font := AFont;
+      Align := AAlign;
+      Lines := IfThen(AKind = 't', 1, 0);
+      Color := AColor;
+      T := AText;
+    end;
+  end;
+
+begin
+  Result := nil;
+  en := J.Get('lang', '') = 'en';
+  acc := $FF000000 or HexRgb(J.Get('accent', ''), $3D9BFF);
+  top := 250;
+  l := ParseMenu(J.Get('menu', ''));
+  if J.Get('menuTitle', '') <> '' then
+  begin
+    Add('t', 96, top, 1400, 76, 56, 'h', 0, acc, J.Get('menuTitle', ''));
+    top := top + 96;
+  end
+  else
+    top := top + 12;
+  if Length(l) = 0 then
+    Exit;
+  size := 32;
+  cols := 3;
+  at := nil;
+  ok := False;
+  for s in SIZES do
+  begin
+    at := MenuFlow(l, (Bottom - top) div (s * 3 div 2));
+    if at[High(at)] < IfThen(s >= 48, 2, 3) then
+    begin
+      size := s;
+      cols := at[High(at)] + 1;
+      ok := True;
+      Break;
+    end;
+  end;
+  if not ok then
+    at := MenuFlow(l, (Bottom - top) div (size * 3 div 2));
+  pages := at[High(at)] div cols + 1;
+  page := Tick mod pages;
+  if pages > 1 then
+    Add('t', 1500, 250, 324, 76, 28, 'r', 2, DIM, Format('%d/%d', [page + 1, pages]));
+  rh := size * 3 div 2;
+  cw := IfThen(cols = 1, 1200, (FULL - (cols - 1) * 64) div cols);
+  x0 := 96 + (FULL - cols * cw - (cols - 1) * 64) div 2;
+  most := 0;
+  n := 0;
+  for i := 0 to High(at) do
+  begin
+    if (i > 0) and (at[i] = at[i - 1]) then
+      Inc(n)
+    else
+      n := 1;
+    most := Max(most, n);
+  end;
+  for k := 0 to cols - 1 do
+    if page * cols + k <= at[High(at)] then
+      Add('r', x0 + k * (cw + 64) - 24, top - 12, cw + 48, most * rh + 24, 18, 'r', 0, CARD, '');
+  n := 0;
+  for i := 0 to High(l) do
+  begin
+    if (i > 0) and (at[i] = at[i - 1]) then
+      Inc(n)
+    else
+      n := 0;
+    k := at[i] - page * cols;
+    if (k < 0) or (k >= cols) then
+      Continue;
+    px := x0 + k * (cw + 64);
+    py := top + n * rh;
+    if l[i].Head then
+    begin
+      Add('t', px, py, cw, rh, size, 'h', 0, acc, l[i].Name);
+      Add('r', px, py + rh - 5, cw, 2, 1, 'r', 0, $4DFFFFFF, '');
+      Continue;
+    end;
+    tail := l[i].Price;
+    if l[i].Sold then
+      tail := IfThen(en, 'Sold out', 'Hết');   {noi18n}
+    pw := IfThen(tail = '', 0, cw * 2 div 5);
+    Add('t', px, py, cw - pw, rh, size * 9 div 10, 'b', 0, IfThen(l[i].Sold, DIM, WHITE), l[i].Name);
+    if pw > 0 then
+      Add('t', px + cw - pw, py, pw, rh, size * 9 div 10, 'h', 2, IfThen(l[i].Sold, DIM, acc), tail);
+  end;
+end;
+
 function InkOn(C: LongWord): LongWord;
 begin
   if (C shr 16 and 255) * 299 + (C shr 8 and 255) * 587 + (C and 255) * 114 > 150000 then
@@ -355,10 +826,10 @@ var
   l: string;
 begin
   l := J.Get('layout', '');
-  Result := (l = 'board') or ((l <> 'float') and (J.Arrays['widgets'].Count > 0));
+  Result := (l = 'board') or (l = 'menu') or ((l <> 'float') and (l <> 'video') and (J.Arrays['widgets'].Count > 0));
 end;
 
-function TvWidgetsBuild(J: TJSONObject; Y, M, D, Minute, Offset: Integer; const WxTemp, WxSky, WxIcon: string; out Dropped: string): TTvOps;
+function TvWidgetsBuild(J: TJSONObject; Y, M, D, Minute, Offset: Integer; const WxTemp, WxSky, WxIcon: string; out Dropped: string; X: TJSONObject): TTvOps;
 var
   ops: TTvOps;
   ch: Integer;                 // chiều cao thẻ đang dựng
@@ -634,6 +1105,241 @@ var
     Result := True;
   end;
 
+  function XStr(const K: string): string;
+  begin
+    Result := '';
+    if X <> nil then
+      Result := X.Get(K, '');
+  end;
+
+  function Birthday: Boolean;
+  var
+    all, hit: TPeople;
+    q: TPerson;
+    i, n, yy: Integer;
+    nm: string;
+  begin
+    all := ParseStaff(J.Get('staff', ''));
+    hit := nil;
+    for q in all do
+      if BornOn(q, jd) then
+        Insert(q, hit, Length(hit));
+    if Length(hit) > 0 then
+    begin
+      T(28, 24, 504, 36, 26, 'b', 0, acc, IfThen(en, 'BIRTHDAYS TODAY', 'SINH NHẬT HÔM NAY'));   {noi18n}
+      n := Min(Length(hit), 4);
+      for i := 0 to n - 1 do
+      begin
+        nm := hit[i].Name;
+        if (i = 3) and (Length(hit) > 4) then
+          nm := Format(IfThen(en, 'and %d more', 'và %d người nữa'), [Length(hit) - 3]);   {noi18n}
+        T(28, 64 + i * 52, 504, 50, 36, 'h', 0, WHITE, nm);
+      end;
+      ch := 64 + n * 52 + 18;
+      Exit(True);
+    end;
+    n := 0;
+    for i := 1 to 30 do
+      for q in all do
+        if (n < 4) and BornOn(q, jd + i) then
+        begin
+          yy := 72 + n * 50;
+          T(28, yy, 88, 44, 28, 'h', 0, acc, Format('%.2d/%.2d', [q.D, q.M]));
+          T(120, yy, 262, 44, 25, 'b', 0, WHITE, q.Name);
+          T(386, yy, 146, 44, 21, 'r', 2, SOFT, LeftText(i, en));
+          Inc(n);
+        end;
+    Result := n > 0;
+    if not Result then
+      Exit;
+    T(28, 20, 504, 44, 30, 'b', 0, WHITE, IfThen(en, 'Upcoming birthdays', 'Sinh nhật sắp tới'));   {noi18n}
+    ch := 72 + n * 50 + 18;
+  end;
+
+  function Rooms: Boolean;
+  var
+    q: TBooking;
+    n, yy: Integer;
+    on: Boolean;
+    sub: string;
+  begin
+    if Trim(J.Get('rooms', '')) = '' then
+      Exit(False);
+    T(28, 20, 504, 44, 30, 'b', 0, WHITE, IfThen(en, 'Meeting rooms', 'Lịch phòng họp'));   {noi18n}
+    n := 0;
+    for q in ParseRooms(J.Get('rooms', ''), today, dow) do
+      if (q.B > Minute) and (n < 4) then
+      begin
+        yy := 74 + n * 66;
+        on := q.A <= Minute;
+        T(28, yy, 150, 34, 28, 'h', 0, IfThen(on, acc, WHITE), Format('%.2d:%.2d', [q.A div 60, q.A mod 60]));
+        T(28, yy + 32, 150, 26, 20, 'r', 0, SOFT, Format('– %.2d:%.2d', [q.B div 60, q.B mod 60]));   {noi18n}
+        T(136, yy, 396, 34, 26, 'b', 0, WHITE, IfThen(q.Topic = '', q.Room, q.Topic));
+        sub := IfThen(q.Topic = '', '', q.Room);
+        if on then
+          sub := sub + IfThen(sub = '', '', ' · ') + IfThen(en, 'in progress', 'đang họp');   {noi18n}
+        T(136, yy + 32, 396, 26, 20, 'r', 0, IfThen(on, acc, SOFT), sub);
+        Inc(n);
+      end;
+    if n = 0 then
+      T(28, 72, 504, 40, 26, 'r', 0, SOFT, IfThen(en, 'No more meetings today', 'Hôm nay không còn lịch họp'));   {noi18n}
+    ch := IfThen(n = 0, 130, 74 + n * 66 + 12);
+    Result := True;
+  end;
+
+  function BankCard: Boolean;
+  var
+    code, nm: string;
+    i: Integer;
+  begin
+    code := TvBankCode(J.Get('bank', ''), J.Get('bankAcc', ''), J.Get('bankSum', ''), J.Get('bankNote', ''));
+    if code = '' then
+      Exit(False);
+    nm := '';
+    for i := 0 to High(TV_BANKS) do
+      if TV_BANKS[i].Bin = J.Get('bank', '') then
+        nm := TV_BANKS[i].Name;
+    R(28, 24, 202, 202, 14, WHITE);
+    Add('q', 40, 36, 178, 178, 0, 'r', 0, 0, $FF000000, code);
+    T(254, 24, 278, 34, 22, 'b', 0, acc, IfThen(en, 'SCAN TO PAY', 'QUÉT ĐỂ CHUYỂN KHOẢN'));   {noi18n}
+    T(254, 58, 278, 44, 32, 'h', 0, WHITE, nm);
+    T(254, 102, 278, 38, 27, 'b', 0, WHITE, J.Get('bankAcc', ''));
+    T(254, 140, 278, 54, 21, 'r', 0, SOFT, J.Get('bankName', ''), 2);
+    nm := IfThen(en, ' VND', ' đ');   {noi18n}
+    if J.Get('bankSum', '') <> '' then
+      T(254, 194, 278, 36, 27, 'h', 0, acc, GroupText(J.Get('bankSum', ''), en) + nm);
+    ch := 250;
+    Result := True;
+  end;
+
+  function Rates: Boolean;
+  var
+    a, nm, v, part: string;
+    l, parts: TStringArray;
+    i, k, yy: Integer;
+    auto: Boolean;
+    fx: TJSONData;
+  begin
+    l := Lines(J.Get('rates', ''));
+    if Length(l) > 6 then
+      SetLength(l, 6);
+    if Length(l) = 0 then
+      Exit(False);
+    T(28, 20, 504, 44, 30, 'b', 0, WHITE, IfThen(en, 'Rates', 'Tỷ giá, giá vàng'));   {noi18n}
+    fx := nil;
+    if X <> nil then
+      fx := X.Find('fx');
+    auto := False;
+    for i := 0 to High(l) do
+    begin
+      a := l[i];
+      k := FirstOf(a, ['|', #9]);
+      yy := 72 + i * 50;
+      nm := a;
+      v := '';
+      if k > 0 then
+      begin
+        nm := Trim(Copy(a, 1, k - 1));
+        parts := Copy(a, k + 1, MaxInt).Split(['|', #9]);
+        for k := 0 to High(parts) do
+        begin
+          part := Trim(parts[k]);
+          v := v + IfThen(k = 0, '', ' – ') + part;   {noi18n}
+        end;
+      end
+      else if (Length(a) = 3) and (FirstOf(a, [#0..#255] - ['A'..'Z']) = 0) then
+      begin
+        auto := True;
+        nm := '1 ' + a;
+        if a = 'XAU' then
+          nm := IfThen(en, 'World gold / tael', 'Vàng thế giới / lượng');   {noi18n}
+        v := '–';   {noi18n}
+        if (fx is TJSONObject) and (TJSONObject(fx).Find(a) <> nil) then
+          v := MoneyText(TJSONObject(fx).Floats[a], en);
+      end;
+      T(28, yy, 290, 46, 25, 'b', 0, WHITE, nm);
+      T(320, yy, 212, 46, 28, 'h', 2, acc, v);
+    end;
+    ch := 72 + Length(l) * 50 + 16;
+    if auto then
+    begin
+      T(28, ch - 8, 504, 30, 19, 'r', 0, DIM, IfThen(en, 'For reference', 'Giá tham khảo') + IfThen(XStr('fxDate') = '', '', ' · ' + XStr('fxDate')));   {noi18n}
+      ch := ch + 32;
+    end;
+    Result := True;
+  end;
+
+  function Timer: Boolean;
+  var
+    n, a: Integer;
+    v: string;
+    c: LongWord;
+  begin
+    if (X = nil) or (X.Find('timer') = nil) then
+      Exit(False);
+    n := X.Integers['timer'];
+    a := Abs(n);
+    v := IfThen(n < 0, '+', '');
+    if a >= 3600 then
+      v := v + IntToStr(a div 3600) + ':';
+    v := v + Format('%.2d:%.2d', [a div 60 mod 60, a mod 60]);
+    c := WHITE;
+    if n <= 0 then
+      c := RED
+    else if n <= 60 then
+      c := AMBER;
+    T(28, 22, 504, 38, 26, 'b', 0, acc, IfThen(XStr('timerName') <> '', XStr('timerName'), IfThen(en, 'TIMER', 'ĐẾM GIỜ')));   {noi18n}
+    T(28, 60, 504, 112, 96, 'h', 0, c, v);
+    ch := 188;
+    if n <= 0 then
+    begin
+      T(28, 168, 504, 34, 24, 'b', 0, RED, IfThen(en, 'Time is up', 'Đã hết giờ'));   {noi18n}
+      ch := 218;
+    end;
+    Result := True;
+  end;
+
+  function Score: Boolean;
+  begin
+    if (X = nil) or (X.Find('a') = nil) then
+      Exit(False);
+    T(28, 22, 236, 40, 28, 'b', 1, WHITE, IfThen(XStr('teamA') <> '', XStr('teamA'), IfThen(en, 'Team A', 'Đội A')));   {noi18n}
+    T(296, 22, 236, 40, 28, 'b', 1, WHITE, IfThen(XStr('teamB') <> '', XStr('teamB'), IfThen(en, 'Team B', 'Đội B')));   {noi18n}
+    T(28, 64, 220, 120, 104, 'h', 1, acc, IntToStr(X.Integers['a']));
+    T(248, 64, 64, 120, 60, 'h', 1, DIM, '–');   {noi18n}
+    T(312, 64, 220, 120, 104, 'h', 1, acc, IntToStr(X.Integers['b']));
+    ch := 204;
+    Result := True;
+  end;
+
+  function Guest: Boolean;
+  begin
+    if XStr('guest') = '' then
+      Exit(False);
+    R(28, 24, 162, 162, 14, WHITE);
+    Add('q', 40, 36, 138, 138, 0, 'r', 0, 0, $FF000000, XStr('guest'));
+    T(214, 24, 318, 34, 24, 'b', 0, acc, IfThen(en, 'SEND YOUR WISHES', 'GỬI LỜI CHÚC'));   {noi18n}
+    T(214, 62, 318, 80, 30, 'h', 0, WHITE, IfThen(en, 'Your words and photos on this TV', 'Lời chúc, ảnh của bạn hiện lên TV'), 2);   {noi18n}
+    T(214, 146, 318, 40, 20, 'r', 0, SOFT, IfThen(en, 'Same Wi-Fi, then scan', 'Vào cùng Wi-Fi rồi quét mã'));   {noi18n}
+    ch := 210;
+    Result := True;
+  end;
+
+  function Queue: Boolean;
+  begin
+    if XStr('queue') = '' then
+      Exit(False);
+    T(28, 22, 504, 38, 26, 'b', 0, acc, IfThen(en, 'NOW SERVING', 'ĐANG MỜI SỐ'));   {noi18n}
+    T(28, 60, 300, 112, 96, 'h', 0, WHITE, XStr('queue'));
+    if XStr('counter') <> '' then
+    begin
+      T(332, 70, 200, 34, 24, 'r', 1, SOFT, IfThen(en, 'Counter', 'Quầy'));   {noi18n}
+      T(332, 104, 200, 64, 54, 'h', 1, acc, XStr('counter'));
+    end;
+    ch := 188;
+    Result := True;
+  end;
+
   function Fill(const Id: string): Boolean;
   begin
     Result := True;
@@ -661,6 +1367,20 @@ var
       'quote': Result := Quote;
       'world': Result := World;
       'wifi': Result := Wifi;
+      'birthday': Result := Birthday;
+      'rooms': Result := Rooms;
+      'bank': Result := BankCard;
+      'rates': Result := Rates;
+      'timer': Result := Timer;
+      'score': Result := Score;
+      'guest': Result := Guest;
+      'queue': Result := Queue;
+      'video':
+        begin
+          Add('v', 0, 0, TV_COL, 315, 18, 'r', 0, 0, $FF000000, J.Get('wvSrc', 'file'));
+          T(28, 130, 504, 56, 32, 'b', 1, DIM, IfThen(J.Get('wvSrc', '') = 'youtube', 'YouTube', 'Video'));
+          ch := 315;
+        end;
     else
       Result := False;
     end;
@@ -669,8 +1389,11 @@ var
 var
   xs, ys: array[0..2] of Integer;
   ids: TStringArray;
-  board: Boolean;
-  bottom, top, cols, i, k, first, dy: Integer;
+  free: TTvOps;                // widget tự đặt chỗ: không theo cột, vẽ sau cùng
+  box: TJSONObject;
+  x0, y0: Integer;
+  board, menu: Boolean;
+  bottom, limit, top, cols, i, k, first, dy: Integer;
   id: string;
 begin
   Result := nil;
@@ -688,18 +1411,29 @@ begin
   en := J.Get('lang', '') = 'en';
   showLunar := J.Get('lunar', True);
   board := J.Get('layout', '') = 'board';
+  menu := J.Get('layout', '') = 'menu';
   bottom := 1020;
-  if board then
+  if board or menu then
     for i := 0 to J.Arrays['notices'].Count - 1 do
       if Trim(J.Arrays['notices'].Objects[i].Get('text', '')) <> '' then
         bottom := 890;
+  if menu then
+  begin
+    k := 0;
+    if X <> nil then
+      k := X.Get('tick', 0);
+    Exit(MenuBuild(J, bottom - 10, k));
+  end;
   top := IfThen(board, 250, 64);
   cols := IfThen(board, 3, 1);
+  // một cột: hơi thiếu chỗ thì thu nhỏ cả cột, tới MIN_PCT mới bỏ bớt widget
+  limit := IfThen(board, bottom, top + (bottom - top) * 100 div MIN_PCT);
   for i := 0 to 2 do
   begin
-    xs[i] := IfThen(board, 96 + i * (TV_COL + GAP), 1920 - 96 - TV_COL);
+    xs[i] := IfThen(board, 96 + i * (TV_COL + GAP), IfThen(J.Get('layout', '') = 'right', 96, 1920 - 96 - TV_COL));
     ys[i] := top;
   end;
+  free := nil;
   ids := nil;
   if J.Get('weather', False) then
     ids := TStringArray.Create('weather');
@@ -711,15 +1445,37 @@ begin
   for id in ids do
   begin
     first := Length(ops);
-    Add('r', 0, 0, TV_COL, 0, 18, 'r', 0, 0, CARD, '');
+    Add('r', 0, 0, TV_COL, 0, 18, 'r', 0, 0, CARD, id);
     ch := 0;
     if not Fill(id) then
     begin
       SetLength(ops, first);
       Continue;
     end;
+    box := nil;
+    for i := 0 to J.Arrays['boxes'].Count - 1 do
+      if J.Arrays['boxes'].Objects[i].Strings['id'] = id then
+        box := J.Arrays['boxes'].Objects[i];
+    if box <> nil then
+    begin
+      k := box.Integers['s'];
+      ops[first].H := ch;
+      x0 := Max(0, Min(box.Integers['x'], 1920 - TV_COL * k div 100));
+      y0 := Max(0, Min(box.Integers['y'], 1080 - ch * k div 100));
+      for i := first to High(ops) do
+      begin
+        ops[i].X := x0 + ops[i].X * k div 100;
+        ops[i].Y := y0 + ops[i].Y * k div 100;
+        ops[i].W := ops[i].W * k div 100;
+        ops[i].H := ops[i].H * k div 100;
+        ops[i].Size := ops[i].Size * k div 100;
+        Insert(ops[i], free, Length(free));
+      end;
+      SetLength(ops, first);
+      Continue;
+    end;
     k := 0;
-    while (k < cols) and (ys[k] + ch > bottom) do
+    while (k < cols) and (ys[k] + ch > limit) do
       Inc(k);
     if k = cols then
     begin
@@ -735,13 +1491,27 @@ begin
     end;
     ys[k] := ys[k] + ch + GAP;
   end;
-  if (J.Get('layout', '') = 'center') and (ys[0] > top) then
+  if not board and (ys[0] - GAP - top > bottom - top) then
+  begin
+    k := (bottom - top) * 100 div (ys[0] - GAP - top);
+    // giữ mép sát lề màn hình
+    dy := xs[0] + IfThen(J.Get('layout', '') = 'right', 0, TV_COL);
+    for i := 0 to High(ops) do
+    begin
+      ops[i].X := dy - (dy - ops[i].X) * k div 100;
+      ops[i].Y := top + (ops[i].Y - top) * k div 100;
+      ops[i].W := ops[i].W * k div 100;
+      ops[i].H := ops[i].H * k div 100;
+      ops[i].Size := ops[i].Size * k div 100;
+    end;
+  end
+  else if ((J.Get('layout', '') = 'center') or (J.Get('layout', '') = 'clock')) and (ys[0] > top) then
   begin
     dy := (bottom - ys[0] + GAP) div 2;
     for i := 0 to High(ops) do
       ops[i].Y := ops[i].Y + dy;
   end;
-  Result := ops;
+  Result := Concat(ops, free);
 end;
 
 function TvOpText(const O: TTvOp): string;
@@ -751,11 +1521,12 @@ end;
 
 function TvPresets: TTvPresets;
 
-  procedure P(const AName, ALayout, AWidgets: string; ALunar: Boolean; ATicker: Boolean = False);
+  procedure P(const AId, AName, ALayout, AWidgets: string; ALunar: Boolean; ATicker: Boolean = False);
   begin
     SetLength(Result, Length(Result) + 1);
     with Result[High(Result)] do
     begin
+      Id := AId;
       Name := AName;
       Layout := ALayout;
       Widgets := AWidgets;
@@ -768,14 +1539,18 @@ function TvPresets: TTvPresets;
 
 begin
   Result := nil;
-  P(_('Tối giản'), 'corner', '', False);
-  P(_('Lễ tân'), 'center', 'welcome week wifi', True);
-  P(_('Phòng họp'), 'corner', 'welcome week countdown wifi', False);
-  P(_('Văn phòng'), 'board', 'month almanac countdown upcoming welcome', True);
-  P(_('Cửa hàng'), 'center', 'welcome countdown wifi', False, True);
-  P(_('Gia đình'), 'corner', 'month upcoming quote', True);
-  P(_('Lịch vạn niên'), 'corner', 'almanac month', True);
-  P(_('Di chuyển (TV OLED)'), 'float', '', True);
+  P('simple', _('Tối giản'), 'corner', '', False);
+  P('reception', _('Lễ tân'), 'center', 'welcome week wifi', True);
+  P('meeting', _('Phòng họp'), 'corner', 'welcome week countdown wifi', False);
+  P('office', _('Văn phòng'), 'board', 'month almanac countdown upcoming welcome', True);
+  P('shop', _('Cửa hàng'), 'center', 'welcome countdown wifi', False, True);
+  P('family', _('Gia đình'), 'corner', 'month upcoming quote', True);
+  P('hotel', _('Khách sạn'), 'corner', 'welcome world wifi', False);
+  P('cafe', _('Quán cà phê'), 'center', 'quote wifi', False, True);
+  P('class', _('Lớp học'), 'board', 'week countdown upcoming quote', False);
+  P('world', _('Giờ thế giới'), 'board', 'world month week quote', False);
+  P('almanac', _('Lịch vạn niên'), 'corner', 'almanac month', True);
+  P('oled', _('Di chuyển (TV OLED)'), 'float', '', True);
 end;
 
 function TvWidgetName(const Id: string): string;
@@ -791,6 +1566,15 @@ begin
     'quote': Result := _('Trích dẫn');
     'world': Result := _('Giờ thế giới');
     'wifi': Result := _('QR kết nối Wi-Fi');
+    'birthday': Result := _('Sinh nhật nhân viên');
+    'rooms': Result := _('Lịch phòng họp');
+    'bank': Result := _('QR chuyển khoản');
+    'rates': Result := _('Tỷ giá, giá vàng');
+    'timer': Result := _('Đếm giờ');
+    'score': Result := _('Bảng tỉ số');
+    'guest': Result := _('QR gửi lời chúc');
+    'queue': Result := _('Số đang gọi');
+    'video': Result := _('Video');
   else
     Result := Id;
   end;

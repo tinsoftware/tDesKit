@@ -67,6 +67,11 @@ type
     procedure CancelAll;
     function Snapshot: TXferItems;
     property RecvDir: string read FRecvDir write FRecvDir;
+    { máy điều khiển: chỉ nhận tệp mình đã yêu cầu – OFFER không có "dir" chỉ được nhận khi còn lượt (máy kia bản cũ) }
+    procedure AddPlainBudget(N: Integer);
+  public
+    StrictDir: Boolean;
+    PlainBudget: Integer;
     { thư mục đích theo "dir" của OFFER: AnyDir (máy được điều khiển, giới hạn Root) hoặc AllowDir (máy điều khiển tự đăng ký) }
     procedure SetAnyDir(const ARoot: string);
     procedure AllowDir(const Dir: string);
@@ -104,8 +109,9 @@ function DirListJson(const Path, Root: string): string;
 function XferU32(V: LongWord): string;
 function XferGetU32(const S: string; P: Integer): LongWord;
 { thao tác trên thư mục (cửa sổ Tệp): Op = mkdir (Path = thư mục cha, NewName = tên mới) · ren (Path = mục, NewName) · del (Path = tệp /
-  thư mục, xoá cả cây). Root <> '' = chỉ trong Root. Không đụng gốc ổ đĩa / gốc Root. Trash = True: Windows đưa vào Thùng rác (khôi phục
-  được) – dịch vụ (LocalSystem) xoá hẳn. Err đã dịch }
+  thư mục cả cây). Root <> '' = chỉ trong Root. Không đụng gốc ổ đĩa / gốc Root. **Xoá chỉ do người dùng máy này** (cửa sổ Tệp, cột Máy
+  này – máy được điều khiển từ chối M_FILE_OP "del"). Trash = True: đưa vào Thùng rác (Windows: SHFileOperation; Linux: chuẩn freedesktop
+  ~/.local/share/Trash) – không vào được Thùng rác thì KHÔNG xoá (không lặng lẽ xoá hẳn). Err đã dịch }
 function XferFileOp(const Op, Path, NewName, Root: string; Trash: Boolean; out Err: string; out Trashed: Boolean): Boolean;
 
 implementation
@@ -115,6 +121,15 @@ uses
   StrUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
 
 function InRoot(const Path, Root: string): Boolean; forward;
+
+{$IFNDEF WINDOWS}
+function FileIsSymlink(const P: string): Boolean;
+var
+  t: RawByteString;
+begin
+  Result := FileGetSymLinkTarget(RawByteString(P), t);
+end;
+{$ENDIF}
 
 function IsTopLevel(const P: string): Boolean;
 var
@@ -149,6 +164,62 @@ begin
   end;
   Result := RemoveDir(D) and Result;
 end;
+
+{$IFNDEF WINDOWS}
+function UrlPath(const P: string): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to Length(P) do
+    if P[i] in ['A'..'Z', 'a'..'z', '0'..'9', '/', '-', '_', '.', '~'] then
+      Result := Result + P[i]
+    else
+      Result := Result + '%' + IntToHex(Ord(P[i]), 2);
+end;
+
+{ Thùng rác chuẩn freedesktop (Nautilus, Dolphin… khôi phục được): ~/.local/share/Trash/files + info/<tên>.trashinfo; chỉ đổi chỗ
+  trong cùng ổ đĩa (khác ổ → False, không xoá) }
+function ToRecycleBin(const P: string): Boolean;
+var
+  base, nm, dst, info: string;
+  n: Integer;
+  sl: TStringList;
+begin
+  Result := False;
+  base := IncludeTrailingPathDelimiter(EnvUtf8('XDG_DATA_HOME'));
+  if base = PathDelim then
+    base := IncludeTrailingPathDelimiter(EnvUtf8('HOME')) + '.local/share/';
+  base := base + 'Trash/';
+  if not ForceDirectories(base + 'files') or not ForceDirectories(base + 'info') then
+    Exit;
+  nm := ExtractFileName(ExcludeTrailingPathDelimiter(P));
+  dst := nm;
+  n := 1;
+  while FileExists(base + 'files/' + dst) or DirectoryExists(base + 'files/' + dst) or FileExists(base + 'info/' + dst + '.trashinfo') do
+  begin
+    Inc(n);
+    dst := nm + '.' + IntToStr(n);
+  end;
+  info := base + 'info/' + dst + '.trashinfo';
+  sl := TStringList.Create;
+  try
+    sl.Add('[Trash Info]');   {noi18n}
+    sl.Add('Path=' + UrlPath(ExpandFileName(ExcludeTrailingPathDelimiter(P))));   {noi18n}
+    sl.Add('DeletionDate=' + FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now));   {noi18n}
+    try
+      sl.SaveToFile(info);
+    except
+      Exit;
+    end;
+  finally
+    sl.Free;
+  end;
+  Result := RenameFile(ExcludeTrailingPathDelimiter(P), base + 'files/' + dst);
+  if not Result then
+    SysUtils.DeleteFile(info);
+end;
+{$ENDIF}
 
 {$IFDEF WINDOWS}
 function ToRecycleBin(const P: string): Boolean;
@@ -233,13 +304,15 @@ begin
         Err := _('Không thấy tệp / thư mục.');
         Exit;
       end;
-      {$IFDEF WINDOWS}
-      if Trash and ToRecycleBin(p) then
+      if Trash then
       begin
-        Trashed := True;
-        Exit(True);
+        // chỉ vào Thùng rác; không được (ổ mạng, USB, khác ổ đĩa…) thì báo lỗi, KHÔNG xoá hẳn
+        Result := ToRecycleBin(p);
+        Trashed := Result;
+        if not Result then
+          Err := _('Không đưa vào Thùng rác được (ổ mạng, USB hoặc khác ổ đĩa) – chưa xoá gì. Xoá bằng trình quản lý tệp của máy nếu chắc chắn.');
+        Exit;
       end;
-      {$ENDIF}
       if DirectoryExists(p) and not FileExists(p) then
         Result := DelTree(p)
       else
@@ -327,9 +400,16 @@ begin
   until (not FileExists(Result) and not FileExists(Result + '.part')) or (n > 9999);
 end;
 
+{ Path nằm trong Root (so theo chữ) VÀ không cấp nào từ Root trở xuống là junction / symlink: chế độ dịch vụ chạy LocalSystem, một junction
+  trong C:\Users\Public (người dùng thường tạo được) trỏ ra C:\ sẽ vượt giới hạn nếu chỉ so chữ. Cấp chưa có (tệp / thư mục sắp tạo) bỏ qua. }
 function InRoot(const Path, Root: string): Boolean;
 var
-  p, r: string;
+  p, r, cur: string;
+  parts: TStringArray;
+  i: Integer;
+  {$IFDEF WINDOWS}
+  a: DWORD;
+  {$ENDIF}
 begin
   if Root = '' then
     Exit(True);
@@ -340,6 +420,26 @@ begin
   {$ELSE}
   Result := Pos(r, p) = 1;
   {$ENDIF}
+  if not Result then
+    Exit;
+  parts := Copy(p, Length(r) + 1, MaxInt).Split([PathDelim]);
+  cur := ExcludeTrailingPathDelimiter(r);
+  for i := 0 to High(parts) do
+  begin
+    if parts[i] = '' then
+      Continue;
+    if (parts[i] = '.') or (parts[i] = '..') then
+      Exit(False);
+    cur := cur + PathDelim + parts[i];
+    {$IFDEF WINDOWS}
+    a := GetFileAttributesW(PWideChar(UnicodeString(cur)));
+    if (a <> DWORD($FFFFFFFF)) and ((a and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+      Exit(False);
+    {$ELSE}
+    if FileIsSymlink(cur) then
+      Exit(False);
+    {$ENDIF}
+  end;
 end;
 
 function DirListJson(const Path, Root: string): string;
@@ -494,6 +594,13 @@ begin
     Walk(p, ExtractFileName(p), 0)
   else if FileExists(p) then
     Add(p, '');
+end;
+
+procedure TXferBook.AddPlainBudget(N: Integer);
+begin
+  FLock.Enter;
+  Inc(PlainBudget, N);
+  FLock.Leave;
 end;
 
 procedure TXferBook.SetAnyDir(const ARoot: string);
@@ -655,6 +762,20 @@ begin
   begin
     Err := _('Tệp quá lớn.');
     Exit;
+  end;
+  if StrictDir and (dir = '') then
+  begin
+    FLock.Enter;
+    try
+      if PlainBudget > 0 then
+        Dec(PlainBudget)
+      else
+        Err := _('Không nhận tệp máy kia tự gửi sang (chưa yêu cầu lấy về).');
+    finally
+      FLock.Leave;
+    end;
+    if Err <> '' then
+      Exit;
   end;
   nm := SafeFileNameOf(nm);
   tgt := TargetDir(dir, rel, Err);

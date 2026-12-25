@@ -1,0 +1,21 @@
+# Đưa app Android TV mới nhất (kho tTVKit) sang kho công khai tinsoftware/tDesKit-releases, thẻ "tv" – scripts/tv-release.sh.
+# Chạy tay sau khi phát hành tTVKit; mỗi ngày tự kiểm một lần, đã có bản đó thì không làm gì.
+name: tv-app
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 20 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: tv-app
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo '::error::Chưa có secret RELEASES_TOKEN'; exit 1; }
+          bash scripts/tv-release.sh

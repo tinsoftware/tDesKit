@@ -21,7 +21,9 @@ function FFplayExe: string;
 function FFmpegReady: Boolean;
 { tải ffmpeg / ffprobe / ffplay về ToolsDir (curl có sẵn trong Windows 10+ / macOS) }
 function InstallFFmpeg(Log: TToolLog; out Err: string): Boolean;
-
+{ ADB chính thức của Google (cài app lên TV): chỉ tải khi dùng tới, khoảng 8 MB, giữ lại đúng các tệp cần }
+function AdbExe: string;
+function InstallAdb(out Err: string): Boolean;
 
 implementation
 
@@ -35,6 +37,9 @@ begin
   d := GetEnvironmentVariable('TDK_FFMPEG_DIR');
   if (d <> '') and FileExists(IncludeTrailingPathDelimiter(d) + ExeName(Base)) then
     Exit(IncludeTrailingPathDelimiter(d) + ExeName(Base));
+  // chế độ dịch vụ (LocalSystem): không tìm ở nơi khác – thư mục người dùng / PATH có thể bị thay tệp
+  if GetEnvironmentVariable('TDK_FFMPEG_ONLY') = '1' then
+    Exit('');
   Result := FindTool(Base);
 end;
 
@@ -51,6 +56,13 @@ end;
 function FFplayExe: string;
 begin
   Result := ToolPath('ffplay');
+end;
+
+function AdbExe: string;
+begin
+  Result := GetEnvironmentVariable('TDK_ADB');
+  if (Result = '') or not FileExists(Result) then
+    Result := FindTool('adb');
 end;
 
 function FFmpegReady: Boolean;
@@ -147,6 +159,26 @@ begin
   RunCapture('xattr', ['-d', 'com.apple.quarantine', FN], o, 5000);
   {$ENDIF}
   {$ENDIF}
+end;
+
+function InstallAdb(out Err: string): Boolean;
+var
+  d: string;
+begin
+  Err := '';
+  if AdbExe <> '' then
+    Exit(True);
+  d := ToolsDir;
+  ForceDirectories(d);
+  Result := Fetch('https://dl.google.com/android/repository/platform-tools-latest-' +
+    {$IF defined(WINDOWS)}'windows'{$ELSEIF defined(DARWIN)}'darwin'{$ELSE}'linux'{$ENDIF} + '.zip', d + 'adb.zip', nil, Err);   {noi18n}
+  if not Result then
+    Exit;
+  UnzipPick(d + 'adb.zip', d, [ExeName('adb'){$IFDEF WINDOWS}, 'AdbWinApi.dll', 'AdbWinUsbApi.dll', 'libwinpthread-1.dll'{$ENDIF}]);
+  MakeExec(d + ExeName('adb'));
+  Result := AdbExe <> '';
+  if not Result then
+    Err := _('Không tìm thấy đủ file trong gói tải về.');
 end;
 
 function InstallFFmpeg(Log: TToolLog; out Err: string): Boolean;

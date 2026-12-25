@@ -35,12 +35,15 @@ type
     FDir: string;
     FJson: TJSONObject;
     FRev: Integer;
+    FView: Boolean;            // bản sao chỉ để vẽ – không ghi đĩa
     procedure Normalize;
     procedure WriteJson;
     procedure Changed;
     procedure Touch;
   public
     constructor Create(const ADir: string);
+    { bản sao trong bộ nhớ để vẽ hình thu nhỏ: dùng chung logo, ảnh với Src, sửa gì cũng không ghi ra đĩa }
+    constructor CreateView(Src: TTvProfile);
     destructor Destroy; override;
     procedure Clear;
     { đọc hồ sơ .zip – hỏng thì giữ nguyên bản đang có, trả về lý do }
@@ -55,6 +58,13 @@ type
     procedure SetNum(const K: string; V: Double);
     procedure SetBool(const K: string; V: Boolean);
     function NoticeCount: Integer;
+    { lịch phát: mỗi dòng có show (occ: / pre: / lay:), from, to, days, d1, d2 }
+    function RuleCount: Integer;
+    function RuleStr(I: Integer; const K: string): string;
+    procedure SetRule(I: Integer; const K, V: string);
+    procedure AddRule(const AShow: string);
+    procedure DelRule(I: Integer);
+    procedure MoveRule(I, Dir: Integer);
     function Notice(I: Integer): TJSONObject;
     procedure NoticeAdd(const AText: string);
     procedure NoticeDelete(I: Integer);
@@ -67,6 +77,17 @@ type
     procedure MarkSaved;
     function LogoFile: string;
     function HasLogo: Boolean;
+    { nhạc nền: tệp nhạc của người dùng, TV phát lần lượt rồi lặp lại }
+    function MusicDir: string;
+    function Songs: TStringArray;
+    function AddSong(const Src: string; out Err: string): Boolean;
+    procedure DeleteSong(const Name: string);
+    { mẫu dịp lễ; Id rỗng = bỏ mẫu, về đúng màn hình trước khi dùng mẫu }
+    procedure SetOccasion(const Id: string);
+    { mã video YouTube đang dùng cho bố cục video; '' = phát tệp }
+    function YoutubeId: string;
+    { ảnh / video làm nền đúng như TV chọn }
+    function BackFiles: TStringArray;
     function MediaFiles: TStringArray;        // tên tệp, theo thứ tự TV sẽ chiếu
     { thêm ảnh / video: ảnh quá 4K thì thu lại, xoay đúng chiều. Chạy được trong luồng nền. }
     function AddMedia(const Src: string; out Err: string): Boolean;
@@ -78,6 +99,16 @@ type
     { widget đang bật, theo thứ tự hiện }
     function HasWidget(const Id: string): Boolean;
     procedure SetWidget(const Id: string; V: Boolean);
+    function WidgetIds: TStringArray;           // theo thứ tự hiện
+    procedure MoveWidget(I, Delta: Integer);
+    { widget tự đặt chỗ: góc trái trên theo khung 1920 × 1080, cỡ theo % }
+    function HasBox(const Id: string): Boolean;
+    function BoxCount: Integer;
+    procedure SetBox(const Id: string; X, Y, Pct: Integer);
+    { chỗ tự đặt của một ô; nil = để tự động }
+    function Box(const Id: string): TJSONObject;
+    procedure DelBox(const Id: string);         // '' = tất cả
+    function WidgetVideo: Boolean;              // widget Video đang hiện
     procedure ApplyPreset(I: Integer);
     { app hiện trên TV, theo thứ tự chọn (tên gói Android) }
     function Apps: TStringArray;
@@ -86,8 +117,8 @@ type
     procedure ApplyTheme(I: Integer);
     function ThemeIndex: Integer;
     function SoftColor: LongWord;
-    { hồ sơ dùng phông, đồng hồ, hình nền… mà app TV trước bản TV_DECOR_VER chưa vẽ được }
-    function NeedsDecor: Boolean;
+    { bản app TV thấp nhất hiện đủ các tùy chỉnh đang dùng; '' = bản nào cũng được }
+    function NeedVer: string;
     { bố cục mẫu đang khớp; -1 = tự chỉnh }
     function PresetIndex: Integer;
     property Json: TJSONObject read FJson;    // chỉ đọc
@@ -101,20 +132,25 @@ type
   private
     FBase, FPin, FToken: string;
     FFromStore: Boolean;       // FToken lấy từ khóa ghép đã lưu
-    FStop: Boolean;
+    FStop, FMoved: Boolean;
+    FMovedTo: string;
     FSent, FTotal: Int64;
+    function Stopped: Boolean;
     function Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
     function PairKey: string;
     procedure DropToken;
     function EnsureLogin(out Err: string): Boolean;
+    function Relocate: Boolean;
     function Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
-    function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
   public
     { Addr: IP, IP:cổng hoặc cả link trong mã QR (http://…:8765/#123456). False nếu sai dạng. }
     function SetTarget(const Addr, Pin: string; out Err: string): Boolean;
     function Send(const ZipFile: string; out Err: string): Boolean;
     function Fetch(const ZipFile: string; out Err: string): Boolean;
     function ShowPreview(out Err: string): Boolean;
+    { hỏi / ra lệnh cho phần sự kiện trên TV; Code = 404: app TV bản cũ }
+    function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
+    function Photo(Id: Integer; Resp: TStream; out Err: string): Boolean;
     { bảo TV vào xem trình chiếu của máy này. Host rỗng = TV nối ngược về địa chỉ nó thấy máy này gọi tới. Mã tham gia được
       mã hóa bằng khóa công khai của TV. Chờ tới khi TV lên hình; False nếu TV báo lỗi. }
     function CastShare(const Host: string; Port: Integer; const Code, Fp: string; out Err: string): Boolean;
@@ -130,11 +166,12 @@ type
     procedure Cancel;
     function Percent: Integer;
     property Base: string read FBase;
+    property MovedTo: string read FMovedTo;   // địa chỉ mới của TV vừa tìm lại được; '' = không đổi
   end;
 
 const
   TV_PORT = 8765;
-  TV_DECOR_VER = '0.5.0';
+  TV_SONG_EXT = '.mp3 .m4a .aac .ogg .opus .flac .wav';
   TV_IMG_EXT = '.jpg .jpeg .png .webp';
   TV_CAN: array[0..9] of string = ('Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý');   {noi18n}
   TV_CHI: array[0..11] of string = ('Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi');   {noi18n}
@@ -142,7 +179,8 @@ const
 
 function TvMediaKind(const FN: string): Char;      // 'i' ảnh, 'v' video, #0 không nhận
 { tên tệp an toàn, cùng quy tắc với tTVKit; '' nếu không phải ảnh / video }
-function TvSafeName(const FN: string): string;
+function TvIsSong(const FN: string): Boolean;
+function TvSafeName(const FN: string; Song: Boolean = False): string;
 function HexRgb(const Hex: string; Def: LongWord): LongWord;
 
 function RasterNew(W, H: Integer): TRaster;
@@ -152,6 +190,8 @@ function RasterScale(const R: TRaster; W, H: Integer): TRaster;
 { phủ kín W × H, cắt phần thừa ở giữa }
 function RasterCover(const R: TRaster; W, H: Integer): TRaster;
 procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
+{ logo: nền trắng phía sau, bo góc (% cạnh ngắn), làm mờ (%) – khớp Ui.logo của app TV }
+function RasterLogo(const R: TRaster; Round_, Fade: Integer; Plate: Boolean): TRaster;
 procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
 { tô đa giác khử răng cưa, chẵn lẻ khi có nhiều đường; tọa độ nhân K rồi cộng OX, OY }
 procedure RasterPoly(var D: TRaster; const P: array of TTvPts; OX, OY, K: Double; Argb: LongWord);
@@ -180,15 +220,19 @@ function LoadTvAddr: string;
 procedure SaveTvAddr(const Addr: string; const Name: string = '');
 { các TV đã dùng, mới nhất trước: mỗi dòng "địa chỉ<Tab>tên TV" }
 procedure LoadTvList(L: TStrings);
+{ địa chỉ IP các TV đã nhớ }
+function SavedTvIps: TStringArray;
 procedure ForgetTv(const Addr: string);
+{ lưu khóa ghép lấy qua ADB lúc cài app }
+procedure SaveTvPair(const Addr, Token: string);
 { '' nếu mọi phép thử đúng. Golden: tệp kết quả mẫu của widget (tests/tv-widgets.txt), '' = bỏ qua }
-function TvSelfTest(const Golden: string = ''; const Decor: string = ''): string;
+function TvSelfTest(const Golden: string = ''; const Decor: string = ''; const Occ: string = ''): string;
 
 implementation
 
 uses
   StrUtils, DateUtils, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
-  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto, tdk_tvwidget;
+  tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto, tdk_tvwidget, tdk_tvoccasion, tdk_tvfind;
 
 const
   MAX_W = 3840;
@@ -213,7 +257,12 @@ begin
     Result := #0;
 end;
 
-function TvSafeName(const FN: string): string;
+function TvIsSong(const FN: string): Boolean;
+begin
+  Result := InExt(FN, TV_SONG_EXT);
+end;
+
+function TvSafeName(const FN: string; Song: Boolean): string;
 var
   i, n: Integer;
   b, e: string;
@@ -239,7 +288,7 @@ begin
       Dec(n);
     b := Copy(b, 1, n) + e;
   end;
-  if (TvMediaKind(b) = #0) or (Trim(ChangeFileExt(b, '')) = '') then
+  if (Song and not TvIsSong(b)) or (not Song and (TvMediaKind(b) = #0)) or (Trim(ChangeFileExt(b, '')) = '') then
     b := '';
   Result := b;
 end;
@@ -602,6 +651,41 @@ begin
           c := (c and $FFFFFF) or LongWord(Round((c shr 24) * e)) shl 24;
       end;
       D.Px[(Y + j) * D.W + X + i] := Mix(D.Px[(Y + j) * D.W + X + i], c);
+    end;
+end;
+
+function RasterLogo(const R: TRaster; Round_, Fade: Integer; Plate: Boolean): TRaster;
+var
+  i, j, pad: Integer;
+  rad, dx, dy, e: Double;
+  c: LongWord;
+begin
+  Result := R;
+  if (R.W <= 0) or (Round_ = 0) and (Fade = 0) and not Plate then
+    Exit;
+  pad := 0;
+  if Plate then
+    pad := Round(Min(R.W, R.H) * 0.14);
+  Result := RasterNew(R.W + 2 * pad, R.H + 2 * pad);
+  if Plate then
+    RasterFill(Result, 0, 0, Result.W, Result.H, 0, $FFFFFFFF);
+  for j := 0 to R.H - 1 do
+    for i := 0 to R.W - 1 do
+      if Plate then
+        Result.Px[(j + pad) * Result.W + i + pad] := Mix($FFFFFFFF, R.Px[j * R.W + i])
+      else
+        Result.Px[j * R.W + i] := R.Px[j * R.W + i];
+  rad := Min(Result.W, Result.H) * Round_ / 100;
+  for j := 0 to Result.H - 1 do
+    for i := 0 to Result.W - 1 do
+    begin
+      e := 1;
+      dx := Max(0, Max(rad - i - 0.5, i + 0.5 - (Result.W - rad)));
+      dy := Max(0, Max(rad - j - 0.5, j + 0.5 - (Result.H - rad)));
+      if (dx > 0) and (dy > 0) then
+        e := EnsureRange(rad - Sqrt(dx * dx + dy * dy) + 0.5, 0, 1);
+      c := Result.Px[j * Result.W + i];
+      Result.Px[j * Result.W + i] := (c and $FFFFFF) or LongWord(Round((c shr 24) * e * (100 - Fade) / 100)) shl 24;
     end;
 end;
 
@@ -1186,6 +1270,7 @@ var
 begin
   FDir := IncludeTrailingPathDelimiter(ADir);
   ForceDirectories(MediaDir);
+  ForceDirectories(MusicDir);
   d := nil;
   if FileExists(FDir + 'config.json') then
   begin
@@ -1213,6 +1298,14 @@ begin
     MarkSaved;                 // lần đầu: chưa có gì để mất
 end;
 
+constructor TTvProfile.CreateView(Src: TTvProfile);
+begin
+  FView := True;
+  FDir := Src.FDir;
+  FRev := Src.FRev;
+  FJson := TJSONObject(Src.FJson.Clone);
+end;
+
 destructor TTvProfile.Destroy;
 begin
   FJson.Free;
@@ -1222,6 +1315,11 @@ end;
 function TTvProfile.MediaDir: string;
 begin
   Result := FDir + 'media' + PathDelim;
+end;
+
+function TTvProfile.MusicDir: string;
+begin
+  Result := FDir + 'music' + PathDelim;
 end;
 
 function TTvProfile.LogoFile: string;
@@ -1292,6 +1390,18 @@ procedure TTvProfile.Normalize;
       FJson.Booleans[K] := Def;
   end;
 
+  function Keep(const V: string; const Chars: TSysCharSet): string;
+  var
+    c: Char;
+  begin
+    Result := '';
+    for c in V do
+      if c in Chars then
+        Result := Result + c;
+  end;
+
+const
+  RULE_KEYS: array[0..5] of string = ('show', 'from', 'to', 'days', 'd1', 'd2');
 var
   a, b: TJSONArray;
   o, t: TJSONObject;
@@ -1302,8 +1412,20 @@ var
 begin
   PutS('company', '', 80);
   PutS('slogan', '', 160);
+  PutN('nameSize', 100, 50, 200, True);
+  PutB('nameOwn', False);
+  PutPick('nameFont', TV_FONTS);
+  PutHex('nameColor', '#FFFFFF');
+  PutN('sloganSize', 100, 50, 200, True);
+  PutB('sloganOwn', False);
+  PutPick('sloganFont', TV_FONTS);
+  PutHex('sloganColor', '#FFFFFF');
   PutHex('accent', '#3D9BFF');
-  PutPick('layout', ['corner', 'center', 'board', 'float']);
+  PutPick('layout', TV_LAYOUTS);
+  PutN('logoSize', 100, 50, 200, True);
+  PutN('logoRound', 0, 0, 50, True);
+  PutN('logoFade', 0, 0, 90, True);
+  PutB('logoPlate', False);
   PutPick('bgMode', ['gradient', 'media']);
   PutHex('color1', '#0F172A');
   PutHex('color2', '#1D4ED8');
@@ -1329,12 +1451,61 @@ begin
   PutS('welcome', '', 120);
   PutS('quotes', '', 3000);
   PutS('dates', '', 3000);
+  PutS('menuTitle', '', 80);
+  PutS('menu', '', 8000);
+  PutS('staff', '', 20000);
+  PutS('rooms', '', 5000);
+  PutS('rates', 'USD'#10'EUR'#10'XAU', 1000);   {noi18n}
+  PutS('bank', '', 6);
+  ok := False;
+  for k := 0 to High(TV_BANKS) do
+    ok := ok or (TV_BANKS[k].Bin = FJson.Strings['bank']);
+  if not ok then
+    FJson.Strings['bank'] := '';
+  PutS('bankAcc', '', 40);
+  FJson.Strings['bankAcc'] := Copy(Keep(FJson.Strings['bankAcc'], ['0'..'9', 'A'..'Z', 'a'..'z']), 1, 19);
+  PutS('bankName', '', 60);
+  PutS('bankNote', '', 50);
+  PutS('bankSum', '', 20);
+  s := Keep(FJson.Strings['bankSum'], ['0'..'9']);
+  while (s <> '') and (s[1] = '0') do
+    Delete(s, 1, 1);
+  FJson.Strings['bankSum'] := Copy(s, 1, 12);
+  PutB('autoOcc', False);
+  b := TJSONArray.Create;
+  d := FJson.Find('schedule');
+  if d is TJSONArray then
+    for i := 0 to Min(TJSONArray(d).Count, 40) - 1 do
+      if TJSONArray(d)[i] is TJSONObject then
+      begin
+        t := TJSONObject(TJSONArray(d)[i]);
+        o := TJSONObject.Create;
+        for s in RULE_KEYS do
+          o.Add(s, Copy(t.Get(s, ''), 1, 30));
+        if (o.Strings['days'] <> 'work') and (o.Strings['days'] <> 'weekend') then
+          o.Strings['days'] := 'all';
+        b.Add(o);
+      end;
+  FJson.Arrays['schedule'] := b;
   PutPick('font', TV_FONTS);
   PutHex('textColor', '#FFFFFF');
   PutHex('clockColor', '#FFFFFF');
   PutPick('clockStyle', TV_CLOCKS);
   PutB('clockSec', False);
   PutPick('bgStyle', TV_BACKS);
+  PutS('occasion', '', 20);
+  if TvOccasionIndex(FJson.Strings['occasion']) < 0 then
+    FJson.Strings['occasion'] := '';
+  PutS('greeting', '', 120);
+  PutS('greetSub', '', 160);
+  PutB('greetCount', False);
+  PutPick('effect', TV_EFFECTS);
+  PutB('music', False);
+  PutN('musicVol', 60, 0, 100, True);
+  PutPick('videoSrc', ['file', 'youtube']);
+  PutS('youtube', '', 300);
+  PutB('videoSound', False);
+  FJson.Delete('songs');         // chỉ ghi vào hồ sơ .zip lúc lưu
   d := FJson.Find('homeApps');
   if d is TJSONArray then
     for i := TJSONArray(d).Count - 1 downto 0 do
@@ -1363,6 +1534,26 @@ begin
           b.Add(s);
       end;
   FJson.Arrays['widgets'] := b;
+  b := TJSONArray.Create;
+  d := FJson.Find('boxes');
+  if d is TJSONArray then
+    for i := 0 to Min(TJSONArray(d).Count, 40) - 1 do
+      if TJSONArray(d)[i] is TJSONObject then
+      begin
+        t := TJSONObject(TJSONArray(d)[i]);
+        s := t.Get('id', '');
+        ok := (s = 'weather') or (s = 'qr') or (AnsiIndexStr(s, TV_WIDGETS) >= 0);
+        for k := 0 to b.Count - 1 do
+          ok := ok and (b.Objects[k].Strings['id'] <> s);
+        if ok then
+          b.Add(TJSONObject.Create(['id', s, 'x', EnsureRange(t.Get('x', 0), 0, 1919), 'y', EnsureRange(t.Get('y', 0), 0, 1079),
+            's', EnsureRange(t.Get('s', 100), 40, 250)]));
+      end;
+  FJson.Arrays['boxes'] := b;
+  PutPick('wvSrc', ['file', 'youtube']);
+  PutS('wvFile', '', 200);
+  PutS('wvLink', '', 300);
+  PutB('wvSound', False);
   PutS('wifiPass', '', 64);
   FJson.Delete('syncUrl');       // riêng từng TV, không nằm trong hồ sơ
   b := TJSONArray.Create;
@@ -1393,6 +1584,8 @@ var
   st: TFileStream;
   t: string;
 begin
+  if FView then
+    Exit;
   t := FJson.FormatJSON;
   st := TFileStream.Create(FDir + 'config.json', fmCreate);
   try
@@ -1405,6 +1598,8 @@ end;
 
 procedure TTvProfile.Touch;
 begin
+  if FView then
+    Exit;
   Inc(FRev);
   if FileExists(FDir + 'da-luu') then
     DeleteFile(FDir + 'da-luu');
@@ -1447,7 +1642,87 @@ begin
     if a.Strings[i] = Id then
       a.Delete(i);
   if V then
-    a.Add(Id);
+    a.Add(Id)
+  else if HasBox(Id) then
+    DelBox(Id);
+  Changed;
+end;
+
+function TTvProfile.BoxCount: Integer;
+begin
+  Result := FJson.Arrays['boxes'].Count;
+end;
+
+function TTvProfile.Box(const Id: string): TJSONObject;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to BoxCount - 1 do
+    if FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id then
+      Result := FJson.Arrays['boxes'].Objects[i];
+end;
+
+function TTvProfile.HasBox(const Id: string): Boolean;
+begin
+  Result := Box(Id) <> nil;
+end;
+
+procedure TTvProfile.DelBox(const Id: string);
+var
+  i: Integer;
+begin
+  for i := BoxCount - 1 downto 0 do
+    if (Id = '') or (FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id) then
+      FJson.Arrays['boxes'].Delete(i);
+  Changed;
+end;
+
+procedure TTvProfile.SetBox(const Id: string; X, Y, Pct: Integer);
+var
+  i: Integer;
+  o: TJSONObject;
+begin
+  o := nil;
+  for i := 0 to BoxCount - 1 do
+    if FJson.Arrays['boxes'].Objects[i].Strings['id'] = Id then
+      o := FJson.Arrays['boxes'].Objects[i];
+  if o = nil then
+  begin
+    o := TJSONObject.Create(['id', Id]);
+    FJson.Arrays['boxes'].Add(o);
+  end;
+  o.Integers['x'] := EnsureRange(X, 0, 1919);
+  o.Integers['y'] := EnsureRange(Y, 0, 1079);
+  o.Integers['s'] := EnsureRange(Pct, 40, 250);
+  Changed;
+end;
+
+function TTvProfile.WidgetVideo: Boolean;
+begin
+  Result := HasWidget('video') and TvWidgetsActive(FJson) and (Str('layout') <> 'menu');
+end;
+
+function TTvProfile.WidgetIds: TStringArray;
+var
+  i: Integer;
+  a: TJSONArray;
+begin
+  Result := nil;
+  a := FJson.Arrays['widgets'];
+  SetLength(Result, a.Count);
+  for i := 0 to a.Count - 1 do
+    Result[i] := a.Strings[i];
+end;
+
+procedure TTvProfile.MoveWidget(I, Delta: Integer);
+var
+  a: TJSONArray;
+begin
+  a := FJson.Arrays['widgets'];
+  if (I < 0) or (I >= a.Count) or (I + Delta < 0) or (I + Delta >= a.Count) then
+    Exit;
+  a.Exchange(I, I + Delta);
   Changed;
 end;
 
@@ -1473,6 +1748,7 @@ begin
       if w <> '' then
         a.Add(w);
     FJson.Arrays['widgets'] := a;
+    FJson.Arrays['boxes'] := TJSONArray.Create;
     FJson.Booleans['clock'] := Clock;
     FJson.Booleans['date'] := Date;
     FJson.Booleans['lunar'] := Lunar;
@@ -1543,10 +1819,21 @@ begin
   Result := ((v shr 16 and 255) * 9 div 10) shl 16 or ((v shr 8 and 255) * 9 div 10) shl 8 or (v and 255) * 9 div 10;
 end;
 
-function TTvProfile.NeedsDecor: Boolean;
+function TTvProfile.NeedVer: string;
 begin
-  Result := (Str('font') <> TV_FONTS[0]) or (Str('clockStyle') <> TV_CLOCKS[0]) or Bool('clockSec') or
-    (Str('bgStyle') <> TV_BACKS[0]) or not SameText(Str('textColor'), '#FFFFFF') or not SameText(Str('clockColor'), '#FFFFFF');
+  Result := '';
+  if HasBox('qr') and (QrText <> '') or (Str('layout') = 'right') or (Str('layout') = 'clock') then
+    Result := '0.8.2'
+  else if HasLogo and (Int('logoSize') <> 100) or (Str('company') <> '') and ((Int('nameSize') <> 100) or Bool('nameOwn')) or
+    (Str('slogan') <> '') and ((Int('sloganSize') <> 100) or Bool('sloganOwn')) then
+    Result := '0.8.1'
+  else if (BoxCount > 0) or WidgetVideo or HasLogo and ((Int('logoRound') > 0) or (Int('logoFade') > 0) or Bool('logoPlate')) then
+    Result := '0.8.0'
+  else if (Str('layout') = 'greet') or (Str('layout') = 'video') or (Str('effect') <> 'none') or Bool('music') then
+    Result := '0.6.0'
+  else if (Str('font') <> TV_FONTS[0]) or (Str('clockStyle') <> TV_CLOCKS[0]) or Bool('clockSec') or
+    (Str('bgStyle') <> TV_BACKS[0]) or not SameText(Str('textColor'), '#FFFFFF') or not SameText(Str('clockColor'), '#FFFFFF') then
+    Result := '0.5.0';
 end;
 
 function TTvProfile.PresetIndex: Integer;
@@ -1554,6 +1841,8 @@ var
   i: Integer;
 begin
   Result := -1;
+  if BoxCount > 0 then
+    Exit;
   for i := High(TvPresets) downto 0 do
     with TvPresets[i] do
       if (Layout = Str('layout')) and (Widgets = WidgetList(FJson.Arrays['widgets'])) and (Clock = Bool('clock')) and (Date = Bool('date')) and
@@ -1584,7 +1873,11 @@ begin
   WipeDir(b + 'nhap' + PathDelim + 'media' + PathDelim);
   WipeDir(b + 'nhap' + PathDelim);
   WipeDir(b + 'media' + PathDelim);
+  WipeDir(b + 'nhap' + PathDelim + 'music' + PathDelim);
+  WipeDir(b + 'music' + PathDelim);
   WipeDir(b);
+  RemoveDir(b + 'nhap' + PathDelim + 'music');
+  RemoveDir(b + 'music');
   RemoveDir(b + 'nhap' + PathDelim + 'media');
   RemoveDir(b + 'nhap');
   RemoveDir(b + 'media');
@@ -1596,12 +1889,14 @@ begin
   FJson.Clear;
   Normalize;
   WipeDir(MediaDir);
+  WipeDir(MusicDir);
   DeleteFile(LogoFile);
+  DeleteFile(FDir + 'truoc.json');
   Changed;
 end;
 
 type
-  { giải nén đúng 3 loại mục, tên đã làm sạch – không bao giờ ghi ra ngoài thư mục tạm }
+  { chỉ giải nén các mục đã biết, tên đã làm sạch – không bao giờ ghi ra ngoài thư mục tạm }
   TProfileUnzip = class
     Dir: string;
     Total: Int64;
@@ -1625,6 +1920,10 @@ begin
   end
   else if n = 'logo.png' then
     AStream := TFileStream.Create(Dir + 'logo.png', fmCreate)
+  else if n = 'before.json' then
+    AStream := TFileStream.Create(Dir + 'before.json', fmCreate)
+  else if StartsStr('music/', n) and (TvSafeName(n, True) <> '') then
+    AStream := TFileStream.Create(Dir + 'music' + PathDelim + TvSafeName(n, True), fmCreate)
   else if StartsStr('media/', n) and (TvSafeName(n) <> '') then
     AStream := TFileStream.Create(Dir + 'media' + PathDelim + TvSafeName(n), fmCreate)
   else
@@ -1637,10 +1936,12 @@ begin
 end;
 
 function TTvProfile.LoadZip(const FN: string; out Err: string): Boolean;
+const
+  SUBS: array[0..1] of string = ('media', 'music');
 var
   z: TUnZipper;
   h: TProfileUnzip;
-  tmp: string;
+  tmp, sub: string;
   sl: TStringList;
   d: TJSONData;
   sr: TSearchRec;
@@ -1650,8 +1951,10 @@ begin
   d := nil;
   tmp := FDir + 'nhap' + PathDelim;
   ForceDirectories(tmp + 'media');
+  ForceDirectories(tmp + 'music');
   WipeDir(tmp);
   WipeDir(tmp + 'media' + PathDelim);
+  WipeDir(tmp + 'music' + PathDelim);
   z := TUnZipper.Create;
   h := TProfileUnzip.Create;
   sl := TStringList.Create;
@@ -1677,15 +1980,20 @@ begin
       DeleteFile(LogoFile);
       if FileExists(tmp + 'logo.png') then
         RenameFile(tmp + 'logo.png', LogoFile);
-      if FindFirst(tmp + 'media' + PathDelim + '*', faAnyFile, sr) = 0 then
-      try
-        repeat
-          if (sr.Attr and faDirectory) = 0 then
-            RenameFile(tmp + 'media' + PathDelim + sr.Name, MediaDir + sr.Name);
-        until FindNext(sr) <> 0;
-      finally
-        FindClose(sr);
-      end;
+      WipeDir(MusicDir);
+      DeleteFile(FDir + 'truoc.json');
+      if FileExists(tmp + 'before.json') and (Str('occasion') <> '') then
+        RenameFile(tmp + 'before.json', FDir + 'truoc.json');
+      for sub in SUBS do
+        if FindFirst(tmp + sub + PathDelim + '*', faAnyFile, sr) = 0 then
+        try
+          repeat
+            if (sr.Attr and faDirectory) = 0 then
+              RenameFile(tmp + sub + PathDelim + sr.Name, FDir + sub + PathDelim + sr.Name);
+          until FindNext(sr) <> 0;
+        finally
+          FindClose(sr);
+        end;
       Changed;
       Result := True;
     except
@@ -1698,6 +2006,7 @@ begin
     h.Free;
     z.Free;
     WipeDir(tmp + 'media' + PathDelim);
+    WipeDir(tmp + 'music' + PathDelim);
     WipeDir(tmp);
   end;
 end;
@@ -1705,7 +2014,7 @@ end;
 function TTvProfile.SaveZip(const FN: string; out Err: string): Boolean;
 var
   z: TZipper;
-  m: TStringArray;
+  m, n: TStringArray;
   i: Integer;
 
   procedure Put(const Disk, Arc: string; Packed_: Boolean);
@@ -1722,10 +2031,16 @@ var
 begin
   Result := False;
   Err := '';
+  n := Songs;
   z := TZipper.Create;
   try
     try
-      WriteJson;
+      FJson.Integers['songs'] := Length(n);     // để TV phân biệt hồ sơ không có nhạc với hồ sơ của bản cũ chưa biết nhạc
+      try
+        WriteJson;
+      finally
+        FJson.Delete('songs');
+      end;
       z.UseLanguageEncoding := True;
       z.FileName := FN + '.tmp';
       Put(FDir + 'config.json', 'config.json', False);
@@ -1734,6 +2049,10 @@ begin
       m := MediaFiles;
       for i := 0 to High(m) do
         Put(MediaDir + m[i], 'media/' + m[i], True);
+      for i := 0 to High(n) do
+        Put(MusicDir + n[i], 'music/' + n[i], True);
+      if (Str('occasion') <> '') and FileExists(FDir + 'truoc.json') then
+        Put(FDir + 'truoc.json', 'before.json', False);
       z.ZipAllFiles;
       // ghi xong mới thay file cũ – mất điện giữa chừng không làm hỏng hồ sơ đang có
       if FileExists(FN) and not DeleteFile(FN) then
@@ -1805,6 +2124,42 @@ begin
   Changed;
 end;
 
+function TTvProfile.RuleCount: Integer;
+begin
+  Result := FJson.Arrays['schedule'].Count;
+end;
+
+function TTvProfile.RuleStr(I: Integer; const K: string): string;
+begin
+  Result := FJson.Arrays['schedule'].Objects[I].Get(K, '');
+end;
+
+procedure TTvProfile.SetRule(I: Integer; const K, V: string);
+begin
+  FJson.Arrays['schedule'].Objects[I].Strings[K] := V;
+  Changed;
+end;
+
+procedure TTvProfile.AddRule(const AShow: string);
+begin
+  FJson.Arrays['schedule'].Add(TJSONObject.Create(['show', AShow, 'from', '', 'to', '', 'days', 'all', 'd1', '', 'd2', '']));
+  Changed;
+end;
+
+procedure TTvProfile.DelRule(I: Integer);
+begin
+  FJson.Arrays['schedule'].Delete(I);
+  Changed;
+end;
+
+procedure TTvProfile.MoveRule(I, Dir: Integer);
+begin
+  if (I + Dir < 0) or (I + Dir >= RuleCount) then
+    Exit;
+  FJson.Arrays['schedule'].Move(I, I + Dir);
+  Changed;
+end;
+
 function TTvProfile.NoticeCount: Integer;
 begin
   Result := FJson.Arrays['notices'].Count;
@@ -1855,45 +2210,6 @@ begin
   end;
 end;
 
-function TTvProfile.MediaFiles: TStringArray;
-var
-  sr: TSearchRec;
-  L: TStringList;
-  i: Integer;
-begin
-  Result := nil;
-  L := TStringList.Create;
-  try
-    if FindFirst(MediaDir + '*', faAnyFile, sr) = 0 then
-    try
-      repeat
-        if ((sr.Attr and faDirectory) = 0) and (TvMediaKind(sr.Name) <> #0) then
-          L.Add(sr.Name);
-      until FindNext(sr) <> 0;
-    finally
-      FindClose(sr);
-    end;
-    L.Sort;
-    SetLength(Result, L.Count);
-    for i := 0 to L.Count - 1 do
-      Result[i] := L[i];
-  finally
-    L.Free;
-  end;
-end;
-
-{ thu vừa MaxW × MaxH, không phóng to }
-function FitDown(const R: TRaster; MaxW, MaxH: Integer): TRaster;
-var
-  f: Double;
-begin
-  f := Min(1, Min(MaxW / R.W, MaxH / R.H));
-  if f >= 1 then
-    Result := R
-  else
-    Result := RasterScale(R, Max(1, Round(R.W * f)), Max(1, Round(R.H * f)));
-end;
-
 procedure CopyRaw(const Src, Dst: string);
 var
   a, b: TFileStream;
@@ -1910,6 +2226,211 @@ begin
   finally
     a.Free;
   end;
+end;
+
+{ cùng thứ tự với app TV (chữ thường, theo mã ký tự) – sắp mặc định của Windows theo ngôn ngữ máy nên có thể lệch với TV }
+function ByTvName(L: TStringList; A, B: Integer): Integer;
+begin
+  Result := CompareStr(UTF8Encode(UnicodeLowerCase(UTF8Decode(L[A]))), UTF8Encode(UnicodeLowerCase(UTF8Decode(L[B]))));
+end;
+
+function ListDir(const Dir: string; Song: Boolean): TStringArray;
+var
+  sr: TSearchRec;
+  L: TStringList;
+  i: Integer;
+begin
+  Result := nil;
+  L := TStringList.Create;
+  try
+    if FindFirst(Dir + '*', faAnyFile, sr) = 0 then
+    try
+      repeat
+        if ((sr.Attr and faDirectory) = 0) and ((Song and TvIsSong(sr.Name)) or (not Song and (TvMediaKind(sr.Name) <> #0))) then
+          L.Add(sr.Name);
+      until FindNext(sr) <> 0;
+    finally
+      FindClose(sr);
+    end;
+    L.CustomSort(@ByTvName);
+    SetLength(Result, L.Count);
+    for i := 0 to L.Count - 1 do
+      Result[i] := L[i];
+  finally
+    L.Free;
+  end;
+end;
+
+function TTvProfile.MediaFiles: TStringArray;
+begin
+  Result := ListDir(MediaDir, False);
+end;
+
+function TTvProfile.Songs: TStringArray;
+begin
+  Result := ListDir(MusicDir, True);
+end;
+
+function TTvProfile.YoutubeId: string;
+begin
+  Result := '';
+  if (Str('layout') = 'video') and (Str('videoSrc') = 'youtube') then
+    Result := TvYoutubeId(Str('youtube'));
+end;
+
+function TTvProfile.BackFiles: TStringArray;
+var
+  m: TStringArray;
+  t: string;
+  i: Integer;
+begin
+  Result := nil;
+  if Str('layout') = 'video' then
+  begin
+    if YoutubeId <> '' then
+      Exit;
+    m := MediaFiles;
+    for t in m do
+      if TvMediaKind(t) = 'v' then
+        Insert(t, Result, Length(Result));
+    if Result = nil then
+      Result := m;
+  end
+  else if Str('bgMode') = 'media' then
+  begin
+    Result := MediaFiles;
+    // video đã chọn riêng cho widget thì không làm nền nữa
+    if WidgetVideo and (Str('wvSrc') = 'file') then
+      for i := High(Result) downto 0 do
+        if Result[i] = Str('wvFile') then
+          Delete(Result, i, 1);
+  end;
+end;
+
+procedure TTvProfile.SetOccasion(const Id: string);
+var
+  o: TJSONObject;
+  d: TJSONData;
+  sl: TStringList;
+  k: string;
+begin
+  sl := TStringList.Create;
+  o := nil;
+  d := nil;
+  try
+    if TvOccasionIndex(Id) >= 0 then
+    begin
+      if (Str('occasion') = '') and not FView then
+      begin
+        o := TJSONObject.Create;
+        for k in TV_OCC_KEYS do
+          o.Add(k, FJson.Elements[k].Clone);
+        sl.Text := o.AsJSON;
+        sl.SaveToFile(FDir + 'truoc.json');
+      end;
+      TvOccasionApply(FJson, Id);
+    end
+    else if Str('occasion') <> '' then
+    begin
+      try
+        if FileExists(FDir + 'truoc.json') then
+        begin
+          sl.LoadFromFile(FDir + 'truoc.json');
+          d := GetJSON(sl.Text);
+        end;
+      except
+        d := nil;
+      end;
+      if d is TJSONObject then
+      begin
+        for k in TV_OCC_KEYS do
+          if TJSONObject(d).Find(k) <> nil then
+            FJson.Elements[k] := TJSONObject(d).Elements[k].Clone;
+      end
+      else
+      begin
+        // không còn bản gốc (hồ sơ lấy từ TV đời cũ): về bố cục mặc định
+        FJson.Strings['occasion'] := '';
+        FJson.Strings['layout'] := 'center';
+        FJson.Strings['effect'] := 'none';
+      end;
+      if not FView then
+        DeleteFile(FDir + 'truoc.json');
+      Normalize;
+    end;
+  finally
+    d.Free;
+    o.Free;
+    sl.Free;
+  end;
+  Changed;
+end;
+
+function TTvProfile.AddSong(const Src: string; out Err: string): Boolean;
+var
+  n, b, e: string;
+  k: Integer;
+  st: TFileStream;
+  sz: Int64;
+begin
+  Result := False;
+  Err := '';
+  n := TvSafeName(Src, True);
+  if n = '' then
+  begin
+    Err := Format(_('Không dùng được %s – chọn file nhạc MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV.'), [ExtractFileName(Src)]);
+    Exit;
+  end;
+  try
+    st := TFileStream.Create(Src, fmOpenRead or fmShareDenyNone);
+    try
+      sz := st.Size;
+    finally
+      st.Free;
+    end;
+    if sz > 200 * 1000 * 1000 then
+    begin
+      Err := Format(_('%s lớn hơn 200 MB – TV không nhận.'), [ExtractFileName(Src)]);
+      Exit;
+    end;
+    b := ChangeFileExt(n, '');
+    e := ExtractFileExt(n);
+    k := 1;
+    while FileExists(MusicDir + n) do
+    begin
+      Inc(k);
+      n := b + '-' + IntToStr(k) + e;
+    end;
+    CopyRaw(Src, MusicDir + n + '.part');
+    if not RenameFile(MusicDir + n + '.part', MusicDir + n) then
+      raise Exception.Create(n);
+    Touch;
+    Result := True;
+  except
+    on Ex: Exception do
+    begin
+      DeleteFile(MusicDir + n + '.part');
+      Err := Format(_('Không thêm được %s.'), [ExtractFileName(Src)]) + LineEnding + Ex.Message;
+    end;
+  end;
+end;
+
+procedure TTvProfile.DeleteSong(const Name: string);
+begin
+  DeleteFile(MusicDir + ExtractFileName(Name));
+  Touch;
+end;
+
+{ thu vừa MaxW × MaxH, không phóng to }
+function FitDown(const R: TRaster; MaxW, MaxH: Integer): TRaster;
+var
+  f: Double;
+begin
+  f := Min(1, Min(MaxW / R.W, MaxH / R.H));
+  if f >= 1 then
+    Result := R
+  else
+    Result := RasterScale(R, Max(1, Round(R.W * f)), Max(1, Round(R.H * f)));
 end;
 
 function TTvProfile.AddMedia(const Src: string; out Err: string): Boolean;
@@ -2046,7 +2567,7 @@ begin
   if Str('qr') = 'link' then
     Result := Str('qrLink')
   // đã có widget Wi-Fi thì không hiện trùng ở góc
-  else if (Str('qr') = 'wifi') and ((Str('layout') = 'float') or not HasWidget('wifi')) then
+  else if (Str('qr') = 'wifi') and ((Str('layout') = 'float') or (Str('layout') = 'video') or not HasWidget('wifi')) then
     Result := TvWifiText(Str('ssid'), Str('wifiPass'));
 end;
 
@@ -2140,6 +2661,8 @@ begin
       FPin := FPin + Pin[i];
   FToken := '';
   FStop := False;
+  FMoved := False;
+  FMovedTo := '';
   FSent := 0;
   FTotal := 0;
   if StartsText('http://', a) then
@@ -2297,6 +2820,50 @@ begin
   end;
 end;
 
+function TTvLink.Stopped: Boolean;
+begin
+  Result := FStop;
+end;
+
+{ TV đã ghép mà không thấy ở địa chỉ cũ (bộ phát mạng đổi IP): dò trong mạng đúng TV đó theo mã nhận diện. Mỗi lần đặt địa chỉ chỉ dò một lần }
+function TTvLink.Relocate: Boolean;
+var
+  l: TTvFounds;
+  i: Integer;
+  h, t: string;
+  z: TStringList;
+begin
+  Result := False;
+  h := Copy(FBase, 8, 200);
+  if FMoved or FStop or not FFromStore or (FToken = '') or not AnsiEndsStr(':' + IntToStr(TV_PORT), h) or
+    not LanIp(Copy(h, 1, Pos(':', h) - 1)) then
+    Exit;
+  FMoved := True;
+  l := TvScan(True, @Stopped);
+  for i := 0 to High(l) do
+    if l[i].Id = TvIdOf(FToken) then
+    begin
+      t := '';
+      z := TStringList.Create;
+      try
+        LoadTvList(z);
+        for h in z do
+          if SameText(TvOfLine(h), TvOfLine(Copy(FBase, 8, 200))) then
+            t := Copy(h, Pos(#9, h + #9) + 1, 100);
+      finally
+        z.Free;
+      end;
+      t := IfThen(l[i].Name <> '', l[i].Name, t);
+      h := Copy(FBase, 8, 200);
+      SaveTvPair(l[i].Ip, FToken);
+      SaveTvAddr(l[i].Ip, t);
+      ForgetTv(h);
+      FBase := 'http://' + l[i].Ip + ':' + IntToStr(TV_PORT);   {noi18n}
+      FMovedTo := l[i].Ip;
+      Exit(True);
+    end;
+end;
+
 function TTvLink.Ask(const Method, Path: string; Body, Resp: TStream; out Err: string): Boolean;
 var
   code: Integer;
@@ -2305,6 +2872,8 @@ begin
   if not EnsureLogin(Err) then
     Exit;
   code := Call(Method, Path, Body, Resp, Err);
+  if (code = 0) and Relocate then
+    code := Call(Method, Path, Body, Resp, Err);
   if (code >= 200) and (code < 300) then
     Exit(True);
   if code = 401 then
@@ -2340,6 +2909,11 @@ begin
   end;
 end;
 
+function TTvLink.Photo(Id: Integer; Resp: TStream; out Err: string): Boolean;
+begin
+  Result := Ask('GET', '/api/live/photo?id=' + IntToStr(Id), nil, Resp, Err);
+end;
+
 function TTvLink.ShowPreview(out Err: string): Boolean;
 var
   r: TMemoryStream;
@@ -2368,6 +2942,8 @@ begin
   r := TStringStream.Create('');
   try
     Code := Call(Method, Path, b, r, Err);
+    if (Code = 0) and Relocate then
+      Code := Call(Method, Path, b, r, Err);
     if Code = 401 then
       DropToken;
     if (Code < 200) or (Code > 299) then
@@ -2629,7 +3205,7 @@ end;
 
 function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
 const
-  URL = 'https://github.com/tinsoftware/tTVKit/releases/latest/download/tDesKit-TV-update.json';   {noi18n}
+  URL = 'https://github.com/tinsoftware/tDesKit-releases/releases/download/tv/tDesKit-TV-update.json';   {noi18n}
 var
   js, fn, u, o: string;
   sl: TStringList;
@@ -2716,6 +3292,22 @@ begin
       L.Delete(i);
 end;
 
+function SavedTvIps: TStringArray;
+var
+  l: TStringList;
+  h: string;
+begin
+  Result := nil;
+  l := TStringList.Create;
+  try
+    LoadTvList(l);
+    for h in l do
+      Insert(Copy(h, 1, Pos(':', StringReplace(h, #9, ':', []) + ':') - 1), Result, Length(Result));
+  finally
+    l.Free;
+  end;
+end;
+
 procedure WriteTvList(L: TStrings);
 begin
   try
@@ -2765,6 +3357,11 @@ begin
   finally
     L.Free;
   end;
+end;
+
+procedure SaveTvPair(const Addr, Token: string);
+begin
+  SavePassword(PairKeyOf(Addr), Token);
 end;
 
 procedure ForgetTv(const Addr: string);
@@ -2818,7 +3415,7 @@ begin
       try
         got.Clear;
         for o in TvWidgetsBuild(p.Json, StrToInt(n[1]), StrToInt(n[2]), StrToInt(n[3]), StrToInt(n[4]), StrToInt(n[5]),
-          '29°', 'TP. Hồ Chí Minh · Ít mây', 'cloud-sun', drop) do   {noi18n}
+          '29°', 'TP. Hồ Chí Minh · Ít mây', 'cloud-sun', drop, p.Json.Find('_x') as TJSONObject) do   {noi18n}
           got.Add(TvOpText(o));
         got.Add('dropped ' + drop);
       finally
@@ -2844,7 +3441,74 @@ begin
   end;
 end;
 
-function TvSelfTest(const Golden: string; const Decor: string): string;
+{ mẫu dịp lễ: dùng rồi bỏ phải về y nguyên; nhạc và màn hình gốc đi theo hồ sơ .zip }
+function CheckOccasion: string;
+var
+  d, e, z, was: string;
+  a, b: TTvProfile;
+
+  procedure Chk(Ok: Boolean; const What: string);
+  begin
+    if not Ok then
+      Result := Result + 'occasion ' + What + '; ';
+  end;
+
+begin
+  Result := '';
+  d := IncludeTrailingPathDelimiter(TempName(''));
+  z := TempName('.zip');
+  ForceDirectories(d);
+  a := TTvProfile.Create(d + 'a');
+  b := TTvProfile.Create(d + 'b');
+  try
+    with TStringStream.Create('nhac') do
+    try
+      SaveToFile(d + 'Bài 1.mp3');   {noi18n}
+    finally
+      Free;
+    end;
+    a.SetStr('layout', 'board');
+    a.SetWidget('month', True);
+    a.SetBox('month', 5000, -3, 999);
+    a.Normalize;
+    Chk(a.HasBox('month') and (a.Json.Arrays['boxes'].Objects[0].Integers['x'] = 1919) and (a.Json.Arrays['boxes'].Objects[0].Integers['y'] = 0) and
+      (a.Json.Arrays['boxes'].Objects[0].Integers['s'] = 250) and (a.PresetIndex = -1) and (a.NeedVer = '0.8.0'), 'box');
+    a.SetStr('qr', 'link');
+    a.SetStr('qrLink', 'https://tinsoftware.net');
+    a.SetBox('qr', 40, 50, 160);
+    a.Normalize;
+    Chk(a.HasBox('qr') and (a.NeedVer = '0.8.2'), 'box qr');
+    a.DelBox('');
+    Chk(a.BoxCount = 0, 'box clear');
+    a.SetStr('qr', 'none');
+    a.SetStr('qrLink', '');
+    a.SetStr('color1', '#112233');
+    was := a.Json.AsJSON;
+    a.SetOccasion('tet');
+    a.SetOccasion('noel');
+    Chk((a.Str('layout') = 'greet') and (a.Str('effect') = 'snow'), 'apply');
+    Chk(a.AddSong(d + 'Bài 1.mp3', e) and a.AddSong(d + 'Bài 1.mp3', e), 'song');   {noi18n}
+    Chk(not a.AddSong(d + 'x.txt', e) and not a.AddMedia(d + 'Bài 1.mp3', e), 'song type');   {noi18n}
+    Chk(a.SaveZip(z, e) and b.LoadZip(z, e), 'zip ' + e);
+    Chk((Length(b.Songs) = 2) and (b.Songs[0] = 'Bài 1-2.mp3') and (b.Str('occasion') = 'noel'), 'zip songs');   {noi18n}
+    b.SetOccasion('');
+    a.SetOccasion('');
+    Chk(a.Json.AsJSON = was, 'undo');
+    Chk(b.Json.AsJSON = was, 'undo after zip');
+    b.Clear;
+    Chk(Length(b.Songs) = 0, 'clear');
+  finally
+    a.Free;
+    b.Free;
+    TvRemoveDir(d + 'a');
+    TvRemoveDir(d + 'b');
+    DeleteFile(z);
+    DeleteFile(d + 'Bài 1.mp3');   {noi18n}
+    RemoveDir(d);
+  end;
+end;
+
+function TvSelfTest(const Golden: string; const Decor: string; const Occ: string): string;
 
   procedure Lun(D, M, Y, LD, LM, LY: Integer; Leap: Boolean);
   var
@@ -2870,6 +3534,8 @@ begin
     Result := CheckGolden(Golden);
   if Decor <> '' then
     Result := Result + TvDecorTest(Decor);
+  if Occ <> '' then
+    Result := Result + TvOccasionTest(Occ) + CheckOccasion;
   Lun(10, 2, 2024, 1, 1, 2024, False);
   Lun(29, 1, 2025, 1, 1, 2025, False);
   Lun(28, 1, 2025, 29, 12, 2024, False);

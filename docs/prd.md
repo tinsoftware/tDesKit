@@ -19,6 +19,7 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 | 0.1.x | **tTVKit** – soạn màn hình chờ thương hiệu cho Android TV / Google TV: xem trước trên PC, hồ sơ `.zip` dùng chung với app **tDesKit cho Android TV** (kho riêng `tinsoftware/tTVKit`; tTVKit là một tính năng trong app đó, mở app là hiện nếu đã soạn), gửi / lấy bằng địa chỉ + mã PIN trong mạng nội bộ. Tiếp theo: cài app lên TV từ PC, quản lý nhiều TV (nhóm, gửi hàng loạt), âm thanh khi trình chiếu | soạn + gửi + **chiếu màn hình PC lên TV (tShare, chỉ hình)** xong |
 | 0.1.10 | **Kết nối qua Internet bằng ID** (không cần chung LAN / VPN, không mở cổng): máy chủ chuyển tiếp Cloudflare Worker + Durable Object (`web/src/relay.js`), WebSocket WinHTTP / OpenSSL, xác minh chủ ID bằng khoá X25519, mặc định tắt; chạy được cả trong chế độ dịch vụ Windows | ✔ |
 | 0.1.11 | **P2P đục NAT** cho kết nối qua Internet (`tdk_p2p`): STUN + thăm dò UDP hai chiều, hẹn gặp qua relay, luồng tin cậy trên UDP tự viết; không thông thì ở lại relay. Trang chính hiện việc đang chạy từng công cụ | ✔ |
+| 0.1.14 | **Xoá chỉ trên máy này**, hộp thoại xác nhận kỹ (danh sách, số tệp / dung lượng, ô "đã kiểm tra"), luôn vào Thùng rác (Linux: chuẩn freedesktop) – không vào được thì không xoá; máy được điều khiển từ chối `M_FILE_OP` "del" | ✔ |
 | 0.1.13 | Cửa sổ Tệp: **Thư mục mới · Đổi tên · Xoá** (Thùng rác trên Windows) cả hai cột, menu chuột phải, phím tắt; tin `M_FILE_OP`, khả năng `fops` | ✔ |
 | 0.1.12 | Cửa sổ **Tệp hai cột** (Máy này / Máy kia), gửi / lấy **cả thư mục** vào thư mục chọn (`dir` / `rel` trong OFFER, khả năng `fdir`); phiên RDP thu nhỏ: báo rõ + nút **Giữ hình RDP** (`RemoteDesktop_SuppressWhenMinimized`) | ✔ |
 | 0.2 | tRemote trên **macOS** (máy Mac được điều khiển: avfoundation / ScreenCaptureKit + VideoToolbox, CGEvent + quyền Trợ năng; gói `.app`), mã hóa phần cứng (NVENC / QSV / AMF / VideoToolbox), DXGI Desktop Duplication (`ddagrab`) thay gdigrab, âm thanh máy được điều khiển, truyền file trong phiên | kế hoạch |
@@ -74,6 +75,13 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 | 6 | **Màn hình ảo** (Virtual Display): thêm màn hình thứ 2 không cần màn hình thật (dùng iPad / laptop cũ làm màn hình phụ, máy chủ không có màn hình) | Windows cần driver IddCx đã ký (EV) – làm sau khi có chứng thư ký số; Linux: `xrandr --setmonitor` / Xvfb | thấp (chi phí ký) |
 | 7 | **Đồng bộ thư mục** giữa 2 máy (một chiều / hai chiều, theo lịch) | lõi so sánh dùng chung tFolderAudit (tKit Link) | thấp |
 | 8 | **Wake-on-LAN** máy đã tin + ghi địa chỉ MAC lúc kết nối | gói ma thuật UDP 9 trong cùng mạng con | trung bình |
+
+**Đã làm (12/2026):** chat trong phiên (`M_CHAT`, khả năng `chat`), lịch sử kết nối (`history.csv`, Lịch sử, `--history`), xem tất cả
+màn hình (khả năng `allscr`: chọn màn hình số N = desktop ảo, chỉ gdigrab / x11grab), mã hóa bằng card đồ hoạ tuỳ chọn (NVENC / Quick
+Sync / AMF, thử thật một lần, không ra hình thì quay về x264 tới khi mở lại app; trình chiếu luôn x264).
+
+**Chưa làm (đã cân nhắc):** âm thanh máy kia – Windows cần mã thu WASAPI loopback riêng (ffmpeg không có) + phát ở máy điều khiển +
+đồng bộ với hình; bản macOS – cần máy Mac thật để kiểm, xin quyền Ghi màn hình / Trợ năng và ký / công chứng (notarize) app.
 
 **Phối hợp app tKit:** tNetKit tìm thiết bị đang mở cổng 47590 → *Điều khiển bằng tDesKit* (`--connect <IP>`), Wake-on-LAN dùng chung
 · tFolderAudit kiểm thư mục chia sẻ / quyền trước khi gửi tệp lớn, đồng bộ thư mục · tMediaKit cắt, thêm phụ đề, xuất Shorts từ bản quay

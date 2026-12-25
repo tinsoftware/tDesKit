@@ -14,7 +14,7 @@ interface
 
 uses
   Classes, SysUtils, Math, Controls, Graphics, ExtCtrls, StdCtrls, Forms, Dialogs, LCLType, Clipbrd,
-  tdk_ui, tdk_field, tdk_combo, tdk_modes, tdk_view, tdk_host, tdk_client;
+  tdk_ui, tdk_field, tdk_combo, tdk_modes, tdk_view, tdk_host, tdk_client, tdk_chat;
 
 type
   { dải báo nổi trên cùng màn hình khi máy này đang bị điều khiển }
@@ -41,7 +41,7 @@ type
     FServer: THostServer;
     FOpts: THostOpts;
     FPass: string;
-    XListen, XControl, XClip, XUnattended, XRelay: TCheckBox;
+    XListen, XControl, XClip, XUnattended, XRelay, XHwEnc: TCheckBox;
     LRelay: TLabel;
     LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed, LSvc: TLabel;
     BtnName, BtnFw, BtnPaste: TTdkButton;
@@ -50,7 +50,7 @@ type
     FFindManual: Boolean;
     FMyId: string;
     FFwOk: Integer;   // -1 chưa kiểm · 0 thiếu luật tường lửa · 1 có (Windows)
-    BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm, BtnSvc: TTdkButton;
+    BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm, BtnSvc, BtnChat, BtnHist: TTdkButton;
     FSvc: Integer;          // trạng thái dịch vụ Windows (SvcState), -2 = chưa đọc
     FSvcTick: QWord;
     LstSess: TListBox;
@@ -67,6 +67,8 @@ type
     FBadge: TSessionBadge;
     FLastClip: string;
     FSessIds: array of Integer;
+    FChatN: Integer;               // số tin chat đã đọc từ máy chủ
+    FChats: TList;                 // TChatForm, Tag = mã phiên
     FFound: TFoundHosts;
     FInputWhy: string;
     FPrevAct: Integer;
@@ -87,6 +89,11 @@ type
     procedure CopyClick(Sender: TObject);
     procedure FixedClick(Sender: TObject);
     procedure KickClick(Sender: TObject);
+    function ChatFor(SessId: Integer; const Peer: string; DoCreate: Boolean): TChatForm;
+    function ChatSend(Sender: TObject; const S: string): Boolean;
+    procedure ChatClick(Sender: TObject);
+    procedure HistClick(Sender: TObject);
+    procedure ChatPoll;
     procedure PermClick(Sender: TObject);
     procedure ConnectClick(Sender: TObject);
     procedure ConnectGo(Sender: TObject);
@@ -117,7 +124,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform;
 
 {$IFDEF WINDOWS}
 function FirewallRuleOk: Boolean; forward;
@@ -411,6 +418,13 @@ begin
   XClip.Caption := _('Mặc định cho đồng bộ clipboard (chữ)');
   XClip.SetBounds(S(20), y, S(520), S(24));
   y := y + S(28);
+  XHwEnc := TCheckBox.Create(Self);
+  XHwEnc.Parent := PL;
+  XHwEnc.Caption := _('Mã hóa hình bằng card đồ hoạ khi có (NVIDIA / Intel / AMD)');
+  XHwEnc.Hint := _('Nhẹ CPU, mượt hơn ở màn hình 2K / 4K. Không có card hỗ trợ thì tự dùng cách thường.');
+  XHwEnc.ShowHint := True;
+  XHwEnc.SetBounds(S(20), y, S(520), S(24));
+  y := y + S(28);
   XUnattended := TCheckBox.Create(Self);
   XUnattended.Parent := PL;
   XUnattended.Caption := _('Truy cập không người trực (mật khẩu cố định)');
@@ -451,8 +465,18 @@ begin
   y := y + S(76);
   BtnKick := Btn(PL, _('Ngắt phiên'), 'unplug', bkWarn, @KickClick);
   BtnKick.SetBounds(S(20), y, BtnKick.Width, BtnKick.Height);
-  BtnPerm := Btn(PL, _('Bật / tắt quyền điều khiển'), 'mouse-pointer-2', bkLight, @PermClick);
+  BtnPerm := Btn(PL, _('Quyền điều khiển'), 'mouse-pointer-2', bkLight, @PermClick);
+  BtnPerm.Hint := _('Bật / tắt quyền điều khiển của phiên đang chọn');
+  BtnPerm.ShowHint := True;
   BtnPerm.SetBounds(BtnKick.Left + BtnKick.Width + S(6), y, BtnPerm.Width, BtnPerm.Height);
+  BtnChat := Btn(PL, _('Chat'), 'message-circle', bkLight, @ChatClick);
+  BtnChat.Hint := _('Nhắn tin với người đang kết nối (chọn trong danh sách)');
+  BtnChat.ShowHint := True;
+  BtnChat.SetBounds(BtnPerm.Left + BtnPerm.Width + S(6), y, BtnChat.Width, BtnChat.Height);
+  BtnHist := Btn(PL, _('Lịch sử'), 'history', bkLight, @HistClick);
+  BtnHist.Hint := _('Lịch sử kết nối tới máy này');
+  BtnHist.ShowHint := True;
+  BtnHist.SetBounds(BtnChat.Left + BtnChat.Width + S(6), y, BtnHist.Width, BtnHist.Height);
   y := y + S(42);
   MemoLog := TMemo.Create(Self);
   MemoLog.Parent := PL;
@@ -520,10 +544,12 @@ begin
   XListen.Checked := FOpts.Listen;
   XControl.Checked := FOpts.AllowControl;
   XClip.Checked := FOpts.AllowClipboard;
+  XHwEnc.Checked := FOpts.HwEnc;
   XUnattended.Checked := FOpts.Unattended;
   XListen.OnChange := @ListenChange;
   XControl.OnChange := @OptsChange;
   XClip.OnChange := @OptsChange;
+  XHwEnc.OnChange := @OptsChange;
   XUnattended.OnChange := @UnattendedChange;
   XRemember.Checked := FOpts.RememberPass;
   XRelay.Checked := FOpts.Relay;
@@ -545,6 +571,7 @@ end;
 
 destructor TRemoteView.Destroy;
 begin
+  FreeAndNil(FChats);   // các cửa sổ chat do Self sở hữu, LCL tự giải phóng
   if FTick <> nil then
     FTick.Enabled := False;
   if FFinder <> nil then
@@ -681,6 +708,7 @@ begin
   end;
   FOpts.AllowControl := XControl.Checked;
   FOpts.AllowClipboard := XClip.Checked;
+  FOpts.HwEnc := XHwEnc.Checked;
   FOpts.Unattended := XUnattended.Checked;
   if not FServer.Start(FOpts, err) then
   begin
@@ -1305,6 +1333,7 @@ begin
   {$ENDIF}
   while FServer.PopLog(s) do
     MemoLog.Lines.Add(s);
+  ChatPoll;
   // trạng thái kết nối qua Internet
   if not XRelay.Checked then
     s := ''
@@ -1409,6 +1438,93 @@ begin
     FLastClip := clip;
     Clipboard.AsText := clip;
   end;
+end;
+
+function TRemoteView.ChatFor(SessId: Integer; const Peer: string; DoCreate: Boolean): TChatForm;
+var
+  i: Integer;
+begin
+  if FChats = nil then
+    FChats := TList.Create;
+  for i := 0 to FChats.Count - 1 do
+    if TChatForm(FChats[i]).Tag = SessId then
+      Exit(TChatForm(FChats[i]));
+  Result := nil;
+  if not DoCreate then
+    Exit;
+  Result := TChatForm.CreateChat(Self, Peer, @ChatSend);
+  Result.Tag := SessId;
+  FChats.Add(Result);
+end;
+
+function TRemoteView.ChatSend(Sender: TObject; const S: string): Boolean;
+begin
+  Result := FServer.SendChat(TChatForm(Sender).Tag, S);   // tin của mình hiện qua ChatPoll (máy chủ ghi lại)
+end;
+
+procedure TRemoteView.ChatPoll;
+var
+  m: TChatMsg;
+  f: TChatForm;
+  i, j: Integer;
+  live: Boolean;
+  a: TSessionInfos;
+begin
+  while FChatN < FServer.ChatCount do
+  begin
+    m := FServer.ChatGet(FChatN);   // số thứ tự tuyệt đối – tin đã bị máy chủ bỏ bớt trả SessId = 0
+    Inc(FChatN);
+    if m.SessId = 0 then
+      Continue;
+    f := ChatFor(m.SessId, m.Who, not m.Mine);
+    if f = nil then
+      Continue;
+    f.AddMsg(m.Who, m.Text, m.Mine, m.At);
+    if not m.Mine then
+      f.ShowQuiet;
+  end;
+  // phiên đã đóng → cửa sổ chat không gửi được nữa
+  if (FChats <> nil) and (FChats.Count > 0) then
+  begin
+    a := FServer.Sessions;
+    for i := 0 to FChats.Count - 1 do
+    begin
+      live := False;
+      for j := 0 to High(a) do
+        if (a[j].Id = TChatForm(FChats[i]).Tag) and (a[j].State = ssActive) then
+          live := True;
+      if not live then
+        TChatForm(FChats[i]).Detach;
+    end;
+  end;
+end;
+
+procedure TRemoteView.ChatClick(Sender: TObject);
+var
+  a: TSessionInfos;
+  i, id: Integer;
+  f: TChatForm;
+begin
+  id := -1;
+  if (LstSess.ItemIndex >= 0) and (LstSess.ItemIndex <= High(FSessIds)) then
+    id := FSessIds[LstSess.ItemIndex]
+  else if Length(FSessIds) = 1 then
+    id := FSessIds[0];
+  a := FServer.Sessions;
+  for i := 0 to High(a) do
+    if (a[i].Id = id) and (a[i].State = ssActive) and not a[i].Viewer then
+    begin
+      f := ChatFor(id, a[i].Name, True);
+      f.Show;
+      f.BringToFront;
+      Exit;
+    end;
+  ShowMessage(_('Chọn một phiên đang điều khiển máy này trong danh sách để chat.'));
+end;
+
+procedure TRemoteView.HistClick(Sender: TObject);
+begin
+  ShowHistory(Self);
 end;
 
 var

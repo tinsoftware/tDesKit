@@ -16,13 +16,13 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb;
 
 const
-  CMDS: array[0..23] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..29] of string = ('--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
-    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-selftest');
+    '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
 
 var
   StopFlag: Boolean = False;
@@ -119,16 +119,18 @@ begin
   WriteLn;
   WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
   WriteLn('  --service-install [--fixed-password <mk>] | --service-uninstall | --service-status   (Windows, ' + _('quyền quản trị') + ')');   {noi18n}
-  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]]');   {noi18n}
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]] [--chat-reply <chữ>] [--hwenc]');   {noi18n}
   WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
   WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
   WriteLn('  --connect <IP[:cổng] | ID 9 số | alias> [--password <mk>] [--fp <mã xác minh> | --trust] [--view-only]');   {noi18n}
   WriteLn('            [--seconds N] [--save <tệp.h264>] [--type <chữ>] [--click X,Y] [--key <mã VK>]');   {noi18n}
+  WriteLn('            [--screen <số | all>] [--chat <tin nhắn>]   (' + _('tin nhắn máy kia gửi in dạng "chat …"') + ')');   {noi18n}
   WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
   WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
   WriteLn('  --id                         ', _('in ID 9 số của máy này'));
   WriteLn('  --new-id                     ', _('tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)'));
   WriteLn('  --screens [--json]           ', _('liệt kê màn hình của máy này'));
+  WriteLn('  --history [--limit N]        ', _('lịch sử kết nối tới máy này'));
   WriteLn;
   WriteLn(_('Quay màn hình:'));
   WriteLn('  --record-screen <tệp.mp4|.mkv> [--monitor N | --region X,Y,W,H] [--canvas WxH] [--fit fit|fill|stretch]');   {noi18n}
@@ -137,6 +139,8 @@ begin
   WriteLn(_('Màn hình TV (tTVKit):'));
   WriteLn('  --tv-check <hồ sơ.zip>       ', _('kiểm tra hồ sơ và in tóm tắt'));   {noi18n}
   WriteLn('  --tv-send <hồ sơ.zip> --tv <IP[:cổng]> --pin <6 số> [--preview]   --tv-get <hồ sơ.zip> --tv <IP> --pin <6 số>');   {noi18n}
+  WriteLn('  --tv-apps <IP>   --tv-app-off | --tv-app-on <IP> <tên gói>');   {noi18n}
+  WriteLn('  --tv-scan   --tv-install <IP[:cổng]> [--apk tệp.apk] [--pair-port cổng --code 6 số]');   {noi18n}
   WriteLn('  --tv-update [tệp.apk] --tv <IP[:cổng]> [--pin <6 số>]');   {noi18n}
   WriteLn;
   WriteLn(_('Khác:'));
@@ -154,6 +158,21 @@ begin
   Result := InstallFFmpeg(nil, err);
   if not Result then
     WriteLn(StdErr, _('Không tải được ffmpeg: '), err);
+end;
+
+{ lịch sử kết nối tới máy này (mới nhất trước) }
+function CmdHistory: Integer;
+var
+  h: THistRecs;
+  i: Integer;
+begin
+  h := LoadHistory;
+  if Length(h) = 0 then
+    WriteLn(_('Chưa có kết nối nào tới máy này.'));
+  for i := 0 to Min(High(h), StrToIntDef(Opt('--limit', '50'), 50) - 1) do
+    WriteLn(FormatDateTime('yyyy-mm-dd hh:nn', h[i].Start), '  ', Format('%5d s', [Round((h[i].Stop - h[i].Start) * 86400)]), '  ',   {noi18n}
+      HistoryResultText(h[i].Result), '  ', h[i].Name, '  ', h[i].Addr);
+  Result := 0;
 end;
 
 function CmdScreens: Integer;
@@ -344,7 +363,8 @@ var
   t0: QWord;
   secs: Integer;
   a: TStringArray;
-  i, rs: Integer;
+  i, rs, nChat: Integer;
+  cm: TChatMsg;
 begin
   if not CaptureSupported(why) then
   begin
@@ -372,6 +392,7 @@ begin
     WriteLn(StdErr, _('Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này.'));
   o.AllowControl := not Flag('--view-only');
   o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
+  o.HwEnc := Flag('--hwenc');   // thử mã hóa bằng card đồ hoạ (không có thì x264)
   if Flag('--relay') then
     o.Relay := True;   // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp)
   // --fixed-password: đặt mật khẩu cố định (truy cập không người trực, lưu khoá PBKDF2 mã hóa) – như tích trong tRemote
@@ -442,12 +463,25 @@ begin
     secs := StrToIntDef(Opt('--seconds', '0'), 0);
     t0 := GetTickCount64;
     rs := -1;
+    nChat := 0;
     while not StopFlag do
     begin
       while srv.PopLog(s) do
       begin
         WriteLn(s);
         Flush(Output);
+      end;
+      // chat: in tin máy điều khiển gửi; --chat-reply <chữ> trả lời tự động (kiểm thử)
+      while nChat < srv.ChatCount do
+      begin
+        cm := srv.ChatGet(nChat);
+        Inc(nChat);
+        if cm.Mine or (cm.SessId = 0) then
+          Continue;
+        WriteLn('chat ', cm.Who, ': ', cm.Text);   {noi18n}
+        Flush(Output);
+        if Opt('--chat-reply', '') <> '' then
+          srv.SendChat(cm.SessId, Opt('--chat-reply', ''));
       end;
       // trạng thái kết nối qua Internet (in khi đổi – CI chờ "relay online")
       i := srv.RelayState(s);
@@ -586,6 +620,18 @@ begin
         if not acted and (GetTickCount64 - tAct > 1500) then
         begin
           acted := True;
+          // --screen <số | all>: xem màn hình khác / tất cả màn hình
+          if Opt('--screen', '') = 'all' then   {noi18n}
+          begin
+            if c.CanAllScreens then
+              c.SetScreen(Length(c.Screens))
+            else
+              WriteLn(StdErr, _('Máy kia chỉ có một màn hình hoặc chưa hỗ trợ xem tất cả.'));
+          end
+          else if Opt('--screen', '') <> '' then
+            c.SetScreen(StrToIntDef(Opt('--screen', ''), 0));
+          if Opt('--screen', '') <> '' then
+            Sleep(300);   // máy kia đổi màn hình trước khi nhận thao tác
           if Opt('--click', '') <> '' then
           begin
             p := Opt('--click', '').Split([',']);
@@ -635,16 +681,20 @@ begin
             Inc(xferWant);
             xferWait := True;
           end;
-          // thao tác trên máy kia (khả năng "fops"): --mkdir <thư mục cha> --name <tên> · --rename <đường dẫn> --name <tên> · --delete <đường dẫn>
+          // thao tác trên máy kia (khả năng "fops"): --mkdir <thư mục cha> --name <tên> · --rename <đường dẫn> --name <tên> (không có xoá từ xa)
           if Opt('--mkdir', '') <> '' then
             c.FileOp('mkdir', Opt('--mkdir', ''), Opt('--name', ''));   {noi18n}
           if Opt('--rename', '') <> '' then
             c.FileOp('ren', Opt('--rename', ''), Opt('--name', ''));   {noi18n}
-          if Opt('--delete', '') <> '' then
-            c.FileOp('del', Opt('--delete', ''), '');   {noi18n}
           if Opt('--ls', '') <> '' then
             c.RequestList(Opt('--ls', ''));
+          // --chat <tin nhắn>: gửi một tin cho người dùng máy kia
+          if Opt('--chat', '') <> '' then
+            if not c.SendChat(Opt('--chat', '')) then
+              WriteLn(StdErr, _('Máy kia chưa hỗ trợ chat (bản tDesKit cũ).'));
         end;
+        while c.PopChat(js) do
+          WriteLn('chat ', js);   {noi18n}
         while c.PopOp(js) do
           WriteLn('op ', js);   {noi18n}
         if c.PopList(js) then
@@ -888,6 +938,137 @@ begin
   end;
 end;
 
+{ dò TV trong mạng }
+function CmdTvScan: Integer;
+var
+  f: TTvFound;
+  t: TTvInstall;
+begin
+  t := TTvInstall.Create;
+  try
+    for f in t.Find(False) do
+      WriteLn(Format('%s'#9'%s'#9'adb=%d'#9'app=%s'#9'id=%s', [f.Ip, f.Name, f.AdbPort, f.AppVer, f.Id]));   {noi18n}
+    t.Close;
+  finally
+    t.Free;
+  end;
+  Result := 0;
+end;
+
+type
+  TInstThread = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    T: TTvInstall;
+  end;
+
+procedure TInstThread.Execute;
+begin
+  T.Run;
+end;
+
+function CmdTvInstall: Integer;
+const
+  N: array[TTvStep] of string = ('tool', 'apk', 'connect', 'install', 'grant', 'pair', 'done');
+var
+  t: TTvInstall;
+  h: TInstThread;
+  a: string;
+  p: Integer;
+  st: TTvStep;
+  wt: TTvWait;
+begin
+  a := Pos1(1);
+  p := Pos(':', a + ':');
+  t := TTvInstall.Create;
+  h := TInstThread.Create(True);
+  try
+    t.Ip := Copy(a, 1, p - 1);
+    t.Port := StrToIntDef(Copy(a, p + 1, 9), 5555);
+    t.ApkFile := Opt('--apk', '');
+    t.PairPort := StrToIntDef(Opt('--pair-port', ''), 0);
+    t.PairCode := Opt('--code', '');
+    h.T := t;
+    WriteLn(N[tsTool]);
+    Flush(Output);
+    st := tsTool;
+    wt := twNone;
+    h.Start;
+    while not h.Finished do
+    begin
+      if t.Step <> st then
+      begin
+        st := t.Step;
+        WriteLn(N[st]);
+        Flush(Output);
+      end;
+      if t.Wait <> wt then
+      begin
+        wt := t.Wait;
+        if wt = twAllow then
+        begin
+          WriteLn(_('Trên TV: tích "Luôn cho phép" rồi chọn Cho phép.'));
+          Flush(Output);
+        end;
+      end;
+      Sleep(100);
+    end;
+    h.WaitFor;
+    t.Close;
+    if t.Err <> '' then
+    begin
+      WriteLn(StdErr, t.Err);
+      Exit(1);
+    end;
+    WriteLn(Format('model=%s app=%s paired=%s skipped=%s', [t.Model, t.AppVer, BoolToStr(t.Paired, 'yes', 'no'), t.Skipped]));   {noi18n}
+    Result := 0;
+  finally
+    h.Free;
+    t.Free;
+  end;
+end;
+
+{ app trên TV: liệt kê, tắt, bật lại }
+function CmdTvApps(const Cmd: string): Integer;
+var
+  t: TTvApps;
+  a: TTvApp;
+  ip: string;
+  p: Integer;
+begin
+  Result := 1;
+  ip := Pos1(1);
+  p := Pos(':', ip + ':');
+  t := TTvApps.Create;
+  try
+    t.Ip := Copy(ip, 1, p - 1);
+    t.Port := StrToIntDef(Copy(ip, p + 1, 9), 0);
+    t.Load;
+    if (t.Err = '') and (Cmd <> '--tv-apps') then
+    begin
+      t.Pick := Pos1(2);
+      t.PickOff := Cmd = '--tv-app-off';
+      for a in t.List do
+        if (a.Id = t.Pick) and a.Lock then
+          t.Err := _('TV cần app này nên không cho tắt.');
+      if t.Err = '' then
+        t.Change;
+    end;
+    t.Close;
+    if t.Err <> '' then
+    begin
+      WriteLn(StdErr, t.Err);
+      Exit;
+    end;
+    for a in t.List do
+      WriteLn(IfThen(a.Lock, 'lock', IfThen(a.Off, 'off', 'on')), #9, IfThen(a.Sys, 'sys', 'own'), #9, a.Id, #9, a.Name);
+    Result := 0;
+  finally
+    t.Free;
+  end;
+end;
+
 { hồ sơ tTVKit: --tv-check | --tv-send | --tv-get }
 function CmdTv(const Cmd: string): Integer;
 var
@@ -924,8 +1105,8 @@ begin
     end;
     if ok then
     begin
-      WriteLn(Format('company=%s layout=%s bg=%s logo=%s media=%d notices=%d qr=%s', [p.Str('company'), p.Str('layout'),   {noi18n}
-        p.Str('bgMode'), BoolToStr(p.HasLogo, 'yes', 'no'), Length(p.MediaFiles), p.NoticeCount, p.Str('qr')]));   {noi18n}
+      WriteLn(Format('company=%s layout=%s bg=%s logo=%s media=%d notices=%d qr=%s songs=%d occasion=%s', [p.Str('company'), p.Str('layout'),   {noi18n}
+        p.Str('bgMode'), BoolToStr(p.HasLogo, 'yes', 'no'), Length(p.MediaFiles), p.NoticeCount, p.Str('qr'), Length(p.Songs), p.Str('occasion')]));   {noi18n}
       Result := 0;
     end
     else
@@ -975,11 +1156,20 @@ begin
   else if a = '--id' then Result := CmdId
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
+  else if a = '--history' then Result := CmdHistory
+  else if a = '--tv-scan' then Result := CmdTvScan
+  else if a = '--tv-install' then Result := CmdTvInstall
+  else if (a = '--tv-apps') or (a = '--tv-app-off') or (a = '--tv-app-on') then Result := CmdTvApps(a)
   else if a = '--tv-update' then Result := CmdTvUpdate
   else if (a = '--tv-check') or (a = '--tv-send') or (a = '--tv-get') then Result := CmdTv(a)
   else if a = '--tv-selftest' then
   begin
-    e1 := TvSelfTest(Pos1(1), Pos1(2));
+    e1 := TvSelfTest(Pos1(1), Pos1(2), Pos1(3));
+    // app TV cần thì phải khóa, app xem phim thì không; tên gói lạ không được lọt vào lệnh chạy trên TV
+    if not (TvAppLocked('com.android.tv.settings') and TvAppLocked('com.google.android.apps.tv.launcherx') and TvAppLocked('com.google.android.gms') and
+      TvAppLocked('com.android.vending') and TvAppLocked('com.google.android.inputmethod.latin') and not TvAppLocked('com.netflix.ninja') and
+      not TvAppLocked('com.google.android.youtube.tv') and TvAppIdOk('com.netflix.ninja') and not TvAppIdOk('a.b;reboot') and not TvAppIdOk('a.b c')) then
+      e1 := e1 + ' tvapps';   {noi18n}
     if e1 = '' then
       WriteLn('tv OK')   {noi18n}
     else

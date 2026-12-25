@@ -47,6 +47,7 @@ const
   M_FILE_LIST = 18;    // C→H JSON {path} · H→C JSON {path, parent, items[{n, d, s, t}], err}
   M_FILE_GET = 19;     // C→H JSON {path} – xin lấy tệp; máy được điều khiển gửi lại bằng OFFER / DATA / END
   M_FILE_OP = 20;      // C→H JSON {op: mkdir | ren | del, path, name} · H→C JSON {ok, err, op, path, trash} (khả năng "fops")
+  M_CHAT = 21;         // hai chiều: tin nhắn chữ UTF-8 ≤ 4 KB (khả năng "chat"); người xem trình chiếu không chat
 
   { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
   IN_MOVE = 1;         // x u16, y u16
@@ -79,6 +80,8 @@ type
     procedure SetKeys(const ASend, ARecv: string);
     { gửi một tin (an toàn khi nhiều luồng cùng gửi) }
     function Send(T: Byte; const Payload: string): Boolean;
+    { gửi nếu không luồng nào đang gửi (không chờ khoá) – dùng khi đang giữ khoá khác (VD báo BYE lúc ngắt phiên từ giao diện) }
+    function TrySend(T: Byte; const Payload: string): Boolean;
     { nhận một tin; False = đứt kết nối / hết giờ / dữ liệu bị sửa }
     function Recv(out T: Byte; out Payload: string): Boolean;
     procedure Close;
@@ -391,6 +394,23 @@ begin
   end;
   if not Result then
     Close;
+end;
+
+function TSecConn.TrySend(T: Byte; const Payload: string): Boolean;
+var
+  hdr, sealed: string;
+begin
+  Result := False;
+  if FClosed or (FSendKey = '') or not FLock.TryEnter then
+    Exit;
+  try
+    hdr := U32(Length(Payload) + 1 + 16);
+    sealed := AeadSeal(FSendKey, Nonce(FSendCtr), BCat([Chr(T), Payload]), hdr);
+    Inc(FSendCtr);
+    Result := WriteAll(BCat([hdr, sealed]));
+  finally
+    FLock.Leave;
+  end;
 end;
 
 function TSecConn.Recv(out T: Byte; out Payload: string): Boolean;

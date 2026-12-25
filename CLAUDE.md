@@ -33,7 +33,14 @@
     quyền Ghi màn hình / Trợ năng của macOS). Màn hình khoá / đăng nhập / UAC / Ctrl+Alt+Del chỉ qua **chế độ dịch vụ Windows** do chủ
     máy tự cài bằng quyền quản trị (`tdk_winsvc` – cơ chế dịch vụ + `SendSAS` chính thức của Windows): chỉ mật khẩu cố định, luôn có
     dải báo `tdk_winbanner`, gỡ là trả lại chính sách / tường lửa như cũ; dịch vụ chạy LocalSystem nên **không** cho duyệt / lấy tệp ngoài
-    `C:\Users\Public`.
+    `C:\Users\Public` (`InRoot` từ chối cả junction / symlink bên trong gốc) và **không chạy tệp trong thư mục người dùng ghi được**: cài dịch
+    vụ chép `tDesKit-cli.exe` + ffmpeg (+ DLL) vào `%ProgramData%\tDesKit\service\bin` (chỉ SYSTEM + Administrators), `TDK_FFMPEG_ONLY=1`
+    (không tìm ffmpeg cạnh exe / PATH). Cập nhật app → bấm Cập nhật dịch vụ để chép lại.
+  - Máy điều khiển không tin máy kia mù quáng: `M_CLIP` chỉ nhận khi phiên cho clipboard (≤ 1 MB); tệp chỉ nhận khi chính mình yêu cầu
+    (`TXferBook.StrictDir` + `AllowDir` / `PlainBudget` cho máy kia bản cũ). Máy được điều khiển: tối đa 3 kết nối chưa xác thực mỗi địa chỉ,
+    cắt bắt tay quá 60 giây (`ReapStale`), không gửi mạng khi đang giữ `THostServer.FLock` (`TrySend`, clipboard gửi kèm khung hình).
+  - **Xoá tệp chỉ do người dùng máy này** (cửa sổ Tệp, cột Máy này, hộp thoại xác nhận kỹ) và **luôn vào Thùng rác** – không vào được thì
+    không xoá; máy được điều khiển **từ chối** `M_FILE_OP` "del" (không có xoá từ xa, kể cả CLI / bản cũ). Không thêm lại xoá từ xa.
   - Người xem trình chiếu (tShare) **chỉ xem** – không nhập, không clipboard, không tệp; vào bằng mã tham gia khi chủ máy đang trình chiếu.
 - **Giấy phép:** ffmpeg / ffprobe chạy như **chương trình riêng**, app tự tải về `tools/` (Linux: gói hệ thống) – không đóng gói, không
   liên kết vào exe. Mã hóa (X25519, ChaCha20-Poly1305, SHA-256, PBKDF2) viết thuần Pascal theo RFC, có kiểm thử vector chuẩn.
@@ -74,7 +81,14 @@ phối hợp app tKit: `docs/prd.md`.
 | `tdk_tvcore` | lõi thẻ tTVKit: hồ sơ `.zip` của app Android tTVKit (`TTvProfile` – khoá, mặc định, giới hạn khớp `Config.kt` của kho `tinsoftware/tTVKit`, **đổi một bên thì đổi cả hai**), ảnh BGRA (thu nhỏ, EXIF), âm lịch, khung giờ thông báo, mã QR, `TTvLink` gọi API của app tDesKit trên Android TV (PIN lần đầu → khóa ghép lưu trong `saved_pass.dat` khoá `tv:địa chỉ`; `PUT / GET /api/profile`, `/api/preview` = hiện tTVKit, `CastShare` → `/api/share`: gửi cổng + mã tham gia mã hóa bằng khóa X25519 của TV, TV tự nối ngược vào 47590 như một người xem tShare, hỏi trạng thái tới khi lên hình; cập nhật app TV: `FetchTvApp` tải bản mới nhất từ Release kho tTVKit theo `tDesKit-TV-update.json` + SHA-256, `PushApp` → `PUT /api/update` rồi hỏi `/api/app` tới khi đổi bản – TV tự kiểm tên gói, số bản, khóa ký); `TvSelfTest` chạy bằng `--tv-selftest` | không |
 | `tdk_tvwidget` | widget tTVKit (lịch, đếm ngược, trích dẫn, giờ thế giới…) tính thành nét vẽ khung 1920×1080 + bố cục mẫu `TvPresets` – bản Pascal của `Widgets.kt` (kho tTVKit), **đổi một bên thì đổi cả hai**; `--tv-selftest tests/tv-widgets.txt` so từng nét với kết quả của app TV | không |
 | `tdk_tvdecor` | kiểu đồng hồ (kim, LED, thẻ lật), họa tiết nền, tên phông, bộ màu tTVKit – bản Pascal của `Decor.kt` (kho tTVKit), **đổi một bên thì đổi cả hai**; so với `tests/tv-decor.txt` (sinh ở kho tTVKit bằng `TV_GOLDEN=write gradle testDebugUnitTest`). Phông `TDK-*.ttf` chép y nguyên từ kho tTVKit | không |
-| `tdk_tv` | tTVKit: cột cài đặt (hàng `Row…` tự gắn khoá hồ sơ), `TTvPreview` vẽ đúng tọa độ 1920 × 1080 của `SaverView.kt`, gửi / lấy hồ sơ; bản nháp `DataDir/tv`, không lưu mã PIN, không ghi mật khẩu Wi-Fi vào log | có |
+| `tdk_tvoccasion` | mẫu dịp lễ tTVKit (lời chúc, màu, họa tiết, hiệu ứng, đếm ngược), nhận mã video YouTube – bản Pascal của `Occasion.kt` (kho tTVKit), **đổi một bên thì đổi cả hai**; so với `tests/tv-occasion.txt`. `TvEffectDraw` chỉ là hình đứng yên cho khung xem trước. Màn hình trước khi dùng mẫu nằm ở `truoc.json` trong bản nháp, `before.json` trong hồ sơ .zip | không |
+| `tdk_tvfind` | dò TV trong mạng nội bộ (cổng 8765 app TV, 5555 ADB, 6466 điều khiển Android TV), `/api/who`; `TvIdOf(khóa ghép)` khớp `WebServer.idOf` của kho tTVKit – dùng tìm lại TV đổi IP (`TTvLink.Relocate`). Thử: `TDK_TV_SCAN=ip,ip` | không |
+| `tdk_tvadb` | `TTvInstall` cài app lên TV bằng ADB (cổng máy chủ riêng 5077): tải platform-tools của Google **khi dùng tới**, chờ Cho phép, cài, cấp quyền, lấy khóa ghép qua `PairReceiver` của app TV; CLI `--tv-scan`, `--tv-install`. Thử: `TDK_ADB`, `TDK_TV_APK` | không |
+| `tdk_tvinstall` | cửa sổ "Cài app lên TV" 3 bước, hình minh họa menu TV tự vẽ (`TTvCard`) | có |
+| `tdk_tvlive` | cửa sổ "Sự kiện trên TV" (vòng quay, khách gửi, gọi số, đếm giờ, tỉ số, hết món): luồng nền `TTvLive` gửi lệnh `POST /api/live {op…}` lần lượt và hỏi `GET /api/live` mỗi 1,5 giây, cửa sổ đọc bản chép (`Snap`) theo bộ đếm giờ; 404 = app TV cũ. Trạng thái nằm trên TV (`Live.kt` kho tTVKit), PC không lưu. **Không dùng `TTdkCombo` trong hộp thoại** – danh sách xổ xuống không nhận chuột trên GTK | có |
+| `tdk_tv` | tTVKit: cột cài đặt chia thẻ dọc (`TSideTabs`; `FTab := Tabs.Add` trước các hàng của thẻ; hình thu nhỏ bố cục / dịp lễ: `TThumbGrid` + `ThumbTick` vẽ từng hình bằng `TTvPreview.Shot` trên `TTvProfile.CreateView`; hàng `Row…` tự gắn khoá hồ sơ), `TTvPreview` vẽ đúng tọa độ 1920 × 1080 của `SaverView.kt`, gửi / lấy hồ sơ; bản nháp `DataDir/tv`, không lưu mã PIN, không ghi mật khẩu Wi-Fi vào log | có |
+| `tdk_chat` | cửa sổ chat dùng chung (máy điều khiển + máy được điều khiển), Enter gửi, không lưu nội dung | có |
+| `tdk_histform` | cửa sổ Lịch sử kết nối (`LoadHistory`, Xoá lịch sử) | có |
 | `tdk_filesform` | cửa sổ **Tệp** hai cột (`TFilePane` Máy này / Máy kia: lên cấp, đường dẫn, làm mới), Gửi sang máy kia → / ← Lấy về máy này (tệp hoặc thư mục, đích = thư mục đang mở cột bên kia), bấm đúp tệp = chuyển, kéo thả từ Explorer, tiến độ từng lượt; máy kia không báo `fdir` → hành vi cũ (Tải về\tDesKit) | có |
 | `tdk_view` | `TModeView` – khung chung mỗi chế độ (thanh nút, dòng trạng thái, việc nền `RunWork`, `NeedFF`) | có |
 | `tdk_remote` | tRemote: trái *Cho phép điều khiển máy này* (nhận kết nối, địa chỉ, mã nhận diện, mật khẩu một lần, quyền mặc định, không người trực, phiên đang kết nối, nhật ký), phải *Điều khiển máy khác* (địa chỉ, mật khẩu, chất lượng, chỉ xem, tìm máy, máy đã tin). `TAcceptForm` (Chấp nhận / Từ chối), `TSessionBadge`; **Sao chép lời mời** (tên máy, ID, mật khẩu, địa chỉ, link tải) / **Dán lời mời** (đọc dòng `ID:` + `Mật khẩu:` / `Password:`); tự tìm máy mỗi 10 giây (`TFindThread`, bỏ chính máy này); Windows: kiểm luật tường lửa cho đúng exe (`netsh … show rule verbose`) → nút **Mở tường lửa…** (UAC, TCP 47590 + UDP 47591, mạng Riêng / Tên miền); đồng bộ clipboard khi phiên cho phép (không gửi nội dung có từ trước phiên) | có |
@@ -121,6 +135,7 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
 - Biểu tượng Lucide + logo (`assets/brand/tdk-logo.svg`, từ `tdeskit-light-ok.svg` đã bỏ lớp ẩn) + phông đóng gói trong
   `assets/tdk_assets.res` – **dùng biểu tượng mới phải thêm tên vào `ICONS` trong `scripts/gen_assets.py`** (W / D / B) rồi
   `bash scripts/build-assets.sh`.
+- **App TV trên kho công khai:** workflow `tv-app` (chạy tay sau khi phát hành tTVKit, hoặc tự kiểm mỗi ngày) chép APK mới nhất từ `tTVKit` sang `tDesKit-releases` thẻ `tv` (prerelease, không lẫn bản PC) – `scripts/tv-release.sh`; app TV và PC tải ở đó. Release ở `tTVKit` vẫn phải tạo (TV dưới 0.6.1 còn đọc).
 - **Phát hành:** Actions › Run workflow › tích *Phát hành bản mới* (số tự tăng `VERSION` + `.n`) hoặc đẩy thẻ `v<VERSION>.N` → Release ở kho
   này + `tinsoftware/tDesKit-releases` (secret `RELEASES_TOKEN`), kèm `tDesKit-update.json`, README và hướng dẫn. Sửa tính năng thì sửa
   cả hai file hướng dẫn (`docs/huong-dan-su-dung.md`, `docs/user-guide.md`, cùng số mục) rồi `bash scripts/build-guide.sh`.
@@ -133,7 +148,14 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   không dùng `with bản_ghi do` khi có biến cục bộ trùng tên trường (VD `Rto := rto` trong `with` gán trường cho chính nó).
 - Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán. **Ngoại lệ:** thêm
   loại tin mới mà máy cũ bỏ qua được (VD `M_FILE_*`, `IN_SAS`) thì không tăng – máy được điều khiển báo khả năng trong `caps` của `M_ACCEPT`
-  (`file`, `fdir`, `fops`, `svc`, `sas`, `present`), máy điều khiển chỉ dùng khi thấy (`HasCap`). Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
+  (`file`, `fdir`, `fops`, `svc`, `sas`, `present`, `chat`, `allscr`), máy điều khiển chỉ dùng khi thấy (`HasCap`). `M_CHAT` (21) gửi ở luồng
+  phiên (`FOutChat` – giao diện không gửi mạng); `allscr` = màn hình số N (bằng số màn hình) là cả desktop ảo, `CurMon` ánh xạ toạ độ.
+  Lịch sử kết nối `DataDir/history.csv` (`AppendHistory` khi phiên đóng, `FResult` ok / viewer / denied / password / blocked) – không ghi
+  mật khẩu / nội dung; tên máy kia tự khai → `PeerLabel` (bỏ ký tự điều khiển) và `CsvQ` – không cho chèn dòng giả. Chat đánh số tuyệt
+  đối (`FChatBase`; tin đã bỏ bớt trả `SessId = 0`). Mã hóa card đồ hoạ: `THostOpts.HwEnc` → `GHwEnc`, `ProbeHwEncoder` thử bằng đúng
+  `HwEncArgs` lúc chạy, `GHwBad` chỉ đặt khi x264 chạy được ngay sau (lỗi chụp không đổ cho card), chiều ngang ≤ 4096; tất cả màn hình không
+  đổi `GCapMode`. Chưa có máy có card để thử trong CI.
+  Kiểm thử nhiều màn hình trên Xvfb: `TDK_MONITORS="640x800+0+0,640x800+640+0"`. Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
   thu nhỏ → máy điều khiển hiện nút **Giữ hình RDP** (`SetRdpKeepRender` trong `tdk_capture`).
 
 ## Kiểm tra

@@ -84,6 +84,7 @@ type
     FDecoder: TDecoder;
     FSave: TFileStream;
     FClipIn: string;
+    FChatIn: TStringList;   // tin nhắn máy kia gửi, chờ giao diện / CLI đọc
     FHasClip: Boolean;
     FRtt: Integer;
     FKbps, FFps: Integer;
@@ -144,13 +145,19 @@ type
       lấy tệp / thư mục bên kia → LocalDir máy này ('' = RecvDir). Thư mục đích chỉ dùng khi máy kia báo "fdir" }
     procedure SendItems(Paths: TStrings; const RemoteDir: string);
     procedure RequestItems(Paths: TStrings; const LocalDir: string);
-    { thao tác trên máy kia (khả năng "fops"): Op = mkdir (Path = thư mục cha) · ren · del; trả lời đọc bằng PopOp (JSON {ok, err, op, path, trash}) }
+    { thao tác trên máy kia (khả năng "fops"): Op = mkdir (Path = thư mục cha) · ren – không có xoá từ xa (máy kia cũng từ chối);
+      trả lời đọc bằng PopOp (JSON {ok, err, op, path}) }
     procedure FileOp(const Op, Path, NewName: string);
     function PopOp(out Json: string): Boolean;
     function PopList(out Json: string): Boolean;
     function Transfers: TXferItems;
     function RecvDir: string;
     procedure SendClip(const S: string);
+    { chat (máy kia báo "chat"): gửi một tin ≤ 4 KB; PopChat lấy tin máy kia gửi }
+    function SendChat(const S: string): Boolean;
+    function PopChat(out S: string): Boolean;
+    { máy kia xem được tất cả màn hình một lúc (mục cuối danh sách màn hình) }
+    function CanAllScreens: Boolean;
     procedure SetScreen(I: Integer);
     procedure SetQuality(Q: Integer);
     procedure SetMaxW(W: Integer);
@@ -445,6 +452,7 @@ begin
   inherited Create(True);
   FreeOnTerminate := False;
   FLock := TCriticalSection.Create;
+  FChatIn := TStringList.Create;
   FWake := TEvent.Create(nil, True, False, '');
   Port := TDK_PORT;
   Fps := 30;
@@ -478,6 +486,7 @@ begin
   FreeAndNil(FConn);
   FWake.Free;
   FLock.Free;
+  FChatIn.Free;
   inherited Destroy;
 end;
 
@@ -583,6 +592,33 @@ begin
   FLock.Leave;
 end;
 
+function TRemoteClient.SendChat(const S: string): Boolean;
+begin
+  Result := HasCap('chat') and (S <> '') and (Length(S) <= 4096) and (State = csActive);   {noi18n}
+  if Result then
+    Push(M_CHAT, S);
+end;
+
+function TRemoteClient.PopChat(out S: string): Boolean;
+begin
+  FLock.Enter;
+  try
+    Result := FChatIn.Count > 0;
+    if Result then
+    begin
+      S := FChatIn[0];
+      FChatIn.Delete(0);
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TRemoteClient.CanAllScreens: Boolean;
+begin
+  Result := HasCap('allscr') and (Length(Screens) > 1);   {noi18n}
+end;
+
 function TRemoteClient.PopClip(out S: string): Boolean;
 begin
   FLock.Enter;
@@ -603,8 +639,9 @@ procedure TRemoteClient.Push(T: Byte; const P: string);
 begin
   FLock.Enter;
   try
-    if Length(FQueue) > 2000 then
-      Exit;   // mạng đứng – bỏ bớt
+    // mạng đứng – bỏ bớt, nhưng giữ sự kiện nhập (nhả phím / nút) để máy kia không bị kẹt phím; trần cứng 8000
+    if ((Length(FQueue) > 2000) and (T <> M_INPUT)) or (Length(FQueue) > 8000) then
+      Exit;
     SetLength(FQueue, Length(FQueue) + 1);
     FQueue[High(FQueue)].T := T;
     FQueue[High(FQueue)].P := P;
@@ -706,7 +743,7 @@ begin
   FLock.Enter;
   try
     if FXfer = nil then
-      FXfer := TXferBook.Create(DefaultRecvDir(False));
+      begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
     if FSenders = nil then
       FSenders := TList.Create;
   finally
@@ -731,13 +768,19 @@ begin
     Exit;
   FLock.Enter;
   if FXfer = nil then
-    FXfer := TXferBook.Create(DefaultRecvDir(False));
+    begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
   FLock.Leave;
+  // máy kia mới: luôn gửi kèm thư mục đích (mặc định Tải về\tDesKit) để chỉ nhận đúng tệp mình yêu cầu;
+  // máy kia bản cũ (không "dir"): cho nhận đúng số tệp đã xin
   d := '';
-  if HasCap('fdir') and (LocalDir <> '') then
+  if HasCap('fdir') then
   begin
-    d := ExcludeTrailingPathDelimiter(LocalDir);
+    if LocalDir <> '' then d := ExcludeTrailingPathDelimiter(LocalDir) else d := ExcludeTrailingPathDelimiter(FXfer.RecvDir);
     FXfer.AllowDir(d);   // chỉ nhận vào thư mục chính máy này chọn
+  end
+  else
+  begin
+    FXfer.AddPlainBudget(Paths.Count);
   end;
   for i := 0 to Paths.Count - 1 do
     if d <> '' then
@@ -748,7 +791,7 @@ end;
 
 procedure TRemoteClient.FileOp(const Op, Path, NewName: string);
 begin
-  if HasCap('fops') and CanControl then
+  if HasCap('fops') and CanControl and (Op <> 'del') then   {noi18n}
     Push(M_FILE_OP, '{"op":' + JsonQ(Op) + ',"path":' + JsonQ(Path) + ',"name":' + JsonQ(NewName) + '}');   {noi18n}
 end;
 
@@ -781,7 +824,7 @@ begin
     Exit;
   FLock.Enter;
   if FXfer = nil then
-    FXfer := TXferBook.Create(DefaultRecvDir(False));
+    begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
   FLock.Leave;
   Push(M_FILE_GET, '{"path":' + JsonQ(Path) + '}');   {noi18n}
 end;
@@ -828,7 +871,7 @@ begin
   end;
   FLock.Enter;
   if FXfer = nil then
-    FXfer := TXferBook.Create(DefaultRecvDir(False));
+    begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
   FLock.Leave;
   case T of
     M_FILE_OFFER:
@@ -883,6 +926,9 @@ end;
 procedure TRemoteClient.SetScreen(I: Integer);
 begin
   FLock.Enter;
+  // như lúc nhận M_ACCEPT: 0..số màn hình-1, hoặc = số màn hình (tất cả) khi máy kia báo "allscr" và có ≥ 2 màn hình
+  if (I < 0) or (I > Length(FScreens)) or ((I = Length(FScreens)) and ((Pos(',allscr,', FCaps) = 0) or (Length(FScreens) < 2))) then   {noi18n}
+    I := 0;
   FScreen := I;
   FLock.Leave;
   if State = csActive then
@@ -949,7 +995,9 @@ begin
               Name := '';
             end;
           end;
-      if (FScreen < 0) or (FScreen >= Length(FScreens)) then
+      // = số màn hình: tất cả (máy kia báo "allscr", từ 2 màn hình)
+      if (FScreen < 0) or (FScreen > Length(FScreens)) or
+        ((FScreen = Length(FScreens)) and ((Pos(',allscr,', FCaps) = 0) or (Length(FScreens) < 2))) then   {noi18n}
         FScreen := 0;
       FPermsChanged := True;
     finally
@@ -1299,6 +1347,8 @@ begin
             FRtt := GetTickCount64 - ts;
           end;
         M_CLIP:
+          // chỉ khi phiên cho clipboard, tối đa 1 MB – máy kia không được tự ghi đè clipboard máy này
+          if CanClip and (Length(p) <= 1024 * 1024) then
           begin
             FLock.Enter;
             FClipIn := p;
@@ -1306,6 +1356,14 @@ begin
             FLock.Leave;
           end;
         M_PERMS: ParsePerms(p);
+        M_CHAT:
+          if (p <> '') and (Length(p) <= 4096) then
+          begin
+            FLock.Enter;
+            if FChatIn.Count < 500 then
+              FChatIn.Add(p);
+            FLock.Leave;
+          end;
         M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_OP: HandleFile(t, p);
         M_ERROR:
           begin

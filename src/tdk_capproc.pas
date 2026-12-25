@@ -271,7 +271,11 @@ begin
     if FProc <> nil then
     begin
       if FProc.Running then
+      begin
         FProc.Terminate(0);
+        // chờ thoát hẳn (tối đa 2 giây): ffmpeg cũ còn giữ Desktop Duplication thì ffmpeg mới của phiên sau không chụp được
+        FProc.WaitOnExit(2000);
+      end;
     end
     {$IFDEF WINDOWS}
     else if (FHProc <> 0) and Running then

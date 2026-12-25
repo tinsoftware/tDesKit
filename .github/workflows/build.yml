@@ -154,7 +154,11 @@ jobs:
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --help > /dev/null
           ./bin/tDesKit-cli --selftest-crypto
-          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
+          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt tests/tv-occasion.txt
+          # dò TV: TV trả lời trễ hơn một giây vẫn phải thấy
+          python3 tests/slow-tv.py 127.0.0.9 0.6 & sleep 0.4
+          TDK_TV_SCAN=127.0.0.9,127.0.0.10 ./bin/tDesKit-cli --tv-scan | tee /tmp/scan.txt
+          grep -q 'TV thu.*adb=5555.*app=0.8.0' /tmp/scan.txt
           Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
           sleep 2
           export DISPLAY=:99
@@ -225,13 +229,12 @@ jobs:
           cat out-tr1.txt out-tr2.txt | grep -E '^(sent|received)'
           diff -r "out/tree/Dự án" "out/rdst/Dự án"
           diff -r "out/tree/Dự án" "out/ldst/Dự án"
-          # Thao tác trên máy kia (khả năng fops): tạo thư mục, đổi tên, xoá; tên sai / trùng bị từ chối
+          # Thao tác trên máy kia (khả năng fops): tạo thư mục, đổi tên; tên sai bị từ chối; KHÔNG có xoá từ xa (dòng lệnh không còn --delete)
           C="./bin/tDesKit-cli --connect 127.0.0.1 --password Mat-Khau-1 --seconds 3"
           TDK_DATA=$PWD/out/c $C --mkdir "$PWD/out/rdst" --name "Thư mục mới" | grep -q '^op {"ok":true'
           TDK_DATA=$PWD/out/c $C --rename "$PWD/out/rdst/Dự án" --name "Đổi tên" | grep -q '^op {"ok":true'
-          TDK_DATA=$PWD/out/c $C --delete "$PWD/out/rdst/Đổi tên" | grep -q '^op {"ok":true'
           TDK_DATA=$PWD/out/c $C --mkdir "$PWD/out/rdst" --name "a/b" | grep -q '^op {"ok":false'
-          test -d "out/rdst/Thư mục mới"; test ! -e "out/rdst/Đổi tên"; test ! -e "out/rdst/Dự án"
+          test -d "out/rdst/Thư mục mới"; test -d "out/rdst/Đổi tên"; test ! -e "out/rdst/Dự án"
           cat out-host.log
           # Trình chiếu (tShare): 2 người xem cùng lúc, một bộ mã hoá dùng chung, người xem không điều khiển được
           TDK_DATA=$PWD/out/p ./bin/tDesKit-cli --host --port 47600 --password 'Mat-Khau-2' --present 'ma-xem-1' --seconds 25 > out-pr.log 2>&1 &
@@ -267,6 +270,20 @@ jobs:
           test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/p2p.h264)" = 'h264'
           grep -q 'P2P' out-rl.log
           unset TDK_RELAY
+          # Chat hai chiều, xem tất cả màn hình (giả 2 màn hình bằng TDK_MONITORS – Xvfb không giả được RandR), click đúng toạ độ desktop ảo, lịch sử kết nối
+          TDK_MONITORS='640x800+0+0,640x800+640+0' TDK_DATA=$PWD/out/hc ./bin/tDesKit-cli --host --port 47699 --password 'Mat-Khau-4' --seconds 40 --chat-reply 'Đã nhận' > out-hc.log 2>&1 &
+          sleep 2
+          TDK_DATA=$PWD/out/cc ./bin/tDesKit-cli --connect 127.0.0.1:47699 --password 'Mat-Khau-4' --trust --seconds 6 --screen all --click 0.75,0.5 --chat 'Xin chào' > out-cc.txt 2>&1 || true
+          cat out-cc.txt
+          grep -q '^video 1280x800' out-cc.txt
+          grep -q '^chat Đã nhận' out-cc.txt
+          xdotool getmouselocation | grep -q 'x:959 y:400'
+          set +e; TDK_DATA=$PWD/out/cc ./bin/tDesKit-cli --connect 127.0.0.1:47699 --password 'sai-mat-khau' --trust --seconds 2 >/dev/null 2>&1; set -e
+          sleep 2
+          grep -q '^chat .*: Xin chào' out-hc.log
+          TDK_DATA=$PWD/out/hc ./bin/tDesKit-cli --history | tee out-hist.txt
+          grep -q 'Sai mật khẩu' out-hist.txt
+          grep -q 'Đã điều khiển / xem' out-hist.txt
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'
@@ -335,7 +352,7 @@ jobs:
           file bin/tDesKit-cli
           ./bin/tDesKit-cli --version
           ./bin/tDesKit-cli --selftest-crypto
-          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
+          ./bin/tDesKit-cli --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt tests/tv-occasion.txt
           TDK_DATA=$PWD/out ./bin/tDesKit-cli --screens || true   # máy CI không có màn hình – chỉ cần không treo
       - name: Đóng gói
         run: |
@@ -406,8 +423,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "--version mã thoát $LASTEXITCODE" }
           ./bin/tDesKit-cli.exe --selftest-crypto
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm mã hóa lỗi' }
-          ./bin/tDesKit-cli.exe --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt
+          ./bin/tDesKit-cli.exe --tv-selftest tests/tv-widgets.txt tests/tv-decor.txt tests/tv-occasion.txt
           if ($LASTEXITCODE -ne 0) { throw 'tự kiểm tTVKit lỗi' }
+          # dò TV: thấy TV giả đang mở app và cổng gỡ lỗi
+          Start-Process python -ArgumentList 'tests/slow-tv.py', '127.0.0.1', '0' -NoNewWindow
+          Start-Sleep 3
+          $env:TDK_TV_SCAN = '127.0.0.1,127.0.0.10'
+          $r = (./bin/tDesKit-cli.exe --tv-scan) -join "`n"
+          $env:TDK_TV_SCAN = ''
+          Write-Host $r
+          if ($r -notmatch 'TV thu.*adb=5555.*app=0\.8\.0') { throw 'dò TV không thấy TV giả' }
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
       # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
@@ -597,6 +622,7 @@ jobs:
           # README + hướng dẫn sử dụng trên kho công khai – chỉ ghi khi nội dung đổi
           $readme = "# tDesKit – bản phát hành`n`nĐiều khiển máy tính khác trong mạng nội bộ (tRemote, mã hóa đầu cuối) và quay màn hình chính xác từng pixel (tRecord) – app máy tính của tinsoftware, thuộc bộ tKit.`n`n" +
             "- **Tải bản mới nhất:** [Releases](https://github.com/$rel/releases/latest) → ``tDesKit-win64.zip`` (Windows 10/11 64-bit, portable) hoặc ``tDesKit-linux-x86_64.tar.gz``; bản dòng lệnh Linux ARM64: ``tDesKit-cli-linux-arm64.tar.gz```n" +
+            "- **App cho Android TV / Google TV:** cài từ tDesKit trên máy tính (tTVKit › Cài app lên TV), hoặc tải ở [Releases › tv](https://github.com/$rel/releases/tag/tv)`n" +
             "- **Hướng dẫn sử dụng:** [Tiếng Việt](docs/huong-dan-su-dung.md) · [English](docs/user-guide.md)`n" +
             "- Trang giới thiệu: https://tinsoftware.net/app/tdeskit · tinsoftware89@gmail.com`n`n" +
             "Kho này chỉ chứa bản phát hành để app tự cập nhật; mã nguồn ở kho riêng.`n"

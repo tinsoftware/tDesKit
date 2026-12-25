@@ -1,8 +1,9 @@
 # Hướng dẫn sử dụng tDesKit
 
-tDesKit là bộ công cụ máy tính của tinsoftware: **điều khiển máy tính khác trong mạng nội bộ** và **quay màn hình** chính xác
-từng pixel. Một cửa sổ, 2 chế độ đã chạy được: **tRemote** điều khiển từ xa, **tRecord** quay màn hình. Các phần khác (chụp màn hình,
-ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.
+tDesKit là bộ công cụ máy tính của tinsoftware: **điều khiển máy tính khác bằng ID** (trong mạng nội bộ hoặc qua Internet), **truyền tệp**,
+**trình chiếu**, **soạn màn hình TV** và **quay màn hình** chính xác từng pixel. Một cửa sổ, 4 chế độ đã chạy được: **tRemote** điều khiển
+từ xa, **tRecord** quay màn hình, **tShare** trình chiếu, **tTVKit** màn hình TV. Các phần khác (chụp màn hình, ghi âm, dòng lệnh từ xa…)
+chỉ hiện khi đã làm xong.
 
 > Bản thử nghiệm 0.1. Gặp lỗi hoặc cần thêm tính năng: tinsoftware89@gmail.com
 
@@ -70,7 +71,16 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 3. Khi có người xin vào, hộp thoại hiện **tên máy, địa chỉ** – bấm **Chấp nhận** (chọn có cho điều khiển chuột / bàn phím, clipboard
    không) hoặc **Từ chối**. Không trả lời trong 55 giây thì tự từ chối.
 4. Khi đang có người kết nối, **dải báo luôn nổi trên cùng màn hình** ghi ai đang kết nối, có nút **Ngắt**. Danh sách
-   *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc **Bật / tắt quyền điều khiển** bất cứ lúc nào.
+   *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc bật / tắt **Quyền điều khiển** bất cứ lúc nào.
+5. **Chat:** người điều khiển nhắn tin thì cửa sổ chat tự hiện trên máy này; muốn nhắn trước thì chọn phiên trong danh sách rồi bấm **Chat**.
+   Enter = gửi, Shift+Enter = xuống dòng. Nội dung chat không lưu ra đĩa.
+6. **Lịch sử:** danh sách mọi lần kết nối tới máy này – thời điểm, thời lượng, kết quả (đã điều khiển / bị từ chối / sai mật khẩu / bị
+   khoá), tên máy kia, địa chỉ và cách nối (LAN / Internet / P2P). Chỉ lưu trên máy này (`history.csv` trong thư mục dữ liệu), không
+   có mật khẩu hay nội dung phiên; nút **Xoá lịch sử** xoá hết.
+
+- **Mã hóa hình bằng card đồ hoạ** (mặc định tắt): tích ô này thì máy được điều khiển dùng bộ mã hóa H.264 của card NVIDIA (NVENC),
+  Intel (Quick Sync) hoặc AMD (AMF) – nhẹ CPU, mượt hơn ở màn hình 2K / 4K. Máy không có card hỗ trợ, driver cũ hoặc card không ra hình
+  thì tDesKit tự dùng lại cách thường (x264) – không cần làm gì. Trình chiếu (tShare) luôn dùng cách thường.
 
 - **Truy cập không người trực** (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm **Đặt mật khẩu cố định…** (ít nhất 10 ký tự),
   rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu.
@@ -83,7 +93,10 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
   - Khi có người kết nối, màn hình máy này vẫn luôn hiện **dải báo có nút Ngắt** (kể cả trên màn hình khoá).
   - Khi dịch vụ đang chạy, mật khẩu một lần tạm không dùng (dịch vụ giữ cổng nhận kết nối). Đổi mật khẩu cố định thì app hỏi cập nhật dịch vụ.
   - Bấm lại nút **Dịch vụ Windows…** › **Gỡ dịch vụ** để gỡ (trả lại chính sách Ctrl+Alt+Del, luật tường lửa như cũ).
-  - Tệp gửi tới máy chạy dịch vụ lưu ở `C:\Users\Public\Downloads\tDesKit`; duyệt / lấy tệp chỉ trong `C:\Users\Public`.
+  - Tệp gửi tới máy chạy dịch vụ lưu ở `C:\Users\Public\Downloads\tDesKit`; duyệt / lấy tệp chỉ trong `C:\Users\Public` (không đi qua
+    junction / lối tắt thư mục trỏ ra ngoài).
+  - Khi cài, tDesKit chép `tDesKit-cli.exe` và ffmpeg vào thư mục của dịch vụ (`%ProgramData%\tDesKit\service\bin`, chỉ SYSTEM và
+    Administrators ghi được) rồi chạy từ đó. **Cập nhật tDesKit xong thì bấm Dịch vụ Windows… › Cập nhật** để dịch vụ dùng bản mới.
 - **Máy điều khiển không thấy hình** (báo *Windows không cho chụp*…): máy này đang **khoá màn hình**, đang hiện hộp thoại **UAC** /
   Ctrl+Alt+Del, màn hình tắt / ngủ, hoặc máy đang được mở qua **Remote Desktop của Windows** mà cửa sổ đó bị thu nhỏ / đã đóng.
   Windows không cho chương trình thường chụp những màn hình này (giới hạn bảo mật). Mở khoá / trả lời hộp thoại trên máy này –
@@ -105,7 +118,8 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 3. Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia,
    khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 4. Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có
-   nhiều màn hình), **Chất lượng**, **1:1 / Vừa cửa sổ**, **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Ngắt**.
+   nhiều màn hình – mục cuối **Tất cả màn hình** xem cả bàn làm việc nhiều màn hình trong một khung), **Chất lượng**, **1:1 / Vừa cửa sổ**,
+   **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Chat** (nhắn tin với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
 - **Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn.
@@ -115,9 +129,12 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
   cấp, gõ đường dẫn rồi Enter). Chọn **tệp hoặc cả thư mục** (giữ Ctrl / Shift để chọn nhiều) rồi bấm **Gửi sang máy kia →** hoặc
   **← Lấy về máy này**: đích là thư mục đang mở ở cột bên kia, thư mục đi kèm mọi cấp con. Nhấp đúp một tệp = chuyển ngay sang cột kia;
   **kéo thả** tệp / thư mục từ Explorer vào cửa sổ phiên hoặc cửa sổ Tệp = gửi vào thư mục đang mở bên máy kia. Dưới là tiến độ từng tệp.
-  Trùng tên thì thêm (2), (3)… – không ghi đè. Mỗi cột có nút **Thư mục mới** (Ctrl+Shift+N), **Đổi tên** (F2), **Xoá** (Delete) và menu
-  chuột phải; xoá luôn hỏi lại, thư mục bị xoá cả nội dung – Windows đưa vào **Thùng rác** (khôi phục được), Linux / chế độ dịch vụ xoá hẳn.
-  Không đổi tên / xoá được ổ đĩa hay thư mục gốc; chế độ dịch vụ chỉ thao tác trong `C:\Users\Public`. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
+  Trùng tên thì thêm (2), (3)… – không ghi đè. Mỗi cột có nút **Thư mục mới** (Ctrl+Shift+N), **Đổi tên** (F2) và menu chuột phải.
+  **Xoá chỉ có ở cột Máy này** (nút thùng rác, phím Delete): hộp thoại liệt kê từng mục, số tệp bên trong mỗi thư mục, tổng dung lượng;
+  phải tích *Tôi đã kiểm tra…* mới bấm được **Chuyển vào Thùng rác** (Esc = Huỷ). Mục bị xoá luôn vào **Thùng rác** của máy này
+  (Windows / Linux – khôi phục được); không vào được Thùng rác (ổ mạng, USB…) thì tDesKit không xoá. **Không xoá được tệp trên máy kia** –
+  máy được điều khiển tự từ chối lệnh xoá từ xa (kể cả từ bản cũ). Không đổi tên được ổ đĩa / thư mục gốc; chế độ dịch vụ chỉ thao tác
+  trong `C:\Users\Public`. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
   cũ (trước 0.1.12): tệp gửi đi vào `Tải về\tDesKit` bên đó, chỉ lấy về được tệp lẻ.
 - Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
 
@@ -167,33 +184,90 @@ Nhiều người cùng xem màn hình của bạn trong mạng nội bộ / VPN 
 Soạn màn hình chờ mang thương hiệu cho **Android TV / Google TV** ngay trên máy tính, xem trước rồi gửi sang TV. TV cần cài app
 **tDesKit cho Android TV** (từ Android 6.0). TV Samsung (Tizen) và LG (webOS) không cài được app này – dùng thêm một hộp Google TV.
 
-1. Mở tDesKit › **tTVKit** (Ctrl+4). Cột trái có các phần: **Thương hiệu** (logo, tên, câu giới thiệu, bố cục), **Phông chữ, màu sắc**,
-   **Nền** (màu chuyển kèm họa tiết, hoặc ảnh và video), **Giờ, lịch, thời tiết**, **Thông báo** (đặt được giờ và ngày hiện), **Mã QR** (link hoặc Wi-Fi
-   cho khách), **App trên TV**.
+**Cài app lên TV lần đầu** – bấm **Cài app lên TV** trên thanh công cụ, làm theo 3 bước:
+
+1. **Chuẩn bị TV** (một lần, bằng remote): Cài đặt › Hệ thống › Giới thiệu › bấm **OK 7 lần** ở dòng *Bản dựng hệ điều hành Android TV*; quay lại
+   Hệ thống › **Tùy chọn cho nhà phát triển**, bật **Gỡ lỗi qua USB** (có **Gỡ lỗi không dây** thì bật luôn). Không cần dây cáp.
+2. **Chọn TV:** app tự dò TV trong mạng. Không thấy thì nhập IP (TV: Cài đặt › Mạng và Internet). TV chỉ có Gỡ lỗi không dây thì mở
+   *Ghép nối thiết bị bằng mã ghép nối* trên TV, nhập mã 6 số và cổng đang hiện.
+   Dò không thấy TV: bật màn hình TV (TV ngủ thường ngắt Wi-Fi), xem IP trên TV có cùng dải mạng app ghi ở dòng đầu không, rồi bấm **Dò lại**. TV đã ghép mà ghi *không trả lời* là TV đang tắt, ngủ hoặc khác mạng.
+3. **Cài:** TV hỏi thì tích **Luôn cho phép** rồi chọn **Cho phép**. App tự cài, cấp quyền và ghép với máy tính, không cần PIN. Xong nên tắt Gỡ lỗi.
+
+Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi bạn dùng tính năng này.
+
+**Soạn và gửi:**
+
+1. Mở tDesKit › **tTVKit** (Ctrl+4). Cài đặt chia thành các thẻ dọc bên trái: **Bố cục** (bố cục mẫu, cách bày, video), **Dịp lễ** (mẫu dịp lễ, lời chúc),
+   **Thương hiệu** (logo, tên, câu giới thiệu), **Chữ, màu**, **Nền, nhạc**, **Giờ, thời tiết**, **Widget**, **Lịch phát**, **Thông báo, QR**, **App trên TV**.
+   Cửa sổ thấp thì thẻ chỉ còn biểu tượng, rê chuột để xem tên.
+   Bố cục và mẫu dịp lễ chọn bằng hình thu nhỏ, vẽ sẵn với logo, màu và nội dung của bạn.
 2. Khung bên phải là màn hình TV thu nhỏ, đổi ngay theo từng thay đổi. Bấm một ảnh trong danh sách để xem ảnh đó trên nền.
 3. Trên TV, mở app tDesKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận
    xong sẽ hiện luôn. PIN chỉ cần nhập **lần đầu cho mỗi TV**; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại;
-   mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng.
+   mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng. Bộ phát mạng đổi IP của TV thì app tự tìm lại TV đã ghép
+   (app trên TV từ 0.6.1, đang mở).
 4. **Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở
    lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
+
+**Sự kiện trên TV** – bấm **Sự kiện** trên thanh công cụ khi app tDesKit đang mở trên TV đã ghép. Mọi thứ bấm ở đây TV đổi ngay, không cần gửi lại hồ sơ.
+**Chiếu kín màn hình TV** cho cả màn hình; **Về màn hình tTVKit** để quay lại.
+
+- Thẻ **Widget** liệt kê tùy chỉnh của mọi widget: đang bật thì mở sẵn (bấm tiêu đề để thu gọn), chưa bật thì chữ mờ, bấm vào là bật. Nhóm *Gọi số, đếm giờ, tỉ số, vòng quay* có nút mở thẳng phần điều khiển tương ứng.
+- **Vòng quay may mắn:** dán danh sách tên hoặc phần thưởng, ghi giải đang quay, bấm **Quay** (hoặc **OK** trên remote). Bật *Quay số thay cho tên* để quay số.
+  Người trúng được bỏ khỏi vòng quay và lưu vào danh sách; **Chép** để dán sang Excel.
+- **Khách gửi:** bật *Nhận lời chúc*, khách vào cùng Wi-Fi với TV, quét mã QR rồi gửi chữ và ảnh, không cần cài app. Lời chúc chờ bạn bấm **Cho hiện**.
+  Bật *Khách quét mã trên TV để tự ghi tên* ở thẻ Vòng quay thì khách tự thêm tên mình. Xong việc nên tắt nhận, hoặc bấm **Đổi mã QR**.
+- **Gọi số:** **Gọi số tiếp** (F9), **Gọi lại** (F10). TV có chuông và đọc số nếu TV có giọng đọc cho ngôn ngữ đang dùng.
+- **Đếm giờ:** đếm ngược số phút đã đặt, hoặc bấm giờ từ 0; tạm dừng, thêm phút. Hết giờ thì có chuông và đếm phần quá giờ.
+- **Tỉ số:** tên hai đội, thêm, bớt điểm.
+- **Hết món:** bấm đúp vào món trong thực đơn đang có trên TV để báo hết hoặc còn.
+- Điện thoại cũng điều khiển được: mở trang tùy chỉnh bằng mã QR trong app trên TV, phần **Sự kiện**.
+
+**Cần biết thêm:**
 
 - Gửi sang TV **thay toàn bộ** cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm **Lấy từ TV** rồi **Lưu hồ sơ** trước.
 - Bản đang soạn tự lưu trên máy; đóng app mở lại vẫn còn. Mã PIN không được lưu; máy tính giữ một khóa ghép riêng cho từng TV (mã hóa trên máy này). Muốn hủy ghép: trên TV chọn
   **Quên máy tính, điện thoại đã ghép**.
 - Đã soạn màn hình rồi thì mở app tDesKit trên TV là hiện tTVKit ngay. Bấm **OK** hoặc **Back** trên remote để ra bảng chọn (địa chỉ, mã PIN, tShare).
 - PC điều khiển được TV khi app tDesKit **đang mở** trên TV. Khi TV đang ở app khác, hoặc đang hiện màn hình chờ của Android, TV không nhận lệnh.
-- **Bố cục mẫu** (đầu cột bên trái) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, lịch vạn niên, di chuyển.
+- **Bố cục mẫu** (thẻ Bố cục) đổi nhanh cách bày: tối giản, lễ tân, phòng họp, văn phòng, cửa hàng, gia đình, khách sạn,
+  quán cà phê, lớp học, giờ thế giới, lịch vạn niên, di chuyển.
   Logo, chữ, màu, ảnh giữ nguyên. Trên TV, đang xem tTVKit thì bấm **trái / phải** trên remote cũng chuyển được; vòng chuyển có mục
   **Bản của bạn** để quay về đúng màn hình bạn đã soạn.
-- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi – hiện theo thứ tự bạn bật.
-  Hết chỗ thì app báo tên widget không hiện. **Ngày riêng** ghi mỗi dòng một ngày: `24/12/2026 Khai trương`, `15/8 âm Giỗ ông`, `28/12 Sinh nhật Lan`.
+- **Widget:** lời chào khách, lịch tháng, lịch tuần, lịch vạn niên, đếm ngược, ngày lễ sắp tới, trích dẫn, giờ thế giới, QR kết nối Wi-Fi, sinh nhật nhân viên, lịch phòng họp, QR chuyển khoản (VietQR), tỷ giá và giá vàng, đếm giờ, bảng tỉ số, QR gửi lời chúc, số đang gọi – hiện theo thứ tự bạn bật.
+  Đổi thứ tự ở **Thứ tự hiện trên TV** (nút **Lên**, **Xuống**). Hơi thiếu chỗ thì cả cột tự thu nhỏ cho vừa; vẫn không đủ thì app báo tên widget không hiện.
+- **Đặt chỗ widget bằng chuột:** kéo widget ngay trong khung xem trước để đổi chỗ, kéo ô vuông ở góc dưới bên phải để đổi cỡ (40–250%). Khi kéo, widget tự hít vào lề, đường giữa màn hình và mép widget khác, có đường gióng màu cam báo chỗ đang hít. Bấm đúp vào widget để trả về cột; **Đưa về chỗ tự động** trả về tất cả. Chọn bố cục mẫu khác thì chỗ đã đặt bị bỏ.
+- **Mã QR** trên màn hình (thẻ Thông báo, QR): kéo và đổi cỡ y như widget, chữ dưới mã đi theo. Bấm đúp hoặc bấm **Đưa mã về góc màn hình** để trả về góc. Cần app trên TV từ bản **0.8.2**.
+- **Hai cách bày mới:** *Góc phải* (logo và giờ bên phải, widget bên trái) và *Đồng hồ lớn* (giờ thật to ở giữa, logo nhỏ bên dưới). Cần app trên TV từ bản **0.8.2**.
+- **Widget Video:** phát lặp lại một tệp video hoặc link YouTube, có tiếng hoặc không. Tệp chọn riêng cho widget không chiếu làm nền nữa. TV yếu có thể không phát nổi hai video cùng lúc, khi đó nên dùng ảnh làm nền. Hai tính năng này cần app trên TV từ bản **0.8.0**. **Ngày riêng** ghi mỗi dòng một ngày: `24/12/2026 Khai trương`, `15/8 âm Giỗ ông`, `28/12 Sinh nhật Lan`.
+  Sinh nhật nhân viên: `Nguyễn Văn An 15/08/1990`, chép hai cột từ Excel cũng được. Phòng họp: `24/12 09:00-10:30 Phòng A | Họp giao ban`; thay ngày bằng `T2`…`CN` là lặp hằng tuần.
+  QR chuyển khoản: quét thử bằng app ngân hàng trước khi treo lên TV. Tỷ giá tự cập nhật mỗi ngày chỉ để tham khảo; giá của tiệm vàng, ngân hàng thì tự nhập.
+- **Thực đơn, bảng giá** (thẻ Bố cục, cách bày *Thực đơn, bảng giá*): mỗi dòng một món, VD `Cà phê sữa | 25.000`; dòng kết thúc bằng dấu `:` là tên nhóm. Nhiều món thì TV tự lật trang.
+- **Lịch phát:** bật **Tới dịp lễ thì tự đổi mẫu** để Tết, Giáng sinh… tự hiện rồi tự về; hoặc thêm lịch riêng, VD 06:00–10:00 hiện thực đơn, chiều hiện video. Dòng trên được ưu tiên.
+  Lịch chỉ đổi thứ đang hiện, màn hình bạn đã soạn vẫn giữ nguyên.
+- **Tắt app không dùng trên TV** (thẻ App trên TV › *Dọn app trên TV*): app liệt kê app trên TV đang nhập ở khung Gửi sang TV; bấm vào một app để tắt hoặc bật lại. App tắt không chạy và không hiện trên TV, dữ liệu còn nguyên. App TV cần để hoạt động thì bị khóa sẵn. TV phải đang bật Gỡ lỗi như lúc cài app; hãng TV có thể chặn tắt app của họ, và quảng cáo gắn sẵn trong màn hình chính có thể vẫn còn.
+- **Logo** (thẻ Thương hiệu): tăng giảm cỡ từ 50 đến 200 % (app trên TV từ bản **0.8.1**), bo tròn góc, làm mờ theo %, thêm nền trắng phía sau khi logo khó đọc trên ảnh nền. Cần app trên TV từ bản **0.8.0**.
+- **Chữ của tên công ty và câu giới thiệu** (thẻ Thương hiệu): mỗi dòng chỉnh cỡ từ 50 đến 200 %; bật *Dùng phông, màu riêng* để chọn phông và màu khác bộ chung ở thẻ Chữ, màu. Cần app trên TV từ bản **0.8.1**.
 - **Phông chữ, màu sắc:** 6 bộ phông có đủ dấu tiếng Việt, 10 bộ màu có sẵn, hoặc tự chọn màu chữ, màu đồng hồ, màu nhấn.
 - **Họa tiết nền** (khi Loại nền là *Màu chuyển*): sóng, đồi núi, tổ ong, chấm bi, tia sáng, đốm sáng, trời sao, khối đa giác, hoa mai – hoa đào. Màu theo màu nền và màu nhấn.
 - **Kiểu đồng hồ:** số, kim, đèn LED, thẻ lật; bật **Hiện giây** nếu cần.
 - **App trên TV:** bấm **Lấy danh sách app từ TV**, đánh dấu app hay dùng (YouTube, Apple TV…), **Đưa lên trước** để đổi thứ tự, rồi **Gửi sang TV**. Trên TV, đang xem
   tTVKit thì bấm **mũi tên xuống** để hiện hàng app, trái / phải để chọn, **OK** để mở, **Back** để đóng.
+- **Hát karaoke** (app TV từ 0.8.3): trong bảng chọn của app trên TV, chọn **Hát karaoke (tKaraokeList)**. TV tự mở một phòng hát và hiện mã QR lớn. Mở camera điện thoại quét mã, tìm bài rồi bấm **Hàng chờ** là bài hát trên TV; người quét đầu tiên làm trưởng phòng, người vào sau thì trưởng phòng duyệt. Đang hát, bấm phím bất kỳ trên remote để hiện nút *Bài tiếp*, *Tạm dừng*, *Hát lại*; **Back** để về danh sách, bấm thêm lần nữa để thoát. Mở lại trong vòng một giờ thì vẫn vào phòng cũ. Cần Internet; video phát bằng trình phát của YouTube nên có thể có quảng cáo của YouTube.
+- **Điều khiển sự kiện bằng remote** (app TV từ 0.8.3): trong bảng chọn của app trên TV, chọn **Sự kiện** rồi chọn loại cần mở. Dòng nhắc phím hiện ở mép dưới; bấm phím không có tác dụng thì dòng này hiện lại. **Back** để đóng.
+  Gọi số: **OK** hoặc **phải** gọi số kế, **xuống** gọi lại, **trái** lùi một số. Đếm giờ: **OK** chạy hoặc tạm dừng, **lên / xuống** thêm hoặc bớt 1 phút, **trái / phải** lúc đang dừng để chọn 5, 10, 15, 30 phút. Tỉ số: **trái / phải** chọn đội, **lên / xuống** cộng hoặc trừ 1 điểm. Khách gửi: **OK** duyệt lời đang chờ, **trái / phải** xem lời khác. Từ app TV 0.8.4, **giữ OK** để đặt lại từ đầu (TV hỏi lại trước khi làm): vòng quay xóa danh sách người trúng và giữ danh sách tên, gọi số về đầu, đếm giờ về số giờ đã đặt, tỉ số về 0 – 0. Danh sách tên, tên đội, số quầy vẫn nhập trên PC hoặc điện thoại.
 - **Hiện tTVKit khi mở TV:** bật mục này trong bảng chọn của app trên TV. TV khởi động hoặc ngủ rồi bật lại là tTVKit tự hiện, kể cả khi hãng không cho đổi màn hình chính.
   TV hỏi quyền *Hiện trên ứng dụng khác* thì chọn cho phép. Một số hãng còn chặn app tự khởi chạy – tìm mục đó trong Cài đặt của TV.
+- **Mẫu dịp lễ:** sinh nhật, năm mới, Tết Nguyên đán, Trung thu, Giáng sinh, Phụ nữ 8/3 và 20/10, Nhà giáo 20/11, khai trương, đám cưới, đón khách,
+  khuyến mãi. Mỗi mẫu đặt sẵn lời chúc, màu, họa tiết và hiệu ứng; sửa lại lời chúc tùy ý. Năm mới, Tết và Giáng sinh có thêm đếm ngược.
+  Gõ `{year}` để tự điền năm, `{tet}` để tự điền tên năm âm lịch. Chọn **Không dùng** là về đúng màn hình trước khi dùng mẫu.
+- **Hiệu ứng động** (thẻ Nền, nhạc): pháo hoa, cánh hoa, bong bóng, pháo giấy, trái tim, tuyết. Khung xem trước chỉ vẽ hình đứng yên, trên TV thì chuyển động.
+- **Nhạc nền:** thêm file MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV (tối đa 200 MB mỗi file), TV phát lần lượt rồi lặp lại.
+- **Video kín màn hình:** chọn ở **Bố cục**. Lấy video từ tệp trên máy (phát lần lượt, lặp lại) hoặc dán link một video YouTube. YouTube cần mạng,
+  có thể chèn quảng cáo, và không phát được video bị chủ kênh chặn nhúng.
+- Chỉ dùng nhạc và video bạn có quyền phát, nhất là ở nơi công cộng.
+- Sự kiện, lịch phát, thực đơn và tám widget mới (sinh nhật, phòng họp, chuyển khoản, tỷ giá, đếm giờ, tỉ số, lời chúc, số đang gọi) cần app trên TV từ bản **0.7.0**.
+- Mẫu dịp lễ, hiệu ứng, nhạc nền và bố cục video cần app trên TV từ bản **0.6.0**.
 - Phông, màu chữ, họa tiết, kiểu đồng hồ, hàng app và tự hiện khi mở TV cần app trên TV từ bản **0.5.0**.
 - **Chữ chạy** (mục Thông báo) nối các thông báo thành một dòng trôi liên tục trên TV.
 - **Chiếu màn hình PC** đưa màn hình máy tính lên TV – xem mục 5.
@@ -221,6 +295,8 @@ tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo
 tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
 tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
+tDesKit-cli --connect 432374671 --password <mk> --screen all --chat "Chào bạn"   (xem tất cả màn hình, nhắn tin)
+tDesKit-cli --host --hwenc ...     (mã hóa hình bằng card đồ hoạ khi có)   ·   tDesKit-cli --history   (lịch sử kết nối tới máy này)
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (qua Internet bằng ID)
 tDesKit-cli --service-install [--fixed-password <mk cố định>]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)
@@ -228,6 +304,8 @@ tDesKit-cli --record-screen video.mp4 --region 0,0,1920,1080 --canvas 1080x1920 
 tDesKit-cli --tv-check hoso.zip                                             (kiểm tra hồ sơ tTVKit)
 tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (gửi sang TV)
 tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
+tDesKit-cli --tv-scan                                                       (dò TV trong mạng)
+tDesKit-cli --tv-install 192.168.1.20                                       (cài app lên TV đã bật Gỡ lỗi)
 tDesKit-cli --selftest-crypto
 ```
 
@@ -251,5 +329,5 @@ mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD`
   của Windows, không cần quyền quản trị) rồi đóng và mở lại cửa sổ Remote Desktop; hoặc cài **Chế độ dịch vụ Windows** trên máy được
   điều khiển (dịch vụ chạy ở màn hình chính, không phụ thuộc cửa sổ Remote Desktop). Cửa sổ Remote Desktop **đã đóng** thì chỉ chế độ
   dịch vụ vào được.
-- **Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển /
-  ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.
+- **Quyền riêng tư:** hình, thao tác, clipboard, tệp, bản quay luôn mã hóa đầu cuối và không gửi về tinsoftware; khi kết nối qua Internet
+  đi qua máy chủ chuyển tiếp thì máy chủ chỉ thấy dữ liệu đã mã hóa. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.
