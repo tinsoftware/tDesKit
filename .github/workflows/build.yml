@@ -486,7 +486,7 @@ jobs:
           $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'Mat-Khau-1' --trust --seconds 6 --save-audio out/rx.ogg 2>&1
           Stop-Job $beep -ErrorAction SilentlyContinue
           $o | Select-String '^caps' | Write-Host
-          ./bin/tDesKit-cli.exe --audio-check
+          $env:TDK_DATA = "$PWD\out\h"; ./bin/tDesKit-cli.exe --audio-check; $env:TDK_DATA = "$PWD\out\c"
           if ((Test-Path out/rx.ogg) -and (Get-Item out/rx.ogg).Length -gt 0) { try { $ff = (Get-ChildItem -Recurse -Filter ffmpeg.exe tools, $env:LOCALAPPDATA -ErrorAction SilentlyContinue | Select-Object -First 1).FullName; if ($ff) { & $ff -hide_banner -i out/rx.ogg -af volumedetect -f null - 2>&1 | Select-String 'max_volume' | Write-Host } } catch { Write-Host "volumedetect: $_" } }
           if (Test-Path out/rx.ogg) { Write-Host "audio bytes: $((Get-Item out/rx.ogg).Length)" } else { Write-Host '::warning::không có tệp âm thanh' }
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
