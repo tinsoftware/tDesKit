@@ -602,7 +602,10 @@ begin
           c.AnswerTrust(False);
         end;
         if last = csActive then
+        begin
           tAct := GetTickCount64;
+          WriteLn('caps audio=', BoolToStr(c.CanAudio, 'yes', 'no'), ' chat=', BoolToStr(c.HasCap('chat'), 'yes', 'no'));   {noi18n}
+        end;
       end;
       if last = csClosed then
         Break;

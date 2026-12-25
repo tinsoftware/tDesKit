@@ -446,6 +446,14 @@ jobs:
           ./bin/tDesKit-cli.exe --screens
           $env:TDK_DATA = ''
       # Remote Desktop đầu-cuối trên Windows (bắt tay mã hóa, mật khẩu, ID, hình H.264) + quay màn hình – lỗi là CI đỏ
+      # loa ảo cho máy CI (Windows Server không có thiết bị âm thanh) để thử WASAPI loopback – hỏng thì bỏ qua
+      - name: Loa ảo (thử âm thanh)
+        continue-on-error: true
+        run: |
+          Set-Service Audiosrv -StartupType Automatic
+          choco install vb-cable -y --no-progress
+          Start-Service Audiosrv
+          Get-CimInstance Win32_SoundDevice | Select-Object Name, Status | Format-Table
       - name: Kiểm thử Remote Desktop + quay màn hình (Windows)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -473,7 +481,12 @@ jobs:
           $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'sai' --trust --seconds 2 2>&1
           if ($o -match '^state active') { throw 'Sai mật khẩu mà vẫn vào được' }
           # âm thanh (WASAPI loopback): máy CI có thể không có thiết bị phát – chỉ báo, không làm CI đỏ
-          $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'Mat-Khau-1' --trust --seconds 4 --save-audio out/rx.ogg 2>&1
+          # phát tiếng bíp ra loa mặc định trong lúc nhận (Media.SoundPlayer)
+          $beep = Start-Job { $p = New-Object Media.SoundPlayer 'C:\Windows\Media\Alarm01.wav'; for ($i = 0; $i -lt 8; $i++) { $p.PlaySync() } }
+          $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'Mat-Khau-1' --trust --seconds 6 --save-audio out/rx.ogg 2>&1
+          Stop-Job $beep -ErrorAction SilentlyContinue
+          $o | Select-String '^caps' | Write-Host
+          if ((Test-Path out/rx.ogg) -and (Get-Item out/rx.ogg).Length -gt 0) { try { $ff = (Get-ChildItem -Recurse -Filter ffmpeg.exe tools, $env:LOCALAPPDATA -ErrorAction SilentlyContinue | Select-Object -First 1).FullName; if ($ff) { & $ff -hide_banner -i out/rx.ogg -af volumedetect -f null - 2>&1 | Select-String 'max_volume' | Write-Host } } catch { Write-Host "volumedetect: $_" } }
           if (Test-Path out/rx.ogg) { Write-Host "audio bytes: $((Get-Item out/rx.ogg).Length)" } else { Write-Host '::warning::không có tệp âm thanh' }
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
           Get-Content out/host.txt
