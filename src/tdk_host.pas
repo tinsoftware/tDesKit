@@ -12,7 +12,7 @@ unit tdk_host;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer, tdk_relay;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer, tdk_relay, tdk_audio;
 
 type
   THostOpts = record
@@ -28,6 +28,7 @@ type
     Listen: Boolean;            // bật nhận kết nối khi mở app
     RememberPass: Boolean;      // (máy điều khiển) lưu mã hóa mật khẩu cố định của máy kia sau khi vào được
     Relay: Boolean;             // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp – tdk_relay), mặc định tắt
+    AllowAudio: Boolean;        // cho máy điều khiển nghe tiếng đang phát trên máy này (mặc định bật; máy điều khiển tự tắt được)
     HwEnc: Boolean;             // mã hóa hình bằng card đồ hoạ khi có (NVENC / Quick Sync / AMF), mặc định tắt – không được thì x264
   end;
 
@@ -157,6 +158,7 @@ type
     FAllScr: Boolean;         // đang xem tất cả màn hình (desktop ảo)
     FOutChat: TStringList;    // tin nhắn chủ máy chờ gửi (THostServer.SendChat, dưới FLock) – luồng phiên gửi
     FResult: string;          // ghi lịch sử: ok · denied · password · blocked
+    FAudio: TAudioPump;       // tiếng máy này → máy điều khiển (khi máy kia bật "audio" trong M_CONFIG và chủ máy cho)
     FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen: Integer;
     FLastBytes: Int64;
     FLastTick: QWord;
@@ -170,6 +172,8 @@ type
     procedure HandleInput(const P: string);
     procedure HandleConfig(const P: string);
     function CurMon: TMonitorInfo;
+    function SendAudio(const S: string): Boolean;
+    procedure SetAudio(On: Boolean);
     function MapX(N: Integer): Integer;
     function MapY(N: Integer): Integer;
   protected
@@ -315,6 +319,7 @@ begin
   Result.Port := TDK_PORT;
   Result.AllowControl := True;
   Result.AllowClipboard := False;
+  Result.AllowAudio := True;
   Result.Unattended := False;
   Result.RememberPass := True;
   Result.Fps := 30;
@@ -396,6 +401,7 @@ begin
     Result.Port := o.Get('port', Result.Port);
     Result.AllowControl := o.Get('allowControl', Result.AllowControl);
     Result.AllowClipboard := o.Get('allowClipboard', Result.AllowClipboard);
+    Result.AllowAudio := o.Get('allowAudio', Result.AllowAudio);   {noi18n}
     Result.Unattended := o.Get('unattended', Result.Unattended);
     Result.RememberPass := o.Get('rememberPass', Result.RememberPass);   {noi18n}
     Result.Relay := o.Get('relay', Result.Relay);   {noi18n}
@@ -423,6 +429,7 @@ begin
     j.Integers['port'] := O.Port;
     j.Booleans['allowControl'] := O.AllowControl;
     j.Booleans['allowClipboard'] := O.AllowClipboard;
+    j.Booleans['allowAudio'] := O.AllowAudio;   {noi18n}
     j.Booleans['unattended'] := O.Unattended;
     j.Booleans['rememberPass'] := O.RememberPass;   {noi18n}
     j.Booleans['relay'] := O.Relay;   {noi18n}
@@ -1356,6 +1363,7 @@ var
   d: TJSONData;
   o: TJSONObject;
   sc, fps, q, mw: Integer;
+  au: Boolean;
 begin
   if FViewer then
     Exit;   // người xem trình chiếu dùng chung hình của người trình chiếu
@@ -1372,9 +1380,11 @@ begin
     fps := o.Get('fps', FCfgFps);
     q := o.Get('quality', FCfgQuality);
     mw := o.Get('maxw', FCfgMaxW);
+    au := o.Get('audio', False);   {noi18n}
   finally
     d.Free;
   end;
+  SetAudio(au);
   if mw < 320 then
     mw := 320;
   if (sc <> FCfgScreen) or (fps <> FCfgFps) or (q <> FCfgQuality) or (mw <> FCfgMaxW) or (FPump = nil) then
@@ -1385,6 +1395,30 @@ begin
     FCfgQuality := q;
     FCfgMaxW := mw;
     StartPump;
+  end;
+end;
+
+function TSessionThread.SendAudio(const S: string): Boolean;
+begin
+  Result := (FConn <> nil) and FConn.Send(M_AUDIO, S);
+end;
+
+{ bật / tắt luồng tiếng – chỉ khi chủ máy cho và máy này thu được tiếng; gọi ở luồng phiên }
+procedure TSessionThread.SetAudio(On: Boolean);
+begin
+  On := On and FServer.FOpts.AllowAudio and not FViewer and AudioCaptureAvailable;
+  if On and (FAudio <> nil) and FAudio.Finished then
+  begin
+    FAudio.WaitFor;
+    FreeAndNil(FAudio);   // luồng cũ đã dừng (ffmpeg / thiết bị lỗi) – mở lại
+  end;
+  if On and (FAudio = nil) then
+    FAudio := TAudioPump.Create(@SendAudio)
+  else if not On and (FAudio <> nil) then
+  begin
+    FAudio.StopPump;
+    FAudio.WaitFor;
+    FreeAndNil(FAudio);
   end;
 end;
 
@@ -1404,6 +1438,7 @@ var
   lst: TMonitorList;
   cn: Integer;
   chatL: TStringList;
+  capAu: string;
 begin
   chatL := nil;
   try
@@ -1500,12 +1535,14 @@ begin
       scr := scr + Format('{"x":%d,"y":%d,"w":%d,"h":%d,"primary":%s}',
         [lst[i].X, lst[i].Y, lst[i].W, lst[i].H, BoolToStr(lst[i].Primary, 'true', 'false')]);   {noi18n}
     end;
+    // pactl / COM – không chạy khi đang giữ khoá máy chủ
+    if not FViewer and FServer.FOpts.AllowAudio and AudioCaptureAvailable then capAu := ',audio' else capAu := '';   {noi18n}
     FServer.FLock.Enter;
     FInfo.State := ssActive;
     FInfo.Started := Now;
     acc := Format('{"name":%s,"os":"%s","ver":"%s","screens":[%s],"control":%s,"clipboard":%s,"caps":"%s"}',
       [JsonStr(FServer.FOpts.Name), OSName, AppVersion, scr, BoolToStr(FInfo.Control and not FInfo.ViewOnly, 'true', 'false'),
-       BoolToStr(FInfo.Clipboard, 'true', 'false'), IfThen(FViewer, 'present', HostCaps)]);   {noi18n}
+       BoolToStr(FInfo.Clipboard, 'true', 'false'), IfThen(FViewer, 'present', HostCaps + capAu)]);   {noi18n}
     FServer.FLock.Leave;
     if FViewer then FResult := 'viewer' else FResult := 'ok';   {noi18n}
     if not FConn.Send(M_ACCEPT, acc) then
@@ -1546,6 +1583,9 @@ begin
             FServer.AddChat(FInfo.Id, FInfo.Name, p, False);
         M_BYE: Break;
       end;
+      // chủ máy vừa bỏ tích "Cho … nghe âm thanh" → dừng ngay
+      if (FAudio <> nil) and not FServer.FOpts.AllowAudio then
+        SetAudio(False);
       // tin nhắn chủ máy gõ (giao diện) – gửi ở luồng phiên, không gửi khi đang giữ khoá máy chủ
       FServer.FLock.Enter;
       try
@@ -1586,6 +1626,7 @@ begin
     end
     else
       InjectReleaseAll;
+    SetAudio(False);
     StopPumpWait;
     if FSenders <> nil then
     begin
@@ -2579,6 +2620,7 @@ begin
     FOpts.HwEnc := AOpts.HwEnc;
     GHwEnc := AOpts.HwEnc;
     FOpts.AllowClipboard := AOpts.AllowClipboard;
+    FOpts.AllowAudio := AOpts.AllowAudio;
     FOpts.Unattended := AOpts.Unattended;
     FOpts.Fps := AOpts.Fps;
     FOpts.Quality := AOpts.Quality;

@@ -126,7 +126,7 @@ jobs:
       - name: Cài Lazarus / FPC
         run: |
           sudo apt-get update -q
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc ffmpeg xvfb xdotool x11-utils libxtst6 zenity
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc ffmpeg xvfb xdotool x11-utils libxtst6 zenity pulseaudio pulseaudio-utils
       # lỗi biên dịch → ::error:: (annotation đọc được không cần quyền quản trị kho)
       - name: Build tDesKit (giao diện, GTK2)
         run: |
@@ -284,6 +284,16 @@ jobs:
           TDK_DATA=$PWD/out/hc ./bin/tDesKit-cli --history | tee out-hist.txt
           grep -q 'Sai mật khẩu' out-hist.txt
           grep -q 'Đã điều khiển / xem' out-hist.txt
+          # Âm thanh máy kia: PulseAudio + loa ảo, phát tiếng bíp 440 Hz → máy được điều khiển thu (monitor) → Opus → máy điều khiển ghi lại
+          pulseaudio -D --exit-idle-time=-1 && sleep 1
+          pactl load-module module-null-sink sink_name=vspk >/dev/null && pactl set-default-sink vspk
+          (ffmpeg -hide_banner -loglevel error -re -f lavfi -i 'sine=frequency=440:duration=30' -f pulse tone &)
+          TDK_DATA=$PWD/out/ha ./bin/tDesKit-cli --host --port 47702 --password 'Mat-Khau-5' --seconds 25 > out-ha.log 2>&1 &
+          sleep 2
+          TDK_DATA=$PWD/out/ca ./bin/tDesKit-cli --connect 127.0.0.1:47702 --password 'Mat-Khau-5' --trust --seconds 6 --save-audio out/rx.ogg || true
+          test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/rx.ogg)" = 'opus'
+          v=$(ffmpeg -hide_banner -i out/rx.ogg -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-\?[0-9.]*\) dB.*/\1/p'); echo "max_volume=$v"
+          awk -v v="$v" 'BEGIN{exit !(v > -30)}'
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'
@@ -462,6 +472,9 @@ jobs:
           }
           $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'sai' --trust --seconds 2 2>&1
           if ($o -match '^state active') { throw 'Sai mật khẩu mà vẫn vào được' }
+          # âm thanh (WASAPI loopback): máy CI có thể không có thiết bị phát – chỉ báo, không làm CI đỏ
+          $o = ./bin/tDesKit-cli.exe --connect may-ci --password 'Mat-Khau-1' --trust --seconds 4 --save-audio out/rx.ogg 2>&1
+          if (Test-Path out/rx.ogg) { Write-Host "audio bytes: $((Get-Item out/rx.ogg).Length)" } else { Write-Host '::warning::không có tệp âm thanh' }
           Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue
           Get-Content out/host.txt
           $global:LASTEXITCODE = 0

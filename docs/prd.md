@@ -80,8 +80,12 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 màn hình (khả năng `allscr`: chọn màn hình số N = desktop ảo, chỉ gdigrab / x11grab), mã hóa bằng card đồ hoạ tuỳ chọn (NVENC / Quick
 Sync / AMF, thử thật một lần, không ra hình thì quay về x264 tới khi mở lại app; trình chiếu luôn x264).
 
-**Chưa làm (đã cân nhắc):** âm thanh máy kia – Windows cần mã thu WASAPI loopback riêng (ffmpeg không có) + phát ở máy điều khiển +
-đồng bộ với hình; bản macOS – cần máy Mac thật để kiểm, xin quyền Ghi màn hình / Trợ năng và ký / công chứng (notarize) app.
+**Âm thanh máy kia (12/2026):** `tdk_audio` – Windows WASAPI loopback viết thẳng (COM), Linux PulseAudio / PipeWire monitor qua ffmpeg;
+Opus 64 kb/s trong Ogg (trang 20 ms) → `M_AUDIO` (khả năng `audio`, bật bằng `M_CONFIG.audio`); máy điều khiển: ffmpeg giải → waveOut
+(≤ ~200 ms chờ) / PulseAudio / audiotoolbox. Chưa có: đồng bộ chính xác với hình (chỉ giữ trễ thấp), gửi tiếng micro sang máy kia,
+tiếng trong trình chiếu tShare.
+
+**Chưa làm (đã cân nhắc):** bản macOS – cần máy Mac thật để kiểm, xin quyền Ghi màn hình / Trợ năng và ký / công chứng (notarize) app.
 
 **Phối hợp app tKit:** tNetKit tìm thiết bị đang mở cổng 47590 → *Điều khiển bằng tDesKit* (`--connect <IP>`), Wake-on-LAN dùng chung
 · tFolderAudit kiểm thư mục chia sẻ / quyền trước khi gửi tệp lớn, đồng bộ thư mục · tMediaKit cắt, thêm phụ đề, xuất Shorts từ bản quay

@@ -574,6 +574,10 @@ begin
     c.SaveFile := Opt('--save', '');
     c.MaxW := StrToIntDef(Opt('--maxw', '1920'), 1920);
     c.Quality := StrToIntDef(Opt('--quality', '1'), 1);
+    // tiếng máy kia: dòng lệnh không phát; --save-audio <tệp.ogg> ghi luồng Opus nhận được; --no-audio tắt hẳn
+    c.NoAudioPlay := True;
+    c.AudioSaveFile := Opt('--save-audio', '');
+    c.SetAudioOn((c.AudioSaveFile <> '') and not Flag('--no-audio'));
     c.NoDecode := FFmpegExe = '';
     c.Go;
     secs := StrToIntDef(Opt('--seconds', '10'), 10);
