@@ -270,6 +270,20 @@ jobs:
           test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/p2p.h264)" = 'h264'
           grep -q 'P2P' out-rl.log
           unset TDK_RELAY
+          # Chat hai chiều, xem tất cả màn hình (giả 2 màn hình bằng TDK_MONITORS – Xvfb không giả được RandR), click đúng toạ độ desktop ảo, lịch sử kết nối
+          TDK_MONITORS='640x800+0+0,640x800+640+0' TDK_DATA=$PWD/out/hc ./bin/tDesKit-cli --host --port 47699 --password 'Mat-Khau-4' --seconds 40 --chat-reply 'Đã nhận' > out-hc.log 2>&1 &
+          sleep 2
+          TDK_DATA=$PWD/out/cc ./bin/tDesKit-cli --connect 127.0.0.1:47699 --password 'Mat-Khau-4' --trust --seconds 6 --screen all --click 0.75,0.5 --chat 'Xin chào' > out-cc.txt 2>&1 || true
+          cat out-cc.txt
+          grep -q '^video 1280x800' out-cc.txt
+          grep -q '^chat Đã nhận' out-cc.txt
+          xdotool getmouselocation | grep -q 'x:959 y:400'
+          set +e; TDK_DATA=$PWD/out/cc ./bin/tDesKit-cli --connect 127.0.0.1:47699 --password 'sai-mat-khau' --trust --seconds 2 >/dev/null 2>&1; set -e
+          sleep 2
+          grep -q '^chat .*: Xin chào' out-hc.log
+          TDK_DATA=$PWD/out/hc ./bin/tDesKit-cli --history | tee out-hist.txt
+          grep -q 'Sai mật khẩu' out-hist.txt
+          grep -q 'Đã điều khiển / xem' out-hist.txt
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'

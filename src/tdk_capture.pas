@@ -306,8 +306,30 @@ end;
 function ListMonitors: TMonitorList;
 var
   outp: string;
+  parts: TStringArray;
+  i, w, h, x, y: Integer;
 begin
   Result := nil;
+  // kiểm thử nhiều màn hình trên Xvfb (không giả được RandR): TDK_MONITORS="1280x800+0+0,1280x800+1280+0"
+  outp := GetEnvironmentVariable('TDK_MONITORS');
+  if outp <> '' then
+  begin
+    parts := outp.Split([',']);
+    for i := 0 to High(parts) do
+      if SScanf(parts[i], '%dx%d+%d+%d', [@w, @h, @x, @y]) = 4 then   {noi18n}
+      begin
+        SetLength(Result, Length(Result) + 1);
+        Result[High(Result)] := Default(TMonitorInfo);
+        Result[High(Result)].X := x;
+        Result[High(Result)].Y := y;
+        Result[High(Result)].W := w;
+        Result[High(Result)].H := h;
+        Result[High(Result)].Primary := i = 0;
+        Result[High(Result)].Name := 'TEST-' + IntToStr(i);   {noi18n}
+      end;
+    if Length(Result) > 0 then
+      Exit;
+  end;
   {$IFDEF DARWIN}
   // macOS: chưa đọc toạ độ từng màn hình – ffmpeg avfoundation lấy theo số thứ tự; dùng system_profiler sau
   SetLength(Result, 1);

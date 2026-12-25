@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Math, Forms, Controls, Graphics, ExtCtrls, StdCtrls, Dialogs, LCLType, LCLIntf, Clipbrd,
-  GraphType, IntfGraphics, tdk_ui, tdk_combo, tdk_client, tdk_filesform;
+  GraphType, IntfGraphics, tdk_ui, tdk_combo, tdk_client, tdk_filesform, tdk_chat;
 
 type
   TRemoteForm = class;
@@ -39,8 +39,9 @@ type
     Bar: TPanel;
     LblName, LblState: TLabel;
     CScreen, CQuality: TTdkCombo;
-    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp: TTdkButton;
+    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp, BtnChat: TTdkButton;
     FFiles: TFilesForm;
+    FChat: TChatForm;
     View: TRemoteCanvas;
     FTimer: TTimer;
     FBmp: TBitmap;
@@ -66,6 +67,9 @@ type
     procedure FullClick(Sender: TObject);
     procedure ClipClick(Sender: TObject);
     procedure FilesClick(Sender: TObject);
+    procedure ChatClick(Sender: TObject);
+    function ChatSend(Sender: TObject; const S: string): Boolean;
+    procedure EnsureChat;
     procedure SasClick(Sender: TObject);
     procedure RdpClick(Sender: TObject);
     procedure DropFiles(Sender: TObject; const FileNames: array of string);
@@ -308,6 +312,16 @@ begin
   BtnFiles.OnClick := @FilesClick;
   BtnFiles.FitWidth;
   BtnFiles.Visible := False;
+  BtnChat := TTdkButton.Create(Self);
+  BtnChat.Parent := Bar;
+  BtnChat.Kind := bkDark;
+  BtnChat.Icon := 'message-circle';
+  BtnChat.Caption := _('Chat');
+  BtnChat.Hint := _('Nhắn tin với người dùng máy kia');
+  BtnChat.ShowHint := True;
+  BtnChat.OnClick := @ChatClick;
+  BtnChat.FitWidth;
+  BtnChat.Visible := False;
   BtnSas := TTdkButton.Create(Self);
   BtnSas.Parent := Bar;
   BtnSas.Kind := bkDark;
@@ -468,6 +482,11 @@ begin
     BtnFiles.SetBounds(r - BtnFiles.Width, (Bar.Height - BtnFiles.Height) div 2, BtnFiles.Width, BtnFiles.Height);
     r := BtnFiles.Left - S(6);
   end;
+  if BtnChat.Visible then
+  begin
+    BtnChat.SetBounds(r - BtnChat.Width, (Bar.Height - BtnChat.Height) div 2, BtnChat.Width, BtnChat.Height);
+    r := BtnChat.Left - S(6);
+  end;
   if BtnSas.Visible then
   begin
     BtnSas.SetBounds(r - BtnSas.Width, (Bar.Height - BtnSas.Height) div 2, BtnSas.Width, BtnSas.Height);
@@ -501,6 +520,8 @@ begin
   CScreen.Items.Clear;
   for i := 0 to High(m) do
     CScreen.Items.Add(MonitorLabel(m[i], i));
+  if FClient.CanAllScreens then
+    CScreen.Items.Add(_('Tất cả màn hình'));
   CScreen.ItemIndex := FClient.ScreenIdx;
   CScreen.OnChange := @ScreenChange;
   BarResize(nil);
@@ -609,6 +630,7 @@ begin
     begin
       BtnClip.Visible := FClient.CanClip;
       BtnFiles.Visible := FClient.HasCap('file') and FClient.CanControl;
+      BtnChat.Visible := FClient.HasCap('chat');   {noi18n}
       BtnSas.Visible := FClient.HasCap('sas') and FClient.CanControl;
       BarResize(nil);
     end;
@@ -633,6 +655,12 @@ begin
     begin
       FLastClip := clip;
       Clipboard.AsText := clip;
+    end;
+    while FClient.PopChat(clip) do
+    begin
+      EnsureChat;
+      FChat.AddMsg('', clip, False, Now);
+      FChat.ShowQuiet;
     end;
     if FClient.Grab(FBuf, FSeq, w, h) and (w > 0) and (h > 0) and (Length(FBuf) >= w * h * 4) then
     begin
@@ -731,6 +759,26 @@ begin
     FFiles := TFilesForm.CreateFor(Self, FClient, Caption);
   FFiles.Show;
   FFiles.BringToFront;
+end;
+
+procedure TRemoteForm.EnsureChat;
+begin
+  if FChat = nil then
+    FChat := TChatForm.CreateChat(Self, Caption, @ChatSend);
+end;
+
+function TRemoteForm.ChatSend(Sender: TObject; const S: string): Boolean;
+begin
+  Result := (FClient <> nil) and FClient.SendChat(S);
+  if Result then
+    FChat.AddMsg('', S, True, Now);
+end;
+
+procedure TRemoteForm.ChatClick(Sender: TObject);
+begin
+  EnsureChat;
+  FChat.Show;
+  FChat.BringToFront;
 end;
 
 procedure TRemoteForm.RdpClick(Sender: TObject);

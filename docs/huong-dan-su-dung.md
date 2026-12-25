@@ -71,7 +71,16 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 3. Khi có người xin vào, hộp thoại hiện **tên máy, địa chỉ** – bấm **Chấp nhận** (chọn có cho điều khiển chuột / bàn phím, clipboard
    không) hoặc **Từ chối**. Không trả lời trong 55 giây thì tự từ chối.
 4. Khi đang có người kết nối, **dải báo luôn nổi trên cùng màn hình** ghi ai đang kết nối, có nút **Ngắt**. Danh sách
-   *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc **Bật / tắt quyền điều khiển** bất cứ lúc nào.
+   *Đang kết nối tới máy này* cho phép **Ngắt phiên** hoặc bật / tắt **Quyền điều khiển** bất cứ lúc nào.
+5. **Chat:** người điều khiển nhắn tin thì cửa sổ chat tự hiện trên máy này; muốn nhắn trước thì chọn phiên trong danh sách rồi bấm **Chat**.
+   Enter = gửi, Shift+Enter = xuống dòng. Nội dung chat không lưu ra đĩa.
+6. **Lịch sử:** danh sách mọi lần kết nối tới máy này – thời điểm, thời lượng, kết quả (đã điều khiển / bị từ chối / sai mật khẩu / bị
+   khoá), tên máy kia, địa chỉ và cách nối (LAN / Internet / P2P). Chỉ lưu trên máy này (`history.csv` trong thư mục dữ liệu), không
+   có mật khẩu hay nội dung phiên; nút **Xoá lịch sử** xoá hết.
+
+- **Mã hóa hình bằng card đồ hoạ** (mặc định tắt): tích ô này thì máy được điều khiển dùng bộ mã hóa H.264 của card NVIDIA (NVENC),
+  Intel (Quick Sync) hoặc AMD (AMF) – nhẹ CPU, mượt hơn ở màn hình 2K / 4K. Máy không có card hỗ trợ, driver cũ hoặc card không ra hình
+  thì tDesKit tự dùng lại cách thường (x264) – không cần làm gì. Trình chiếu (tShare) luôn dùng cách thường.
 
 - **Truy cập không người trực** (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm **Đặt mật khẩu cố định…** (ít nhất 10 ký tự),
   rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu.
@@ -109,7 +118,8 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 3. Kết nối bằng IP hoặc alias lần đầu tới một máy: app hiện **ID máy** và **mã xác minh** của máy kia – so với màn hình máy kia,
    khớp thì bấm **Có**. Lần sau không hỏi lại; nếu khoá máy kia đổi (có thể bị giả mạo) app sẽ hỏi lại.
 4. Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có
-   nhiều màn hình), **Chất lượng**, **1:1 / Vừa cửa sổ**, **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Ngắt**.
+   nhiều màn hình – mục cuối **Tất cả màn hình** xem cả bàn làm việc nhiều màn hình trong một khung), **Chất lượng**, **1:1 / Vừa cửa sổ**,
+   **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Chat** (nhắn tin với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
 - **Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn.
@@ -285,6 +295,8 @@ tDesKit-cli --id          (in ID máy này)   ·   tDesKit-cli --new-id   (tạo
 tDesKit-cli --screens     (kèm trạng thái chụp: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf      (gửi tệp – lưu ở Tải về\tDesKit máy kia)
 tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
+tDesKit-cli --connect 432374671 --password <mk> --screen all --chat "Chào bạn"   (xem tất cả màn hình, nhắn tin)
+tDesKit-cli --host --hwenc ...     (mã hóa hình bằng card đồ hoạ khi có)   ·   tDesKit-cli --history   (lịch sử kết nối tới máy này)
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (qua Internet bằng ID)
 tDesKit-cli --service-install [--fixed-password <mk cố định>]  ·  --service-uninstall  ·  --service-status   (Windows, quyền quản trị)

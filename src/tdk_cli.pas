@@ -19,7 +19,7 @@ uses
   tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb;
 
 const
-  CMDS: array[0..28] of string = ('--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..29] of string = ('--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
     '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
@@ -119,16 +119,18 @@ begin
   WriteLn;
   WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
   WriteLn('  --service-install [--fixed-password <mk>] | --service-uninstall | --service-status   (Windows, ' + _('quyền quản trị') + ')');   {noi18n}
-  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]]');   {noi18n}
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]] [--chat-reply <chữ>] [--hwenc]');   {noi18n}
   WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
   WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
   WriteLn('  --connect <IP[:cổng] | ID 9 số | alias> [--password <mk>] [--fp <mã xác minh> | --trust] [--view-only]');   {noi18n}
   WriteLn('            [--seconds N] [--save <tệp.h264>] [--type <chữ>] [--click X,Y] [--key <mã VK>]');   {noi18n}
+  WriteLn('            [--screen <số | all>] [--chat <tin nhắn>]   (' + _('tin nhắn máy kia gửi in dạng "chat …"') + ')');   {noi18n}
   WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
   WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
   WriteLn('  --id                         ', _('in ID 9 số của máy này'));
   WriteLn('  --new-id                     ', _('tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)'));
   WriteLn('  --screens [--json]           ', _('liệt kê màn hình của máy này'));
+  WriteLn('  --history [--limit N]        ', _('lịch sử kết nối tới máy này'));
   WriteLn;
   WriteLn(_('Quay màn hình:'));
   WriteLn('  --record-screen <tệp.mp4|.mkv> [--monitor N | --region X,Y,W,H] [--canvas WxH] [--fit fit|fill|stretch]');   {noi18n}
@@ -156,6 +158,21 @@ begin
   Result := InstallFFmpeg(nil, err);
   if not Result then
     WriteLn(StdErr, _('Không tải được ffmpeg: '), err);
+end;
+
+{ lịch sử kết nối tới máy này (mới nhất trước) }
+function CmdHistory: Integer;
+var
+  h: THistRecs;
+  i: Integer;
+begin
+  h := LoadHistory;
+  if Length(h) = 0 then
+    WriteLn(_('Chưa có kết nối nào tới máy này.'));
+  for i := 0 to Min(High(h), StrToIntDef(Opt('--limit', '50'), 50) - 1) do
+    WriteLn(FormatDateTime('yyyy-mm-dd hh:nn', h[i].Start), '  ', Format('%5d s', [Round((h[i].Stop - h[i].Start) * 86400)]), '  ',   {noi18n}
+      HistoryResultText(h[i].Result), '  ', h[i].Name, '  ', h[i].Addr);
+  Result := 0;
 end;
 
 function CmdScreens: Integer;
@@ -346,7 +363,8 @@ var
   t0: QWord;
   secs: Integer;
   a: TStringArray;
-  i, rs: Integer;
+  i, rs, nChat: Integer;
+  cm: TChatMsg;
 begin
   if not CaptureSupported(why) then
   begin
@@ -374,6 +392,7 @@ begin
     WriteLn(StdErr, _('Thư mục dữ liệu này được chép từ máy khác – hai máy đang trùng ID. Chạy --new-id để tạo ID mới cho máy này.'));
   o.AllowControl := not Flag('--view-only');
   o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
+  o.HwEnc := Flag('--hwenc');   // thử mã hóa bằng card đồ hoạ (không có thì x264)
   if Flag('--relay') then
     o.Relay := True;   // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp)
   // --fixed-password: đặt mật khẩu cố định (truy cập không người trực, lưu khoá PBKDF2 mã hóa) – như tích trong tRemote
@@ -444,12 +463,25 @@ begin
     secs := StrToIntDef(Opt('--seconds', '0'), 0);
     t0 := GetTickCount64;
     rs := -1;
+    nChat := 0;
     while not StopFlag do
     begin
       while srv.PopLog(s) do
       begin
         WriteLn(s);
         Flush(Output);
+      end;
+      // chat: in tin máy điều khiển gửi; --chat-reply <chữ> trả lời tự động (kiểm thử)
+      while nChat < srv.ChatCount do
+      begin
+        cm := srv.ChatGet(nChat);
+        Inc(nChat);
+        if cm.Mine then
+          Continue;
+        WriteLn('chat ', cm.Who, ': ', cm.Text);   {noi18n}
+        Flush(Output);
+        if Opt('--chat-reply', '') <> '' then
+          srv.SendChat(cm.SessId, Opt('--chat-reply', ''));
       end;
       // trạng thái kết nối qua Internet (in khi đổi – CI chờ "relay online")
       i := srv.RelayState(s);
@@ -588,6 +620,18 @@ begin
         if not acted and (GetTickCount64 - tAct > 1500) then
         begin
           acted := True;
+          // --screen <số | all>: xem màn hình khác / tất cả màn hình
+          if Opt('--screen', '') = 'all' then   {noi18n}
+          begin
+            if c.CanAllScreens then
+              c.SetScreen(Length(c.Screens))
+            else
+              WriteLn(StdErr, _('Máy kia chỉ có một màn hình hoặc chưa hỗ trợ xem tất cả.'));
+          end
+          else if Opt('--screen', '') <> '' then
+            c.SetScreen(StrToIntDef(Opt('--screen', ''), 0));
+          if Opt('--screen', '') <> '' then
+            Sleep(300);   // máy kia đổi màn hình trước khi nhận thao tác
           if Opt('--click', '') <> '' then
           begin
             p := Opt('--click', '').Split([',']);
@@ -644,7 +688,13 @@ begin
             c.FileOp('ren', Opt('--rename', ''), Opt('--name', ''));   {noi18n}
           if Opt('--ls', '') <> '' then
             c.RequestList(Opt('--ls', ''));
+          // --chat <tin nhắn>: gửi một tin cho người dùng máy kia
+          if Opt('--chat', '') <> '' then
+            if not c.SendChat(Opt('--chat', '')) then
+              WriteLn(StdErr, _('Máy kia chưa hỗ trợ chat (bản tDesKit cũ).'));
         end;
+        while c.PopChat(js) do
+          WriteLn('chat ', js);   {noi18n}
         while c.PopOp(js) do
           WriteLn('op ', js);   {noi18n}
         if c.PopList(js) then
@@ -1106,6 +1156,7 @@ begin
   else if a = '--id' then Result := CmdId
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
+  else if a = '--history' then Result := CmdHistory
   else if a = '--tv-scan' then Result := CmdTvScan
   else if a = '--tv-install' then Result := CmdTvInstall
   else if (a = '--tv-apps') or (a = '--tv-app-off') or (a = '--tv-app-on') then Result := CmdTvApps(a)

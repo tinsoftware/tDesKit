@@ -87,6 +87,8 @@ phối hợp app tKit: `docs/prd.md`.
 | `tdk_tvinstall` | cửa sổ "Cài app lên TV" 3 bước, hình minh họa menu TV tự vẽ (`TTvCard`) | có |
 | `tdk_tvlive` | cửa sổ "Sự kiện trên TV" (vòng quay, khách gửi, gọi số, đếm giờ, tỉ số, hết món): luồng nền `TTvLive` gửi lệnh `POST /api/live {op…}` lần lượt và hỏi `GET /api/live` mỗi 1,5 giây, cửa sổ đọc bản chép (`Snap`) theo bộ đếm giờ; 404 = app TV cũ. Trạng thái nằm trên TV (`Live.kt` kho tTVKit), PC không lưu. **Không dùng `TTdkCombo` trong hộp thoại** – danh sách xổ xuống không nhận chuột trên GTK | có |
 | `tdk_tv` | tTVKit: cột cài đặt chia thẻ dọc (`TSideTabs`; `FTab := Tabs.Add` trước các hàng của thẻ; hình thu nhỏ bố cục / dịp lễ: `TThumbGrid` + `ThumbTick` vẽ từng hình bằng `TTvPreview.Shot` trên `TTvProfile.CreateView`; hàng `Row…` tự gắn khoá hồ sơ), `TTvPreview` vẽ đúng tọa độ 1920 × 1080 của `SaverView.kt`, gửi / lấy hồ sơ; bản nháp `DataDir/tv`, không lưu mã PIN, không ghi mật khẩu Wi-Fi vào log | có |
+| `tdk_chat` | cửa sổ chat dùng chung (máy điều khiển + máy được điều khiển), Enter gửi, không lưu nội dung | có |
+| `tdk_histform` | cửa sổ Lịch sử kết nối (`LoadHistory`, Xoá lịch sử) | có |
 | `tdk_filesform` | cửa sổ **Tệp** hai cột (`TFilePane` Máy này / Máy kia: lên cấp, đường dẫn, làm mới), Gửi sang máy kia → / ← Lấy về máy này (tệp hoặc thư mục, đích = thư mục đang mở cột bên kia), bấm đúp tệp = chuyển, kéo thả từ Explorer, tiến độ từng lượt; máy kia không báo `fdir` → hành vi cũ (Tải về\tDesKit) | có |
 | `tdk_view` | `TModeView` – khung chung mỗi chế độ (thanh nút, dòng trạng thái, việc nền `RunWork`, `NeedFF`) | có |
 | `tdk_remote` | tRemote: trái *Cho phép điều khiển máy này* (nhận kết nối, địa chỉ, mã nhận diện, mật khẩu một lần, quyền mặc định, không người trực, phiên đang kết nối, nhật ký), phải *Điều khiển máy khác* (địa chỉ, mật khẩu, chất lượng, chỉ xem, tìm máy, máy đã tin). `TAcceptForm` (Chấp nhận / Từ chối), `TSessionBadge`; **Sao chép lời mời** (tên máy, ID, mật khẩu, địa chỉ, link tải) / **Dán lời mời** (đọc dòng `ID:` + `Mật khẩu:` / `Password:`); tự tìm máy mỗi 10 giây (`TFindThread`, bỏ chính máy này); Windows: kiểm luật tường lửa cho đúng exe (`netsh … show rule verbose`) → nút **Mở tường lửa…** (UAC, TCP 47590 + UDP 47591, mạng Riêng / Tên miền); đồng bộ clipboard khi phiên cho phép (không gửi nội dung có từ trước phiên) | có |
@@ -146,7 +148,11 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   không dùng `with bản_ghi do` khi có biến cục bộ trùng tên trường (VD `Rto := rto` trong `with` gán trường cho chính nó).
 - Đổi giao thức (`tdk_proto`) phải tăng `TDK_PROTO_VER` – hai máy khác phiên bản giao thức thì báo rõ, không đoán. **Ngoại lệ:** thêm
   loại tin mới mà máy cũ bỏ qua được (VD `M_FILE_*`, `IN_SAS`) thì không tăng – máy được điều khiển báo khả năng trong `caps` của `M_ACCEPT`
-  (`file`, `fdir`, `fops`, `svc`, `sas`, `present`), máy điều khiển chỉ dùng khi thấy (`HasCap`). Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
+  (`file`, `fdir`, `fops`, `svc`, `sas`, `present`, `chat`, `allscr`), máy điều khiển chỉ dùng khi thấy (`HasCap`). `M_CHAT` (21) gửi ở luồng
+  phiên (`FOutChat` – giao diện không gửi mạng); `allscr` = màn hình số N (bằng số màn hình) là cả desktop ảo, `CurMon` ánh xạ toạ độ.
+  Lịch sử kết nối `DataDir/history.csv` (`AppendHistory` khi phiên đóng, `FResult` ok / viewer / denied / password / blocked) – không ghi
+  mật khẩu / nội dung. Mã hóa card đồ hoạ: `THostOpts.HwEnc` → `GHwEnc`, `ProbeHwEncoder`, `GHwBad`; chưa có máy có card để thử trong CI.
+  Kiểm thử nhiều màn hình trên Xvfb: `TDK_MONITORS="640x800+0+0,640x800+640+0"`. Lỗi chụp gắn thẻ `[rdp] ` đầu `M_ERROR` = phiên RDP
   thu nhỏ → máy điều khiển hiện nút **Giữ hình RDP** (`SetRdpKeepRender` trong `tdk_capture`).
 
 ## Kiểm tra

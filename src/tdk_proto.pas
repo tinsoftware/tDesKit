@@ -47,6 +47,7 @@ const
   M_FILE_LIST = 18;    // C→H JSON {path} · H→C JSON {path, parent, items[{n, d, s, t}], err}
   M_FILE_GET = 19;     // C→H JSON {path} – xin lấy tệp; máy được điều khiển gửi lại bằng OFFER / DATA / END
   M_FILE_OP = 20;      // C→H JSON {op: mkdir | ren | del, path, name} · H→C JSON {ok, err, op, path, trash} (khả năng "fops")
+  M_CHAT = 21;         // hai chiều: tin nhắn chữ UTF-8 ≤ 4 KB (khả năng "chat"); người xem trình chiếu không chat
 
   { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
   IN_MOVE = 1;         // x u16, y u16

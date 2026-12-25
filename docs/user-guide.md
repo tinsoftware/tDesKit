@@ -78,7 +78,16 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
 3. When someone asks to connect, a dialog shows the **computer name and address** – click **Accept** (choose whether to allow mouse /
    keyboard control and clipboard) or **Decline**. No answer within 55 seconds = declined.
 4. While someone is connected, a **bar always on top of the screen** shows who is connected, with a **Disconnect** button. The list
-   *Connected to this computer* lets you **Disconnect** a session or **Toggle control** at any time.
+   *Connected to this computer* lets you **Disconnect** a session or turn **Control permission** on / off at any time.
+5. **Chat:** when the controlling person sends a message, the chat window opens on this computer; to write first, select the session in
+   the list and click **Chat**. Enter = send, Shift+Enter = new line. Chat content is never saved to disk.
+6. **History:** every connection to this computer – time, duration, result (controlled / declined / wrong password / blocked), the other
+   computer's name, address and connection type (LAN / Internet / P2P). Stored only on this computer (`history.csv` in the data folder),
+   with no passwords or session content; **Clear history** removes it all.
+
+- **Encode video on the graphics card** (off by default): when ticked, this computer uses the H.264 encoder of an NVIDIA (NVENC), Intel
+  (Quick Sync) or AMD (AMF) card – lighter on the CPU, smoother on 2K / 4K screens. With no supported card, an old driver or no picture,
+  tDesKit falls back to the normal encoder (x264) automatically. Presenting (tShare) always uses the normal encoder.
 
 - **Unattended access** (always-on machine, nobody to click Accept): click **Set fixed password…** (at least 10 characters), then tick
   **Unattended access**. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret.
@@ -120,8 +129,9 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
 3. Connecting by IP or alias to a computer for the first time: the app shows its **Computer ID** and **verification code** – compare them with
    the other screen and click **Yes** if they match. It will not ask again; if the other computer's key changes (possible impersonation) it asks again.
 4. Session window: the top bar shows status, latency (ms), speed (Mbps), frames per second. Choose the other computer's **screen**
-   (multi-monitor), **Quality**, **1:1 / Fit window**, **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Disconnect**.
-   If the connection drops → **Reconnect**.
+   (multi-monitor – the last item **All screens** shows the whole multi-monitor desktop in one frame), **Quality**, **1:1 / Fit window**,
+   **Full screen** (Ctrl+Alt+Enter to leave), **Send clipboard**, **Chat** (message the person at the other computer), **Files**,
+   **Disconnect**. If the connection drops → **Reconnect**.
 
 - **Typing Vietnamese / accented text:** use the input method (Unikey, EVKey…) **on the controlling computer** – composed text is sent as is.
   Shortcuts (Ctrl+C, F5…) are sent as keys.
@@ -300,6 +310,8 @@ tDesKit-cli --id          (print this computer's ID)   ·   tDesKit-cli --new-id
 tDesKit-cli --screens     (with capture state: desktop=locked / rdp-off / rdp)
 tDesKit-cli --connect 432374671 --password <pw> --send a.zip --send b.pdf      (send files – saved in Downloads\tDesKit there)
 tDesKit-cli --connect 432374671 --password <pw> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
+tDesKit-cli --connect 432374671 --password <pw> --screen all --chat "Hello"   (view all screens, send a message)
+tDesKit-cli --host --hwenc ...     (encode on the graphics card when available)   ·   tDesKit-cli --history   (connection history)
 tDesKit-cli --host --present 123456 [--present-screen 0]                     (present; viewers join with code 123456)
 tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (over the Internet by ID)
 tDesKit-cli --service-install [--fixed-password <fixed pw>]  ·  --service-uninstall  ·  --service-status   (Windows, administrator)

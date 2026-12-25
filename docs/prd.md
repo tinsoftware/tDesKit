@@ -76,6 +76,13 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 | 7 | **Đồng bộ thư mục** giữa 2 máy (một chiều / hai chiều, theo lịch) | lõi so sánh dùng chung tFolderAudit (tKit Link) | thấp |
 | 8 | **Wake-on-LAN** máy đã tin + ghi địa chỉ MAC lúc kết nối | gói ma thuật UDP 9 trong cùng mạng con | trung bình |
 
+**Đã làm (12/2026):** chat trong phiên (`M_CHAT`, khả năng `chat`), lịch sử kết nối (`history.csv`, Lịch sử, `--history`), xem tất cả
+màn hình (khả năng `allscr`: chọn màn hình số N = desktop ảo, chỉ gdigrab / x11grab), mã hóa bằng card đồ hoạ tuỳ chọn (NVENC / Quick
+Sync / AMF, thử thật một lần, không ra hình thì quay về x264 tới khi mở lại app; trình chiếu luôn x264).
+
+**Chưa làm (đã cân nhắc):** âm thanh máy kia – Windows cần mã thu WASAPI loopback riêng (ffmpeg không có) + phát ở máy điều khiển +
+đồng bộ với hình; bản macOS – cần máy Mac thật để kiểm, xin quyền Ghi màn hình / Trợ năng và ký / công chứng (notarize) app.
+
 **Phối hợp app tKit:** tNetKit tìm thiết bị đang mở cổng 47590 → *Điều khiển bằng tDesKit* (`--connect <IP>`), Wake-on-LAN dùng chung
 · tFolderAudit kiểm thư mục chia sẻ / quyền trước khi gửi tệp lớn, đồng bộ thư mục · tMediaKit cắt, thêm phụ đề, xuất Shorts từ bản quay
 / bản ghi trình chiếu · tVideoAuto đăng video hướng dẫn quay bằng tRecord lên YouTube · tCleanKit dọn máy từ xa (mở qua phiên điều khiển).
