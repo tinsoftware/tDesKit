@@ -2335,7 +2335,7 @@ msgid "Ủng hộ tinsoftware"
 msgstr ""
 
 #: src/tdk_settings.pas:940
-msgid "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"
+msgid "(cà phê giúp code chạy nhanh hơn)"
 msgstr ""
 
 #: src/tdk_settings.pas:951
