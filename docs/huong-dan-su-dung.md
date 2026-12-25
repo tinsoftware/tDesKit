@@ -313,5 +313,6 @@ mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD`
   của Windows, không cần quyền quản trị) rồi đóng và mở lại cửa sổ Remote Desktop; hoặc cài **Chế độ dịch vụ Windows** trên máy được
   điều khiển (dịch vụ chạy ở màn hình chính, không phụ thuộc cửa sổ Remote Desktop). Cửa sổ Remote Desktop **đã đóng** thì chỉ chế độ
   dịch vụ vào được.
-- **Quyền riêng tư:** hình, thao tác, clipboard, bản quay không đi qua máy chủ nào và không gửi về tinsoftware. Chỉ điều khiển /
-  ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.
+- **Quyền riêng tư:** mọi phiên đều mã hóa đầu cuối. Trong mạng nội bộ / VPN, hình, thao tác, clipboard và tệp đi thẳng giữa hai máy. Kết nối
+  qua Internet bằng ID thì đi thẳng (P2P) khi được, không thì qua máy chủ chuyển tiếp – máy chủ chỉ thấy dữ liệu đã mã hóa. Bản quay nằm trên
+  máy bạn, không gửi về tinsoftware. Chỉ điều khiển / ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.

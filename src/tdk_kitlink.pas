@@ -23,6 +23,11 @@ function KitOpenApp(const Key: string; const Args: array of string; const Purpos
 { hộp thoại cài / chọn đường dẫn (không chạy app) – True nếu sau đó đã có app }
 function KitInstallDialog(const Key, Purpose: string; out F: TKitFound): Boolean;
 function KitChooseExe(const Key: string; out F: TKitFound): Boolean;
+{ chọn thư mục để cài / chuyển app Key tới (skill tkit-link mục 6c): gợi ý Suggest, cho chọn thư mục khác; thư mục có file khác
+  → hỏi cài vào thư mục con <chọn>\<Tên>. '' = huỷ }
+function KitPickDir(const Key, Suggest, Title: string; AskFirst: Boolean): string;
+{ Cài đặt › Ứng dụng liên kết › Di chuyển… – chuyển thư mục cài của app khác }
+function KitMoveDialog(const Key: string): Boolean;
 
 implementation
 
@@ -108,6 +113,16 @@ begin
 end;
 
 {$IFDEF TDK_CONSOLE}
+function KitPickDir(const Key, Suggest, Title: string; AskFirst: Boolean): string;
+begin
+  Result := '';
+end;
+
+function KitMoveDialog(const Key: string): Boolean;
+begin
+  Result := False;
+end;
+
 function KitChooseExe(const Key: string; out F: TKitFound): Boolean;
 begin
   F := Default(TKitFound);
@@ -172,13 +187,111 @@ begin
   end;
 end;
 
+function KitPickDir(const Key, Suggest, Title: string; AskFirst: Boolean): string;
+var
+  i: Integer;
+  r: TModalResult;
+  d: TSelectDirectoryDialog;
+  dir: string;
+begin
+  Result := '';
+  i := KitApp(Key);
+  if i < 0 then
+    Exit;
+  dir := ExcludeTrailingPathDelimiter(Suggest);
+  r := mrRetry;
+  if AskFirst then
+    r := QuestionDlg(KIT_APPS[i].Name, Format(_('%s – thư mục:'), [Title]) + LineEnding + LineEnding + dir, mtConfirmation,
+      [mrOk, _('Dùng thư mục này'), mrRetry, _('Chọn thư mục khác…'), mrCancel, _('Huỷ')], 0);
+  if r = mrCancel then
+    Exit;
+  if r = mrRetry then
+  begin
+    d := TSelectDirectoryDialog.Create(nil);
+    try
+      d.Title := Format(_('%s – chọn thư mục (cài thẳng vào thư mục này, không tạo thêm thư mục con)'), [Title]);
+      d.InitialDir := ExtractFilePath(dir);
+      d.Options := d.Options + [ofCreatePrompt];
+      if not d.Execute then
+        Exit;
+      dir := ExcludeTrailingPathDelimiter(d.FileName);
+    finally
+      d.Free;
+    end;
+  end;
+  // thư mục có file của thứ khác → đề nghị thư mục con mang tên app (tránh trộn file)
+  if KitDirKind(Key, dir) = kdOther then
+  begin
+    r := QuestionDlg(KIT_APPS[i].Name, Format(_('Thư mục %s đã có tệp khác (không phải %s).'), [dir, KIT_APPS[i].Name]) +
+      LineEnding + LineEnding + Format(_('Cài vào thư mục con %s?'), [IncludeTrailingPathDelimiter(dir) + KIT_APPS[i].Name]),
+      mtConfirmation, [mrYes, Format(_('Dùng %s'), [KIT_APPS[i].Name + PathDelim]), mrNo, _('Cài thẳng vào đây'), mrCancel, _('Huỷ')], 0);
+    case r of
+      mrYes: dir := IncludeTrailingPathDelimiter(dir) + KIT_APPS[i].Name;
+      mrNo: ;
+    else
+      Exit;
+    end;
+  end;
+  Result := dir;
+end;
+
+function KitMoveDialog(const Key: string): Boolean;
+var
+  i: Integer;
+  old, dst, err: string;
+  s: TSay;
+  ok: Boolean;
+begin
+  Result := False;
+  i := KitApp(Key);
+  if i < 0 then
+    Exit;
+  old := KitInstalledDir(Key);
+  if old = '' then
+  begin
+    MessageDlg(Format(_('%s chưa có trên máy này.'), [KIT_APPS[i].Name]), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  dst := KitPickDir(Key, KitSuggestNewDir(Key), Format(_('Di chuyển %s'), [KIT_APPS[i].Name]), False);
+  if dst = '' then
+    Exit;
+  if KitDirKind(Key, dst) <> kdEmpty then
+    dst := IncludeTrailingPathDelimiter(dst) + KIT_APPS[i].Name;
+  if MessageDlg(Format(_('Di chuyển %s'), [KIT_APPS[i].Name]),
+    Format(_('Từ: %s'), [old]) + LineEnding + Format(_('Tới: %s'), [dst]) + LineEnding + LineEnding +
+    _('Chép cả thư mục (giữ cấu hình), kiểm tra đủ tệp rồi mới xoá chỗ cũ; sửa lối tắt Desktop / Start menu. Lần mở đầu ở chỗ mới, app đó tự sửa menu Explorer, lịch chạy, trợ lý AI.'),
+    mtConfirmation, [mbOK, mbCancel], 0) <> mrOK then
+    Exit;
+  s := TSay.Create;
+  try
+    Screen.Cursor := crHourGlass;
+    try
+      ok := KitMoveApp(Key, dst, @s.Say, err);
+    finally
+      Screen.Cursor := crDefault;
+    end;
+  finally
+    s.Free;
+  end;
+  if not ok then
+  begin
+    MessageDlg(Format(_('Không chuyển được %s: %s'), [KIT_APPS[i].Name, err]), mtError, [mbOK], 0);
+    Exit;
+  end;
+  if err <> '' then
+    MessageDlg(err, mtWarning, [mbOK], 0)
+  else
+    MessageDlg(Format(_('Đã chuyển %s tới %s.'), [KIT_APPS[i].Name, dst]), mtInformation, [mbOK], 0);
+  Result := True;
+end;
+
 function KitInstallDialog(const Key, Purpose: string; out F: TKitFound): Boolean;
 var
   i: Integer;
   r: TModalResult;
-  msg, err: string;
+  msg, err, dir, cap0: string;
   s: TSay;
-  ok: Boolean;
+  ok, have: Boolean;
 begin
   Result := False;
   F := Default(TKitFound);
@@ -186,21 +299,34 @@ begin
   if i < 0 then
     Exit;
   msg := KitNotFoundText(Key, Purpose);
+  have := KitInstalledDir(Key) <> '';
+  if have then
+    cap0 := KitDlgCaption(4)
+  else
+    cap0 := KitDlgCaption(0);
   {$IFDEF LINUX}
   r := QuestionDlg(KIT_APPS[i].Name, msg, mtInformation,
     [mrRetry, KitDlgCaption(1), mrAll, KitDlgCaption(2), mrCancel, KitDlgCaption(3)], 0);
   {$ELSE}
   r := QuestionDlg(KIT_APPS[i].Name, msg, mtInformation,
-    [mrYes, KitDlgCaption(0), mrRetry, KitDlgCaption(1), mrAll, KitDlgCaption(2), mrCancel, KitDlgCaption(3)], 0);
+    [mrYes, cap0, mrRetry, KitDlgCaption(1), mrAll, KitDlgCaption(2), mrCancel, KitDlgCaption(3)], 0);
   {$ENDIF}
   case r of
     mrYes:
       begin
+        // cài đè lên app đang mở: tệp bị khoá → nhắc đóng trước
+        while have and KitAppRunning(Key) do
+          if MessageDlg(Format(_('%s đang mở – đóng %s rồi bấm Thử lại.'), [KIT_APPS[i].Name, KIT_APPS[i].Name]),
+            mtWarning, [mbRetry, mbCancel], 0) <> mrRetry then
+            Exit;
+        dir := KitPickDir(Key, KitSuggestDir(Key), Format(_('Cài %s'), [KIT_APPS[i].Name]), True);
+        if dir = '' then
+          Exit;
         s := TSay.Create;
         try
           Screen.Cursor := crHourGlass;
           try
-            ok := KitInstall(Key, @s.Say, F, err);
+            ok := KitInstallTo(Key, dir, @s.Say, F, err);
           finally
             Screen.Cursor := crDefault;
           end;

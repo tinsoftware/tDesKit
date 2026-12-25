@@ -328,5 +328,7 @@ access; the password comes from `--password` or the `TDK_PASSWORD` environment v
   `RemoteDesktop_SuppressWhenMinimized`, no admin rights needed), then close and reopen Remote Desktop; or install **Windows service mode**
   on the controlled computer (the service runs on the main screen, independent of Remote Desktop). If the Remote Desktop window was
   **closed**, only service mode can connect.
-- **Privacy:** screen, input, clipboard and recordings never go through a server and are not sent to tinsoftware. Only control /
-  record computers you own or whose user agrees.
+- **Privacy:** every session is end-to-end encrypted. On the local network / VPN, screen, input, clipboard and files travel directly
+  between the two computers. Connecting over the Internet by ID goes direct (P2P) when possible, otherwise through a relay server that only
+  sees encrypted data. Recordings stay on your computer and are not sent to tinsoftware. Only control / record computers you own or whose
+  user agrees.

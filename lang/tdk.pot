@@ -426,7 +426,7 @@ msgstr ""
 msgid "Lấy tệp / thư mục đang chọn ở cột Máy kia về thư mục đang mở ở cột Máy này"
 msgstr ""
 
-#: src/tdk_filesform.pas:388 src/tdk_record.pas:188 src/tdk_settings.pas:439
+#: src/tdk_filesform.pas:388 src/tdk_record.pas:188 src/tdk_settings.pas:452
 msgid "Mở thư mục"
 msgstr ""
 
@@ -542,7 +542,7 @@ msgstr ""
 msgid "Tôi đã kiểm tra danh sách trên và muốn xoá các mục này trên máy này"
 msgstr ""
 
-#: src/tdk_filesform.pas:754
+#: src/tdk_filesform.pas:754 src/tdk_kitlink.pas:205 src/tdk_kitlink.pas:227
 msgid "Huỷ"
 msgstr ""
 
@@ -766,35 +766,99 @@ msgstr ""
 msgid "macOS: điều khiển từ xa máy Mac đang được phát triển (cần quyền Trợ năng)."
 msgstr ""
 
-#: src/tdk_kitlink.pas:85
+#: src/tdk_kitlink.pas:90
 msgid "Không biết app \"%s\" – dùng một trong: %s."
 msgstr ""
 
-#: src/tdk_kitlink.pas:91 src/tkit_link.pas:640 src/tkit_link.pas:1030
+#: src/tdk_kitlink.pas:96 src/tdk_kitlink.pas:252 src/tkit_link.pas:661 src/tkit_link.pas:1082
 msgid "%s chưa có trên máy này."
 msgstr ""
 
-#: src/tdk_kitlink.pas:155
+#: src/tdk_kitlink.pas:170
 msgid "Chọn %s"
 msgstr ""
 
-#: src/tdk_kitlink.pas:157
+#: src/tdk_kitlink.pas:172
 msgid "Chương trình"
 msgstr ""
 
-#: src/tdk_kitlink.pas:163
+#: src/tdk_kitlink.pas:178
 msgid "Cần chọn %s – tệp đã chọn: %s"
 msgstr ""
 
+#: src/tdk_kitlink.pas:204
+msgid "%s – thư mục:"
+msgstr ""
+
+#: src/tdk_kitlink.pas:205
+msgid "Dùng thư mục này"
+msgstr ""
+
+#: src/tdk_kitlink.pas:205
+msgid "Chọn thư mục khác…"
+msgstr ""
+
 #: src/tdk_kitlink.pas:212
+msgid "%s – chọn thư mục (cài thẳng vào thư mục này, không tạo thêm thư mục con)"
+msgstr ""
+
+#: src/tdk_kitlink.pas:225
+msgid "Thư mục %s đã có tệp khác (không phải %s)."
+msgstr ""
+
+#: src/tdk_kitlink.pas:226
+msgid "Cài vào thư mục con %s?"
+msgstr ""
+
+#: src/tdk_kitlink.pas:227
+msgid "Dùng %s"
+msgstr ""
+
+#: src/tdk_kitlink.pas:227
+msgid "Cài thẳng vào đây"
+msgstr ""
+
+#: src/tdk_kitlink.pas:255 src/tdk_kitlink.pas:260 src/tdk_move.pas:57 src/tdk_move.pas:79
+msgid "Di chuyển %s"
+msgstr ""
+
+#: src/tdk_kitlink.pas:261 src/tdk_move.pas:80
+msgid "Từ: %s"
+msgstr ""
+
+#: src/tdk_kitlink.pas:261 src/tdk_move.pas:80
+msgid "Tới: %s"
+msgstr ""
+
+#: src/tdk_kitlink.pas:262
+msgid "Chép cả thư mục (giữ cấu hình), kiểm tra đủ tệp rồi mới xoá chỗ cũ; sửa lối tắt Desktop / Start menu. Lần mở đầu ở chỗ mới, app đó tự sửa menu Explorer, lịch chạy, trợ lý AI."
+msgstr ""
+
+#: src/tdk_kitlink.pas:278 src/tdk_move.pas:90
+msgid "Không chuyển được %s: %s"
+msgstr ""
+
+#: src/tdk_kitlink.pas:284
+msgid "Đã chuyển %s tới %s."
+msgstr ""
+
+#: src/tdk_kitlink.pas:319
+msgid "%s đang mở – đóng %s rồi bấm Thử lại."
+msgstr ""
+
+#: src/tdk_kitlink.pas:322
+msgid "Cài %s"
+msgstr ""
+
+#: src/tdk_kitlink.pas:338
 msgid "Không cài được %s: %s"
 msgstr ""
 
-#: src/tdk_kitlink.pas:213
+#: src/tdk_kitlink.pas:339
 msgid "Có thể tải tay ở trang tải."
 msgstr ""
 
-#: src/tdk_kitlink.pas:243
+#: src/tdk_kitlink.pas:369
 msgid "Không mở được %s (%s)."
 msgstr ""
 
@@ -878,11 +942,11 @@ msgstr ""
 msgid "Kích hoạt: Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro."
 msgstr ""
 
-#: src/tdk_main.pas:678 src/tdk_settings.pas:353
+#: src/tdk_main.pas:678 src/tdk_settings.pas:354
 msgid "Cỡ chữ & giao diện"
 msgstr ""
 
-#: src/tdk_main.pas:679 src/tdk_settings.pas:881
+#: src/tdk_main.pas:679 src/tdk_settings.pas:954
 msgid "Hướng dẫn sử dụng (F1)"
 msgstr ""
 
@@ -894,7 +958,7 @@ msgstr ""
 msgid "Cài đặt (Ctrl+,)"
 msgstr ""
 
-#: src/tdk_main.pas:691 src/tdk_settings.pas:345
+#: src/tdk_main.pas:691 src/tdk_settings.pas:346
 msgid "Theo hệ thống"
 msgstr ""
 
@@ -958,7 +1022,7 @@ msgstr ""
 msgid "Windows: luật tường lửa gắn với đường dẫn cũ – vào tRemote bấm \"Mở tường lửa…\" một lần nữa nếu máy này nhận kết nối."
 msgstr ""
 
-#: src/tdk_main.pas:1315 src/tdk_settings.pas:601
+#: src/tdk_main.pas:1315 src/tdk_settings.pas:614
 msgid "Mở lại tDesKit ngay để áp dụng?"
 msgstr ""
 
@@ -1086,35 +1150,19 @@ msgstr ""
 msgid "Soạn màn hình chờ mang thương hiệu cho Android TV / Google TV: logo, nền, đồng hồ, thông báo, mã QR – xem trước ngay trên PC rồi gửi sang TV."
 msgstr ""
 
-#: src/tdk_move.pas:57 src/tdk_move.pas:79
-msgid "Di chuyển %s"
-msgstr ""
-
-#: src/tdk_move.pas:71 src/tkit_link.pas:1036 src/tkit_link.pas:1094
+#: src/tdk_move.pas:71 src/tkit_link.pas:1088 src/tkit_link.pas:1146
 msgid "Thư mục mới trùng hoặc nằm trong thư mục đang cài."
 msgstr ""
 
-#: src/tdk_move.pas:76 src/tkit_link.pas:1041 src/tkit_link.pas:1099
+#: src/tdk_move.pas:76 src/tkit_link.pas:1093 src/tkit_link.pas:1151
 msgid "Thư mục %s không trống – chọn thư mục trống hoặc chưa có."
-msgstr ""
-
-#: src/tdk_move.pas:80
-msgid "Từ: %s"
-msgstr ""
-
-#: src/tdk_move.pas:80
-msgid "Tới: %s"
 msgstr ""
 
 #: src/tdk_move.pas:81
 msgid "App sẽ chép cả thư mục cài (cấu hình, ffmpeg) sang chỗ mới, mở lại ở đó rồi xoá chỗ cũ. Lối tắt được sửa theo; phiên điều khiển đang mở sẽ ngắt."
 msgstr ""
 
-#: src/tdk_move.pas:90
-msgid "Không chuyển được %s: %s"
-msgstr ""
-
-#: src/tdk_move.pas:100 src/tkit_link.pas:1060 src/tkit_link.pas:1111
+#: src/tdk_move.pas:100 src/tkit_link.pas:1112 src/tkit_link.pas:1163
 msgid "Bản chép không đủ tệp – giữ nguyên chỗ cũ."
 msgstr ""
 
@@ -1138,7 +1186,7 @@ msgstr ""
 msgid "Máy chủ MCP cho trợ lý AI (sắp có)"
 msgstr ""
 
-#: src/tdk_proform.pas:98 src/tdk_proform.pas:110 src/tdk_settings.pas:851
+#: src/tdk_proform.pas:98 src/tdk_proform.pas:110 src/tdk_settings.pas:893
 msgid "Kích hoạt Pro"
 msgstr ""
 
@@ -1186,7 +1234,7 @@ msgstr ""
 msgid "Chép link trang kích hoạt"
 msgstr ""
 
-#: src/tdk_proform.pas:193 src/tdk_settings.pas:425
+#: src/tdk_proform.pas:193 src/tdk_settings.pas:438
 msgid "Tính năng PRO:"
 msgstr ""
 
@@ -1266,7 +1314,7 @@ msgstr ""
 msgid "%s là tính năng PRO."
 msgstr ""
 
-#: src/tdk_proform.pas:376 src/tdk_settings.pas:422
+#: src/tdk_proform.pas:376 src/tdk_settings.pas:435
 msgid "Kích hoạt Pro…"
 msgstr ""
 
@@ -2110,179 +2158,199 @@ msgstr ""
 msgid "tDesKit · %s đang kết nối tới máy này"
 msgstr ""
 
-#: src/tdk_settings.pas:329 src/tdk_settings.pas:329 src/tdk_tvinstall.pas:414
+#: src/tdk_settings.pas:330 src/tdk_settings.pas:330 src/tdk_tvinstall.pas:414
 msgid "Cài đặt"
 msgstr ""
 
-#: src/tdk_settings.pas:343
+#: src/tdk_settings.pas:344
 msgid "Chung"
 msgstr ""
 
-#: src/tdk_settings.pas:344
+#: src/tdk_settings.pas:345
 msgid "Ngôn ngữ & giao diện"
 msgstr ""
 
-#: src/tdk_settings.pas:345 src/tdk_tvinstall.pas:416
+#: src/tdk_settings.pas:346 src/tdk_tvinstall.pas:416
 msgid "Ngôn ngữ"
 msgstr ""
 
-#: src/tdk_settings.pas:361
+#: src/tdk_settings.pas:362
 msgid "Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng."
 msgstr ""
 
-#: src/tdk_settings.pas:362
+#: src/tdk_settings.pas:363
 msgid "Hiện ô giới thiệu app tinsoftware ở thanh trạng thái"
 msgstr ""
 
-#: src/tdk_settings.pas:365
+#: src/tdk_settings.pas:366
 msgid "Dữ liệu"
 msgstr ""
 
-#: src/tdk_settings.pas:366 src/tdk_settings.pas:886
+#: src/tdk_settings.pas:367 src/tdk_settings.pas:963
 msgid "Dữ liệu lưu tại: "
 msgstr ""
 
-#: src/tdk_settings.pas:366 src/tdk_settings.pas:886
+#: src/tdk_settings.pas:367 src/tdk_settings.pas:963
 msgid "  (portable – cạnh file exe)"
 msgstr ""
 
-#: src/tdk_settings.pas:367
+#: src/tdk_settings.pas:368
 msgid "Mở thư mục dữ liệu"
 msgstr ""
 
-#: src/tdk_settings.pas:372
+#: src/tdk_settings.pas:373
 msgid "Dọn file tạm"
 msgstr ""
 
-#: src/tdk_settings.pas:377
+#: src/tdk_settings.pas:378
 msgid "Công cụ"
 msgstr ""
 
-#: src/tdk_settings.pas:378
+#: src/tdk_settings.pas:379
 msgid "Công cụ xử lý (tự tải khi cần)"
 msgstr ""
 
-#: src/tdk_settings.pas:379
+#: src/tdk_settings.pas:380
 msgid "tDesKit dùng các công cụ mã nguồn mở chạy ngay trên máy. App tự tải ffmpeg (quay màn hình, nén và giải mã hình Remote Desktop) lần đầu cần dùng."
 msgstr ""
 
-#: src/tdk_settings.pas:384
+#: src/tdk_settings.pas:385
 msgid "Mở thư mục công cụ"
 msgstr ""
 
-#: src/tdk_settings.pas:386
+#: src/tdk_settings.pas:387
 msgid "Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg). Windows / macOS: app tự tải lần đầu cần dùng."
 msgstr ""
 
-#: src/tdk_settings.pas:417
+#: src/tdk_settings.pas:430
 msgid "Bản quyền & cập nhật"
 msgstr ""
 
-#: src/tdk_settings.pas:418
+#: src/tdk_settings.pas:431
 msgid "Bản quyền Pro"
 msgstr ""
 
-#: src/tdk_settings.pas:423
+#: src/tdk_settings.pas:436
 msgid "Mua bản quyền"
 msgstr ""
 
-#: src/tdk_settings.pas:426
+#: src/tdk_settings.pas:439
 msgid "Máy không có Internet: Kích hoạt Pro hiện \"Mã máy này\" – lấy mã cho máy đó ở tbox.tinsoftware.net/activate bằng điện thoại hoặc máy khác."
 msgstr ""
 
-#: src/tdk_settings.pas:428
+#: src/tdk_settings.pas:441
 msgid "Cập nhật tDesKit"
 msgstr ""
 
-#: src/tdk_settings.pas:429
+#: src/tdk_settings.pas:442
 msgid "Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)"
 msgstr ""
 
-#: src/tdk_settings.pas:432
+#: src/tdk_settings.pas:445
 msgid "Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài."
 msgstr ""
 
-#: src/tdk_settings.pas:434 src/tdk_settings.pas:850
+#: src/tdk_settings.pas:447 src/tdk_settings.pas:892
 msgid "Kiểm tra bản mới"
 msgstr ""
 
-#: src/tdk_settings.pas:437
+#: src/tdk_settings.pas:450
 msgid "Thư mục cài"
 msgstr ""
 
-#: src/tdk_settings.pas:441 src/tkit_link.pas:623
+#: src/tdk_settings.pas:454 src/tkit_link.pas:626
 msgid "Di chuyển…"
 msgstr ""
 
-#: src/tdk_settings.pas:443
+#: src/tdk_settings.pas:456
 msgid "Dọn dẹp bản cũ"
 msgstr ""
 
-#: src/tdk_settings.pas:656
+#: src/tdk_settings.pas:669
 msgid "Đã dọn file tạm."
 msgstr ""
 
-#: src/tdk_settings.pas:664
+#: src/tdk_settings.pas:677
 msgid "có"
 msgstr ""
 
-#: src/tdk_settings.pas:666
+#: src/tdk_settings.pas:679
 msgid "chưa có"
 msgstr ""
 
-#: src/tdk_settings.pas:694
+#: src/tdk_settings.pas:714
 msgid "Không có bản cũ / file tạm của lần cập nhật trước."
 msgstr ""
 
-#: src/tdk_settings.pas:696
+#: src/tdk_settings.pas:716
 msgid "Bản cũ & file tạm của lần cập nhật trước: %d mục · %s MB (tự dọn khi mở app)."
 msgstr ""
 
-#: src/tdk_settings.pas:847
+#: src/tdk_settings.pas:889
 msgid "Giới thiệu "
 msgstr ""
 
-#: src/tdk_settings.pas:863
+#: src/tdk_settings.pas:905
 msgid "Phiên bản "
 msgstr ""
 
-#: src/tdk_settings.pas:866
+#: src/tdk_settings.pas:908
 msgid "Đang dùng bản mới nhất · kiểm tra lúc %s"
 msgstr ""
 
-#: src/tdk_settings.pas:867
+#: src/tdk_settings.pas:909
 msgid "Có bản mới %s – bấm Kiểm tra bản mới để cập nhật."
 msgstr ""
 
-#: src/tdk_settings.pas:871
-msgid "Bộ công cụ máy tính: tRemote điều khiển từ xa trong mạng nội bộ (mã hóa đầu cuối, không cần tài khoản), tRecord quay màn hình theo vùng chính xác từng pixel."
+#: src/tdk_settings.pas:913
+msgid "tRemote điều khiển máy khác bằng ID (mạng nội bộ / Internet) · tRecord quay màn hình · tShare trình chiếu cho nhiều người xem · tTVKit soạn màn hình Android TV / Google TV."
 msgstr ""
 
-#: src/tdk_settings.pas:874
+#: src/tdk_settings.pas:930
 msgid "Phát triển bởi "
 msgstr ""
 
-#: src/tdk_settings.pas:884
+#: src/tdk_settings.pas:939
+msgid "Thấy app hữu ích?"
+msgstr ""
+
+#: src/tdk_settings.pas:940
+msgid "Ủng hộ tinsoftware"
+msgstr ""
+
+#: src/tdk_settings.pas:941
+msgid "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"
+msgstr ""
+
+#: src/tdk_settings.pas:951
+msgid "Hướng dẫn"
+msgstr ""
+
+#: src/tdk_settings.pas:958
+msgid "Hướng dẫn dòng lệnh"
+msgstr ""
+
+#: src/tdk_settings.pas:961
 msgid "Quyền riêng tư"
 msgstr ""
 
-#: src/tdk_settings.pas:888
+#: src/tdk_settings.pas:965
 msgid "Bản quyền nội dung"
 msgstr ""
 
-#: src/tdk_settings.pas:891
+#: src/tdk_settings.pas:968
 msgid "Phím tắt"
 msgstr ""
 
-#: src/tdk_settings.pas:892
-msgid "F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1, Ctrl+2 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay"
+#: src/tdk_settings.pas:969
+msgid "F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1…4 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay"
 msgstr ""
 
-#: src/tdk_settings.pas:895
+#: src/tdk_settings.pas:972
 msgid "Dòng lệnh: tDesKit-cli --help · Công cụ: ffmpeg, ffprobe, ffplay (tự tải khi cần)."
 msgstr ""
 
-#: src/tdk_settings.pas:897
+#: src/tdk_settings.pas:974
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · FFmpeg (LGPL / GPL, chạy như chương trình riêng)."
 msgstr ""
 
@@ -3942,7 +4010,7 @@ msgstr ""
 msgid "Ngày và giờ"
 msgstr ""
 
-#: src/tdk_tvinstall.pas:416 src/tdk_tvinstall.pas:418 src/tkit_link.pas:625
+#: src/tdk_tvinstall.pas:416 src/tdk_tvinstall.pas:418 src/tkit_link.pas:628
 msgid "Giới thiệu"
 msgstr ""
 
@@ -4882,151 +4950,167 @@ msgstr ""
 msgid "mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), cả app ra sau"
 msgstr ""
 
-#: src/tkit_link.pas:570
+#: src/tkit_link.pas:573
 msgid "Ứng dụng liên kết"
 msgstr ""
 
-#: src/tkit_link.pas:576
+#: src/tkit_link.pas:579
 msgid "Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại."
 msgstr ""
 
-#: src/tkit_link.pas:577
+#: src/tkit_link.pas:580
 msgid "App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256)."
 msgstr ""
 
-#: src/tkit_link.pas:583
+#: src/tkit_link.pas:586
 msgid "Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT."
 msgstr ""
 
-#: src/tkit_link.pas:585
+#: src/tkit_link.pas:588
 msgid "Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê."
 msgstr ""
 
-#: src/tkit_link.pas:587
+#: src/tkit_link.pas:590
 msgid "Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…)."
 msgstr ""
 
-#: src/tkit_link.pas:589
+#: src/tkit_link.pas:592
 msgid "Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác."
 msgstr ""
 
-#: src/tkit_link.pas:591
+#: src/tkit_link.pas:594
 msgid "Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy."
 msgstr ""
 
-#: src/tkit_link.pas:593
+#: src/tkit_link.pas:596
 msgid "Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình."
 msgstr ""
 
-#: src/tkit_link.pas:605
+#: src/tkit_link.pas:608
 msgid "Chưa có trên máy này."
 msgstr ""
 
-#: src/tkit_link.pas:610
+#: src/tkit_link.pas:613
 msgid "Đã có · phiên bản %s · %s"
 msgstr ""
 
-#: src/tkit_link.pas:612
+#: src/tkit_link.pas:615
 msgid "Đã có · %s"
 msgstr ""
 
-#: src/tkit_link.pas:614
+#: src/tkit_link.pas:617
 msgid "(đường dẫn tự chọn)"
 msgstr ""
 
-#: src/tkit_link.pas:620
+#: src/tkit_link.pas:623
 msgid "Mở"
 msgstr ""
 
-#: src/tkit_link.pas:621
+#: src/tkit_link.pas:624
 msgid "Cài / cài lại…"
 msgstr ""
 
-#: src/tkit_link.pas:622 src/tkit_link.pas:655
+#: src/tkit_link.pas:625 src/tkit_link.pas:676
 msgid "Chọn đường dẫn…"
 msgstr ""
 
-#: src/tkit_link.pas:644
-msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
+#: src/tkit_link.pas:649
+msgid "%s đã có trên máy này (phiên bản %s)."
 msgstr ""
 
-#: src/tkit_link.pas:646
-msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
-msgstr ""
-
-#: src/tkit_link.pas:647
-msgid "Bấm Tải & cài tự động để chọn thư mục khác."
+#: src/tkit_link.pas:651
+msgid "%s đã có trên máy này."
 msgstr ""
 
 #: src/tkit_link.pas:654
+msgid "Tải & cài lại: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256) và cài đè vào %s – giữ nguyên cấu hình, không cần quyền quản trị. Đóng %s trước khi cài lại."
+msgstr ""
+
+#: src/tkit_link.pas:657 src/tkit_link.pas:665
+msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
+msgstr ""
+
+#: src/tkit_link.pas:667
+msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
+msgstr ""
+
+#: src/tkit_link.pas:668
+msgid "Bấm Tải & cài tự động để chọn thư mục khác."
+msgstr ""
+
+#: src/tkit_link.pas:675
 msgid "Tải & cài tự động"
 msgstr ""
 
-#: src/tkit_link.pas:656
+#: src/tkit_link.pas:677
 msgid "Mở trang tải"
 msgstr ""
 
-#: src/tkit_link.pas:886
+#: src/tkit_link.pas:678
+msgid "Tải & cài lại"
+msgstr ""
+
+#: src/tkit_link.pas:938
 msgid "Không chép được %s: %s"
 msgstr ""
 
-#: src/tkit_link.pas:897 src/tkit_link.pas:1330
+#: src/tkit_link.pas:949 src/tkit_link.pas:1382
 msgid "Không tạo được thư mục %s (cần quyền quản trị?)"
 msgstr ""
 
-#: src/tkit_link.pas:1046
+#: src/tkit_link.pas:1098
 msgid "%s đang chạy – đóng app rồi thử lại."
 msgstr ""
 
-#: src/tkit_link.pas:1049 src/tkit_link.pas:1103
+#: src/tkit_link.pas:1101 src/tkit_link.pas:1155
 msgid "Đang chép %s → %s…"
 msgstr ""
 
-#: src/tkit_link.pas:1064
+#: src/tkit_link.pas:1116
 msgid "Đang xoá thư mục cũ…"
 msgstr ""
 
-#: src/tkit_link.pas:1066
+#: src/tkit_link.pas:1118
 msgid "Đã chuyển nhưng còn sót tệp ở %s – xoá tay giúp."
 msgstr ""
 
-#: src/tkit_link.pas:1203
+#: src/tkit_link.pas:1255
 msgid "Linux: cài bằng gói .deb / .tar.gz ở trang tải (%s)"
 msgstr ""
 
-#: src/tkit_link.pas:1207
+#: src/tkit_link.pas:1259
 msgid "Đang hỏi bản phát hành mới nhất…"
 msgstr ""
 
-#: src/tkit_link.pas:1253
+#: src/tkit_link.pas:1305
 msgid "Bản phát hành %s không có %s"
 msgstr ""
 
-#: src/tkit_link.pas:1276
+#: src/tkit_link.pas:1328
 msgid "Bản phát hành %s không có mã SHA-256 – không cài"
 msgstr ""
 
-#: src/tkit_link.pas:1282
+#: src/tkit_link.pas:1334
 msgid "Đang tải %s %s…"
 msgstr ""
 
-#: src/tkit_link.pas:1292
+#: src/tkit_link.pas:1344
 msgid "SHA-256 không khớp – gói tải về bị hỏng hoặc bị sửa, đã huỷ"
 msgstr ""
 
-#: src/tkit_link.pas:1297
+#: src/tkit_link.pas:1349
 msgid "Đang giải nén vào %s…"
 msgstr ""
 
-#: src/tkit_link.pas:1309
+#: src/tkit_link.pas:1361
 msgid "Giải nén: "
 msgstr ""
 
-#: src/tkit_link.pas:1347
+#: src/tkit_link.pas:1399
 msgid "Gói %s không có %s"
 msgstr ""
 
-#: src/tkit_link.pas:1379
+#: src/tkit_link.pas:1431
 msgid "Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu"
 msgstr ""
 

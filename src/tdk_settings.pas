@@ -38,7 +38,7 @@ implementation
 uses
   IniFiles, Math, StrUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Dialogs, LCLIntf,
   tkit_link, tdk_brand, tdk_ui, tdk_sys, tdk_i18n, tdk_tools, tdk_media, tdk_update, tdk_license, tdk_proform, tdk_move,
-  tdk_kitlink;
+  tdk_kitlink, tdk_guideform;
 
 { ───────── settings.ini ───────── }
 
@@ -286,6 +286,7 @@ type
     XPromo, XUpd: TCheckBox;
     LblTools, LblPro, LblClean, LblTmp: TLabel;
     LblLink: array of TLabel;
+    LnkMove, LnkAbout: array of TTdkButton;   // Di chuyển… chỉ hiện khi app đã có; ẩn thì Giới thiệu dời sang trái
     FLoading: Boolean;
     procedure NavClick(Sender: TObject);
     procedure ShowPage(I: Integer);
@@ -326,7 +327,7 @@ var
   b: TTdkButton;
   ka: TKitAction;
 begin
-  inherited CreateShell(AOwner, _('Cài đặt') + ' – ' + AppName, _('Cài đặt'), S(860));
+  inherited CreateShell(AOwner, _('Cài đặt') + ' – ' + AppName, _('Cài đặt'), S(960));
   FOnCheck := OnCheck;
   FOnRelaunch := OnRelaunch;
   FLoading := True;
@@ -393,12 +394,20 @@ begin
   Sec(KitLinkTitle);
   Note(KitLinkIntro, ClrText);
   SetLength(LblLink, Length(KIT_APPS));
+  SetLength(LnkMove, Length(KIT_APPS));
+  SetLength(LnkAbout, Length(KIT_APPS));
   for i := 0 to High(KIT_APPS) do
   begin
     LblLink[i] := nil;
+    LnkMove[i] := nil;
+    LnkAbout[i] := nil;
+    if KIT_APPS[i].Key = 'tdk' then   // chính app này: di chuyển ở Bản quyền & cập nhật  {noi18n}
+      Continue;
     Sec(KIT_APPS[i].Name);
     Note(KitAppDesc(KIT_APPS[i].Key), ClrText);
     LblLink[i] := Note(' ', ClrMuted);
+    LblLink[i].Height := S(36);   // đường dẫn dài xuống dòng 2
+    Inc(FY, S(16));
     b := nil;
     for ka := Low(TKitAction) to High(TKitAction) do
     begin
@@ -407,6 +416,10 @@ begin
       else
         b := Btn(KitActionCaption(ka), KIT_ACTION_ICON[ka], bkLight, b.Left + b.Width + S(10), @LinkClick);
       b.Tag := i * 10 + Ord(ka);
+      if ka = kaMove then
+        LnkMove[i] := b
+      else if ka = kaAbout then
+        LnkAbout[i] := b;
     end;
     Inc(FY, S(48));
   end;
@@ -679,7 +692,14 @@ var
 begin
   for i := 0 to High(LblLink) do
     if LblLink[i] <> nil then
+    begin
       LblLink[i].Caption := KitStatusText(KIT_APPS[i].Key);
+      LnkMove[i].Visible := KitInstalledDir(KIT_APPS[i].Key) <> '';
+      if LnkMove[i].Visible then
+        LnkAbout[i].Left := LnkMove[i].Left + LnkMove[i].Width + S(10)
+      else
+        LnkAbout[i].Left := LnkMove[i].Left;
+    end;
 end;
 
 procedure TSettingsForm.RefreshClean;
@@ -705,7 +725,7 @@ var
   k, a: Integer;
   f: TKitFound;
 begin
-  // Tag = chỉ số app × 10 + thao tác (0 mở · 1 cài / cài lại · 2 chọn đường dẫn · 3 trang giới thiệu)
+  // Tag = chỉ số app × 10 + thao tác (0 mở · 1 cài / cài lại · 2 chọn đường dẫn · 3 di chuyển · 4 trang giới thiệu)
   k := TComponent(Sender).Tag div 10;
   a := TComponent(Sender).Tag mod 10;
   if (k < 0) or (k > High(KIT_APPS)) then
@@ -714,6 +734,7 @@ begin
     kaOpen: KitOpenApp(KIT_APPS[k].Key, [], '');
     kaInstall: KitInstallDialog(KIT_APPS[k].Key, '', f);
     kaChoose: KitChooseExe(KIT_APPS[k].Key, f);
+    kaMove: KitMoveDialog(KIT_APPS[k].Key);
     kaAbout: OpenURL(KIT_APPS[k].Page);
   end;
   RefreshLinks;
@@ -780,6 +801,8 @@ type
     procedure GuideClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
     procedure MailClick(Sender: TObject);
+    procedure DonateClick(Sender: TObject);
+    procedure CliClick(Sender: TObject);
     procedure ProClick(Sender: TObject);
   public
     constructor CreateDlg(AOwner: TComponent);
@@ -790,6 +813,9 @@ var
   sb: TScrollBox;
   x, y, tw: Integer;
   b: TTdkButton;
+  box, bar: TShape;
+  y0: Integer;
+  lb: TLabel;
 
   function L(const Cap: string; Bold: Boolean; Clr: TColor; H: Integer): TLabel;
   begin
@@ -838,6 +864,22 @@ var
     R(' · ', False, ClrMuted, nil);
   end;
 
+  { biểu tượng Lucide 16px đầu dòng, chữ bắt đầu sau đó }
+  procedure Ico(const AName: string; C: Char);
+  var
+    im: TImage;
+    pg: TPortableNetworkGraphic;
+  begin
+    im := TImage.Create(Self);
+    im.Parent := sb;
+    im.SetBounds(x, y + S(3), S(16), S(16));
+    im.Stretch := True;
+    pg := LoadIcon(AName, C, S(16));
+    if pg <> nil then
+      im.Picture.Assign(pg);
+    Inc(x, S(24));
+  end;
+
   procedure Gap;
   begin
     Inc(y, S(10));
@@ -868,17 +910,52 @@ begin
     usOld: L(UpdOldReason, False, ClrDanger, S(20));
   end;
   LblPro := L(ProStatusText, False, ClrPrimary, S(20));
-  L(_('Bộ công cụ máy tính: tRemote điều khiển từ xa trong mạng nội bộ (mã hóa đầu cuối, không cần tài khoản), tRecord quay màn hình theo vùng chính xác từng pixel.'),
+  L(_('tRemote điều khiển máy khác bằng ID (mạng nội bộ / Internet) · tRecord quay màn hình · tShare trình chiếu cho nhiều người xem · tTVKit soạn màn hình Android TV / Google TV.'),
     False, ClrText, S(20));
-  x := S(24);
+  // khối tác giả + Ủng hộ: nền nhạt, vạch màu bên trái (tạo TShape trước để nằm dưới chữ)
+  Inc(y, S(4));
+  box := TShape.Create(Self);
+  box.Parent := sb;
+  box.Shape := stRoundRect;
+  box.Brush.Color := ClrSoft;
+  box.Pen.Color := ClrLine;
+  bar := TShape.Create(Self);
+  bar.Parent := sb;
+  bar.Brush.Color := ClrPrimary;
+  bar.Pen.Style := psClear;
+  y0 := y;
+  Inc(y, S(8));
+  x := S(40);
+  Ico('code-xml', 'B');
   R(_('Phát triển bởi ') + Developer, True, ClrInk, nil);
   Sep;
   R(StringReplace(DeveloperUrl, 'https://', '', []), False, ClrPrimary, @LinkClick);
   Sep;
   R(DeveloperEmail, False, ClrPrimary, @MailClick);
+  Inc(y, S(26));
+  // Ủng hộ: đúng một dòng – không số tài khoản trong app, không nút / hộp nhắc
+  x := S(40);
+  Ico('heart', 'R');
+  R(_('Thấy app hữu ích?'), False, ClrText, nil);
+  R(_('Ủng hộ tinsoftware'), True, ClrPrimary, @DonateClick);
+  lb := R(_('(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)'), False, ClrMuted, nil);
+  if lb.Left + lb.Width > S(24) + tw - S(8) then
+  begin
+    Inc(y, S(22));
+    lb.SetBounds(S(40) + S(24), y, lb.Width, lb.Height);
+  end;
+  Inc(y, S(22) + S(8));
+  box.SetBounds(S(24), y0, tw, y - y0);
+  bar.SetBounds(S(24), y0 + S(6), S(3), y - y0 - S(12));
+  Inc(y, S(10));
+  L(_('Hướng dẫn'), True, ClrInk, S(20));
+  x := S(24);
+  Ico('book-open', 'D');
+  R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
   Inc(y, S(24));
   x := S(24);
-  R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
+  Ico('square-terminal', 'D');
+  R(_('Hướng dẫn dòng lệnh'), False, ClrPrimary, @CliClick);
   Inc(y, S(24));
   Gap;
   L(_('Quyền riêng tư'), True, ClrInk, S(20));
@@ -889,7 +966,7 @@ begin
   L(_(RightsNote), False, ClrWarn, S(20));
   Gap;
   L(_('Phím tắt'), True, ClrInk, S(20));
-  L(_('F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1, Ctrl+2 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay'),
+  L(_('F1 hướng dẫn · Ctrl+, cài đặt · Esc về màn hình chính · Ctrl+1…4 chuyển chế độ · trong phiên điều khiển: Ctrl+Alt+Enter bật / tắt toàn màn hình, F9 bắt đầu / dừng quay'),
     False, ClrText, S(20));
   Gap;
   L(_('Dòng lệnh: tDesKit-cli --help · Công cụ: ffmpeg, ffprobe, ffplay (tự tải khi cần).'), False,
@@ -920,6 +997,17 @@ end;
 procedure TAboutForm.MailClick(Sender: TObject);
 begin
   OpenURL('mailto:' + DeveloperEmail + '?subject=' + AppName + '%20' + AppVersion);
+end;
+
+{ trang Liên hệ & Ủng hộ chung của tinsoftware – tài khoản soạn ở một chỗ, đổi không cần phát hành lại app }
+procedure TAboutForm.DonateClick(Sender: TObject);
+begin
+  OpenURL(IfThen(CurLang = 'en', 'https://tinsoftware.net/en/about#lien-he', 'https://tinsoftware.net/gioi-thieu#lien-he'));  {noi18n}
+end;
+
+procedure TAboutForm.CliClick(Sender: TObject);
+begin
+  ShowGuide(gkUser, '7');   // mục 7 = Dòng lệnh  {noi18n}
 end;
 
 procedure TAboutForm.ProClick(Sender: TObject);
