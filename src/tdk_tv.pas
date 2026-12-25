@@ -84,7 +84,7 @@ type
     procedure ShowSlide(I: Integer);
   end;
 
-  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkQrBox, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkApps,
+  TRowKind = (rkAlways, rkGradient, rkMedia, rkQrLink, rkQrWifi, rkQrAny, rkQrBox, rkWeather, rkPlace, rkNotice, rkWid, rkNoWid, rkDrop, rkWelcome, rkQuotes, rkDates, rkWorld, rkClock, rkDate, rkLunar, rkApps,
     rkBack, rkSlide, rkGreet, rkGreetDate, rkVideo, rkVidFile, rkVidTube, rkSong, rkLogo, rkOrder, rkBoxes, rkWv, rkWvFile, rkWvTube,
     rkMenu, rkStaff, rkRooms, rkBank, rkRates, rkRule, rkNameOwn, rkSloOwn);
 
@@ -300,6 +300,7 @@ type
     procedure WifiClick(Sender: TObject);
     procedure RowSpin(K: TRowKind; const T, Key: string; Lo, Hi, Step: Integer);
     procedure RowCheck(K: TRowKind; const T1, K1, T2, K2: string);
+    procedure RowText(K: TRowKind; const T, Key, TBold: string; const Vals, Names: array of string);
     procedure RowColor(K: TRowKind; const T1, K1, T2, K2: string);
     function MkBtn(B: TWinControl; const T, AIcon: string; Kind: TBtnKind; Ev: TNotifyEvent): TTdkButton;
     procedure BuildLeft;
@@ -638,6 +639,7 @@ type
     Kind: Char;                // 't' chữ, 'i' ảnh, 'w' biểu tượng thời tiết, 'd' đồng hồ vẽ bằng hình
     T: string;
     Head, Bold, Shade: Boolean;
+    Fat, Slant: Boolean;       // tô đậm thêm, nghiêng
     Px, X, Y, IW: Integer;     // X, Y, IW theo điểm ảnh khung xem trước
     Col: TColor;
     Img: TRaster;
@@ -651,6 +653,7 @@ var
   panel: Boolean;            // có cột widget bên phải
   Z: Double;                 // khối quá cao thì co lại cho vừa (như SaverView.onLayout)
   cInk, cSoft, cClock: TColor;
+  txFat, txSlant: Boolean;   // kiểu của chữ sắp thêm bằng AddText
   cd: TTvDrawing;
   shapeClock: Boolean;
   lay: string;
@@ -694,13 +697,23 @@ var
   procedure SetFont(C: TCanvas; const It: TItem);
   var
     fc: string;
+
+    function Look(B: Boolean): TFontStyles;
+    begin
+      Result := [];
+      if B then
+        Include(Result, fsBold);
+      if It.Slant then
+        Include(Result, fsItalic);
+    end;
+
   begin
     fc := SetFace(It.Head, It.Bold, It.Face);
     if fc <> '' then
     begin
       C.Font.Name := fc;
       C.Font.Height := -Max(4, Round(It.Px * F));
-      C.Font.Style := [];
+      C.Font.Style := Look(It.Fat);
       C.Font.Quality := fqAntialiased;
       Exit;
     end;
@@ -712,10 +725,7 @@ var
     else
       C.Font.Name := UIFontBody;
     C.Font.Height := -Max(4, Round(It.Px * F));
-    if It.Bold then
-      C.Font.Style := [fsBold]
-    else
-      C.Font.Style := [];
+    C.Font.Style := Look(It.Bold or It.Fat);
     C.Font.Quality := fqAntialiased;
   end;
 
@@ -772,6 +782,8 @@ var
     it.Face := AFace;
     it.Head := Head;
     it.Bold := Bold;
+    it.Fat := txFat;
+    it.Slant := txSlant;
     it.Shade := Shade;
     it.Px := Px;
     it.Col := Col;
@@ -843,7 +855,86 @@ var
       fc := FProf.Str(Key + 'Font');
       Col := HexToColor(FProf.Str(Key + 'Color'));
     end;
+    txFat := FProf.Bool(Key + 'Bold');
+    if txFat and (Key = 'slogan') and (fc = '') then
+    begin
+      Bold := True;
+      txFat := FProf.Str('font') = 'round';   // bộ này chỉ có một nét
+    end;
+    txSlant := FProf.Bool(Key + 'Italic');
     Result := AddText(t, Head, Bold, Round(Px * Min(FProf.Int(Key + 'Size'), Cap) / 100), Col, Al, X, BW, Y, MaxL, 1, True, fc);
+    txFat := False;
+    txSlant := False;
+  end;
+
+  { phông, đậm, nghiêng của đồng hồ ('clock') hoặc ngày ('date', 'lunar') – khớp Ui.face trên TV }
+  procedure StyleOf(const Key: string; var It: TItem);
+  var
+    b: Boolean;
+  begin
+    It.Face := FProf.Str(Key + 'Font');
+    It.Slant := FProf.Bool(Key + 'Italic');
+    b := FProf.Bool(Key + 'Bold');
+    It.Head := (Key = 'clock') or (It.Face <> '') and (It.Face <> 'modern');
+    It.Bold := not It.Head and b;
+    It.Fat := b and (It.Head or (It.Face = '') and (FProf.Str('font') = 'round'));
+  end;
+
+  { bề rộng dành cho giờ và ngày; Grow: chữ đã phóng to, chừa chỗ cho mã QR cùng hàng (khớp room trong SaverView.kt) }
+  function ClockRoom(Grow: Boolean): Integer;
+  begin
+    if (lay = 'board') or (lay = 'menu') or (lay = 'greet') or (lay = 'video') then
+      Result := 620
+    else if (lay = 'clock') and not panel then
+      Result := 1640
+    else if Grow and ((lay = 'corner') or (lay = 'right')) and panel and (FProf.QrText <> '') and not FProf.HasBox('qr') then
+      Result := 760
+    else
+      Result := 1080;
+  end;
+
+  { cỡ chữ sau khi chỉnh, co lại nếu chữ dài nhất (Sample) không vừa chỗ – khớp Ui.style }
+  function StyledPx(const Key, Sample: string; Base, Cap: Integer; var It: TItem): Integer;
+  var
+    tw: Integer;
+  begin
+    StyleOf(Key, It);
+    Result := Base * Min(FProf.Int(Key + 'Size'), Cap) div 100;
+    if (FProf.Int(Key + 'Size') <= 100) and (It.Face = '') and not ((Key = 'clock') and It.Fat) then
+      Exit;
+    It.Px := Result;
+    SetFont(FBmp.Canvas, It);
+    tw := FBmp.Canvas.TextWidth(Sample);
+    if tw > ClockRoom(True) * F then
+      Result := Trunc(Result * ClockRoom(True) * F / tw);
+  end;
+
+  { ngày dương / ngày âm }
+  function AddWhen(const Key: string; Base, Al, X, BW, Y: Integer): Integer;
+  var
+    it: TItem;
+    t, sm: string;
+    en: Boolean;
+    px: Integer;
+  begin
+    en := FProf.Str('lang') = 'en';
+    if Key = 'date' then
+    begin
+      t := TvDateText(Now, FProf.Str('lang'));
+      sm := IfThen(en, 'Wednesday, September 28, 2028', 'Chủ nhật, 28/08/2028');   {noi18n}
+    end
+    else
+    begin
+      t := TvLunarText(Now, FProf.Str('lang'));
+      sm := IfThen(en, 'Lunar 28/12 (leap)', 'Âm lịch 28/12 nhuận · Giáp Thìn');   {noi18n}
+    end;
+    it := Default(TItem);
+    px := StyledPx(Key, sm, Base, IfThen((Key = 'date') and ((lay = 'board') or (lay = 'menu') or (lay = 'video')) and FProf.Bool('clock'), 150, 200), it);
+    txFat := it.Fat;
+    txSlant := it.Slant;
+    Result := AddText(t, it.Head, it.Bold, Round(px * Z), IfThen(Key = 'date', cInk, cSoft), Al, X, BW, Y, 1, 1, True, it.Face);
+    txFat := False;
+    txSlant := False;
   end;
 
   procedure AddImg(const R: TRaster; X, Y: Integer);
@@ -910,13 +1001,14 @@ var
   var
     it: TItem;
     iw, ih, i, j, a: Integer;
+    k: Double;
     li: TLazIntfImage;
     m: TRaster;
   begin
     iw := Max(1, Round(W));
     ih := Max(1, Round(H));
     it := Default(TItem);
-    it.Head := True;
+    StyleOf('clock', it);   // chỉ mặt đồng hồ mới có chữ
     it.Px := Max(1, Round(Sz / F));
     FMask.PixelFormat := pf24bit;
     FMask.SetSize(iw, ih);
@@ -925,8 +1017,9 @@ var
     FMask.Canvas.Brush.Style := bsClear;
     SetFont(FMask.Canvas, it);
     i := FMask.Canvas.TextWidth(T);
-    if i > iw * 0.9 then
-      FMask.Canvas.Font.Height := Round(FMask.Canvas.Font.Height * iw * 0.9 / i);
+    k := IfThen(it.Slant, 0.8, 0.9);   // chữ nghiêng ngả thêm ra ngoài bề rộng của nó
+    if i > iw * k then
+      FMask.Canvas.Font.Height := Round(FMask.Canvas.Font.Height * iw * k / i);
     FMask.Canvas.Font.Color := clWhite;
     FMask.Canvas.TextOut((iw - FMask.Canvas.TextWidth(T)) div 2, 0, T);
     li := FMask.CreateIntfImage;
@@ -966,18 +1059,29 @@ var
   end;
 
   { đồng hồ: số thì là chữ, kiểu khác thì để chỗ rồi vẽ hình sau khi xếp xong. Trả về Y kế tiếp }
-  function ClockAt(Al, X, BW, Y, Px, ShapeH, MaxW: Integer): Integer;
+  function ClockAt(Al, X, BW, Y, Px, ShapeH: Integer): Integer;
   var
     it: TItem;
     k: Double;
+    cap: Integer;
   begin
+    // dải trên cùng và dải đáy thấp (khớp clockCap trong SaverView.kt)
+    cap := IfThen((lay = 'board') or (lay = 'menu') or (lay = 'video'), 150, 200);
     if not shapeClock then
     begin
       if FProf.Bool('clockSec') then
         Px := Px * IfThen(FProf.Bool('clock24'), 85, 66) div 100;
-      Exit(AddText(TvClockText(Now, FProf.Bool('clock24'), FProf.Bool('clockSec')), True, False, Round(Px * Z), cClock, Al, X, BW, Y, 1));
+      it := Default(TItem);
+      Px := StyledPx('clock', '00:00' + IfThen(FProf.Bool('clockSec'), ':00', '') + IfThen(FProf.Bool('clock24'), '', ' AM'), Px, cap, it);   {noi18n}
+      txFat := it.Fat;
+      txSlant := it.Slant;
+      Result := AddText(TvClockText(Now, FProf.Bool('clock24'), FProf.Bool('clockSec')), True, False, Round(Px * Z), cClock, Al, X, BW, Y, 1, 1, True, it.Face);
+      txFat := False;
+      txSlant := False;
+      Exit;
     end;
-    k := Min(ShapeH / cd.H, MaxW / cd.W) * F * Z;
+    ShapeH := ShapeH * Min(FProf.Int('clockSize'), cap) div 100;
+    k := Min(ShapeH / cd.H, ClockRoom(FProf.Int('clockSize') > 100) / cd.W) * F * Z;
     it := Default(TItem);
     it.Kind := 'd';
     it.IW := Round(cd.W * k);
@@ -994,12 +1098,11 @@ var
   begin
     an := FProf.Str('clockStyle') = 'analog';
     if FProf.Bool('clock') then
-      Y := ClockAt(Al, X, BW, Y, Px, IfThen(lay = 'float', IfThen(an, 300, 200), IfThen(lay = 'clock', IfThen(an, 470, 340), IfThen(an, 330, 220))),
-        IfThen((lay = 'clock') and not panel, 1640, 1080));
+      Y := ClockAt(Al, X, BW, Y, Px, IfThen(lay = 'float', IfThen(an, 300, 200), IfThen(lay = 'clock', IfThen(an, 470, 340), IfThen(an, 330, 220))));
     if FProf.Bool('date') then
-      Y := AddText(TvDateText(Now, FProf.Str('lang')), False, True, Round(IfThen(lay = 'clock', 52, 40) * Z), cInk, Al, X, BW, Y + V(IfThen(shapeClock, 24, 14)), 1);
+      Y := AddWhen('date', IfThen(lay = 'clock', 52, 40), Al, X, BW, Y + V(IfThen(shapeClock, 24, 14)));
     if FProf.Bool('lunar') then
-      Y := AddText(TvLunarText(Now, FProf.Str('lang')), False, False, Round(IfThen(lay = 'clock', 38, 32) * Z), cSoft, Al, X, BW, Y + V(10), 1);
+      Y := AddWhen('lunar', IfThen(lay = 'clock', 38, 32), Al, X, BW, Y + V(10));
     Result := Y;
   end;
 
@@ -1193,11 +1296,20 @@ var
       x := x + logo.W + U(36);
     end;
     n0 := Length(its);
-    y := 0;
-    if FProf.Bool('clock') then
-      y := ClockAt(2, U(96), W - 2 * U(96), 0, 96, IfThen(FProf.Str('clockStyle') = 'analog', 118, 108), 620);
-    if FProf.Bool('date') then
-      y := AddText(TvDateText(Now, FProf.Str('lang')), False, True, 30, cInk, 2, U(96), W - 2 * U(96), y + U(4), 1);
+    // cao quá dải thì co đều giờ và ngày (khớp fitClock trong SaverView.kt)
+    for i := 0 to 1 do
+    begin
+      SetLength(its, n0);
+      y := 0;
+      if FProf.Bool('clock') then
+        y := ClockAt(2, U(96), W - 2 * U(96), 0, 96, IfThen(FProf.Str('clockStyle') = 'analog', 118, 108));
+      if FProf.Bool('date') then
+        y := AddWhen('date', 30, 2, U(96), W - 2 * U(96), y + U(4));
+      if (i = 1) or (y <= U(160)) then
+        Break;
+      Z := U(156) / (y - U(4));
+    end;
+    Z := 1;
     Shift(n0, 0, U(64) + (U(160) - y) div 2);
     tw := 0;
     for i := n0 to High(its) do
@@ -1258,11 +1370,11 @@ var
     vd := lay = 'video';
     Result := 0;
     if FProf.Bool('clock') then
-      Result := ClockAt(Al, X, BW, 0, IfThen(vd, 56, 76), IfThen(vd, 74, IfThen(FProf.Str('clockStyle') = 'analog', 150, 100)), 620);
+      Result := ClockAt(Al, X, BW, 0, IfThen(vd, 56, 76), IfThen(vd, 74, IfThen(FProf.Str('clockStyle') = 'analog', 150, 100)));
     if FProf.Bool('date') then
-      Result := AddText(TvDateText(Now, FProf.Str('lang')), False, True, 28, cInk, Al, X, BW, Result + U(4), 1);
+      Result := AddWhen('date', 28, Al, X, BW, Result + U(4));
     if FProf.Bool('lunar') and not vd then
-      Result := AddText(TvLunarText(Now, FProf.Str('lang')), False, False, 24, cSoft, Al, X, BW, Result + U(4), 1);
+      Result := AddWhen('lunar', 24, Al, X, BW, Result + U(4));
   end;
 
   { lời chúc cỡ lớn giữa màn hình, bắt đầu ở Y = 0; trả về chiều cao }
@@ -1376,7 +1488,15 @@ var
       x := x + logo.W + U(36);
     end;
     n0 := Length(its);
-    y := SmallClock(2, U(96), W - 2 * U(96));
+    for i := 0 to 1 do
+    begin
+      SetLength(its, n0);
+      y := SmallClock(2, U(96), W - 2 * U(96));
+      if (i = 1) or (y <= h1) then
+        Break;
+      Z := (h1 - U(4)) / (y - U(4));
+    end;
+    Z := 1;
     Shift(n0, 0, y0 + (h1 - y) div 2);
     tw := 0;
     for i := n0 to High(its) do
@@ -1410,6 +1530,8 @@ var
 begin
   F := W / 1920;
   Z := 1;
+  txFat := False;
+  txSlant := False;
   lay := FProf.Str('layout');
   cInk := HexToColor(FProf.Str('textColor'));
   cSoft := RgbCol(FProf.SoftColor);
@@ -3285,10 +3407,31 @@ var
   b: TPanel;
 begin
   RowSpin(rkAlways, _('Cỡ chữ (%)'), Key + 'Size', 50, 200, 10);
+  RowCheck(rkAlways, IfThen(Key = 'name', _('Đậm hơn'), _('Chữ đậm')), Key + 'Bold', _('Chữ nghiêng'), Key + 'Italic');
   RowCheck(rkAlways, _('Dùng phông, màu riêng'), Key + 'Own', '', '');
   b := Row(K, S(66));
   CellCombo(b, _('Phông chữ'), Key + 'Font', TV_FONTS, Names, 0, S(180));
   CellColor(b, _('Màu chữ'), Key + 'Color', S(190));
+end;
+
+{ phông, cỡ, đậm nghiêng của đồng hồ / ngày }
+procedure TTvView.RowText(K: TRowKind; const T, Key, TBold: string; const Vals, Names: array of string);
+var
+  b: TPanel;
+  c: TTdkSpin;
+begin
+  b := Row(K, S(62));
+  CellCombo(b, T, Key + 'Font', Vals, Names, 0, S(230));
+  Cap(b, _('Cỡ chữ (%)'), S(240), 0, S(130), ClrText);
+  c := TTdkSpin.Create(Self);
+  c.Parent := b;
+  c.MinValue := 50;
+  c.MaxValue := 200;
+  c.Increment := 10;
+  c.SetBounds(S(240), S(20), S(130), S(34));
+  c.OnChange := @Edited;
+  Bind(c, Key + 'Size');
+  RowCheck(K, TBold, Key + 'Bold', _('Chữ nghiêng'), Key + 'Italic');
 end;
 
 function TTvView.MkBtn(B: TWinControl; const T, AIcon: string; Kind: TBtnKind; Ev: TNotifyEvent): TTdkButton;
@@ -3476,7 +3619,20 @@ begin
     names[i] := TvClockName(TV_CLOCKS[i]);
   RowCombo(rkClock, _('Kiểu đồng hồ'), 'clockStyle', TV_CLOCKS, names);
   RowCheck(rkClock, _('Hiện giây'), 'clockSec', '', '');
-  RowCheck(rkAlways, _('Ngày dương lịch'), 'date', _('Ngày âm lịch'), 'lunar');
+  SetLength(vals, Length(TV_FONTS) + 1);
+  SetLength(names, Length(vals));
+  vals[0] := '';
+  names[0] := _('Theo phông chung');
+  for i := 0 to High(TV_FONTS) do
+  begin
+    vals[i + 1] := TV_FONTS[i];
+    names[i + 1] := TvFontName(TV_FONTS[i]);
+  end;
+  RowText(rkClock, _('Phông đồng hồ'), 'clock', _('Đậm hơn'), vals, names);
+  RowCheck(rkAlways, _('Ngày dương lịch'), 'date', '', '');
+  RowText(rkDate, _('Phông ngày dương lịch'), 'date', _('Chữ đậm'), vals, names);
+  RowCheck(rkAlways, _('Ngày âm lịch'), 'lunar', '', '');
+  RowText(rkLunar, _('Phông ngày âm lịch'), 'lunar', _('Chữ đậm'), vals, names);
   RowCheck(rkAlways, _('Thời tiết'), 'weather', '', '');
   b := Row(rkWeather, S(62));
   Cap(b, _('Địa điểm'), 0, 0, S(370), ClrText);
@@ -3939,6 +4095,8 @@ begin
       rkQuotes: on := wid and P.HasWidget('quote');
       rkDates: on := wid and (P.HasWidget('countdown') or P.HasWidget('upcoming') or P.HasWidget('month') or P.HasWidget('week'));
       rkClock: on := P.Bool('clock');
+      rkDate: on := P.Bool('date');
+      rkLunar: on := P.Bool('lunar');
       rkApps: on := Length(FAppIds) > 0;
       rkWorld: on := wid and P.HasWidget('world');
       rkMenu: on := P.Str('layout') = 'menu';
@@ -3951,7 +4109,7 @@ begin
       on := True;
     end;
     // phần phụ thuộc một lựa chọn trong cùng thẻ: vẫn hiện, chỉ làm mờ
-    if FRows[i].Kind in [rkClock, rkWeather, rkLogo, rkQrAny, rkQrBox, rkNameOwn, rkSloOwn] then
+    if FRows[i].Kind in [rkClock, rkDate, rkLunar, rkWeather, rkLogo, rkQrAny, rkQrBox, rkNameOwn, rkSloOwn] then
     begin
       DimRow(i, not on);
       on := True;
@@ -4397,7 +4555,7 @@ begin
       else if (Sender is TTdkCombo) and (TTdkCombo(Sender).ItemIndex >= 0) then
         P.SetStr(key, FBinds[i].Vals[TTdkCombo(Sender).ItemIndex]);
       LoadPreset;
-      if (key = 'bgMode') or (key = 'clock') or (key = 'qr') or (key = 'weather') or (key = 'layout') or (key = 'videoSrc') or (key = 'music') or
+      if (key = 'bgMode') or (key = 'clock') or (key = 'date') or (key = 'lunar') or (key = 'qr') or (key = 'weather') or (key = 'layout') or (key = 'videoSrc') or (key = 'music') or
         (key = 'nameOwn') or (key = 'sloganOwn') then
         Relayout(nil)
       else if key = 'youtube' then

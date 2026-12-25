@@ -1404,6 +1404,7 @@ procedure TTvProfile.Normalize;
 
 const
   RULE_KEYS: array[0..5] of string = ('show', 'from', 'to', 'days', 'd1', 'd2');
+  TV_WHEN: array[0..2] of string = ('clock', 'date', 'lunar');
 var
   a, b: TJSONArray;
   o, t: TJSONObject;
@@ -1422,6 +1423,19 @@ begin
   PutB('sloganOwn', False);
   PutPick('sloganFont', TV_FONTS);
   PutHex('sloganColor', '#FFFFFF');
+  PutB('nameBold', False);
+  PutB('nameItalic', False);
+  PutB('sloganBold', False);
+  PutB('sloganItalic', False);
+  for s in TV_WHEN do
+  begin
+    PutN(s + 'Size', 100, 50, 200, True);
+    PutS(s + 'Font', '', 20);          // '' = theo phông chung
+    if AnsiIndexStr(FJson.Strings[s + 'Font'], TV_FONTS) < 0 then
+      FJson.Strings[s + 'Font'] := '';
+    PutB(s + 'Bold', s = 'date');      // ngày dương vốn đã là chữ đậm
+    PutB(s + 'Italic', False);
+  end;
   PutHex('accent', '#3D9BFF');
   PutPick('layout', TV_LAYOUTS);
   PutN('logoSize', 100, 50, 200, True);
@@ -1825,9 +1839,19 @@ begin
 end;
 
 function TTvProfile.NeedVer: string;
+
+  function Styled(const K: string; B: Boolean = False): Boolean;
+  begin
+    Result := Bool(K) and ((Int(K + 'Size') <> 100) or (Str(K + 'Font') <> '') or (Bool(K + 'Bold') <> B) or Bool(K + 'Italic'));
+  end;
+
 begin
   Result := '';
-  if HasBox('qr') and (QrText <> '') or (Str('layout') = 'right') or (Str('layout') = 'clock') then
+  if Styled('clock') or Styled('date', True) or Styled('lunar') or
+    (Str('company') <> '') and (Bool('nameBold') or Bool('nameItalic')) or
+    (Str('slogan') <> '') and (Bool('sloganBold') or Bool('sloganItalic')) then
+    Result := '0.8.5'
+  else if HasBox('qr') and (QrText <> '') or (Str('layout') = 'right') or (Str('layout') = 'clock') then
     Result := '0.8.2'
   else if HasLogo and (Int('logoSize') <> 100) or (Str('company') <> '') and ((Int('nameSize') <> 100) or Bool('nameOwn')) or
     (Str('slogan') <> '') and ((Int('sloganSize') <> 100) or Bool('sloganOwn')) then

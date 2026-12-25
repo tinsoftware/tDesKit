@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2565] of string = (
+  EMB_EN: array[0..2579] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -419,8 +419,12 @@ const
     'Scrolling text',
     'Chữ dưới mã',
     'Text under the code',
+    'Chữ nghiêng',
+    'Italic',
     'Chữ trước số',
     'Prefix',
+    'Chữ đậm',
+    'Bold',
     'Chữ, màu',
     'Text, colors',
     'Clipboard không có lời mời tDesKit (cần dòng "ID: …" và "Mật khẩu: …").',
@@ -1461,6 +1465,12 @@ const
     'Font',
     'Phông chữ, màu sắc',
     'Fonts and colors',
+    'Phông ngày dương lịch',
+    'Date font',
+    'Phông ngày âm lịch',
+    'Lunar date font',
+    'Phông đồng hồ',
+    'Clock font',
     'Phần miễn phí (điều khiển từ xa trong mạng nội bộ, quay màn hình…) vẫn dùng bình thường khi hết dùng thử.',
     'The free part (remote control on the local network, screen recording…) keeps working after the trial ends.',
     'Phụ nữ 8/3, 20/10',
@@ -1643,6 +1653,8 @@ const
     'Invalid arguments – see --help.',
     'Theo hệ thống',
     'System default',
+    'Theo phông chung',
+    'Same as the main font',
     'Thiết bị Android',
     'Android device',
     'Thiếu khoá app sau --find-app.',
@@ -2451,6 +2463,8 @@ const
     'Return to automatic places',
     'Đầu vào',
     'Inputs',
+    'Đậm hơn',
+    'Bolder',
     'Đặt lịch quay màn hình (sắp có)',
     'Scheduled screen recording (coming)',
     'Đặt mật khẩu cố định trước (dịch vụ chỉ nhận kết nối bằng mật khẩu cố định).',
