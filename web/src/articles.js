@@ -5,6 +5,10 @@
 // Mỗi bài: id cố định, topic (TOPICS), icon (icons.js), date, tools (slug công cụ liên quan), related (id bài liên quan);
 // vi / en: slug, name, title, desc (≤ 170), h1, lead, secs [{ h, p[], ul[], ol[], code[] }], app (làm bằng tDesKit), faq [[hỏi, đáp]].
 
+// Bài mới: nhóm Màn hình TV ở articles-tv.js, các nhóm khác ở articles-more.js (gộp vào ARTICLES ở cuối tệp này). Tiêu đề ≤ 70 ký tự.
+import { TV_ARTICLES } from './articles-tv.js';
+import { MORE_ARTICLES } from './articles-more.js';
+
 /** chuyên mục – id = khoá nội bộ, slug = /blog/cat/<vi> · /en/blog/cat/<en>; [tên, mô tả] */
 export const TOPICS = [
   { id: 'dieu-khien', slug: { vi: 'dieu-khien-tu-xa', en: 'remote-desktop' }, icon: 'screen-share',
@@ -19,16 +23,19 @@ export const TOPICS = [
   { id: 'an-toan', slug: { vi: 'bao-mat-mang', en: 'security-network' }, icon: 'lock-keyhole',
     vi: ['Bảo mật & mạng', 'Điều khiển từ xa an toàn: mã hóa, xác minh máy, VPN, tường lửa.'],
     en: ['Security & network', 'Safe remote access: encryption, machine verification, VPN, firewall.'] },
+  { id: 'man-hinh-tv', slug: { vi: 'man-hinh-tv', en: 'tv-screens' }, icon: 'monitor-play',
+    vi: ['Màn hình TV', 'Biến Android TV, Google TV thành màn hình thương hiệu, thực đơn, gọi số, lịch họp, vòng quay, karaoke.'],
+    en: ['TV screens', 'Turn an Android TV or Google TV into a branded screen, menu board, queue display, room schedule or prize wheel.'] },
 ];
 
 export const ARTICLE_HUB = {
   icon: 'book-open', path: { vi: '/blog', en: '/en/blog' },
-  vi: { name: 'Bài viết hướng dẫn', title: 'Hướng dẫn điều khiển máy tính từ xa, trình chiếu, gửi tệp, quay màn hình | tDesKit',
+  vi: { name: 'Bài viết hướng dẫn', title: 'Hướng dẫn điều khiển từ xa, trình chiếu, màn hình TV | tDesKit',
     desc: 'Bài viết hướng dẫn dễ hiểu: điều khiển máy tính trong LAN không cần Internet, khi màn hình khoá, gửi tệp giữa hai máy, trình chiếu cho nhiều người, quay màn hình 9:16, điều khiển an toàn qua VPN.',
     h1: 'Bài viết hướng dẫn tDesKit', lead: 'Hướng dẫn từng bước cho văn phòng, phòng lab, trường học và gia đình – điều khiển máy khác, trình chiếu, gửi tệp và quay màn hình bằng tDesKit.',
     read: 'Đọc bài', upd: 'Cập nhật', toc: 'Nội dung bài', appH: 'Làm nhanh bằng tDesKit', relH: 'Bài viết liên quan', toolsRel: 'Công cụ liên quan', allH: 'Tất cả bài viết',
     cats: 'Chuyên mục', others: 'Chuyên mục khác', topicTitle: '{t} – bài viết hướng dẫn | tDesKit' },
-  en: { name: 'Guides', title: 'Guides: LAN remote desktop, presenting, file transfer, screen recording | tDesKit',
+  en: { name: 'Guides', title: 'Remote desktop, presenting and TV screen guides | tDesKit',
     desc: 'Plain-language guides: control computers on a LAN without Internet, at the lock screen, send files between two PCs, present to many viewers, record 9:16 video, safe remote access over VPN.',
     h1: 'tDesKit guides', lead: 'Step-by-step guides for offices, labs, schools and homes – control other computers, present, send files and record your screen with tDesKit.',
     read: 'Read', upd: 'Updated', toc: 'In this guide', appH: 'Do it faster with tDesKit', relH: 'Related guides', toolsRel: 'Related tools', allH: 'All guides',
@@ -40,10 +47,10 @@ const D2 = '2026-12-24';
 
 export const ARTICLES = [
   {
-    id: 'lan', topic: 'dieu-khien', icon: 'screen-share', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['khoa', 'internet', 'vpn'],
+    id: 'lan', topic: 'dieu-khien', icon: 'screen-share', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['khoa', 'internet', 'vpn', 'tiengviet'],
     vi: {
       slug: 'dieu-khien-may-tinh-trong-lan-khong-can-internet', name: 'Điều khiển máy tính trong LAN không cần Internet',
-      title: 'Cách điều khiển máy tính khác trong mạng LAN không cần Internet, không tài khoản | tDesKit',
+      title: 'Điều khiển máy tính trong LAN không cần Internet | tDesKit',
       desc: 'Điều khiển máy tính khác trong cùng mạng nội bộ bằng ID 9 số hoặc địa chỉ IP: không cần Internet, không tài khoản, mã hóa đầu cuối. Hướng dẫn từng bước với tDesKit.',
       h1: 'Điều khiển máy tính khác trong mạng LAN không cần Internet',
       lead: 'Văn phòng, phòng lab, nhà máy hay mạng nội bộ không ra Internet vẫn điều khiển máy khác được: tDesKit nối thẳng hai máy, không qua máy chủ nào.',
@@ -58,7 +65,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'control-a-computer-on-lan-without-internet', name: 'Control a PC on your LAN without Internet',
-      title: 'How to control another computer on a LAN without Internet or an account | tDesKit',
+      title: 'Control another computer on a LAN without Internet | tDesKit',
       desc: 'Control another computer on the same local network by 9-digit ID or IP address: no Internet, no account, end-to-end encrypted. Step-by-step with tDesKit.',
       h1: 'Control another computer on your LAN without Internet',
       lead: 'Offices, labs, factories or offline networks can still control other computers: tDesKit connects the two machines directly, with no server in between.',
@@ -76,7 +83,7 @@ export const ARTICLES = [
     id: 'khoa', topic: 'dieu-khien', icon: 'key-round', date: D, tools: [], related: ['lan', 'vpn'],
     vi: {
       slug: 'dieu-khien-may-tinh-khi-khoa-man-hinh', name: 'Điều khiển máy đang khoá màn hình',
-      title: 'Điều khiển máy tính từ xa khi màn hình khoá, ở màn hình đăng nhập, sau khởi động lại | tDesKit',
+      title: 'Điều khiển máy tính từ xa khi màn hình đang khoá | tDesKit',
       desc: 'Vì sao phần mềm thường không thấy màn hình khoá / UAC, và cách cài chế độ dịch vụ Windows của tDesKit để điều khiển máy không người trực cả khi khoá, đăng nhập, gửi Ctrl+Alt+Del.',
       h1: 'Điều khiển máy tính đang khoá màn hình hoặc ở màn hình đăng nhập',
       lead: 'Máy chủ, máy build, máy ở phòng khác thường khoá màn hình hoặc vừa khởi động lại. Chế độ dịch vụ Windows của tDesKit cho phép vào được cả lúc đó – theo đúng cơ chế của Windows.',
@@ -91,7 +98,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'remote-control-a-locked-computer', name: 'Control a locked computer',
-      title: 'Remote control a computer at the lock screen, sign-in screen or after a restart | tDesKit',
+      title: 'Remote control a locked or restarted computer | tDesKit',
       desc: 'Why normal apps cannot see the lock screen / UAC, and how tDesKit’s Windows service mode controls unattended computers when locked, at sign-in, with Ctrl+Alt+Del.',
       h1: 'Control a computer at the lock or sign-in screen',
       lead: 'Servers, build machines and computers in another room are often locked or just restarted. tDesKit’s Windows service mode gets you in even then – using Windows’ own mechanism.',
@@ -109,7 +116,7 @@ export const ARTICLES = [
     id: 'tep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['quanlytep', 'lan', 'trinhchieu'],
     vi: {
       slug: 'gui-tep-giua-hai-may-tinh-trong-lan', name: 'Gửi tệp giữa hai máy tính trong LAN',
-      title: 'Cách gửi tệp, lấy tệp giữa hai máy tính trong mạng LAN không cần USB, không cần chia sẻ thư mục | tDesKit',
+      title: 'Gửi tệp giữa hai máy tính trong LAN, không cần USB | tDesKit',
       desc: 'Gửi và lấy tệp giữa hai máy tính trong cùng mạng: không cần USB, không mở chia sẻ thư mục Windows, mã hóa đầu cuối – kéo thả trong phiên điều khiển tDesKit.',
       h1: 'Gửi tệp giữa hai máy tính trong mạng LAN',
       lead: 'Chép tệp sang máy khác thường phải cắm USB hoặc mở chia sẻ thư mục (dễ cấu hình sai quyền). Trong phiên điều khiển tDesKit bạn kéo thả là xong.',
@@ -123,7 +130,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'send-files-between-two-computers-on-lan', name: 'Send files between two PCs on a LAN',
-      title: 'Send and fetch files between two computers on a LAN – no USB, no shared folders | tDesKit',
+      title: 'Send files between two computers on a LAN, no USB | tDesKit',
       desc: 'Send and fetch files between two computers on the same network: no USB stick, no Windows folder sharing, end-to-end encrypted – drag and drop in a tDesKit session.',
       h1: 'Send files between two computers on a LAN',
       lead: 'Copying files to another computer usually means a USB stick or setting up folder sharing (easy to get permissions wrong). In a tDesKit session you just drag and drop.',
@@ -140,7 +147,7 @@ export const ARTICLES = [
     id: 'trinhchieu', topic: 'chia-se', icon: 'presentation', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['tep', 'lan'],
     vi: {
       slug: 'trinh-chieu-man-hinh-cho-nhieu-nguoi-trong-lan', name: 'Trình chiếu màn hình cho nhiều người',
-      title: 'Trình chiếu màn hình máy tính cho nhiều người cùng xem trong mạng LAN – họp, đào tạo, lớp học | tDesKit',
+      title: 'Trình chiếu màn hình cho nhiều người trong LAN | tDesKit',
       desc: 'Chia sẻ màn hình máy tính cho cả phòng họp, lớp học xem trên máy của họ qua mạng nội bộ: mã tham gia 6 số, không tài khoản, không Internet, một bộ mã hoá cho mọi người xem.',
       h1: 'Trình chiếu màn hình cho nhiều người trong mạng LAN',
       lead: 'Không có máy chiếu, hay mỗi người muốn xem rõ trên máy mình? tShare của tDesKit phát màn hình của bạn tới mọi máy trong mạng nội bộ – người xem chỉ cần mã tham gia.',
@@ -154,7 +161,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'present-your-screen-to-many-viewers-on-lan', name: 'Present your screen to many viewers',
-      title: 'Present your computer screen to many viewers on a LAN – meetings, training, classes | tDesKit',
+      title: 'Present your screen to many viewers on a LAN | tDesKit',
       desc: 'Share your screen with a whole meeting room or class on their own computers over the local network: 6-digit join code, no account, no Internet, one encoder for all viewers.',
       h1: 'Present your screen to many viewers on a LAN',
       lead: 'No projector, or everyone wants a sharp view on their own computer? tDesKit tShare streams your screen to every computer on the LAN – viewers only need the join code.',
@@ -171,7 +178,7 @@ export const ARTICLES = [
     id: 'quay', topic: 'quay', icon: 'circle-dot', date: D, tools: ['quay-man-hinh-online'], related: ['trinhchieu'],
     vi: {
       slug: 'quay-man-hinh-khung-doc-9-16-cho-shorts', name: 'Quay màn hình khung dọc 9:16',
-      title: 'Quay màn hình máy tính khung dọc 9:16 cho TikTok, Shorts, Reels không méo hình | tDesKit',
+      title: 'Quay màn hình khung dọc 9:16 cho TikTok, Shorts | tDesKit',
       desc: 'Quay một vùng màn hình chính xác từng pixel rồi xuất khung 9:16 / 1:1 cho TikTok, YouTube Shorts, Reels – vừa khung hoặc lấp đầy, không méo, MP4 H.264. Hướng dẫn với tDesKit.',
       h1: 'Quay màn hình khung dọc 9:16 cho Shorts, Reels, TikTok',
       lead: 'Video hướng dẫn phần mềm thường quay ngang 16:9, đăng lên Shorts thì bị viền đen hoặc méo. tRecord quay đúng vùng bạn chọn và xuất thẳng khung dọc.',
@@ -185,7 +192,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'record-vertical-9-16-screen-video-for-shorts', name: 'Record vertical 9:16 screen video',
-      title: 'Record your screen in vertical 9:16 for TikTok, Shorts, Reels without distortion | tDesKit',
+      title: 'Record your screen in 9:16 for TikTok and Shorts | tDesKit',
       desc: 'Record a pixel-exact screen region and export 9:16 / 1:1 frames for TikTok, YouTube Shorts and Reels – fit or fill, no distortion, MP4 H.264. A tDesKit guide.',
       h1: 'Record vertical 9:16 screen video for Shorts, Reels, TikTok',
       lead: 'Software tutorials are usually recorded in 16:9 and end up letterboxed or stretched on Shorts. tRecord records exactly the region you pick and exports a vertical frame directly.',
@@ -202,8 +209,8 @@ export const ARTICLES = [
     id: 'vpn', topic: 'an-toan', icon: 'lock-keyhole', date: D, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['internet', 'lan', 'khoa'],
     vi: {
       slug: 'dieu-khien-may-tinh-tu-xa-an-toan-qua-vpn', name: 'Điều khiển từ xa an toàn qua VPN',
-      title: 'Điều khiển máy tính ở nơi khác an toàn qua VPN, không mở cổng router | tDesKit',
-      desc: 'Cách điều khiển máy tính ở văn phòng / nhà khác an toàn: dùng VPN (Tailscale, ZeroTier, WireGuard, VPN công ty) thay vì mở cổng router, xác minh máy bằng ID, mật khẩu mạnh.',
+      title: 'Điều khiển máy tính từ xa an toàn qua VPN | tDesKit',
+      desc: 'Điều khiển máy ở nhà, chi nhánh qua VPN bằng địa chỉ IP: không mở cổng router, có mật khẩu và mã xác minh, mã hóa đầu cuối thêm một lớp bên trong VPN.',
       h1: 'Điều khiển máy tính ở nơi khác an toàn qua VPN',
       lead: 'tDesKit kết nối thẳng trong mạng nội bộ. Khi hai máy ở hai nơi, đưa chúng vào chung một VPN – an toàn hơn nhiều so với mở cổng ra Internet.',
       secs: [
@@ -216,8 +223,8 @@ export const ARTICLES = [
     },
     en: {
       slug: 'secure-remote-desktop-over-vpn', name: 'Secure remote desktop over VPN',
-      title: 'Control a computer in another place safely over VPN – no port forwarding | tDesKit',
-      desc: 'How to control a computer at another office or home safely: use a VPN (Tailscale, ZeroTier, WireGuard, company VPN) instead of opening router ports, verify the machine by ID, use strong passwords.',
+      title: 'Secure remote desktop over VPN, no open ports | tDesKit',
+      desc: 'Reach a home or branch computer over VPN by IP address: no port forwarding, password and verification code, end-to-end encryption inside the VPN.',
       h1: 'Control a computer in another place safely over VPN',
       lead: 'tDesKit connects directly on a local network. When the two computers are in different places, put them on one VPN – far safer than exposing a port to the Internet.',
       secs: [
@@ -233,7 +240,7 @@ export const ARTICLES = [
     id: 'internet', topic: 'dieu-khien', icon: 'globe', date: D2, tools: ['tinh-bang-thong-dieu-khien-tu-xa'], related: ['lan', 'vpn', 'rdp'],
     vi: {
       slug: 'dieu-khien-may-tinh-o-noi-khac-qua-internet-bang-id', name: 'Điều khiển máy ở nơi khác qua Internet bằng ID',
-      title: 'Điều khiển máy tính ở nơi khác qua Internet bằng ID – không mở cổng router, không cần VPN | tDesKit',
+      title: 'Điều khiển máy tính qua Internet bằng ID, không VPN | tDesKit',
       desc: 'Điều khiển máy công ty từ nhà (hoặc ngược lại) chỉ bằng ID 9 số: không mở cổng router, không cài VPN, nối thẳng hai máy khi mạng cho phép, mã hóa đầu cuối.',
       h1: 'Điều khiển máy tính ở nơi khác qua Internet bằng ID',
       lead: 'Hai máy khác mạng (nhà – công ty, chi nhánh – văn phòng chính, mạng 4G) thường phải mở cổng router hoặc dựng VPN mới vào được. Từ bản 0.1.10, tDesKit cho máy ở bất kỳ đâu gõ ID là kết nối được – vẫn cần mật khẩu và Chấp nhận như trong LAN.',
@@ -249,7 +256,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'remote-control-a-computer-over-the-internet-by-id', name: 'Control a computer elsewhere over the Internet by ID',
-      title: 'Control a computer in another place over the Internet by ID – no port forwarding, no VPN | tDesKit',
+      title: 'Control a computer over the Internet by ID, no VPN | tDesKit',
       desc: 'Reach your office PC from home (or the other way round) with just a 9-digit ID: no port forwarding, no VPN, a direct link when the network allows, end-to-end encrypted.',
       h1: 'Control a computer elsewhere over the Internet by ID',
       lead: 'Two computers on different networks (home – office, branch – head office, 4G) usually need port forwarding or a VPN. Since 0.1.10, tDesKit lets a computer anywhere connect by typing the ID – password and Accept still required, as on the LAN.',
@@ -268,7 +275,7 @@ export const ARTICLES = [
     id: 'rdp', topic: 'dieu-khien', icon: 'monitor-up', date: D2, tools: [], related: ['khoa', 'internet'],
     vi: {
       slug: 'remote-desktop-thu-nho-bi-den-man-hinh-dung-hinh', name: 'Remote Desktop thu nhỏ thì bị đứng hình / màn đen',
-      title: 'Thu nhỏ cửa sổ Remote Desktop (mstsc) thì phần mềm điều khiển từ xa bị đứng hình, màn đen – nguyên nhân và cách sửa | tDesKit',
+      title: 'Remote Desktop thu nhỏ bị đứng hình, màn đen: cách sửa | tDesKit',
       desc: 'Thu nhỏ cửa sổ Remote Desktop (mstsc) là phần mềm điều khiển từ xa mất hình. Vì sao, và cách sửa: giữ hình khi thu nhỏ, chế độ dịch vụ Windows.',
       h1: 'Thu nhỏ Remote Desktop thì bị đứng hình – vì sao và cách sửa',
       lead: 'Bạn mở máy văn phòng bằng Remote Desktop (mstsc), rồi điều khiển chính máy đó bằng phần mềm khác: cứ thu nhỏ cửa sổ Remote Desktop là hình đứng, 0 khung/giây. Không phải lỗi phần mềm – đây là cách Windows hoạt động.',
@@ -283,7 +290,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'minimized-remote-desktop-black-screen-frozen', name: 'Minimized Remote Desktop: frozen picture / black screen',
-      title: 'Minimizing Remote Desktop (mstsc) freezes remote-control software – why, and how to fix it | tDesKit',
+      title: 'Minimized Remote Desktop freezes the screen: the fix | tDesKit',
       desc: 'Minimize Remote Desktop (mstsc) and other remote tools lose the picture. Why it happens, and the fixes: keep rendering when minimized, Windows service mode.',
       h1: 'Minimized Remote Desktop freezes the picture – why and how to fix it',
       lead: 'You open the office PC with Remote Desktop (mstsc) and also control it with another tool: minimize the Remote Desktop window and the picture freezes at 0 fps. It is not a software bug – it is how Windows works.',
@@ -301,7 +308,7 @@ export const ARTICLES = [
     id: 'quanlytep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['tep', 'internet'],
     vi: {
       slug: 'quan-ly-tep-hai-cot-gui-thu-muc-giua-hai-may', name: 'Quản lý tệp hai cột: gửi cả thư mục giữa hai máy',
-      title: 'Quản lý tệp hai cột khi điều khiển từ xa: gửi / lấy cả thư mục, tạo thư mục, đổi tên, xoá an toàn | tDesKit',
+      title: 'Gửi cả thư mục giữa hai máy bằng cửa sổ tệp hai cột | tDesKit',
       desc: 'Cửa sổ Tệp hai cột như trình FTP: Máy này | Máy kia, gửi hoặc lấy cả thư mục vào đúng chỗ, tạo thư mục, đổi tên, xoá vào Thùng rác có xác nhận – mã hóa đầu cuối.',
       h1: 'Quản lý tệp hai cột: gửi, lấy cả thư mục giữa hai máy',
       lead: 'Từ bản 0.1.12, cửa sổ Tệp trong phiên điều khiển tDesKit có hai cột như trình FTP: bên trái máy bạn, bên phải máy kia. Chọn tệp hoặc cả thư mục rồi bấm một nút – tệp vào đúng thư mục đang mở ở cột bên kia.',
@@ -317,7 +324,7 @@ export const ARTICLES = [
     },
     en: {
       slug: 'two-pane-file-manager-send-folders-between-computers', name: 'Two-pane file manager: send whole folders',
-      title: 'Two-pane file manager in remote sessions: send / fetch folders, new folder, rename, safe delete | tDesKit',
+      title: 'Send whole folders with a two-pane file manager | tDesKit',
       desc: 'A two-pane Files window like an FTP client: send or fetch whole folders, new folder, rename, delete to the Recycle Bin with confirmation – end-to-end encrypted.',
       h1: 'Two-pane file manager: send and fetch whole folders',
       lead: 'Since 0.1.12, the Files window in a tDesKit session has two panes like an FTP client: your computer on the left, the other one on the right. Select files or whole folders and click one button – they land in the folder open on the other side.',
@@ -332,6 +339,8 @@ export const ARTICLES = [
       faq: [['What if the other computer has an older version?', 'Single files still work; sent files go to Downloads\\tDesKit there. Update both computers to 0.1.12 or later for everything.'], ['Why can’t I delete files on the other computer?', 'To avoid deleting someone else’s data by mistake. The user of that computer deletes them, or you control its screen and use its own file manager.']],
     },
   },
+  ...MORE_ARTICLES,
+  ...TV_ARTICLES,
 ];
 
 export const artPath = (lang, a) => ARTICLE_HUB.path[lang === 'en' ? 'en' : 'vi'] + (a ? '/' + a[lang === 'en' ? 'en' : 'vi'].slug : '');

@@ -60,7 +60,8 @@ test('sitemap, robots, chính sách, đường dẫn lạ', async () => {
   assert.equal(pv.status, 302);
   assert.equal(pv.headers.get('location'), 'https://tinsoftware.net/app/tdeskit/privacy');
   assert.equal((await get('/khong-co')).status, 404);
-  assert.equal((await get('/en/khong-co')).status, 301);
+  assert.equal((await get('/en/khong-co')).status, 404);
+  assert.equal((await get('/en/privacy')).headers.get('location'), 'https://tinsoftware.net/en/app/tdeskit/privacy');
   const st = await (await get('/api/v1/status')).json();
   assert.equal(st.ok, true);
   assert.equal(st.app, 'tDesKit');
@@ -112,7 +113,8 @@ test('blog (TS-SKILL mục 5): /blog/<slug> · /blog/cat/<chuyên mục> · /en/
       assert.match(x.slug, /^[a-z0-9-]+$/);
       assert.ok(!seen[lang].has(x.slug), `slug trùng ${x.slug}`); seen[lang].add(x.slug);
       assert.ok(x.title && x.desc && x.h1 && x.secs.length >= 3 && x.faq.length >= 2 && x.app, `${a.id} ${lang}`);
-      assert.ok(x.desc.length <= 230, `${a.id} ${lang}: mô tả quá dài (${x.desc.length})`);
+      assert.ok(x.desc.length <= 185, `${a.id} ${lang}: mô tả quá dài (${x.desc.length})`);
+      assert.ok(x.title.length <= 70 && x.title.endsWith(' | tDesKit'), `${a.id} ${lang}: tiêu đề (${x.title.length})`);
       const path = artPath(lang, a);
       assert.equal(path, (lang === 'en' ? '/en/blog/' : '/blog/') + x.slug);
       const r = await get(path);
@@ -140,6 +142,19 @@ test('blog (TS-SKILL mục 5): /blog/<slug> · /blog/cat/<chuyên mục> · /en/
   const sm = await (await get('/sitemap.xml')).text();
   for (const a of ARTICLES) assert.ok(sm.includes(`<loc>${SITE}${artPath('en', a)}</loc><lastmod>`), a.id);
   for (const tp of TOPICS) assert.ok(sm.includes(`<loc>${SITE}${topicPath('vi', tp)}</loc>`), tp.id);
+});
+
+test('SEO: mô tả gọn, không đánh dấu sai loại trang, không lặp hỏi đáp', async () => {
+  for (const path of ['/', '/en', ...TOPICS.flatMap((tp) => [topicPath('vi', tp), topicPath('en', tp)]), '/blog', '/en/blog']) {
+    const h = await (await get(path)).text();
+    const d = /name="description" content="([^"]*)"/.exec(h)[1];
+    assert.ok(d.length <= 215, `${path}: mô tả ${d.length}`);
+    const blog = path.includes('/blog');
+    assert.equal(h.includes('"@type":"WebApplication"'), !blog, path);
+    assert.equal(h.includes('"@type":"FAQPage"'), !blog, path);
+    assert.equal(h.includes('id="faq"'), !blog, path);
+    for (const m of h.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)) JSON.parse(m[1]);
+  }
 });
 
 test('/blog/cat (thiếu chuyên mục) → 301 về /blog', async () => {

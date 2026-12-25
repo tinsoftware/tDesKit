@@ -4,7 +4,7 @@
 //  - Quản trị từ tVietCalendar › Quản trị › tDesKit › Thiết lập (basic.js): SEO trang chủ, robots, sitemap, ads.txt, mã chèn, khu vực chèn.
 //  - /privacy, /terms → trang chính sách của tDesKit trên tinsoftware.net.
 //  - Không nhận file của người dùng, không lưu gì.
-import { renderPage, renderArticle, renderHub, renderTopic, sitemap, SLUGS, SITE, INTRO_URL } from './page.js';
+import { renderPage, renderArticle, renderHub, renderTopic, sitemap, SLUGS, SITE, INTRO_URL, INTRO_URL_EN } from './page.js';
 import { articleBySlug, artPath, topicBySlug, topicPath, LEGACY_ROOT } from './articles.js';
 import { relayFetch, RelayHub } from './relay.js';
 import { getBasic, getZones, zonesWith, cspWith, htmlWith, robotsTxt, sitemapWith } from './basic.js';
@@ -29,6 +29,7 @@ export default {
     if (p === '/api/v1/status') return json({ ok: true, app: 'tDesKit', version: VERSION, tools: SLUGS });
     if (p.startsWith('/api/')) return json({ ok: false, code: 'notfound' }, 404);
     if (p === '/privacy' || p === '/terms') return Response.redirect(INTRO_URL + p, 302);
+    if (p === '/en/privacy' || p === '/en/terms') return Response.redirect(INTRO_URL_EN + p.slice(3), 302);
     if (p === '/sitemap.xml') return new Response(sitemapWith(sitemap(), await getBasic(env), SITE), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     if (p === '/robots.txt') return new Response(robotsTxt(await getBasic(env), SITE), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     if (p === '/ads.txt') {
@@ -69,8 +70,9 @@ export default {
         headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': cspWith(CSP, b, z), ...SEC },
       });
     }
-    // đường dẫn lạ dưới /en → trang chủ tiếng Anh; còn lại: file tĩnh (js, phông, ảnh) hoặc 404
-    if (p.startsWith('/en/') && !p.startsWith('/en/fonts')) return Response.redirect(url.origin + '/en', 301);
+    // đường dẫn lạ dưới /en → 404 thật (chuyển về trang chủ bị máy tìm kiếm coi là soft 404); còn lại: file tĩnh hoặc 404
+    if (p.startsWith('/en/')) return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page not found | tDesKit</title><p>Page not found. <a href="/en">Go to tDesKit</a></p></html>',
+      { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, ...SEC } });
     if (env.ASSETS) return env.ASSETS.fetch(req);
     return new Response('Not found', { status: 404 });
   },

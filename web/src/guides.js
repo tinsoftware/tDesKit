@@ -28,7 +28,7 @@ export const DK_TIPS = {
   vi: [
     'Hình giật trên Wi-Fi: chọn chất lượng Nhanh, hoặc cắm dây mạng – Nét chữ hợp LAN có dây khi đọc code, tài liệu.',
     'Lần đầu kết nối bằng IP / alias, so mã xác minh hiện trên máy kia trước khi bấm Có – gõ ID 9 số thì app tự kiểm.',
-    'Không mở cổng 47590 ra Internet trên router; muốn điều khiển từ xa thì dùng VPN.',
+    'Không mở cổng 47590 ra Internet trên router; máy ở nơi khác thì bật Cho phép kết nối qua Internet bằng ID, hoặc dùng VPN.',
     'Máy chủ / máy build không ai ngồi: đặt mật khẩu cố định dài (≥ 10 ký tự) và cài chế độ dịch vụ Windows.',
     'Windows hỏi tường lửa: bấm Mở tường lửa… trong tRemote (mạng đặt là Riêng – Private).',
     'Trình chiếu: đóng tin nhắn, mật khẩu, cửa sổ riêng tư trước khi bắt đầu.',
@@ -36,7 +36,7 @@ export const DK_TIPS = {
   en: [
     'Choppy on Wi-Fi: pick Fast quality or use a cable – Sharp text suits wired LAN for code and documents.',
     'First connection by IP / alias: compare the verification code on the other screen before clicking Yes – typing the 9-digit ID checks it automatically.',
-    'Never forward port 47590 to the Internet; use a VPN for remote access.',
+    'Never forward port 47590 to the Internet; for a computer elsewhere tick Allow connections over the Internet by ID, or use a VPN.',
     'Unattended servers / build machines: set a long fixed password (10+ characters) and install the Windows service mode.',
     'Windows firewall prompt: click Open firewall… in tRemote (network set to Private).',
     'Presenting: close chats, passwords and private windows before you start.',

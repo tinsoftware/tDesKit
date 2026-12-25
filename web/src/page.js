@@ -95,16 +95,17 @@ export const SLUGS = [...TOOLS.map((x) => x.slug), ...PAGES.map((x) => x.slug)];
 export const T = {
   vi: {
     lang: 'vi', sub: 'Điều khiển từ xa · trình chiếu · quay màn hình',
-    title: 'tDesKit – Điều khiển máy tính từ xa trong LAN, trình chiếu màn hình, quay màn hình miễn phí | tinsoftware',
-    desc: 'tDesKit: điều khiển máy tính khác bằng ID 9 số – trong mạng nội bộ hoặc qua Internet, mã hóa đầu cuối, không tài khoản; kết nối cả khi màn hình khoá (dịch vụ Windows); truyền tệp; trình chiếu cho nhiều người xem; quay màn hình. Kèm công cụ online: quay màn hình, tính băng thông.',
-    h1: 'Điều khiển từ xa, trình chiếu & quay màn hình', lead: 'tDesKit là ứng dụng máy tính miễn phí (Windows, Linux) của tinsoftware: điều khiển máy khác trong mạng nội bộ / VPN, gửi tệp, trình chiếu cho cả phòng họp và quay màn hình chính xác từng pixel. Trang này có thêm công cụ chạy ngay trên trình duyệt.',
+    title: 'tDesKit – Điều khiển máy tính từ xa, trình chiếu, màn hình TV',
+    desc: 'Miễn phí cho Windows, Linux: điều khiển máy khác bằng ID trong mạng nội bộ hoặc qua Internet, mã hóa đầu cuối, trình chiếu, quay màn hình, soạn màn hình Android TV.',
+    h1: 'Điều khiển từ xa, trình chiếu & quay màn hình', lead: 'tDesKit là ứng dụng máy tính miễn phí (Windows, Linux) của tinsoftware: điều khiển máy khác trong mạng nội bộ hoặc qua Internet bằng ID, gửi tệp, trình chiếu cho cả phòng họp, quay màn hình chính xác từng pixel và soạn màn hình thương hiệu cho Android TV. Trang này có thêm công cụ chạy ngay trên trình duyệt.',
     toolsH: 'Công cụ & hướng dẫn', open: 'Mở công cụ', howH: 'Cách dùng', faqH: 'Câu hỏi thường gặp',
     deskH: 'tDesKit bản máy tính (Windows, Linux)', deskBtn: 'Tải tDesKit miễn phí', deskNote: 'Windows 10/11 64-bit, chạy luôn không cần cài · Linux X11.', about: 'Giới thiệu tDesKit',
     desk: ['tRemote – điều khiển máy khác trong LAN / VPN bằng ID 9 số, alias hoặc IP; mã hóa đầu cuối (X25519 + ChaCha20-Poly1305), không tài khoản; ở nơi khác gõ ID qua Internet (máy chủ chuyển tiếp không xem được dữ liệu).',
       'Mật khẩu một lần + Chấp nhận / Từ chối, truy cập không người trực bằng mật khẩu cố định, dải báo luôn nổi có nút Ngắt – không chế độ ẩn.',
       'Chế độ dịch vụ Windows: kết nối cả khi màn hình khoá, ở màn hình đăng nhập, hộp UAC, RDP ngắt, sau khởi động lại; nút Ctrl+Alt+Del.',
       'Truyền tệp trong phiên: duyệt thư mục máy kia, lấy về, gửi đi, kéo thả; gõ tiếng Việt bằng bộ gõ máy điều khiển; nhiều màn hình; clipboard.',
-      'tShare – trình chiếu cho nhiều người xem bằng mã tham gia (một bộ mã hoá dùng chung); tRecord – quay vùng chính xác, khung 16:9 / 9:16 / 1:1.'],
+      'tShare – trình chiếu cho nhiều người xem bằng mã tham gia (một bộ mã hoá dùng chung); tRecord – quay vùng chính xác, khung 16:9 / 9:16 / 1:1.',
+      'tTVKit – biến Android TV, Google TV thành màn hình thương hiệu: logo, đồng hồ, thực đơn, gọi số, lịch họp, vòng quay may mắn; soạn trên máy tính rồi gửi sang TV.'],
     rights: 'Chỉ điều khiển, xem hoặc ghi hình máy bạn sở hữu hoặc được người dùng máy đó đồng ý.', local: 'Chạy ngay trên trình duyệt – video, số liệu không gửi lên máy chủ.',
     theme: 'Giao diện sáng / tối', langBtn: 'English', privacy: 'Quyền riêng tư', terms: 'Điều khoản', home: 'Tất cả công cụ',
     faq: [
@@ -115,16 +116,17 @@ export const T = {
   },
   en: {
     lang: 'en', sub: 'Remote desktop · presenting · screen recording',
-    title: 'tDesKit – Free LAN remote desktop, screen presenting & screen recorder | tinsoftware',
-    desc: 'tDesKit: control other computers by 9-digit ID – on your local network or over the Internet, end-to-end encrypted, no account; connect even at the lock screen (Windows service); file transfer; present to many viewers; screen recording. Plus online tools: screen recorder, bandwidth calculator.',
-    h1: 'Remote desktop, presenting & screen recording', lead: 'tDesKit is a free tinsoftware desktop app (Windows, Linux): control other computers on your LAN / VPN, send files, present to a whole meeting room and record your screen pixel-exact. This site adds tools that run right in your browser.',
+    title: 'tDesKit – Free remote desktop, presenting and TV screens',
+    desc: 'Free for Windows and Linux: control computers by ID on your LAN or over the Internet, end-to-end encrypted, present, record and design Android TV screens.',
+    h1: 'Remote desktop, presenting & screen recording', lead: 'tDesKit is a free tinsoftware desktop app (Windows, Linux): control other computers on your network or over the Internet by ID, send files, present to a whole meeting room, record your screen pixel-exact and design branded screens for Android TV. This site adds tools that run right in your browser.',
     toolsH: 'Tools & guides', open: 'Open tool', howH: 'How to use', faqH: 'FAQ',
     deskH: 'tDesKit for desktop (Windows, Linux)', deskBtn: 'Download tDesKit free', deskNote: 'Windows 10/11 64-bit, portable – no installer · Linux X11.', about: 'About tDesKit',
     desk: ['tRemote – control other computers on your LAN / VPN by 9-digit ID, alias or IP; end-to-end encrypted (X25519 + ChaCha20-Poly1305), no account; from elsewhere type the ID over the Internet (the relay server cannot read your data).',
       'One-time password + Accept / Deny, unattended access with a fixed password, always-on-top banner with Disconnect – no hidden mode.',
       'Windows service mode: connect at the lock / sign-in screen, during UAC prompts, after RDP disconnects or a restart; Ctrl+Alt+Del button.',
       'File transfer in sessions: browse the other computer, download, send, drag and drop; accented typing via your own input method; multiple monitors; clipboard.',
-      'tShare – present to many viewers with a join code (one shared encoder); tRecord – pixel-exact region recording, 16:9 / 9:16 / 1:1 frames.'],
+      'tShare – present to many viewers with a join code (one shared encoder); tRecord – pixel-exact region recording, 16:9 / 9:16 / 1:1 frames.',
+      'tTVKit – turn an Android TV or Google TV into a branded screen: logo, clock, menu board, queue numbers, room schedule, prize wheel; design it on the PC and send it to the TV.'],
     rights: 'Only control, view or record computers you own or have the user’s consent for.', local: 'Runs in your browser – videos and figures are never uploaded.',
     theme: 'Light / dark', langBtn: 'Tiếng Việt', privacy: 'Privacy', terms: 'Terms', home: 'All tools',
     faq: [
@@ -233,6 +235,20 @@ ${a.secs.map(sec).join('')}
 ${rel.length ? `<section class="box"><h2>${ic('book-open')}${esc(hx.relH)}</h2><div class="grid">${rel.map((r) => `<a class="card" href="${artPath(t.lang, r)}"><h3>${ic(r.icon)}${esc(r[t.lang].name)}</h3><p>${esc(r[t.lang].lead)}</p></a>`).join('')}</div></section>` : ''}`;
 }
 
+/** mô tả trang chuyên mục: câu giới thiệu + tên bài, dừng trước 160 ký tự (không cắt giữa chữ) */
+function topicDesc(lang, topic) {
+  let d = topic[lang][1];
+  for (const a of ARTICLES.filter((x) => x.topic === topic.id)) {
+    const more = `${d}${d.endsWith('.') ? ' ' : ' · '}${a[lang].name}`;
+    if (more.length > 160) break;
+    d = more;
+  }
+  return d;
+}
+
+/** bài hiện ở trang chủ: 2 bài đầu mỗi chuyên mục (đủ để dẫn vào blog, không kéo dài trang) */
+const homeArticles = () => TOPICS.flatMap((tp) => ARTICLES.filter((a) => a.topic === tp.id).slice(0, 2));
+
 /** lang: vi | en · slug: '' (trang chủ) hoặc một TOOLS[].slug */
 export function renderPage(lang, slug = '', basic = {}, opt = {}) {
   const t = T[lang] || T.vi;
@@ -243,7 +259,7 @@ export function renderPage(lang, slug = '', basic = {}, opt = {}) {
   const topic = opt.topic || null;
   const hx = ARTICLE_HUB[t.lang === 'en' ? 'en' : 'vi'];
   const tpx = topic ? { name: topic[t.lang][0], h1: topic[t.lang][0], lead: topic[t.lang][1], title: hx.topicTitle.replace('{t}', topic[t.lang][0]),
-    desc: `${topic[t.lang][1]} ${ARTICLES.filter((a) => a.topic === topic.id).map((a) => a[t.lang].name).join(' · ')}`.slice(0, 230) } : null;
+    desc: topicDesc(t.lang, topic) } : null;
   const tt = tool ? tool[t.lang] : pg ? pg[t.lang] : art ? art[t.lang] : hub ? hx : topic ? tpx : null;
   const intro = t.lang === 'en' ? INTRO_URL_EN : INTRO_URL;
   // bài viết: đường dẫn riêng từng ngôn ngữ (giống tFolderAudit) – /bai-viet/<slug vi> · /en/guides/<slug en>
@@ -253,15 +269,14 @@ export function renderPage(lang, slug = '', basic = {}, opt = {}) {
   const other = href(t.lang === 'en' ? 'vi' : 'en');
   const title = tt ? tt.title : t.title;
   const desc = tt ? tt.desc : t.desc;
-  const faq = art ? art[t.lang].faq : hub || topic ? t.faq : pg ? (pg.kind === 'faq' ? DK_FAQ[t.lang] : t.faq) : tt ? [...tt.faq, ...t.faq.slice(1)] : t.faq;
-  const ld = [
-    {
-      '@context': 'https://schema.org', '@type': 'WebApplication', name: tt ? `tDesKit – ${tt.name}` : 'tDesKit Web', url: canon, description: desc,
-      applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: t.lang, isAccessibleForFree: true,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: 'tinsoftware', url: 'https://tinsoftware.net' },
-    },
-    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-  ];
+  const faq = art ? art[t.lang].faq : hub || topic ? [] : pg ? (pg.kind === 'faq' ? DK_FAQ[t.lang] : t.faq) : tt ? [...tt.faq, ...t.faq.slice(1)] : t.faq;
+  const ld = [];
+  if (tool || !tt) ld.push({
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: tt ? `tDesKit – ${tt.name}` : 'tDesKit Web', url: canon, description: desc,
+    applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: t.lang, isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: 'tinsoftware', url: 'https://tinsoftware.net' },
+  });
+  if (faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
   if (tool) {
     ld.push({ '@context': 'https://schema.org', '@type': 'HowTo', name: tt.h1, step: tt.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: s })) });
     ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -315,7 +330,7 @@ ${TOPICS.map((tp) => `<section class="box" id="${tp.id}"><h2>${ic(tp.icon)}<a hr
 ${artBox(hx.relH, ARTICLES.filter((a) => a.tools.includes(tool.slug)))}`
     : `<h1><span class="app"><b>t</b>DesKit</span> • ${esc(t.h1)}</h1><p class="lead">${esc(t.lead)}</p><!--z:top-->
 <section class="box"><h2>${ic('layout-grid')}${esc(t.toolsH)}</h2><div class="grid">${cards}</div></section><!--z:mid-->
-${artBox(hx.name, ARTICLES)}`;
+${artBox(hx.name, homeArticles())}`;
   const cta = tool ? tt.cta : '';
   return `<!doctype html>
 <html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -332,10 +347,10 @@ ${artBox(hx.name, ARTICLES)}`;
 <nav class="eco-ics"><a class="eco-ic" href="${other}" hreflang="${t.lang === 'en' ? 'vi' : 'en'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}">${ic('languages')}</a><a class="eco-ic" href="${artPath(t.lang)}" title="${esc(hx.name)}" aria-label="${esc(hx.name)}">${ic('book-open')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
 <main>${body}
 ${tt ? `<section class="box"><h2>${ic('layout-grid')}${esc(t.toolsH)}</h2><div class="grid">${cards}</div></section>` : ''}
-<section class="box faq" id="faq"><h2>${ic('circle-help')}${esc(t.faqH)}</h2>${faq.map(([q, a], i) => `<details${(i === 0 && tt) || pg?.kind === 'faq' ? ' open' : ''}><summary><span>${esc(q)}</span>${ic('chevron-down')}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+${faq.length ? `<section class="box faq" id="faq"><h2>${ic('circle-help')}${esc(t.faqH)}</h2>${faq.map(([q, a], i) => `<details${(i === 0 && tt) || pg?.kind === 'faq' ? ' open' : ''}><summary><span>${esc(q)}</span>${ic('chevron-down')}</summary><p>${esc(a)}</p></details>`).join('')}</section>` : ''}
 <section class="box desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2>${cta ? `<p>${esc(cta)}</p>` : ''}<ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
 <div class="row"><a class="btn pri" href="${DOWNLOAD_URL}" rel="noopener">${ic('download')}<span>${esc(t.deskBtn)}</span></a><a class="btn" href="${intro}">${ic('info')}<span>${esc(t.about)}</span></a><span class="note">${esc(t.deskNote)}</span></div></section><!--z:foot--></main>
-<footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.home)}</a> · <a href="${artPath(t.lang)}">${esc(hx.name)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
+<footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.home)}</a> · <a href="${artPath(t.lang)}">${esc(hx.name)}</a> · <a href="${t.lang === 'en' ? '/en' : ''}/privacy">${esc(t.privacy)}</a> · <a href="${t.lang === 'en' ? '/en' : ''}/terms">${esc(t.terms)}</a></footer>
 <script>(()=>{const th=document.getElementById('th'),S=${JSON.stringify(ic('sun'))},M=${JSON.stringify(ic('moon'))},set=()=>{th.innerHTML=document.documentElement.dataset.theme==='dark'?M:S};set();th.onclick=()=>{const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('tdk-theme',n)}catch(e){}set()}})()</script>
 ${tool ? `<script type="application/json" id="tdk-ui">${ldj(u)}</script><script type="module" src="/js/${tool.js}.js"></script>` : ''}
 </body></html>`;
