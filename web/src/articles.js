@@ -458,7 +458,8 @@ export const ARTICLES = [
     "related": [
       "khoa",
       "matkhau",
-      "internet"
+      "internet",
+      "maykhongngu"
     ],
     "vi": {
       "slug": "truy-cap-khong-nguoi-truc-mat-khau-co-dinh",
@@ -778,7 +779,8 @@ export const ARTICLES = [
     "related": [
       "internet",
       "tiengviet",
-      "luadao"
+      "luadao",
+      "nhieumay"
     ],
     "vi": {
       "slug": "ho-tro-may-tinh-tu-xa-cho-nguoi-than",
@@ -1231,7 +1233,8 @@ export const ARTICLES = [
     "related": [
       "tuonglua",
       "lan",
-      "internet"
+      "internet",
+      "xemip"
     ],
     "vi": {
       "slug": "khong-ket-noi-duoc-phan-mem-dieu-khien-tu-xa",
@@ -2140,7 +2143,8 @@ export const ARTICLES = [
     "tools": [],
     "related": [
       "manhinhcho",
-      "menutv"
+      "menutv",
+      "tv-goiso"
     ],
     "vi": {
       "slug": "vong-quay-may-man-goi-so-dem-gio-tren-tv-su-kien",
@@ -2253,7 +2257,8 @@ export const ARTICLES = [
     "tools": [],
     "related": [
       "manhinhcho",
-      "vongquay"
+      "vongquay",
+      "tv-chontv"
     ],
     "vi": {
       "slug": "thuc-don-bang-gia-tren-tv-quan-ca-phe-nha-hang",
@@ -2368,7 +2373,8 @@ export const ARTICLES = [
     ],
     "related": [
       "quay",
-      "quaymicro"
+      "quaymicro",
+      "dungluong"
     ],
     "vi": {
       "slug": "quay-mot-vung-man-hinh-chinh-xac-tung-pixel",
@@ -2479,7 +2485,8 @@ export const ARTICLES = [
     ],
     "related": [
       "quay",
-      "quayvung"
+      "quayvung",
+      "dungluong"
     ],
     "vi": {
       "slug": "quay-man-hinh-co-tieng-micro-mp4-mkv",
