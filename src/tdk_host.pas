@@ -53,9 +53,14 @@ type
     FRect: TCapRect;
     FFps, FQuality, FMaxW, FScreen: Integer;
     FProc: TCapProc;
+    FProcLock: TCriticalSection;   // StopPump (luồng phiên) ↔ luồng bơm cùng đụng FProc; cũng giữ FPendClip
+    FPendClip: string;
+    FHasClip: Boolean;
     FStopFlag: Boolean;
     FErr, FLastMsg, FDesk: string;
     FDeskSwitch: Boolean;
+    procedure SetProc(P: TCapProc);
+    procedure FreeProc;
     function Launch(out OW, OH: Integer; out Enc: string): Boolean;
     procedure ReadErr;
     function Stream: Boolean;
@@ -67,9 +72,14 @@ type
     function Alive: Boolean; virtual;
     function EmitStart(const J: string): Boolean; virtual;
     function EmitVideo(const S: string): Boolean; virtual;
+  public
+    { clipboard chờ gửi kèm khung hình kế (BroadcastClip) }
+    procedure PostClip(const S: string);
+  protected
     procedure EmitError(const M: string); virtual;
   public
     constructor Create(AConn: TSecConn; const R: TCapRect; AFps, AQuality, AMaxW, AScreen: Integer);
+    destructor Destroy; override;
     procedure StopPump;
   end;
 
@@ -125,6 +135,7 @@ type
     FInfo: TSessionInfo;
     FDecided: Integer;        // 0 chưa · 1 chấp nhận · 2 từ chối
     FKick: Boolean;
+    FStaleCut: Boolean;   // đã bị cắt vì kẹt ở bước bắt tay (ReapStale)
     FScreens: TMonitorList;
     FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen: Integer;
     FLastBytes: Int64;
@@ -197,7 +208,12 @@ type
     function IsBlocked(const Addr: string; out RetrySec: Integer): Boolean;
     procedure RecordFail(const Addr: string);
     procedure ClearFail(const Addr: string);
+    procedure CompactFails;
     procedure Reap;
+    { số phiên chưa xác thực xong từ địa chỉ này (gọi khi đang giữ FLock) }
+    function PreAuthCount(const Addr: string): Integer;
+    { cắt phiên kẹt ở bước bắt tay quá 60 giây (kẻ xấu nhỏ giọt từng byte để chiếm chỗ; người thật trả lời hộp xác minh máy kịp) – luồng tìm máy gọi mỗi ~0,5 giây }
+    procedure ReapStale;
   public
     constructor Create;
     destructor Destroy; override;
@@ -533,8 +549,16 @@ begin
   FQuality := AQuality;
   FMaxW := AMaxW;
   FScreen := AScreen;
+  FProcLock := SyncObjs.TCriticalSection.Create;
   FreeOnTerminate := False;
   inherited Create(False);
+end;
+
+destructor TVideoPump.Destroy;
+begin
+  FreeProc;
+  FProcLock.Free;
+  inherited Destroy;
 end;
 
 function TVideoPump.Alive: Boolean;
@@ -547,8 +571,27 @@ begin
   Result := FConn.Send(M_VIDEO_START, J);
 end;
 
-function TVideoPump.EmitVideo(const S: string): Boolean;
+procedure TVideoPump.PostClip(const S: string);
 begin
+  FProcLock.Enter;
+  FPendClip := S;
+  FHasClip := True;
+  FProcLock.Leave;
+end;
+
+function TVideoPump.EmitVideo(const S: string): Boolean;
+var
+  c: string;
+  has: Boolean;
+begin
+  FProcLock.Enter;
+  has := FHasClip;
+  c := FPendClip;
+  FHasClip := False;
+  FPendClip := '';
+  FProcLock.Leave;
+  if has then
+    FConn.Send(M_CLIP, c);
   Result := FConn.Send(M_VIDEO, S);
 end;
 
@@ -557,11 +600,41 @@ begin
   FConn.Send(M_ERROR, M);
 end;
 
+var
+  GCapMode: Integer = 0;   // 0 chưa biết · 1 Desktop Duplication chạy được · 2 chỉ gdigrab
+
 procedure TVideoPump.StopPump;
 begin
   FStopFlag := True;
-  if FProc <> nil then
-    FProc.Kill;
+  FProcLock.Enter;
+  try
+    if FProc <> nil then
+      FProc.Kill;
+  finally
+    FProcLock.Leave;
+  end;
+end;
+
+procedure TVideoPump.SetProc(P: TCapProc);
+begin
+  FProcLock.Enter;
+  FProc := P;
+  FProcLock.Leave;
+end;
+
+procedure TVideoPump.FreeProc;
+var
+  p: TCapProc;
+begin
+  FProcLock.Enter;
+  p := FProc;
+  FProc := nil;
+  FProcLock.Leave;
+  if p <> nil then
+  begin
+    p.Kill;
+    p.Free;
+  end;
 end;
 
 procedure TVideoPump.ReadErr;
@@ -622,7 +695,8 @@ begin
   FErr := '';
   for attempt := 1 to modes do
   begin
-    useDda := (modes = 2) and (attempt = 1);
+    // thử Desktop Duplication trước – trừ khi lần trước chỉ gdigrab chạy được (máy này / phiên RDP không có DDA)
+    useDda := (modes = 2) and ((attempt = 1) = (GCapMode <> 2));
     args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, OW, OH, useDda, FScreen);
     // chế độ dịch vụ: chạy ffmpeg trên desktop đang nhận nhập (Default / Winlogon – màn hình khoá, đăng nhập, UAC)
     if ServiceAgentMode then
@@ -630,10 +704,10 @@ begin
       FDesk := InputDesktopName;
       if FDesk = '' then
         FDesk := 'Default';   {noi18n}
-      FProc := TCapProc.Create('winsta0\' + FDesk);   {noi18n}
+      SetProc(TCapProc.Create('winsta0\' + FDesk));   {noi18n}
     end
     else
-      FProc := TCapProc.Create('');
+      SetProc(TCapProc.Create(''));
     FProc.Exe := FFmpegExe;
     for i := 0 to High(args) do
       FProc.Args.Add(args[i]);
@@ -642,24 +716,24 @@ begin
     if not FProc.Start(e) then
     begin
       FErr := FErr + e + LineEnding;
-      FreeAndNil(FProc);
+      FreeProc;
       Continue;
     end;
-    // chờ khung hình đầu (tối đa 6 giây); ffmpeg thoát trước đó = cách chụp này không chạy lúc này
+    // chờ khung hình đầu (Desktop Duplication tối đa 3 giây, gdigrab 6 giây); ffmpeg thoát trước đó = cách chụp này không chạy lúc này
     t0 := GetTickCount64;
-    while not FStopFlag and FProc.Running and (FProc.OutAvail = 0) and (GetTickCount64 - t0 < 6000) do
+    while not FStopFlag and FProc.Running and (FProc.OutAvail = 0) and (GetTickCount64 - t0 < QWord(IfThen(useDda, 3000, 6000))) do
       Sleep(20);
     if not FStopFlag and (FProc.OutAvail > 0) then
     begin
       if useDda then Enc := 'dda' else Enc := 'gdi';   {noi18n}
+      GCapMode := IfThen(useDda, 1, 2);   // lần sau thử cách vừa chạy được trước
       {$IFDEF DARWIN}
       Enc := 'videotoolbox';   {noi18n}
       {$ENDIF}
       Exit(True);
     end;
     ReadErr;
-    FProc.Kill;
-    FreeAndNil(FProc);
+    FreeProc;
     if FStopFlag then
       Exit;
   end;
@@ -745,8 +819,7 @@ begin
         Exit;
       again := Stream;
     finally
-      FProc.Kill;
-      FreeAndNil(FProc);
+      FreeProc;
     end
     else
       again := True;
@@ -807,8 +880,9 @@ begin
   FKick := True;
   if FConn <> nil then
   begin
+    // báo lý do nếu gửi được ngay – không chờ (Kick chạy khi đang giữ khoá máy chủ, thường từ giao diện)
     if FInfo.State = ssActive then
-      FConn.TrySend(M_BYE, 'kicked');   // báo máy kia lý do trước khi cắt   {noi18n}
+      FConn.TrySend(M_BYE, 'kicked');   {noi18n}
     FConn.Close;
   end;
 end;
@@ -1156,6 +1230,7 @@ end;
 procedure TSessionThread.HandleFile(T: Byte; const P: string);
 var
   jobs: TXferJobs;
+  k: Integer;
   op: string;
   done, trashed: Boolean;
   id: LongWord;
@@ -1249,6 +1324,13 @@ begin
         end;
         if FSenders = nil then
           FSenders := TList.Create;
+        // dọn luồng gửi đã xong (lấy về nhiều lần trong một phiên không dồn luồng)
+        for k := FSenders.Count - 1 downto 0 do
+          if TXferSender(FSenders[k]).Finished then
+          begin
+            TXferSender(FSenders[k]).Free;
+            FSenders.Delete(k);
+          end;
         snd := TXferSender.CreateJobs(FXfer, @SendMsg, jobs);
         FSenders.Add(snd);
         FServer.AddLog(Format(_('%s (%s) lấy tệp: %s'), [FInfo.Name, FInfo.Addr, req]));
@@ -1527,6 +1609,7 @@ end;
 procedure THostServer.StopPresent;
 var
   i: Integer;
+  sp: TSharePump;
 begin
   FLock.Enter;
   FPresentKey := '';
@@ -1546,9 +1629,14 @@ begin
         Break;
       Sleep(50);
     end;
-    FShare.StopPump;
-    FShare.WaitFor;
-    FreeAndNil(FShare);
+    // gỡ FShare khỏi máy chủ dưới khoá trước (phiên người xem bỏ đăng ký dưới khoá) rồi mới dừng, giải phóng
+    FLock.Enter;
+    sp := FShare;
+    FShare := nil;
+    FLock.Leave;
+    sp.StopPump;
+    sp.WaitFor;
+    sp.Free;
     AddLog(_('Đã dừng trình chiếu.'));
   end;
 end;
@@ -1603,9 +1691,9 @@ begin
     FServer.FLock.Enter;
     try
       FServer.Reap;
-      if FServer.FSessions.Count >= IfThen(FServer.FShare <> nil, 60, 8) then
+      if (FServer.FSessions.Count >= IfThen(FServer.FShare <> nil, 60, 8)) or (FServer.PreAuthCount(ip) >= 3) then
       begin
-        CloseSocket(c);   // quá nhiều kết nối cùng lúc
+        CloseSocket(c);   // quá nhiều kết nối cùng lúc / một địa chỉ mở nhiều kết nối chưa xác thực
         Continue;
       end;
       Inc(FServer.FNextId);
@@ -1663,6 +1751,7 @@ begin
   SockSetTimeout(FSock, 500);
   while not Terminated do
   begin
+    FServer.ReapStale;
     len := SizeOf(from);
     n := fprecvfrom(FSock, @buf, SizeOf(buf), 0, @from, @len);
     if Terminated then
@@ -1767,6 +1856,35 @@ begin
   end;
 end;
 
+function THostServer.PreAuthCount(const Addr: string): Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  for i := 0 to FSessions.Count - 1 do
+    with TSessionThread(FSessions[i]) do
+      if not Finished and (FInfo.State = ssHandshake) and (FInfo.Addr = Addr) then
+        Inc(Result);
+end;
+
+procedure THostServer.ReapStale;
+var
+  i: Integer;
+begin
+  FLock.Enter;
+  try
+    for i := 0 to FSessions.Count - 1 do
+      with TSessionThread(FSessions[i]) do
+        if not Finished and (FInfo.State = ssHandshake) and ((Now - FInfo.Started) * 86400 > 60) and not FStaleCut then
+        begin
+          FStaleCut := True;
+          fpshutdown(FSock, 2);   // ReadExact trả lỗi → phiên tự kết thúc, đóng socket
+        end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
 procedure THostServer.RecordFail(const Addr: string);
 var
   i, k: Integer;
@@ -1779,8 +1897,9 @@ begin
         k := i;
     if k < 0 then
     begin
+      // quá 500 địa chỉ: chỉ bỏ mục đã hết hạn khoá – không xoá sạch (kẻ xấu nhiều IP sẽ xoá được khoá dò mật khẩu)
       if Length(FFails) > 500 then
-        SetLength(FFails, 0);
+        CompactFails;
       SetLength(FFails, Length(FFails) + 1);
       k := High(FFails);
       FFails[k].Addr := Addr;
@@ -1792,6 +1911,24 @@ begin
   finally
     FLock.Leave;
   end;
+end;
+
+procedure THostServer.CompactFails;
+var
+  i, n: Integer;
+  now: QWord;
+begin
+  now := GetTickCount64;
+  n := 0;
+  for i := 0 to High(FFails) do
+    if FFails[i].Until_ > now then   // còn đang bị khoá → giữ
+    begin
+      FFails[n] := FFails[i];
+      Inc(n);
+    end;
+  SetLength(FFails, n);
+  if n > 500 then   // vẫn quá nhiều (đang bị dò dồn dập): giữ 500 mục mới nhất
+    FFails := Copy(FFails, n - 500, 500);
 end;
 
 procedure THostServer.ClearFail(const Addr: string);
@@ -1904,7 +2041,7 @@ begin
   FLock.Enter;
   try
     Reap;
-    if not FRunning or (FSessions.Count >= IfThen(FShare <> nil, 60, 8)) then
+    if not FRunning or (FSessions.Count >= IfThen(FShare <> nil, 60, 8)) or (PreAuthCount(Addr) >= 3) then
     begin
       CloseSocket(S);
       Exit;
@@ -2128,8 +2265,8 @@ begin
   try
     for i := 0 to FSessions.Count - 1 do
       with TSessionThread(FSessions[i]) do
-        if (FInfo.State = ssActive) and FInfo.Clipboard and (FConn <> nil) then
-          FConn.Send(M_CLIP, S);
+        if (FInfo.State = ssActive) and FInfo.Clipboard and (FPump <> nil) then
+          FPump.PostClip(S);   // luồng bơm gửi cùng khung hình kế – không gửi mạng khi đang giữ khoá máy chủ
   finally
     FLock.Leave;
   end;

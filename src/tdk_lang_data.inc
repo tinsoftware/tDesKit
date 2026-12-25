@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2559] of string = (
+  EMB_EN: array[0..2565] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -224,6 +224,8 @@ const
     'The current layout does not show widgets. Choose another layout on the Layout tab.',
     'Bố cục: %s',
     'Layout: %s',
+    'Bộ công cụ máy tính: tRemote điều khiển từ xa bằng ID trong mạng nội bộ hoặc qua Internet (mã hóa đầu cuối, không cần tài khoản), truyền tệp.',
+    'Desktop toolkit: tRemote remote control by ID on the local network or over the Internet (end-to-end encrypted, no account), file transfer.',
     'Bộ màu',
     'Color theme',
     'Bớt 1',
@@ -821,6 +823,8 @@ const
     'Could not copy %s: %s',
     'Không chép được dữ liệu sang %s.',
     'Could not copy data to %s.',
+    'Không chép được tDesKit-cli / ffmpeg sang %s (dịch vụ cũ còn chạy?).',
+    'Could not copy tDesKit-cli / ffmpeg to %s (is the old service still running?).',
     'Không cài được %s: %s',
     'Could not install %s: %s',
     'Không cài được bản cập nhật: ',
@@ -861,6 +865,8 @@ const
     'Could not open the X11 display (DISPLAY).',
     'Không mở được thư mục.',
     'Could not open the folder.',
+    'Không nhận tệp máy kia tự gửi sang (chưa yêu cầu lấy về).',
+    'Not accepting files the other computer sent on its own (not requested).',
     'Không nối được TV tại %s. Kiểm tra: đã bật Gỡ lỗi trên TV, địa chỉ IP đúng, máy tính và TV cùng mạng.',
     'Cannot connect to the TV at %s. Check that debugging is on, the IP address is right, and the PC and TV are on the same network.',
     'Không nối được máy chủ chuyển tiếp (mạng chặn hoặc không có Internet): ',
@@ -2125,8 +2131,8 @@ const
     'tDesKit – unattended access (fixed password) even at the lock / sign-in screen.',
     'tKit Trọn bộ',
     'tKit Suite',
-    'tRemote điều khiển máy khác bằng ID (mạng nội bộ / Internet) · tRecord quay màn hình · tShare trình chiếu cho nhiều người xem · tTVKit soạn màn hình Android TV / Google TV.',
-    'tRemote controls other computers by ID (local network / Internet) · tRecord records the screen · tShare presents to many viewers · tTVKit designs Android TV / Google TV screens.',
+    'tShare trình chiếu, tTVKit màn hình chờ cho TV, tRecord quay màn hình chính xác từng pixel.',
+    'tShare presenting, tTVKit TV screen saver, tRecord pixel-exact screen recording.',
     'theo năm',
     'annual',
     'trực tiếp (LAN)',

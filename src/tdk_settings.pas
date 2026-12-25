@@ -801,9 +801,9 @@ type
     procedure GuideClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
     procedure MailClick(Sender: TObject);
-    procedure DonateClick(Sender: TObject);
-    procedure CliClick(Sender: TObject);
     procedure ProClick(Sender: TObject);
+    procedure DonateClick(Sender: TObject);
+    procedure CliGuideClick(Sender: TObject);
   public
     constructor CreateDlg(AOwner: TComponent);
   end;
@@ -811,11 +811,10 @@ type
 constructor TAboutForm.CreateDlg(AOwner: TComponent);
 var
   sb: TScrollBox;
-  x, y, tw: Integer;
+  x, y, tw, y0: Integer;
   b: TTdkButton;
   box, bar: TShape;
-  y0: Integer;
-  lb: TLabel;
+  lbl: TLabel;
 
   function L(const Cap: string; Bold: Boolean; Clr: TColor; H: Integer): TLabel;
   begin
@@ -864,8 +863,7 @@ var
     R(' · ', False, ClrMuted, nil);
   end;
 
-  { biểu tượng Lucide 16px đầu dòng, chữ bắt đầu sau đó }
-  procedure Ico(const AName: string; C: Char);
+  procedure Ico(const Name: string; C: Char);
   var
     im: TImage;
     pg: TPortableNetworkGraphic;
@@ -874,7 +872,7 @@ var
     im.Parent := sb;
     im.SetBounds(x, y + S(3), S(16), S(16));
     im.Stretch := True;
-    pg := LoadIcon(AName, C, S(16));
+    pg := LoadIcon(Name, C, S(16));
     if pg <> nil then
       im.Picture.Assign(pg);
     Inc(x, S(24));
@@ -910,9 +908,10 @@ begin
     usOld: L(UpdOldReason, False, ClrDanger, S(20));
   end;
   LblPro := L(ProStatusText, False, ClrPrimary, S(20));
-  L(_('tRemote điều khiển máy khác bằng ID (mạng nội bộ / Internet) · tRecord quay màn hình · tShare trình chiếu cho nhiều người xem · tTVKit soạn màn hình Android TV / Google TV.'),
+  L(_('Bộ công cụ máy tính: tRemote điều khiển từ xa bằng ID trong mạng nội bộ hoặc qua Internet (mã hóa đầu cuối, không cần tài khoản), truyền tệp.') + ' ' +
+    _('tShare trình chiếu, tTVKit màn hình chờ cho TV, tRecord quay màn hình chính xác từng pixel.'),
     False, ClrText, S(20));
-  // khối tác giả + Ủng hộ: nền nhạt, vạch màu bên trái (tạo TShape trước để nằm dưới chữ)
+  // khối tác giả + Ủng hộ (tGKIT mục 7 – Chuẩn tKit 12/2026): nền nhạt, viền, vạch màu thương hiệu bên trái; TShape tạo trước để nằm dưới chữ
   Inc(y, S(4));
   box := TShape.Create(Self);
   box.Parent := sb;
@@ -933,21 +932,22 @@ begin
   Sep;
   R(DeveloperEmail, False, ClrPrimary, @MailClick);
   Inc(y, S(26));
-  // Ủng hộ: đúng một dòng – không số tài khoản trong app, không nút / hộp nhắc
+  // Ủng hộ: đúng một dòng – không số tài khoản trong app, không nút / hộp nhắc, không mở khoá tính năng
   x := S(40);
   Ico('heart', 'R');
   R(_('Thấy app hữu ích?'), False, ClrText, nil);
   R(_('Ủng hộ tinsoftware'), True, ClrPrimary, @DonateClick);
-  lb := R(_('(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)'), False, ClrMuted, nil);
-  if lb.Left + lb.Width > S(24) + tw - S(8) then
+  lbl := R(_('(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)'), False, ClrMuted, nil);
+  if lbl.Left + lbl.Width > S(24) + tw - S(8) then
   begin
     Inc(y, S(22));
-    lb.SetBounds(S(40) + S(24), y, lb.Width, lb.Height);
+    lbl.SetBounds(S(40) + S(24), y, lbl.Width, lbl.Height);
   end;
   Inc(y, S(22) + S(8));
   box.SetBounds(S(24), y0, tw, y - y0);
   bar.SetBounds(S(24), y0 + S(6), S(3), y - y0 - S(12));
   Inc(y, S(10));
+  // hướng dẫn: tiêu đề riêng, mỗi mục một dòng
   L(_('Hướng dẫn'), True, ClrInk, S(20));
   x := S(24);
   Ico('book-open', 'D');
@@ -955,7 +955,7 @@ begin
   Inc(y, S(24));
   x := S(24);
   Ico('square-terminal', 'D');
-  R(_('Hướng dẫn dòng lệnh'), False, ClrPrimary, @CliClick);
+  R(_('Hướng dẫn dòng lệnh'), False, ClrPrimary, @CliGuideClick);
   Inc(y, S(24));
   Gap;
   L(_('Quyền riêng tư'), True, ClrInk, S(20));
@@ -999,15 +999,16 @@ begin
   OpenURL('mailto:' + DeveloperEmail + '?subject=' + AppName + '%20' + AppVersion);
 end;
 
-{ trang Liên hệ & Ủng hộ chung của tinsoftware – tài khoản soạn ở một chỗ, đổi không cần phát hành lại app }
+{ trang Liên hệ & Ủng hộ chung của tinsoftware – tài khoản soạn ở Quản trị › Giới thiệu, đổi không cần phát hành lại app }
 procedure TAboutForm.DonateClick(Sender: TObject);
 begin
   OpenURL(IfThen(CurLang = 'en', 'https://tinsoftware.net/en/about#lien-he', 'https://tinsoftware.net/gioi-thieu#lien-he'));  {noi18n}
 end;
 
-procedure TAboutForm.CliClick(Sender: TObject);
+{ mục Dòng lệnh của Hướng dẫn sử dụng (docs/huong-dan-su-dung.md mục 7) }
+procedure TAboutForm.CliGuideClick(Sender: TObject);
 begin
-  ShowGuide(gkUser, '7');   // mục 7 = Dòng lệnh  {noi18n}
+  ShowGuide(gkUser, '7');
 end;
 
 procedure TAboutForm.ProClick(Sender: TObject);

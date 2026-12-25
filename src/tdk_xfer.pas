@@ -67,6 +67,11 @@ type
     procedure CancelAll;
     function Snapshot: TXferItems;
     property RecvDir: string read FRecvDir write FRecvDir;
+    { máy điều khiển: chỉ nhận tệp mình đã yêu cầu – OFFER không có "dir" chỉ được nhận khi còn lượt (máy kia bản cũ) }
+    procedure AddPlainBudget(N: Integer);
+  public
+    StrictDir: Boolean;
+    PlainBudget: Integer;
     { thư mục đích theo "dir" của OFFER: AnyDir (máy được điều khiển, giới hạn Root) hoặc AllowDir (máy điều khiển tự đăng ký) }
     procedure SetAnyDir(const ARoot: string);
     procedure AllowDir(const Dir: string);
@@ -116,6 +121,15 @@ uses
   StrUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
 
 function InRoot(const Path, Root: string): Boolean; forward;
+
+{$IFNDEF WINDOWS}
+function FileIsSymlink(const P: string): Boolean;
+var
+  t: RawByteString;
+begin
+  Result := FileGetSymLinkTarget(RawByteString(P), t);
+end;
+{$ENDIF}
 
 function IsTopLevel(const P: string): Boolean;
 var
@@ -386,9 +400,16 @@ begin
   until (not FileExists(Result) and not FileExists(Result + '.part')) or (n > 9999);
 end;
 
+{ Path nằm trong Root (so theo chữ) VÀ không cấp nào từ Root trở xuống là junction / symlink: chế độ dịch vụ chạy LocalSystem, một junction
+  trong C:\Users\Public (người dùng thường tạo được) trỏ ra C:\ sẽ vượt giới hạn nếu chỉ so chữ. Cấp chưa có (tệp / thư mục sắp tạo) bỏ qua. }
 function InRoot(const Path, Root: string): Boolean;
 var
-  p, r: string;
+  p, r, cur: string;
+  parts: TStringArray;
+  i: Integer;
+  {$IFDEF WINDOWS}
+  a: DWORD;
+  {$ENDIF}
 begin
   if Root = '' then
     Exit(True);
@@ -399,6 +420,26 @@ begin
   {$ELSE}
   Result := Pos(r, p) = 1;
   {$ENDIF}
+  if not Result then
+    Exit;
+  parts := Copy(p, Length(r) + 1, MaxInt).Split([PathDelim]);
+  cur := ExcludeTrailingPathDelimiter(r);
+  for i := 0 to High(parts) do
+  begin
+    if parts[i] = '' then
+      Continue;
+    if (parts[i] = '.') or (parts[i] = '..') then
+      Exit(False);
+    cur := cur + PathDelim + parts[i];
+    {$IFDEF WINDOWS}
+    a := GetFileAttributesW(PWideChar(UnicodeString(cur)));
+    if (a <> DWORD($FFFFFFFF)) and ((a and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+      Exit(False);
+    {$ELSE}
+    if FileIsSymlink(cur) then
+      Exit(False);
+    {$ENDIF}
+  end;
 end;
 
 function DirListJson(const Path, Root: string): string;
@@ -553,6 +594,13 @@ begin
     Walk(p, ExtractFileName(p), 0)
   else if FileExists(p) then
     Add(p, '');
+end;
+
+procedure TXferBook.AddPlainBudget(N: Integer);
+begin
+  FLock.Enter;
+  Inc(PlainBudget, N);
+  FLock.Leave;
 end;
 
 procedure TXferBook.SetAnyDir(const ARoot: string);
@@ -714,6 +762,20 @@ begin
   begin
     Err := _('Tệp quá lớn.');
     Exit;
+  end;
+  if StrictDir and (dir = '') then
+  begin
+    FLock.Enter;
+    try
+      if PlainBudget > 0 then
+        Dec(PlainBudget)
+      else
+        Err := _('Không nhận tệp máy kia tự gửi sang (chưa yêu cầu lấy về).');
+    finally
+      FLock.Leave;
+    end;
+    if Err <> '' then
+      Exit;
   end;
   nm := SafeFileNameOf(nm);
   tgt := TargetDir(dir, rel, Err);

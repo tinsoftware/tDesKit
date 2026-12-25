@@ -243,6 +243,11 @@ begin
     if n > 0 then
       Move(buf[0], part[1], n);
     Data := Data + part;
+    if Length(Data) > 16 * 1024 * 1024 then   // tin quá lớn (máy chủ lỗi / bị giả) – đóng thay vì phình bộ nhớ
+    begin
+      FClosed := True;
+      Exit(-1);
+    end;
   until typ in [WS_BINARY_MESSAGE, WS_UTF8_MESSAGE];
   IsText := typ = WS_UTF8_MESSAGE;
   Result := 1;

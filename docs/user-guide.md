@@ -1,8 +1,9 @@
 # tDesKit user guide
 
-tDesKit is a desktop toolkit from tinsoftware with 4 modes in one window: **tRemote** controls other computers (local network, or over the
-Internet by ID, with file transfer), **tRecord** records the screen with pixel-exact regions, **tShare** presents to many viewers, **tTVKit**
-designs screens for Android TV / Google TV. Other parts (screenshot, audio recorder, remote terminal…) only appear once they are finished.
+tDesKit is a desktop toolkit from tinsoftware: **control other computers by ID** (on the local network or over the Internet), **file
+transfer**, **presenting**, **TV screens** and pixel-exact **screen recording**. One window, 4 modes that work today: **tRemote** remote
+desktop, **tRecord** screen recorder, **tShare** presenting, **tTVKit** TV screens. Other parts (screenshot, audio recorder, remote
+terminal…) only appear once they are finished.
 
 > Preview 0.1. Bugs or feature requests: tinsoftware89@gmail.com
 
@@ -95,6 +96,9 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
   - Click **Windows service…** › **Remove service** to uninstall (restores the Ctrl+Alt+Del policy and firewall rules).
   - Files sent to a computer running the service are saved in `C:\Users\Public\Downloads\tDesKit`; browsing / downloading is limited to
     `C:\Users\Public`.
+  - On install, tDesKit copies `tDesKit-cli.exe` and ffmpeg into the service folder (`%ProgramData%\tDesKit\service\bin`, writable only by
+    SYSTEM and Administrators) and runs them from there. **After updating tDesKit, click Windows service… › Update** so the service uses
+    the new version. Browsing is never allowed through junctions / folder links that point outside `C:\Users\Public`.
 - **The controlling side sees no picture** (message *Windows does not allow capture*…): this computer is **locked**, showing a **UAC** /
   Ctrl+Alt+Del dialog, the screen is off / asleep, or the computer is used through **Windows Remote Desktop** with that window
   minimized / closed. Windows does not let normal programs capture these screens (a security limit). Unlock / answer the dialog on
@@ -330,7 +334,5 @@ access; the password comes from `--password` or the `TDK_PASSWORD` environment v
   `RemoteDesktop_SuppressWhenMinimized`, no admin rights needed), then close and reopen Remote Desktop; or install **Windows service mode**
   on the controlled computer (the service runs on the main screen, independent of Remote Desktop). If the Remote Desktop window was
   **closed**, only service mode can connect.
-- **Privacy:** every session is end-to-end encrypted. On the local network / VPN, screen, input, clipboard and files travel directly
-  between the two computers. Connecting over the Internet by ID goes direct (P2P) when possible, otherwise through a relay server that only
-  sees encrypted data. Recordings stay on your computer and are not sent to tinsoftware. Only control / record computers you own or whose
-  user agrees.
+- **Privacy:** screen, input, clipboard, files and recordings are always end-to-end encrypted and never sent to tinsoftware; over the
+  Internet via the relay server, the server only sees encrypted data. Only control / record computers you own or whose user agrees.

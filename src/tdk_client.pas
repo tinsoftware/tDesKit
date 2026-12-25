@@ -604,8 +604,9 @@ procedure TRemoteClient.Push(T: Byte; const P: string);
 begin
   FLock.Enter;
   try
-    if Length(FQueue) > 2000 then
-      Exit;   // mạng đứng – bỏ bớt
+    // mạng đứng – bỏ bớt, nhưng giữ sự kiện nhập (nhả phím / nút) để máy kia không bị kẹt phím; trần cứng 8000
+    if ((Length(FQueue) > 2000) and (T <> M_INPUT)) or (Length(FQueue) > 8000) then
+      Exit;
     SetLength(FQueue, Length(FQueue) + 1);
     FQueue[High(FQueue)].T := T;
     FQueue[High(FQueue)].P := P;
@@ -707,7 +708,7 @@ begin
   FLock.Enter;
   try
     if FXfer = nil then
-      FXfer := TXferBook.Create(DefaultRecvDir(False));
+      begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
     if FSenders = nil then
       FSenders := TList.Create;
   finally
@@ -732,13 +733,19 @@ begin
     Exit;
   FLock.Enter;
   if FXfer = nil then
-    FXfer := TXferBook.Create(DefaultRecvDir(False));
+    begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
   FLock.Leave;
+  // máy kia mới: luôn gửi kèm thư mục đích (mặc định Tải về\tDesKit) để chỉ nhận đúng tệp mình yêu cầu;
+  // máy kia bản cũ (không "dir"): cho nhận đúng số tệp đã xin
   d := '';
-  if HasCap('fdir') and (LocalDir <> '') then
+  if HasCap('fdir') then
   begin
-    d := ExcludeTrailingPathDelimiter(LocalDir);
+    if LocalDir <> '' then d := ExcludeTrailingPathDelimiter(LocalDir) else d := ExcludeTrailingPathDelimiter(FXfer.RecvDir);
     FXfer.AllowDir(d);   // chỉ nhận vào thư mục chính máy này chọn
+  end
+  else
+  begin
+    FXfer.AddPlainBudget(Paths.Count);
   end;
   for i := 0 to Paths.Count - 1 do
     if d <> '' then
@@ -782,7 +789,7 @@ begin
     Exit;
   FLock.Enter;
   if FXfer = nil then
-    FXfer := TXferBook.Create(DefaultRecvDir(False));
+    begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
   FLock.Leave;
   Push(M_FILE_GET, '{"path":' + JsonQ(Path) + '}');   {noi18n}
 end;
@@ -829,7 +836,7 @@ begin
   end;
   FLock.Enter;
   if FXfer = nil then
-    FXfer := TXferBook.Create(DefaultRecvDir(False));
+    begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
   FLock.Leave;
   case T of
     M_FILE_OFFER:
@@ -1300,6 +1307,8 @@ begin
             FRtt := GetTickCount64 - ts;
           end;
         M_CLIP:
+          // chỉ khi phiên cho clipboard, tối đa 1 MB – máy kia không được tự ghi đè clipboard máy này
+          if CanClip and (Length(p) <= 1024 * 1024) then
           begin
             FLock.Enter;
             FClipIn := p;

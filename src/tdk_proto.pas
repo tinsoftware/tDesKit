@@ -79,7 +79,8 @@ type
     procedure SetKeys(const ASend, ARecv: string);
     { gửi một tin (an toàn khi nhiều luồng cùng gửi) }
     function Send(T: Byte; const Payload: string): Boolean;
-    procedure TrySend(T: Byte; const Payload: string);
+    { gửi nếu không luồng nào đang gửi (không chờ khoá) – dùng khi đang giữ khoá khác (VD báo BYE lúc ngắt phiên từ giao diện) }
+    function TrySend(T: Byte; const Payload: string): Boolean;
     { nhận một tin; False = đứt kết nối / hết giờ / dữ liệu bị sửa }
     function Recv(out T: Byte; out Payload: string): Boolean;
     procedure Close;
@@ -394,13 +395,18 @@ begin
     Close;
 end;
 
-{ gửi lời báo cuối trước khi cắt: đường gửi đang kẹt (máy kia mất mạng) thì bỏ qua, không bắt nơi gọi chờ }
-procedure TSecConn.TrySend(T: Byte; const Payload: string);
+function TSecConn.TrySend(T: Byte; const Payload: string): Boolean;
+var
+  hdr, sealed: string;
 begin
-  if FClosed or not FLock.TryEnter then
+  Result := False;
+  if FClosed or (FSendKey = '') or not FLock.TryEnter then
     Exit;
   try
-    Send(T, Payload);
+    hdr := U32(Length(Payload) + 1 + 16);
+    sealed := AeadSeal(FSendKey, Nonce(FSendCtr), BCat([Chr(T), Payload]), hdr);
+    Inc(FSendCtr);
+    Result := WriteAll(BCat([hdr, sealed]));
   finally
     FLock.Leave;
   end;
