@@ -28,6 +28,7 @@ type
     Listen: Boolean;            // bật nhận kết nối khi mở app
     RememberPass: Boolean;      // (máy điều khiển) lưu mã hóa mật khẩu cố định của máy kia sau khi vào được
     Relay: Boolean;             // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp – tdk_relay), mặc định tắt
+    HwEnc: Boolean;             // mã hóa hình bằng card đồ hoạ khi có (NVENC / Quick Sync / AMF), mặc định tắt – không được thì x264
   end;
 
   TSessState = (ssHandshake, ssWaiting, ssActive, ssClosed);
@@ -44,6 +45,21 @@ type
   end;
   TSessionInfos = array of TSessionInfo;
 
+  { tin nhắn trong phiên (chat) – Mine = chủ máy này gõ }
+  TChatMsg = record
+    SessId: Integer;
+    Who, Text: string;
+    Mine: Boolean;
+    At: TDateTime;
+  end;
+
+  { một dòng lịch sử kết nối (DataDir/history.csv) }
+  THistRec = record
+    Start, Stop: TDateTime;
+    Name, Addr, Result: string;
+  end;
+  THistRecs = array of THistRec;
+
   THostServer = class;
 
   { luồng ffmpeg quay màn hình → H.264 → gửi qua Conn }
@@ -59,6 +75,7 @@ type
     FStopFlag: Boolean;
     FErr, FLastMsg, FDesk: string;
     FDeskSwitch: Boolean;
+    FAllowHw: Boolean;
     procedure SetProc(P: TCapProc);
     procedure FreeProc;
     function Launch(out OW, OH: Integer; out Enc: string): Boolean;
@@ -137,6 +154,9 @@ type
     FKick: Boolean;
     FStaleCut: Boolean;   // đã bị cắt vì kẹt ở bước bắt tay (ReapStale)
     FScreens: TMonitorList;
+    FAllScr: Boolean;         // đang xem tất cả màn hình (desktop ảo)
+    FOutChat: TStringList;    // tin nhắn chủ máy chờ gửi (THostServer.SendChat, dưới FLock) – luồng phiên gửi
+    FResult: string;          // ghi lịch sử: ok · denied · password · blocked
     FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen: Integer;
     FLastBytes: Int64;
     FLastTick: QWord;
@@ -149,6 +169,7 @@ type
     procedure StopPumpWait;
     procedure HandleInput(const P: string);
     procedure HandleConfig(const P: string);
+    function CurMon: TMonitorInfo;
     function MapX(N: Integer): Integer;
     function MapY(N: Integer): Integer;
   protected
@@ -202,6 +223,8 @@ type
     FRelay: TRelayHost;
     FFails: array of TFailRec;
     FLog, FClipIn: TStringList;
+    FChat: array of TChatMsg;
+    FChatBase: Integer;   // số thứ tự tuyệt đối của FChat[0] (tin cũ bị bỏ bớt)
     FRunning: Boolean;
     procedure RelaySync;
     procedure AddLog(const S: string);
@@ -217,6 +240,11 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    { chat: luồng phiên ghi tin nhận (AddChat); giao diện đọc theo số thứ tự tuyệt đối, gửi bằng SendChat (False = phiên không còn) }
+    procedure AddChat(SessId: Integer; const Who, Text: string; Mine: Boolean);
+    function ChatCount: Integer;
+    function ChatGet(I: Integer): TChatMsg;
+    function SendChat(SessId: Integer; const Text: string): Boolean;
     function Start(const AOpts: THostOpts; out Err: string): Boolean;
     procedure Stop;
     procedure SetOpts(const AOpts: THostOpts);
@@ -259,9 +287,19 @@ procedure ClearFixedPassword;
 function HasFixedPassword: Boolean;
 { địa chỉ IPv4 của máy này (để người kia nhập) }
 function LocalAddresses: TStringArray;
+{ lịch sử kết nối tới máy này: thêm một dòng / đọc (mới nhất trước); không ghi mật khẩu, nội dung }
+procedure AppendHistory(Start, Stop: TDateTime; const Name, Addr, Res: string);
+function LoadHistory: THistRecs;
+procedure ClearHistory;
+function HistoryResultText(const Res: string): string;
 { tham số ffmpeg: quay vùng R → H.264 độ trễ thấp ra stdout; OW / OH = kích thước gửi đi }
 function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer;
-  UseDda: Boolean = False; MonIdx: Integer = 0): TStringArray;
+  UseDda: Boolean = False; MonIdx: Integer = 0; const HwCodec: string = ''): TStringArray;
+{ bộ mã hóa H.264 bằng card đồ hoạ ffmpeg dùng được trên máy này (h264_nvenc / h264_qsv / h264_amf), '' = không có – thử thật một lần, nhớ kết quả }
+function ProbeHwEncoder: string;
+var
+  { THostOpts.HwEnc của máy chủ đang chạy – bơm hình đọc (bản ghi đơn giản, không cần khoá) }
+  GHwEnc: Boolean = False;
 
 implementation
 
@@ -361,6 +399,7 @@ begin
     Result.Unattended := o.Get('unattended', Result.Unattended);
     Result.RememberPass := o.Get('rememberPass', Result.RememberPass);   {noi18n}
     Result.Relay := o.Get('relay', Result.Relay);   {noi18n}
+    Result.HwEnc := o.Get('hwenc', Result.HwEnc);   {noi18n}
     Result.Fps := o.Get('fps', Result.Fps);
     Result.Quality := o.Get('quality', Result.Quality);
     Result.Listen := o.Get('listen', Result.Listen);
@@ -387,6 +426,7 @@ begin
     j.Booleans['unattended'] := O.Unattended;
     j.Booleans['rememberPass'] := O.RememberPass;   {noi18n}
     j.Booleans['relay'] := O.Relay;   {noi18n}
+    j.Booleans['hwenc'] := O.HwEnc;   {noi18n}
     j.Integers['fps'] := O.Fps;
     j.Integers['quality'] := O.Quality;
     j.Booleans['listen'] := O.Listen;
@@ -468,6 +508,216 @@ begin
   Result := LoadFixedKey <> '';
 end;
 
+{ tên máy kia tự khai lúc bắt tay: bỏ ký tự điều khiển, tối đa 64 byte – hiện ở danh sách phiên, nhật ký, lịch sử }
+function PeerLabel(const S: string): string;
+var
+  i: Integer;
+begin
+  Result := Copy(Trim(S), 1, 64);
+  for i := 1 to Length(Result) do
+    if Ord(Result[i]) < 32 then
+      Result[i] := ' ';
+end;
+
+function HistFile: string;
+begin
+  Result := DataDir + 'history.csv';   {noi18n}
+end;
+
+{ ô CSV trong ngoặc kép; mọi ký tự điều khiển (CR, LF, tab…) thành dấu cách – tên máy kia tự khai, không được chèn dòng giả vào lịch sử }
+function CsvQ(const S: string): string;
+var
+  i: Integer;
+  t: string;
+begin
+  t := Copy(S, 1, 128);
+  for i := 1 to Length(t) do
+    if Ord(t[i]) < 32 then
+      t[i] := ' ';
+  Result := '"' + StringReplace(t, '"', '""', [rfReplaceAll]) + '"';
+end;
+
+var
+  GHistLock: SyncObjs.TCriticalSection = nil;
+
+function FileUtilSize(const F: string): Int64;
+var
+  sr: TSearchRec;
+begin
+  Result := 0;
+  if FindFirst(F, faAnyFile, sr) = 0 then
+  begin
+    Result := sr.Size;
+    SysUtils.FindClose(sr);
+  end;
+end;
+
+procedure AppendHistory(Start, Stop: TDateTime; const Name, Addr, Res: string);
+var
+  f: TextFile;
+  sl: TStringList;
+  fn, ln: string;
+  fs: TFormatSettings;
+  sz: Int64;
+  i: Integer;
+begin
+  fn := HistFile;
+  fs := DefaultFormatSettings;
+  fs.DateSeparator := '-';
+  fs.TimeSeparator := ':';
+  ln := FormatDateTime('yyyy-mm-dd hh:nn:ss', Start, fs) + ',' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Stop, fs) + ',' +   {noi18n}
+    CsvQ(Name) + ',' + CsvQ(Addr) + ',' + Res;
+  GHistLock.Enter;
+  try
+    try
+      // quá ~1 MB: giữ nửa sau
+      if FileExists(fn) and (FileUtilSize(fn) > 1024 * 1024) then
+      begin
+        sl := TStringList.Create;
+        try
+          sl.LoadFromFile(fn);
+          // giữ khoảng 512 KB mới nhất (theo byte – không ghi lại cả tệp mỗi lần thêm)
+          sz := 0;
+          i := sl.Count;
+          while (i > 0) and (sz + Length(sl[i - 1]) + 2 <= 512 * 1024) do
+          begin
+            Dec(i);
+            Inc(sz, Length(sl[i]) + 2);
+          end;
+          while i > 0 do   // bỏ các dòng cũ hơn
+          begin
+            sl.Delete(0);
+            Dec(i);
+          end;
+          sl.SaveToFile(fn);
+        finally
+          sl.Free;
+        end;
+      end;
+      AssignFile(f, fn);
+      if FileExists(fn) then
+        Append(f)
+      else
+        Rewrite(f);
+      WriteLn(f, ln);
+      CloseFile(f);
+    except
+    end;
+  finally
+    GHistLock.Leave;
+  end;
+end;
+
+{ tách một dòng CSV (ô có thể trong ngoặc kép, "" = một ") }
+function CsvSplit(const L: string): TStringArray;
+var
+  i: Integer;
+  cur: string;
+  q: Boolean;
+begin
+  Result := nil;
+  cur := '';
+  q := False;
+  i := 1;
+  while i <= Length(L) do
+  begin
+    if q then
+    begin
+      if L[i] = '"' then
+      begin
+        if (i < Length(L)) and (L[i + 1] = '"') then
+        begin
+          cur := cur + '"';
+          Inc(i);
+        end
+        else
+          q := False;
+      end
+      else
+        cur := cur + L[i];
+    end
+    else if L[i] = '"' then
+      q := True
+    else if L[i] = ',' then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := cur;
+      cur := '';
+    end
+    else
+      cur := cur + L[i];
+    Inc(i);
+  end;
+  SetLength(Result, Length(Result) + 1);
+  Result[High(Result)] := cur;
+end;
+
+function LoadHistory: THistRecs;
+var
+  sl: TStringList;
+  i: Integer;
+  a: TStringArray;
+  fs: TFormatSettings;
+begin
+  Result := nil;
+  if not FileExists(HistFile) then
+    Exit;
+  fs := DefaultFormatSettings;
+  fs.DateSeparator := '-';
+  fs.TimeSeparator := ':';
+  fs.ShortDateFormat := 'yyyy-mm-dd';   {noi18n}
+  fs.LongTimeFormat := 'hh:nn:ss';   {noi18n}
+  sl := TStringList.Create;
+  GHistLock.Enter;
+  try
+    try
+      sl.LoadFromFile(HistFile);
+    except
+    end;
+  finally
+    GHistLock.Leave;
+  end;
+  try
+    for i := sl.Count - 1 downto 0 do
+    begin
+      a := CsvSplit(sl[i]);
+      if Length(a) < 5 then
+        Continue;
+      SetLength(Result, Length(Result) + 1);
+      with Result[High(Result)] do
+      begin
+        Start := StrToDateTimeDef(a[0], 0, fs);
+        Stop := StrToDateTimeDef(a[1], 0, fs);
+        Name := a[2];
+        Addr := a[3];
+        Result := a[4];
+      end;
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure ClearHistory;
+begin
+  GHistLock.Enter;
+  try
+    SysUtils.DeleteFile(HistFile);
+  finally
+    GHistLock.Leave;
+  end;
+end;
+
+function HistoryResultText(const Res: string): string;
+begin
+  if Res = 'ok' then Result := _('Đã điều khiển / xem')   {noi18n}
+  else if Res = 'viewer' then Result := _('Xem trình chiếu')   {noi18n}
+  else if Res = 'denied' then Result := _('Bị từ chối')   {noi18n}
+  else if Res = 'password' then Result := _('Sai mật khẩu')   {noi18n}
+  else if Res = 'blocked' then Result := _('Bị khoá (sai nhiều lần)')   {noi18n}
+  else Result := Res;
+end;
+
 function LocalAddresses: TStringArray;
 var
   n: TNetIfs;
@@ -479,8 +729,78 @@ begin
     Result[i] := n[i].Addr;
 end;
 
+var
+  GHwProbe: string = '?';   // '?' chưa thử · '' không có · tên bộ mã hóa
+  GHwBad: Boolean = False;  // đã chạy thử trong phiên mà không ra hình → thôi dùng tới khi mở lại app
+
+{ tham số bộ mã hóa card đồ hoạ – dùng chung cho chạy thật và bước thử (ProbeHwEncoder): độ trễ thấp nhất, không khung B,
+  chèn lại SPS / PPS ở mỗi khung khoá (như repeat-headers của x264) }
+function HwEncArgs(const C, Crf, MaxR, Bufs: string; Fps: Integer): TStringArray;
+begin
+  if C = 'h264_nvenc' then   {noi18n}
+    Result := ['-c:v', C, '-preset', 'p1', '-tune', 'ull', '-zerolatency', '1', '-rc', 'vbr', '-cq', Crf, '-b:v', '0',
+      '-maxrate', MaxR, '-bufsize', Bufs, '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe']   {noi18n}
+  else if C = 'h264_qsv' then   {noi18n}
+    Result := ['-c:v', C, '-preset', 'veryfast', '-b:v', MaxR, '-maxrate', MaxR, '-bufsize', Bufs, '-look_ahead', '0',
+      '-low_power', '1', '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe']   {noi18n}
+  else
+    Result := ['-c:v', C, '-usage', 'ultralowlatency', '-quality', 'speed', '-rc', 'vbr_peak', '-b:v', MaxR,
+      '-maxrate', MaxR, '-bufsize', Bufs, '-g', IntToStr(Fps * 2), '-bf', '0', '-bsf:v', 'dump_extra=freq=keyframe'];   {noi18n}
+end;
+
+function ProbeHwEncoder: string;
+var
+  c: TStringArray;
+  i: Integer;
+  p: TProcess;
+  t0: QWord;
+begin
+  if GHwProbe <> '?' then
+    Exit(GHwProbe);
+  GHwProbe := '';
+  {$IFDEF WINDOWS}
+  c := ['h264_nvenc', 'h264_qsv', 'h264_amf'];   {noi18n}
+  {$ELSE}
+  c := ['h264_nvenc'];   {noi18n}
+  {$ENDIF}
+  {$IFDEF DARWIN}
+  c := nil;   // macOS đã dùng h264_videotoolbox
+  {$ENDIF}
+  for i := 0 to High(c) do
+  begin
+    p := TProcess.Create(nil);
+    try
+      p.Executable := FFmpegExe;
+      p.Parameters.AddStrings(['-hide_banner', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=10',   {noi18n}
+        '-frames:v', '5', '-vf', 'format=nv12']);   {noi18n}
+      p.Parameters.AddStrings(HwEncArgs(c[i], '25', '8M', '2M', 10));   // đúng tham số lúc chạy thật   {noi18n}
+      p.Parameters.AddStrings(['-f', 'null', '-']);   {noi18n}
+      p.Options := [poNoConsole];
+      p.ShowWindow := swoHIDE;
+      try
+        p.Execute;
+      except
+        Continue;
+      end;
+      t0 := GetTickCount64;
+      while p.Running and (GetTickCount64 - t0 < 8000) do
+        Sleep(50);
+      if p.Running then
+        p.Terminate(1)
+      else if p.ExitStatus = 0 then
+      begin
+        GHwProbe := c[i];
+        Break;
+      end;
+    finally
+      p.Free;
+    end;
+  end;
+  Result := GHwProbe;
+end;
+
 function HostVideoArgs(const R: TCapRect; Fps, Quality, MaxW: Integer; out OW, OH: Integer;
-  UseDda: Boolean; MonIdx: Integer): TStringArray;
+  UseDda: Boolean; MonIdx: Integer; const HwCodec: string): TStringArray;
 var
   inp: TStringArray;
   flt, vf, crf, maxr, bufs: string;
@@ -490,6 +810,8 @@ begin
     Fps := 5;
   if Fps > 60 then
     Fps := 60;
+  if (HwCodec <> '') and ((MaxW <= 0) or (MaxW > 4096)) then
+    MaxW := 4096;   // giới hạn chiều ngang của bộ mã hóa H.264 trên card
   if (MaxW > 0) and (R.W > MaxW) then
   begin
     OW := EvenDown(MaxW);
@@ -504,7 +826,10 @@ begin
     inp := DdaInputArgs(MonIdx, CapRect(0, 0, 0, 0), Fps, True, flt)
   else
     inp := CaptureInputArgs(R, Fps, True, flt);
-  vf := 'scale=' + IntToStr(OW) + ':' + IntToStr(OH) + ':flags=bicubic,format=yuv420p';
+  if HwCodec <> '' then
+    vf := 'scale=' + IntToStr(OW) + ':' + IntToStr(OH) + ':flags=bicubic,format=nv12'   {noi18n}
+  else
+    vf := 'scale=' + IntToStr(OW) + ':' + IntToStr(OH) + ':flags=bicubic,format=yuv420p';
   if flt <> '' then
     vf := flt + ',' + vf;
   case Quality of
@@ -520,6 +845,9 @@ begin
     Result[High(Result)] := inp[i];
   end;
   Result := Concat(Result, ['-an', '-vf', vf]);
+  if HwCodec <> '' then
+    Result := Concat(Result, HwEncArgs(HwCodec, crf, maxr, bufs, Fps))
+  else
   {$IFDEF DARWIN}
   Result := Concat(Result, ['-c:v', 'h264_videotoolbox', '-realtime', '1', '-b:v', maxr, '-g', IntToStr(Fps * 2)]);
   {$ELSE}
@@ -534,7 +862,7 @@ end;
   sas = gửi được Ctrl+Alt+Del (chế độ dịch vụ) · file = nhận / gửi tệp · svc = đang chạy chế độ dịch vụ }
 function HostCaps: string;
 begin
-  Result := 'file,fdir,fops';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục
+  Result := 'file,fdir,fops,chat,allscr';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục · allscr: màn hình số N = tất cả
   if ServiceAgentMode then
     Result := Result + ',svc,sas';   {noi18n}
 end;
@@ -550,6 +878,7 @@ begin
   FMaxW := AMaxW;
   FScreen := AScreen;
   FProcLock := SyncObjs.TCriticalSection.Create;
+  FAllowHw := AConn <> nil;   // TSharePump (trình chiếu) tạo với AConn = nil → x264
   FreeOnTerminate := False;
   inherited Create(False);
 end;
@@ -681,23 +1010,36 @@ function TVideoPump.Launch(out OW, OH: Integer; out Enc: string): Boolean;
 var
   args: TStringArray;
   e: string;
-  i, modes, attempt: Integer;
+  i, modes, attempt, pass: Integer;
   useDda: Boolean;
   t0: QWord;
+  hw: string;
 begin
   Result := False;
   Enc := 'x264';   {noi18n}
+  // card đồ hoạ (tuỳ chọn, mặc định tắt): chỉ phiên điều khiển thường – trình chiếu cần khung khoá đúng kiểu x264 cho người xem vào giữa chừng
+  hw := '';
+  if GHwEnc and not GHwBad and FAllowHw then
+    hw := ProbeHwEncoder;
   {$IFDEF WINDOWS}
   modes := 2;
   {$ELSE}
   modes := 1;
   {$ENDIF}
   FErr := '';
+  for pass := 0 to 1 do
+  begin
+  if (pass = 1) and (hw = '') then
+    Break;
+  if pass = 1 then
+    hw := '';   // card đồ hoạ không ra hình → thử x264; x264 chạy được thì mới coi là lỗi card (không phải lỗi chụp)
+  if FScreen < 0 then
+    modes := 1;
   for attempt := 1 to modes do
   begin
     // thử Desktop Duplication trước – trừ khi lần trước chỉ gdigrab chạy được (máy này / phiên RDP không có DDA)
-    useDda := (modes = 2) and ((attempt = 1) = (GCapMode <> 2));
-    args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, OW, OH, useDda, FScreen);
+    useDda := (modes = 2) and ((attempt = 1) = (GCapMode <> 2)) and (FScreen >= 0);   // tất cả màn hình (-1): chỉ gdigrab
+    args := HostVideoArgs(FRect, FFps, FQuality, FMaxW, OW, OH, useDda, FScreen, hw);
     // chế độ dịch vụ: chạy ffmpeg trên desktop đang nhận nhập (Default / Winlogon – màn hình khoá, đăng nhập, UAC)
     if ServiceAgentMode then
     begin
@@ -726,16 +1068,22 @@ begin
     if not FStopFlag and (FProc.OutAvail > 0) then
     begin
       if useDda then Enc := 'dda' else Enc := 'gdi';   {noi18n}
-      GCapMode := IfThen(useDda, 1, 2);   // lần sau thử cách vừa chạy được trước
+      if FScreen >= 0 then
+        GCapMode := IfThen(useDda, 1, 2);   // lần sau thử cách vừa chạy được trước (tất cả màn hình không tính – chỉ có gdigrab)
       {$IFDEF DARWIN}
       Enc := 'videotoolbox';   {noi18n}
       {$ENDIF}
+      if hw <> '' then
+        Enc := Enc + '+' + Copy(hw, 6, MaxInt);   // VD gdi+nvenc   {noi18n}
+      if pass = 1 then
+        GHwBad := True;   // chụp được, chỉ card không mã hóa được → các phiên sau dùng x264
       Exit(True);
     end;
     ReadErr;
     FreeProc;
     if FStopFlag then
       Exit;
+  end;
   end;
 end;
 
@@ -865,12 +1213,14 @@ begin
   FCfgQuality := AServer.FOpts.Quality;
   FCfgMaxW := 1920;
   FCfgScreen := 0;
+  FOutChat := TStringList.Create;
   FreeOnTerminate := False;
   inherited Create(False);
 end;
 
 destructor TSessionThread.Destroy;
 begin
+  FreeAndNil(FOutChat);
   FreeAndNil(FConn);
   inherited Destroy;
 end;
@@ -906,13 +1256,21 @@ begin
     FConn.Send(M_ERROR, _('Không đọc được màn hình của máy này.'));
     Exit;
   end;
-  if (FCfgScreen < 0) or (FCfgScreen > High(FScreens)) then
+  // số màn hình = số lượng màn hình → tất cả (desktop ảo, chụp gdigrab / x11grab một khung)
+  FAllScr := (FCfgScreen = Length(FScreens)) and (Length(FScreens) > 1);
+  if not FAllScr and ((FCfgScreen < 0) or (FCfgScreen > High(FScreens))) then
     FCfgScreen := 0;
-  r := MonitorRect(FScreens[FCfgScreen]);
+  if FAllScr then
+    r := VirtualDesktop(FScreens)
+  else
+    r := MonitorRect(FScreens[FCfgScreen]);
   FServer.FLock.Enter;
   FInfo.Screen := FCfgScreen;
   FServer.FLock.Leave;
-  FPump := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen);
+  if FAllScr then
+    FPump := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, Max(FCfgMaxW, 2560), -1)
+  else
+    FPump := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen);
 end;
 
 procedure TSessionThread.StopPumpWait;
@@ -924,11 +1282,29 @@ begin
   FreeAndNil(FPump);
 end;
 
+function TSessionThread.CurMon: TMonitorInfo;
+var
+  r: TCapRect;
+begin
+  if FAllScr then
+  begin
+    r := VirtualDesktop(FScreens);
+    Result.X := r.X;
+    Result.Y := r.Y;
+    Result.W := r.W;
+    Result.H := r.H;
+    Result.Primary := False;
+    Result.Name := '';
+  end
+  else
+    Result := FScreens[FInfo.Screen];
+end;
+
 function TSessionThread.MapX(N: Integer): Integer;
 var
   m: TMonitorInfo;
 begin
-  m := FScreens[FInfo.Screen];
+  m := CurMon;
   Result := m.X + Round(N * (m.W - 1) / 65535);
 end;
 
@@ -936,7 +1312,7 @@ function TSessionThread.MapY(N: Integer): Integer;
 var
   m: TMonitorInfo;
 begin
-  m := FScreens[FInfo.Screen];
+  m := CurMon;
   Result := m.Y + Round(N * (m.H - 1) / 65535);
 end;
 
@@ -1026,7 +1402,10 @@ var
   okSess, okFixed, autoIn: Boolean;
   waitStart: QWord;
   lst: TMonitorList;
+  cn: Integer;
+  chatL: TStringList;
 begin
+  chatL := nil;
   try
     SockSetBlocking(FSock);
     SockSetTimeout(FSock, 15000);
@@ -1038,12 +1417,13 @@ begin
       Exit;
     end;
     FServer.FLock.Enter;
-    FInfo.Name := info.PeerName;
+    FInfo.Name := PeerLabel(info.PeerName);
     FServer.FLock.Leave;
     if not FConn.Recv(t, p) or (t <> M_AUTH) or (Length(p) < 33) then
       Exit;
     if FServer.IsBlocked(FInfo.Addr, retry) then
     begin
+      FResult := 'blocked';   {noi18n}
       FConn.Send(M_AUTH_RESULT, Format('{"ok":false,"err":"blocked","retry":%d}', [retry]));   {noi18n}
       FServer.AddLog(Format(_('%s: đang bị khoá vì nhập sai mật khẩu nhiều lần'), [FInfo.Addr]));
       Sleep(500);
@@ -1080,6 +1460,7 @@ begin
     if not (okSess or okFixed or FViewer) then
     begin
       FServer.RecordFail(FInfo.Addr);
+      FResult := 'password';   {noi18n}
       FServer.AddLog(Format(_('%s (%s): sai mật khẩu'), [FInfo.Addr, FInfo.Name]));
       Sleep(800);   // làm chậm dò mật khẩu
       FConn.Send(M_AUTH_RESULT, '{"ok":false,"err":"password"}');   {noi18n}
@@ -1099,6 +1480,7 @@ begin
         Sleep(100);
       if FDecided <> 1 then
       begin
+        FResult := 'denied';   {noi18n}
         FConn.Send(M_BYE, 'denied');   {noi18n}
         FServer.AddLog(Format(_('%s (%s): không được chấp nhận'), [FInfo.Name, FInfo.Addr]));
         Sleep(200);
@@ -1125,6 +1507,7 @@ begin
       [JsonStr(FServer.FOpts.Name), OSName, AppVersion, scr, BoolToStr(FInfo.Control and not FInfo.ViewOnly, 'true', 'false'),
        BoolToStr(FInfo.Clipboard, 'true', 'false'), IfThen(FViewer, 'present', HostCaps)]);   {noi18n}
     FServer.FLock.Leave;
+    if FViewer then FResult := 'viewer' else FResult := 'ok';   {noi18n}
     if not FConn.Send(M_ACCEPT, acc) then
       Exit;
     if FViewer then
@@ -1158,7 +1541,30 @@ begin
             FServer.FClipIn.Add(p);
             FServer.FLock.Leave;
           end;
+        M_CHAT:
+          if not FViewer and (p <> '') and (Length(p) <= 4096) then
+            FServer.AddChat(FInfo.Id, FInfo.Name, p, False);
         M_BYE: Break;
+      end;
+      // tin nhắn chủ máy gõ (giao diện) – gửi ở luồng phiên, không gửi khi đang giữ khoá máy chủ
+      FServer.FLock.Enter;
+      try
+        cn := FOutChat.Count;
+        if cn > 0 then
+        begin
+          chatL := TStringList.Create;
+          chatL.Assign(FOutChat);
+          FOutChat.Clear;
+        end;
+      finally
+        FServer.FLock.Leave;
+      end;
+      if cn > 0 then
+      try
+        for k := 0 to chatL.Count - 1 do
+          FConn.Send(M_CHAT, chatL[k]);
+      finally
+        FreeAndNil(chatL);
       end;
       if GetTickCount64 - FLastTick >= 1000 then
       begin
@@ -1198,6 +1604,8 @@ begin
       FConn.Close
     else
       CloseSocket(FSock);
+    if FResult <> '' then
+      AppendHistory(FInfo.Started, Now, FInfo.Name, FInfo.Addr, FResult);
     FServer.FLock.Enter;
     FInfo.State := ssClosed;
     FServer.FLock.Leave;
@@ -1793,6 +2201,70 @@ begin
   inherited Destroy;
 end;
 
+procedure THostServer.AddChat(SessId: Integer; const Who, Text: string; Mine: Boolean);
+begin
+  FLock.Enter;
+  try
+    if Length(FChat) >= 2000 then
+    begin
+      FChat := Copy(FChat, 1000, MaxInt);   // giữ 1000 tin gần nhất; số thứ tự tuyệt đối không đổi
+      Inc(FChatBase, 1000);
+    end;
+    SetLength(FChat, Length(FChat) + 1);
+    FChat[High(FChat)].SessId := SessId;
+    FChat[High(FChat)].Who := Who;
+    FChat[High(FChat)].Text := Text;
+    FChat[High(FChat)].Mine := Mine;
+    FChat[High(FChat)].At := Now;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function THostServer.ChatCount: Integer;
+begin
+  FLock.Enter;
+  Result := FChatBase + Length(FChat);   // số thứ tự tuyệt đối của tin kế tiếp
+  FLock.Leave;
+end;
+
+function THostServer.ChatGet(I: Integer): TChatMsg;
+begin
+  FLock.Enter;
+  try
+    // I là số thứ tự tuyệt đối; tin đã bị bỏ bớt (I < FChatBase) → bản ghi rỗng (SessId = 0), bên gọi bỏ qua
+    if (I >= FChatBase) and (I - FChatBase < Length(FChat)) then
+      Result := FChat[I - FChatBase]
+    else
+      Result := Default(TChatMsg);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function THostServer.SendChat(SessId: Integer; const Text: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  if (Text = '') or (Length(Text) > 4096) then
+    Exit;
+  FLock.Enter;
+  try
+    for i := 0 to FSessions.Count - 1 do
+      with TSessionThread(FSessions[i]) do
+        if (FInfo.Id = SessId) and (FInfo.State = ssActive) and not FViewer and not Finished then
+        begin
+          FOutChat.Add(Text);
+          Result := True;
+        end;
+  finally
+    FLock.Leave;
+  end;
+  if Result then
+    AddChat(SessId, '', Text, True);
+end;
+
 procedure THostServer.AddLog(const S: string);
 begin
   FLock.Enter;
@@ -1975,6 +2447,7 @@ begin
   if FRunning then
     Stop;
   FOpts := AOpts;
+  GHwEnc := AOpts.HwEnc;
   if not LoadOrCreateIdentity(FId, Err) then
     Exit;
   FFixedKey := LoadFixedKey;
@@ -2105,6 +2578,8 @@ begin
     FOpts.Name := AOpts.Name;
     FOpts.Alias := NormAlias(AOpts.Alias);
     FOpts.AllowControl := AOpts.AllowControl;
+    FOpts.HwEnc := AOpts.HwEnc;
+    GHwEnc := AOpts.HwEnc;
     FOpts.AllowClipboard := AOpts.AllowClipboard;
     FOpts.Unattended := AOpts.Unattended;
     FOpts.Fps := AOpts.Fps;
@@ -2271,5 +2746,12 @@ begin
     FLock.Leave;
   end;
 end;
+
+
+initialization
+  GHistLock := SyncObjs.TCriticalSection.Create;
+
+finalization
+  FreeAndNil(GHistLock);
 
 end.

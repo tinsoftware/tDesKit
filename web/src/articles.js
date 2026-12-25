@@ -305,7 +305,7 @@ export const ARTICLES = [
     },
   },
   {
-    id: 'quanlytep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['tep', 'internet', 'teplon'],
+    id: 'quanlytep', topic: 'chia-se', icon: 'folder-open', date: D2, tools: [], related: ['tep', 'internet', 'teplon', 'khongxoatuxa'],
     vi: {
       slug: 'quan-ly-tep-hai-cot-gui-thu-muc-giua-hai-may', name: 'Quản lý tệp hai cột: gửi cả thư mục giữa hai máy',
       title: 'Gửi cả thư mục giữa hai máy bằng cửa sổ tệp hai cột | tDesKit',
@@ -348,8 +348,7 @@ export const ARTICLES = [
     "related": [
       "lan",
       "maxacminh",
-      "internet"
-    ],
+      "internet", "khongtaikhoan"],
     "vi": {
       "slug": "id-may-9-so-la-gi-alias-ma-xac-minh",
       "name": "ID máy 9 số, alias và mã xác minh",
@@ -681,8 +680,7 @@ export const ARTICLES = [
     "tools": [],
     "related": [
       "lan",
-      "hotro"
-    ],
+      "hotro", "clipboard"],
     "vi": {
       "slug": "go-tieng-viet-khi-dieu-khien-may-tinh-tu-xa",
       "name": "Gõ tiếng Việt khi điều khiển máy tính từ xa",
@@ -2374,8 +2372,7 @@ export const ARTICLES = [
     "related": [
       "quay",
       "quaymicro",
-      "dungluong"
-    ],
+      "dungluong", "quaybaoloi"],
     "vi": {
       "slug": "quay-mot-vung-man-hinh-chinh-xac-tung-pixel",
       "name": "Quay một vùng màn hình chính xác từng pixel",
@@ -2587,6 +2584,1396 @@ export const ARTICLES = [
         [
           "How long can I record?",
           "No time limit – only free disk space."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "chat",
+    "topic": "dieu-khien",
+    "icon": "message-circle",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "hotro",
+      "hotrovanphong",
+      "lichsu"
+    ],
+    "vi": {
+      "slug": "nhan-tin-chat-khi-dieu-khien-may-tinh-tu-xa",
+      "name": "Nhắn tin (chat) khi đang điều khiển máy tính từ xa",
+      "title": "Chat với người ngồi máy kia khi điều khiển từ xa | tDesKit",
+      "desc": "Hỏi han, dặn dò người ngồi máy kia ngay trong phiên điều khiển: nút Chat ở cả hai máy, cửa sổ tự hiện khi có tin, nội dung mã hóa đầu cuối và không lưu ra đĩa.",
+      "h1": "Nhắn tin (chat) khi đang điều khiển máy tính từ xa",
+      "lead": "Đang sửa máy giúp đồng nghiệp mà phải gọi điện thoại để hỏi \"mật khẩu Wi-Fi là gì\", \"anh lưu file ở đâu\"? tDesKit có sẵn chat trong phiên: hai bên nhắn qua lại ngay trên màn hình, không cần app khác.",
+      "secs": [
+        {
+          "h": "Người điều khiển",
+          "ol": [
+            "Trong cửa sổ phiên, bấm Chat trên thanh trên cùng.",
+            "Gõ tin rồi Enter để gửi (Shift+Enter xuống dòng).",
+            "Tin trả lời hiện ngay trong cửa sổ chat – cửa sổ tự hiện lên khi có tin mới."
+          ]
+        },
+        {
+          "h": "Người ngồi máy được điều khiển",
+          "ol": [
+            "Có tin nhắn, cửa sổ chat tự hiện trên màn hình máy này.",
+            "Muốn nhắn trước: tRemote › danh sách Đang kết nối tới máy này › chọn phiên › bấm Chat.",
+            "Phiên kết thúc thì cửa sổ ghi Phiên đã kết thúc – vẫn đọc được tin cũ đến khi đóng."
+          ]
+        },
+        {
+          "h": "Riêng tư",
+          "ul": [
+            "Tin nhắn đi trong cùng kênh mã hóa đầu cuối với hình và thao tác – kể cả khi nối qua Internet.",
+            "Không lưu nội dung chat ra đĩa, không ghi vào nhật ký.",
+            "Người xem trình chiếu (tShare) không chat được – họ chỉ xem."
+          ]
+        },
+        {
+          "h": "Khi nào dùng chat thay vì gọi điện?",
+          "ul": [
+            "Người kia đang họp, không nghe máy được.",
+            "Cần gửi chính xác một đường dẫn, mã lỗi, tên tệp – chép từ chat dán vào máy luôn.",
+            "Hỗ trợ nhiều người cùng lúc: mỗi phiên một cửa sổ chat riêng."
+          ]
+        }
+      ],
+      "app": "tDesKit: chat hai chiều trong phiên điều khiển, mã hóa đầu cuối, không lưu nội dung – không cần app nhắn tin khác.",
+      "faq": [
+        [
+          "Máy kia dùng bản tDesKit cũ thì sao?",
+          "Nút Chat chỉ hiện khi máy kia hỗ trợ; bản cũ thì cập nhật tDesKit ở máy đó."
+        ],
+        [
+          "Chat bằng dòng lệnh được không?",
+          "Được: tDesKit-cli --connect <ID> --chat \"nội dung\"; tin máy kia gửi in ra dạng chat …."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "chat-while-controlling-a-computer-remotely",
+      "name": "Chat while controlling a computer remotely",
+      "title": "Chat during a remote desktop session | tDesKit",
+      "desc": "Ask and explain without a phone call: a Chat button on both computers, the window pops up on new messages, end-to-end encrypted and never saved to disk.",
+      "h1": "Chat while controlling a computer remotely",
+      "lead": "Fixing a colleague’s PC and phoning to ask \"what is the Wi-Fi password?\" or \"where did you save the file?\" tDesKit has chat built into the session: both sides message each other right on screen, no other app needed.",
+      "secs": [
+        {
+          "h": "The person controlling",
+          "ol": [
+            "In the session window, click Chat on the top bar.",
+            "Type and press Enter to send (Shift+Enter for a new line).",
+            "Replies show up immediately – the chat window pops up on new messages."
+          ]
+        },
+        {
+          "h": "The person at the controlled computer",
+          "ol": [
+            "When a message arrives, the chat window opens on this computer.",
+            "To write first: tRemote › Connected to this computer › select the session › Chat.",
+            "When the session ends the window says The session has ended – old messages stay until you close it."
+          ]
+        },
+        {
+          "h": "Privacy",
+          "ul": [
+            "Messages travel in the same end-to-end encrypted channel as the picture and input – also over the Internet.",
+            "Chat content is never written to disk or to the log.",
+            "Presentation viewers (tShare) cannot chat – they only watch."
+          ]
+        },
+        {
+          "h": "When is chat better than a call?",
+          "ul": [
+            "The other person is in a meeting and cannot talk.",
+            "You need an exact path, error code or file name – copy it from the chat.",
+            "Supporting several people at once: one chat window per session."
+          ]
+        }
+      ],
+      "app": "tDesKit: two-way chat inside the remote session, end-to-end encrypted, nothing stored – no separate messenger needed.",
+      "faq": [
+        [
+          "What if the other computer runs an older tDesKit?",
+          "The Chat button only appears when the other side supports it; update tDesKit there."
+        ],
+        [
+          "Can I chat from the command line?",
+          "Yes: tDesKit-cli --connect <ID> --chat \"text\"; messages from the other side are printed as chat …."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "lichsu",
+    "topic": "an-toan",
+    "icon": "history",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "khongnguoitruc",
+      "matkhau",
+      "luadao"
+    ],
+    "vi": {
+      "slug": "kiem-tra-ai-da-truy-cap-may-tinh-lich-su-ket-noi",
+      "name": "Kiểm tra ai đã truy cập máy tính: lịch sử kết nối",
+      "title": "Xem ai đã truy cập máy tính của bạn từ xa | tDesKit",
+      "desc": "Xem mọi lần kết nối tới máy: thời điểm, thời lượng, ai vào, qua LAN hay Internet, lần sai mật khẩu và bị khoá. Lưu trên máy, không có mật khẩu hay nội dung phiên.",
+      "h1": "Kiểm tra ai đã truy cập máy tính: lịch sử kết nối",
+      "lead": "Bật truy cập không người trực cho máy ở văn phòng, cuối tuần muốn biết có ai vào không? Màn hình Lịch sử của tDesKit ghi lại mọi lần kết nối tới máy này – kể cả lần sai mật khẩu.",
+      "secs": [
+        {
+          "h": "Xem lịch sử",
+          "ol": [
+            "Mở tDesKit › tRemote, cột Cho phép điều khiển máy này.",
+            "Bấm Lịch sử dưới danh sách Đang kết nối tới máy này.",
+            "Mỗi dòng: thời điểm, thời lượng, kết quả, tên máy kia, địa chỉ và cách nối."
+          ]
+        },
+        {
+          "h": "Các kết quả",
+          "ul": [
+            "Đã điều khiển / xem – phiên được vào.",
+            "Xem trình chiếu – người xem tShare bằng mã tham gia.",
+            "Bị từ chối – bạn bấm Từ chối hoặc không trả lời trong 55 giây.",
+            "Sai mật khẩu – có người thử mật khẩu không đúng.",
+            "Bị khoá – địa chỉ đó sai quá nhiều lần nên đang bị chặn."
+          ]
+        },
+        {
+          "h": "Cách nối cho biết điều gì?",
+          "ul": [
+            "Địa chỉ trong mạng nội bộ (192.168…, 10…) – máy cùng LAN / VPN.",
+            "Internet + địa chỉ – qua máy chủ chuyển tiếp bằng ID.",
+            "P2P + địa chỉ – qua Internet nhưng nối thẳng hai máy."
+          ]
+        },
+        {
+          "h": "Thấy điều bất thường thì làm gì?",
+          "ul": [
+            "Nhiều dòng Sai mật khẩu từ một địa chỉ lạ: đổi mật khẩu cố định sang mật khẩu dài hơn.",
+            "Có phiên bạn không nhớ: đổi mật khẩu cố định, tắt Cho phép kết nối qua Internet nếu không cần.",
+            "Lịch sử chỉ lưu trên máy này (history.csv trong thư mục dữ liệu); bấm Xoá lịch sử để xoá."
+          ]
+        }
+      ],
+      "app": "tDesKit: lịch sử kết nối tới máy – ai vào, bao lâu, qua đường nào, lần sai mật khẩu – lưu tại máy, không có nội dung phiên.",
+      "faq": [
+        [
+          "Lịch sử có ghi mật khẩu hay nội dung màn hình không?",
+          "Không. Chỉ thời điểm, thời lượng, kết quả, tên máy và địa chỉ."
+        ],
+        [
+          "Xem lịch sử bằng dòng lệnh?",
+          "tDesKit-cli --history (thêm --limit N để giới hạn số dòng)."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "check-who-accessed-your-computer-connection-history",
+      "name": "Check who accessed your computer: connection history",
+      "title": "See who accessed your computer remotely | tDesKit",
+      "desc": "See every connection to this computer: time, duration, who, LAN or Internet, wrong passwords and blocks. Stored locally, no passwords or session content.",
+      "h1": "Check who accessed your computer: connection history",
+      "lead": "Unattended access is on for the office PC and you want to know if anyone came in over the weekend? tDesKit’s History lists every connection to this computer – including wrong-password attempts.",
+      "secs": [
+        {
+          "h": "Open the history",
+          "ol": [
+            "Open tDesKit › tRemote, column Allow control of this computer.",
+            "Click History below the Connected to this computer list.",
+            "Each row: time, duration, result, the other computer’s name, address and connection type."
+          ]
+        },
+        {
+          "h": "Results",
+          "ul": [
+            "Controlled / viewed – the session got in.",
+            "Presentation viewer – a tShare viewer using the join code.",
+            "Declined – you clicked Decline or did not answer within 55 seconds.",
+            "Wrong password – someone tried an incorrect password.",
+            "Blocked – that address failed too many times and is blocked for now."
+          ]
+        },
+        {
+          "h": "What the connection type tells you",
+          "ul": [
+            "A local address (192.168…, 10…) – same LAN / VPN.",
+            "Internet + address – through the relay server by ID.",
+            "P2P + address – over the Internet but directly between the two computers."
+          ]
+        },
+        {
+          "h": "Something looks wrong?",
+          "ul": [
+            "Many Wrong password rows from an unknown address: switch to a longer fixed password.",
+            "A session you do not recognise: change the fixed password and turn off Internet connections if you do not need them.",
+            "History stays on this computer (history.csv in the data folder); Clear history removes it."
+          ]
+        }
+      ],
+      "app": "tDesKit: a local connection history – who, how long, which route, wrong passwords – no session content.",
+      "faq": [
+        [
+          "Does the history store passwords or screen content?",
+          "No. Only time, duration, result, computer name and address."
+        ],
+        [
+          "Command line?",
+          "tDesKit-cli --history (add --limit N)."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tatcamanhinh",
+    "topic": "dieu-khien",
+    "icon": "monitor",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "nhieumanhinh",
+      "chatluong",
+      "gpu"
+    ],
+    "vi": {
+      "slug": "xem-tat-ca-man-hinh-may-kia-cung-luc",
+      "name": "Xem tất cả màn hình của máy kia cùng lúc",
+      "title": "Xem tất cả màn hình của máy kia trong một khung | tDesKit",
+      "desc": "Máy kia có 2–3 màn hình? Chọn Tất cả màn hình để thấy cả bàn làm việc trong một khung, kéo cửa sổ qua lại giữa các màn hình. Khi nào nên xem từng màn hình.",
+      "h1": "Xem tất cả màn hình của máy kia cùng lúc",
+      "lead": "Máy của kế toán, lập trình viên, phòng điều hành thường có hai ba màn hình. Xem từng màn hình thì khó kéo cửa sổ từ màn này sang màn kia. tDesKit có thêm lựa chọn Tất cả màn hình.",
+      "secs": [
+        {
+          "h": "Cách chọn",
+          "ol": [
+            "Kết nối như bình thường.",
+            "Ô chọn màn hình trên thanh cửa sổ phiên: mục cuối là Tất cả màn hình (chỉ có khi máy kia có từ 2 màn hình).",
+            "Hình chuyển sang toàn bộ bàn làm việc; chuột và bàn phím vẫn trúng đúng vị trí trên màn hình tương ứng."
+          ]
+        },
+        {
+          "h": "Khi nào nên xem tất cả?",
+          "ul": [
+            "Kéo cửa sổ, tab trình duyệt từ màn hình này sang màn hình kia.",
+            "Tìm cửa sổ bị mở ở màn hình phụ.",
+            "Theo dõi nhiều bảng số liệu cùng lúc."
+          ]
+        },
+        {
+          "h": "Khi nào nên xem từng màn hình?",
+          "ul": [
+            "Đọc chữ nhỏ, sửa mã nguồn – một màn hình hiện to hơn.",
+            "Mạng yếu: khung lớn tốn băng thông hơn; chọn Chất lượng Nhanh.",
+            "Máy điều khiển là laptop màn hình nhỏ."
+          ]
+        },
+        {
+          "h": "Ghi chú kỹ thuật",
+          "p": [
+            "Khi xem tất cả màn hình, máy kia chụp cả vùng bàn làm việc ảo bằng cách thường, khung được thu nhỏ vừa tối đa 2560 điểm ảnh chiều ngang. Các màn hình khác cỡ thì vùng trống hiện màu đen."
+          ]
+        }
+      ],
+      "app": "tDesKit: xem từng màn hình hoặc tất cả màn hình của máy kia, chuột trúng đúng vị trí, đổi ngay trong phiên.",
+      "faq": [
+        [
+          "Không thấy mục Tất cả màn hình?",
+          "Máy kia chỉ có một màn hình hoặc đang dùng tDesKit bản cũ."
+        ],
+        [
+          "Dòng lệnh?",
+          "tDesKit-cli --connect <ID> --screen all."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "view-all-screens-of-the-remote-computer",
+      "name": "View all screens of the remote computer at once",
+      "title": "View all screens of a multi-monitor PC in one frame | tDesKit",
+      "desc": "The other computer has 2–3 monitors? Pick All screens to see the whole desktop in one frame and drag windows between monitors. When to view one screen instead.",
+      "h1": "View all screens of the remote computer at once",
+      "lead": "Accountants, developers and control rooms often use two or three monitors. Viewing one at a time makes it hard to drag windows across. tDesKit adds an All screens option.",
+      "secs": [
+        {
+          "h": "How to choose it",
+          "ol": [
+            "Connect as usual.",
+            "In the screen picker on the session bar, the last item is All screens (only when the other computer has 2+ monitors).",
+            "The whole desktop appears; mouse and keyboard still land on the right spot of the right monitor."
+          ]
+        },
+        {
+          "h": "When to view all screens",
+          "ul": [
+            "Dragging windows or browser tabs between monitors.",
+            "Finding a window that opened on a secondary monitor.",
+            "Watching several dashboards at once."
+          ]
+        },
+        {
+          "h": "When to view one screen",
+          "ul": [
+            "Reading small text or code – one monitor shows larger.",
+            "Weak network: a bigger frame needs more bandwidth; choose Fast quality.",
+            "Controlling from a small laptop screen."
+          ]
+        },
+        {
+          "h": "Technical note",
+          "p": [
+            "With All screens the other computer captures the whole virtual desktop with the normal capture method, scaled to at most 2560 pixels wide. Monitors of different sizes leave black areas."
+          ]
+        }
+      ],
+      "app": "tDesKit: view one monitor or all monitors of the other computer, accurate input, switch during the session.",
+      "faq": [
+        [
+          "No All screens item?",
+          "The other computer has a single monitor or runs an older tDesKit."
+        ],
+        [
+          "Command line?",
+          "tDesKit-cli --connect <ID> --screen all."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "gpu",
+    "topic": "dieu-khien",
+    "icon": "zap",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "chatluong",
+      "tatcamanhinh",
+      "dungluongmang"
+    ],
+    "vi": {
+      "slug": "ma-hoa-hinh-bang-card-do-hoa-nvenc-quick-sync-amf",
+      "name": "Mã hóa hình bằng card đồ hoạ: NVENC, Quick Sync, AMF",
+      "title": "Điều khiển từ xa nhẹ CPU hơn nhờ card đồ hoạ | tDesKit",
+      "desc": "Máy kia có card NVIDIA, Intel hoặc AMD? Bật mã hóa hình bằng card đồ hoạ để nhẹ CPU, mượt hơn ở màn hình 2K / 4K. Tự quay về cách thường khi card không hỗ trợ.",
+      "h1": "Mã hóa hình bằng card đồ hoạ: NVENC, Quick Sync, AMF",
+      "lead": "Khi bạn điều khiển một máy, máy đó phải liên tục nén hình màn hình thành video H.264. Mặc định tDesKit dùng CPU (x264) – chạy trên mọi máy. Máy có card đồ hoạ đời mới có thể giao việc này cho card.",
+      "secs": [
+        {
+          "h": "Bật ở đâu?",
+          "ol": [
+            "Trên máy được điều khiển: tDesKit › tRemote.",
+            "Tích Mã hóa hình bằng card đồ hoạ khi có (NVIDIA / Intel / AMD).",
+            "Phiên kết nối tiếp theo sẽ dùng card nếu được."
+          ]
+        },
+        {
+          "h": "Lợi ích",
+          "ul": [
+            "CPU máy kia rảnh hơn – hợp máy đang build, đang chạy phần mềm nặng.",
+            "Màn hình 2K / 4K, nhiều màn hình (Tất cả màn hình) mượt hơn.",
+            "Laptop đỡ nóng, đỡ hao pin khi bị điều khiển lâu."
+          ]
+        },
+        {
+          "h": "Nếu card không hỗ trợ",
+          "p": [
+            "tDesKit thử thật card một lần. Không có card hỗ trợ, driver cũ hoặc card không ra hình thì tự dùng lại cách thường – bạn không cần làm gì, phiên vẫn có hình. Trình chiếu (tShare) luôn dùng cách thường để người xem vào giữa chừng vẫn thấy hình ngay."
+          ]
+        },
+        {
+          "h": "Có nên bật luôn không?",
+          "ul": [
+            "Mặc định tắt vì card cũ, máy ảo, máy chủ không có card không được lợi gì.",
+            "Card mã hóa với cùng mức chất lượng có thể tốn băng thông hơn x264 một chút – mạng yếu thì thử cả hai.",
+            "Dòng lệnh: tDesKit-cli --host --hwenc."
+          ]
+        }
+      ],
+      "app": "tDesKit: tuỳ chọn mã hóa H.264 bằng NVENC / Quick Sync / AMF, tự quay về x264, không cần cài thêm gì.",
+      "faq": [
+        [
+          "Máy điều khiển có cần card đồ hoạ không?",
+          "Không. Tuỳ chọn này chỉ ở máy được điều khiển (máy nén hình)."
+        ],
+        [
+          "Máy Linux?",
+          "Linux dùng được NVENC khi có card NVIDIA và driver; không có thì dùng x264."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "gpu-video-encoding-nvenc-quick-sync-amf",
+      "name": "GPU video encoding: NVENC, Quick Sync, AMF",
+      "title": "Lighter remote desktop with GPU encoding | tDesKit",
+      "desc": "The controlled PC has an NVIDIA, Intel or AMD GPU? Turn on graphics-card encoding: less CPU, smoother 2K / 4K. Falls back to normal encoding when unsupported.",
+      "h1": "GPU video encoding: NVENC, Quick Sync, AMF",
+      "lead": "While you control a computer, it keeps compressing its screen into H.264 video. By default tDesKit uses the CPU (x264), which works everywhere. Computers with a recent graphics card can hand that job to the GPU.",
+      "secs": [
+        {
+          "h": "Where to turn it on",
+          "ol": [
+            "On the controlled computer: tDesKit › tRemote.",
+            "Tick Encode video on the graphics card when available (NVIDIA / Intel / AMD).",
+            "The next session uses the card when it can."
+          ]
+        },
+        {
+          "h": "Benefits",
+          "ul": [
+            "More free CPU on the other computer – good for build machines and heavy apps.",
+            "Smoother 2K / 4K and multi-monitor (All screens) sessions.",
+            "Laptops stay cooler and use less battery during long sessions."
+          ]
+        },
+        {
+          "h": "If the card is not supported",
+          "p": [
+            "tDesKit really tries the card once. With no supported card, an old driver or no picture, it falls back to the normal encoder automatically – nothing to do, the session still has video. Presenting (tShare) always uses the normal encoder so late viewers see the picture immediately."
+          ]
+        },
+        {
+          "h": "Should it always be on?",
+          "ul": [
+            "It is off by default: old cards, virtual machines and GPU-less servers gain nothing.",
+            "At the same quality a GPU encoder may use slightly more bandwidth than x264 – on weak networks try both.",
+            "Command line: tDesKit-cli --host --hwenc."
+          ]
+        }
+      ],
+      "app": "tDesKit: optional H.264 encoding on NVENC / Quick Sync / AMF with automatic x264 fallback – nothing extra to install.",
+      "faq": [
+        [
+          "Does the controlling computer need a GPU?",
+          "No. The option only matters on the controlled computer (the one compressing video)."
+        ],
+        [
+          "Linux?",
+          "Linux can use NVENC with an NVIDIA card and driver; otherwise x264."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "duongnoi",
+    "topic": "dieu-khien",
+    "icon": "network",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "internet",
+      "lan",
+      "tuonglua"
+    ],
+    "vi": {
+      "slug": "lan-p2p-hay-may-chu-chuyen-tiep-ket-noi-di-duong-nao",
+      "name": "LAN, P2P hay máy chủ chuyển tiếp: kết nối đi đường nào?",
+      "title": "Điều khiển từ xa đi đường nào: LAN, P2P, chuyển tiếp? | tDesKit",
+      "desc": "tDesKit ưu tiên nối thẳng trong LAN, qua Internet thì thử P2P đục NAT trước, không được mới đi máy chủ chuyển tiếp. Đường nào nhanh nhất, đường nào an toàn.",
+      "h1": "LAN, P2P hay máy chủ chuyển tiếp: kết nối đi đường nào?",
+      "lead": "Thanh trên cửa sổ phiên ghi trực tiếp (LAN), trực tiếp qua Internet (P2P) hoặc qua máy chủ chuyển tiếp. Ba đường này khác nhau thế nào và vì sao tDesKit chọn đường đó?",
+      "secs": [
+        {
+          "h": "1. Trực tiếp trong LAN – nhanh nhất",
+          "p": [
+            "Hai máy cùng mạng nội bộ hoặc cùng VPN: dữ liệu đi thẳng qua cổng 47590, độ trễ vài mili-giây. Gõ ID hay alias, tDesKit luôn tìm trong LAN trước."
+          ]
+        },
+        {
+          "h": "2. P2P qua Internet – nối thẳng xuyên NAT",
+          "p": [
+            "Không chung mạng, máy kia bật Cho phép kết nối qua Internet bằng ID: hai máy hẹn gặp qua máy chủ rồi thử \"đục\" NAT để nối thẳng bằng UDP. Phần lớn mạng gia đình, văn phòng làm được – hình đi thẳng, không qua máy chủ."
+          ]
+        },
+        {
+          "h": "3. Máy chủ chuyển tiếp – luôn nối được",
+          "p": [
+            "Mạng chặn UDP, NAT khó (một số mạng 4G, mạng công ty): dữ liệu đi qua máy chủ chuyển tiếp của tinsoftware. Chậm hơn P2P một chút nhưng hầu như luôn nối được."
+          ]
+        },
+        {
+          "h": "Đường nào cũng mã hóa đầu cuối",
+          "ul": [
+            "Hình, thao tác, tệp, chat mã hóa giữa hai máy – máy chủ chuyển tiếp chỉ thấy dữ liệu đã mã hóa.",
+            "Gõ ID: tDesKit kiểm khoá máy kia khớp ID, máy chủ không giả được máy.",
+            "Kết nối qua Internet mặc định tắt – chủ máy tự bật."
+          ]
+        }
+      ],
+      "app": "tDesKit: LAN trực tiếp, P2P đục NAT, máy chủ chuyển tiếp – tự chọn đường nhanh nhất, luôn mã hóa đầu cuối.",
+      "faq": [
+        [
+          "Muốn buộc không đi qua máy chủ?",
+          "Dòng lệnh có --no-relay; hoặc dùng VPN để hai máy chung mạng nội bộ."
+        ],
+        [
+          "Đi qua máy chủ có tốn phí không?",
+          "Không – tDesKit không yêu cầu tài khoản hay trả phí để kết nối qua Internet."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "lan-p2p-or-relay-which-route-does-the-connection-take",
+      "name": "LAN, P2P or relay: which route does the connection take?",
+      "title": "Remote desktop routes: LAN, P2P or relay? | tDesKit",
+      "desc": "tDesKit prefers a direct LAN link; over the Internet it tries P2P NAT traversal first and uses the relay server only when needed. Which is fastest, which is safe.",
+      "h1": "LAN, P2P or relay: which route does the connection take?",
+      "lead": "The session bar says direct (LAN), direct over the Internet (P2P) or via relay server. How do these routes differ and why does tDesKit pick one?",
+      "secs": [
+        {
+          "h": "1. Direct on the LAN – fastest",
+          "p": [
+            "Both computers on the same local network or VPN: data goes straight to port 47590 with a few milliseconds of latency. When you type an ID or alias, tDesKit always looks on the LAN first."
+          ]
+        },
+        {
+          "h": "2. P2P over the Internet – direct through NAT",
+          "p": [
+            "Different networks, and the other computer allows Internet connections by ID: both meet via the server and try to punch through NAT for a direct UDP link. Most home and office networks manage it – video goes directly, not through the server."
+          ]
+        },
+        {
+          "h": "3. Relay server – always connects",
+          "p": [
+            "Networks that block UDP or use strict NAT (some 4G and corporate networks): data passes through tinsoftware’s relay server. Slightly slower than P2P, but it nearly always works."
+          ]
+        },
+        {
+          "h": "Every route is end-to-end encrypted",
+          "ul": [
+            "Picture, input, files and chat are encrypted between the two computers – the relay only sees encrypted data.",
+            "Typing the ID: tDesKit checks the other key matches the ID, so the server cannot impersonate a computer.",
+            "Internet connections are off by default – the owner turns them on."
+          ]
+        }
+      ],
+      "app": "tDesKit: direct LAN, P2P NAT traversal, relay fallback – picks the fastest route, always end-to-end encrypted.",
+      "faq": [
+        [
+          "Can I forbid the relay?",
+          "The command line has --no-relay; or use a VPN so both computers share a local network."
+        ],
+        [
+          "Does the relay cost money?",
+          "No – tDesKit needs no account or payment to connect over the Internet."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hotrovanphong",
+    "topic": "dieu-khien",
+    "icon": "wrench",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "chat",
+      "lichsu",
+      "quanlytep"
+    ],
+    "vi": {
+      "slug": "quy-trinh-ho-tro-it-tu-xa-cho-van-phong-nho",
+      "name": "Quy trình hỗ trợ IT từ xa cho văn phòng nhỏ",
+      "title": "Quy trình hỗ trợ IT từ xa cho văn phòng nhỏ | tDesKit",
+      "desc": "Văn phòng 5–50 máy không có IT ngồi tại chỗ: quy trình 5 bước hỗ trợ từ xa bằng tDesKit – lời mời, xác minh, chat, gửi tệp cài đặt, kiểm lịch sử sau khi xong.",
+      "h1": "Quy trình hỗ trợ IT từ xa cho văn phòng nhỏ",
+      "lead": "Văn phòng nhỏ thường có một người \"rành máy\" kiêm IT. Một quy trình gọn giúp hỗ trợ nhanh, đúng máy và để lại dấu vết rõ ràng.",
+      "secs": [
+        {
+          "h": "5 bước cho mỗi yêu cầu",
+          "ol": [
+            "Người cần hỗ trợ mở tDesKit › tRemote › Sao chép lời mời, gửi qua Zalo / email.",
+            "Người hỗ trợ bấm Dán lời mời › Kết nối – gõ ID nên không phải hỏi mã xác minh.",
+            "Người dùng bấm Chấp nhận (chọn có cho điều khiển, clipboard không).",
+            "Dùng Chat để hỏi thông tin, nút Tệp để gửi bộ cài, lấy tệp log về.",
+            "Xong thì bấm Ngắt; người dùng xem lại tRemote › Lịch sử nếu muốn."
+          ]
+        },
+        {
+          "h": "Máy cần hỗ trợ thường xuyên",
+          "ul": [
+            "Đặt alias dễ nhớ theo phòng ban: ke-toan-01, le-tan…",
+            "Máy chủ, máy in mã vạch, máy luôn bật: đặt mật khẩu cố định + truy cập không người trực.",
+            "Máy cần vào cả khi khoá màn hình: chế độ dịch vụ Windows."
+          ]
+        },
+        {
+          "h": "Giữ an toàn cho đồng nghiệp",
+          "ul": [
+            "Nhắc mọi người: chỉ gửi lời mời cho người mình biết, không đọc mật khẩu cho người lạ gọi đến.",
+            "Dải báo luôn hiện khi máy đang bị điều khiển, người dùng bấm Ngắt được bất cứ lúc nào.",
+            "Xoá tệp chỉ làm được trên máy của chính mình – người hỗ trợ không xoá được tệp máy đồng nghiệp."
+          ]
+        },
+        {
+          "h": "Khi ở xa văn phòng",
+          "p": [
+            "Bật Cho phép kết nối qua Internet bằng ID trên máy cần hỗ trợ, hoặc dùng VPN công ty. Không cần mở cổng router."
+          ]
+        }
+      ],
+      "app": "tDesKit: lời mời một chạm, chat, gửi / lấy tệp, lịch sử kết nối – đủ cho IT văn phòng nhỏ, không cần tài khoản.",
+      "faq": [
+        [
+          "Hỗ trợ nhiều máy cùng lúc được không?",
+          "Được – mỗi máy một cửa sổ phiên, mỗi phiên một cửa sổ chat."
+        ],
+        [
+          "Có ghi lại phiên làm việc thành video?",
+          "Chưa có trong tRemote; có thể dùng tRecord trên máy hỗ trợ để quay lại thao tác."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-it-support-workflow-for-small-offices",
+      "name": "Remote IT support workflow for small offices",
+      "title": "Remote IT support workflow for small offices | tDesKit",
+      "desc": "A small office without on-site IT: a 5-step remote support routine with tDesKit – invitation, verification, chat, sending installers and checking the history.",
+      "h1": "Remote IT support workflow for small offices",
+      "lead": "Small offices usually have one \"computer person\" doubling as IT. A short routine makes support quick, reaches the right computer and leaves a clear trail.",
+      "secs": [
+        {
+          "h": "5 steps per request",
+          "ol": [
+            "The user opens tDesKit › tRemote › Copy invitation and sends it by chat or email.",
+            "The helper clicks Paste invitation › Connect – connecting by ID needs no verification prompt.",
+            "The user clicks Accept (choosing control and clipboard).",
+            "Use Chat to ask questions and Files to send installers or fetch log files.",
+            "Click Disconnect when done; the user can review tRemote › History."
+          ]
+        },
+        {
+          "h": "Computers you support often",
+          "ul": [
+            "Give them aliases by department: accounting-01, reception…",
+            "Servers, label printers, always-on PCs: fixed password + unattended access.",
+            "PCs you need even when locked: Windows service mode."
+          ]
+        },
+        {
+          "h": "Keep colleagues safe",
+          "ul": [
+            "Remind everyone: send invitations only to people they know; never read a password to an unexpected caller.",
+            "A bar is always shown while a computer is being controlled; the user can click Disconnect anytime.",
+            "Deleting files works only on your own computer – a helper cannot delete files on a colleague’s PC."
+          ]
+        },
+        {
+          "h": "Away from the office",
+          "p": [
+            "Turn on Allow connections over the Internet by ID on the computer, or use the company VPN. No router ports to open."
+          ]
+        }
+      ],
+      "app": "tDesKit: one-click invitations, chat, file transfer and connection history – enough for small-office IT, no account.",
+      "faq": [
+        [
+          "Support several PCs at once?",
+          "Yes – one session window per computer, one chat window per session."
+        ],
+        [
+          "Can sessions be recorded to video?",
+          "Not in tRemote yet; tRecord on the helper’s computer can record the steps."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "guithumuc",
+    "topic": "chia-se",
+    "icon": "folder-open",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "quanlytep",
+      "tep",
+      "duongnoi"
+    ],
+    "vi": {
+      "slug": "gui-thu-muc-lon-giua-hai-may-tinh-nhanh-an-toan",
+      "name": "Gửi thư mục lớn giữa hai máy tính nhanh và an toàn",
+      "title": "Gửi thư mục lớn giữa hai máy tính, không cần USB | tDesKit",
+      "desc": "Chuyển cả thư mục nhiều cấp giữa hai máy qua LAN hoặc Internet bằng cửa sổ Tệp hai cột: chọn đích, xem tiến độ, không ghi đè. Mẹo để chạy nhanh nhất.",
+      "h1": "Gửi thư mục lớn giữa hai máy tính nhanh và an toàn",
+      "lead": "Chép dự án, ảnh sự kiện, dữ liệu kế toán sang máy khác mà không có USB, không muốn mở thư mục chia sẻ cho cả mạng? Cửa sổ Tệp của tDesKit gửi cả thư mục qua kênh mã hóa.",
+      "secs": [
+        {
+          "h": "Gửi cả thư mục",
+          "ol": [
+            "Kết nối tới máy kia (cần quyền điều khiển), bấm Tệp.",
+            "Cột phải: mở thư mục đích trên máy kia.",
+            "Cột trái: chọn thư mục cần gửi, bấm Gửi sang máy kia → – mọi cấp con đi kèm.",
+            "Hoặc kéo thả thư mục từ Explorer vào cửa sổ Tệp."
+          ]
+        },
+        {
+          "h": "Mẹo để nhanh",
+          "ul": [
+            "Cùng LAN có dây là nhanh nhất; Wi-Fi 5 GHz tốt hơn 2,4 GHz.",
+            "Qua Internet: P2P nhanh hơn máy chủ chuyển tiếp – xem dòng trạng thái.",
+            "Hàng nghìn tệp nhỏ: nén thành một tệp .zip trước sẽ nhanh hơn."
+          ]
+        },
+        {
+          "h": "An toàn dữ liệu",
+          "ul": [
+            "Tệp đi trong kênh mã hóa đầu cuối, ghi tạm .part rồi mới đổi tên khi nhận đủ.",
+            "Trùng tên thì thêm (2), (3)… – không ghi đè tệp có sẵn.",
+            "Máy nhận kiểm chỗ trống trước khi nhận."
+          ]
+        },
+        {
+          "h": "Giới hạn hiện tại",
+          "p": [
+            "Đứt kết nối giữa chừng thì tệp đang gửi dở phải gửi lại (chưa có gửi tiếp từ chỗ dừng). Máy chạy chế độ dịch vụ Windows chỉ nhận tệp trong C:\\Users\\Public."
+          ]
+        }
+      ],
+      "app": "tDesKit: gửi / lấy cả thư mục nhiều cấp giữa hai máy, mã hóa đầu cuối, không ghi đè, qua LAN hoặc Internet.",
+      "faq": [
+        [
+          "Có giới hạn dung lượng không?",
+          "Không đặt giới hạn – chỉ phụ thuộc chỗ trống máy nhận và tốc độ mạng."
+        ],
+        [
+          "Dòng lệnh?",
+          "tDesKit-cli --connect <ID> --send <thư mục> --to <thư mục máy kia>."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "send-large-folders-between-two-computers",
+      "name": "Send large folders between two computers quickly and safely",
+      "title": "Send large folders between two computers | tDesKit",
+      "desc": "Move whole nested folders between two PCs over LAN or the Internet with the two-pane Files window: pick the target, see progress, never overwrite. Tips for speed.",
+      "h1": "Send large folders between two computers quickly and safely",
+      "lead": "Copying a project, event photos or accounting data to another PC without a USB stick or a share open to the whole network? tDesKit’s Files window sends whole folders through the encrypted channel.",
+      "secs": [
+        {
+          "h": "Send a whole folder",
+          "ol": [
+            "Connect to the other computer (with control permission) and click Files.",
+            "Right column: open the target folder on the other computer.",
+            "Left column: select the folder and click Send to other computer → – all subfolders come along.",
+            "Or drag the folder from Explorer onto the Files window."
+          ]
+        },
+        {
+          "h": "Tips for speed",
+          "ul": [
+            "Wired LAN is fastest; 5 GHz Wi-Fi beats 2.4 GHz.",
+            "Over the Internet, P2P is faster than the relay – check the status line.",
+            "Thousands of small files: zip them first."
+          ]
+        },
+        {
+          "h": "Data safety",
+          "ul": [
+            "Files travel end-to-end encrypted and are written as .part, renamed only when complete.",
+            "Name clashes get (2), (3)… – existing files are never overwritten.",
+            "The receiver checks free space first."
+          ]
+        },
+        {
+          "h": "Current limits",
+          "p": [
+            "If the connection drops, the file in progress must be sent again (no resume yet). A computer in Windows service mode only accepts files under C:\\Users\\Public."
+          ]
+        }
+      ],
+      "app": "tDesKit: send / fetch nested folders between two computers, end-to-end encrypted, no overwrites, over LAN or Internet.",
+      "faq": [
+        [
+          "Is there a size limit?",
+          "No set limit – only the receiver’s free space and network speed."
+        ],
+        [
+          "Command line?",
+          "tDesKit-cli --connect <ID> --send <folder> --to <remote folder>."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "khongxoatuxa",
+    "topic": "an-toan",
+    "icon": "trash-2",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "quanlytep",
+      "luadao",
+      "lichsu"
+    ],
+    "vi": {
+      "slug": "vi-sao-khong-cho-xoa-tep-tu-xa",
+      "name": "Vì sao tDesKit không cho xoá tệp từ xa?",
+      "title": "Vì sao không nên cho xoá tệp từ xa? | tDesKit",
+      "desc": "tDesKit chỉ cho xoá tệp trên chính máy của bạn, luôn vào Thùng rác và hỏi xác nhận kỹ; máy kia từ chối mọi lệnh xoá từ xa. Lý do và cách dọn tệp an toàn.",
+      "h1": "Vì sao tDesKit không cho xoá tệp từ xa?",
+      "lead": "Cửa sổ Tệp của tDesKit tạo thư mục, đổi tên được ở cả hai máy, nhưng nút xoá chỉ có ở cột Máy này. Đây là lựa chọn có chủ ý để bảo vệ dữ liệu.",
+      "secs": [
+        {
+          "h": "Rủi ro của xoá từ xa",
+          "ul": [
+            "Lừa đảo \"hỗ trợ kỹ thuật\" thường đe doạ hoặc xoá dữ liệu để ép nạn nhân.",
+            "Bấm nhầm cột, nhầm máy khi đang mở nhiều phiên.",
+            "Người ngồi máy kia không kịp thấy và ngăn lại."
+          ]
+        },
+        {
+          "h": "tDesKit làm gì?",
+          "ul": [
+            "Chỉ xoá được trên máy của chính bạn – cột Máy này.",
+            "Hộp xác nhận liệt kê từng mục, số tệp trong thư mục, tổng dung lượng; phải tích ô đã kiểm tra mới bấm được.",
+            "Luôn chuyển vào Thùng rác – khôi phục được; không vào được Thùng rác (ổ mạng, USB) thì không xoá.",
+            "Máy được điều khiển tự từ chối lệnh xoá gửi từ xa – kể cả từ dòng lệnh hay bản cũ."
+          ]
+        },
+        {
+          "h": "Cần dọn tệp trên máy kia?",
+          "ol": [
+            "Nhắn người ngồi máy kia qua Chat để họ tự xoá.",
+            "Hoặc thao tác trực tiếp trên màn hình máy kia (Explorer của máy đó) – người dùng thấy rõ từng bước.",
+            "Lấy tệp về máy mình trước nếu cần lưu."
+          ]
+        },
+        {
+          "h": "Bài học chung",
+          "p": [
+            "Quyền càng ít thì thiệt hại khi bị lợi dụng càng nhỏ. Hãy cho phép điều khiển chỉ khi cần và ngắt ngay khi xong."
+          ]
+        }
+      ],
+      "app": "tDesKit: xoá chỉ trên máy của bạn, luôn vào Thùng rác, xác nhận kỹ – máy kia từ chối xoá từ xa.",
+      "faq": [
+        [
+          "Lỡ xoá nhầm trên máy mình?",
+          "Mở Thùng rác và khôi phục – tDesKit không xoá vĩnh viễn."
+        ],
+        [
+          "Sau này có thêm xoá từ xa không?",
+          "Không – đây là quy tắc an toàn cố định của tDesKit."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "why-remote-file-deletion-is-not-allowed",
+      "name": "Why tDesKit does not allow remote file deletion",
+      "title": "Why remote tools should not delete files | tDesKit",
+      "desc": "tDesKit deletes only on your own computer, always to the Recycle Bin with a careful confirmation; the other computer refuses any remote delete. Why, and safe cleanup.",
+      "h1": "Why tDesKit does not allow remote file deletion",
+      "lead": "The Files window can create folders and rename on both computers, but the delete button exists only in the This computer column. That is a deliberate choice to protect data.",
+      "secs": [
+        {
+          "h": "Risks of remote deletion",
+          "ul": [
+            "\"Tech support\" scams often threaten or delete data to pressure victims.",
+            "Clicking the wrong column or computer with several sessions open.",
+            "The person at the other computer has no time to notice and stop it."
+          ]
+        },
+        {
+          "h": "What tDesKit does",
+          "ul": [
+            "You can delete only on your own computer – the This computer column.",
+            "The confirmation lists each item, files inside folders and total size; you must tick that you checked before the button works.",
+            "Always to the Recycle Bin – recoverable; if the Bin is unavailable (network drive, USB) nothing is deleted.",
+            "The controlled computer refuses delete commands sent remotely – even from the command line or older versions."
+          ]
+        },
+        {
+          "h": "Need to clean up the other computer?",
+          "ol": [
+            "Ask the person there via Chat to delete it themselves.",
+            "Or work on the other computer’s own screen (its Explorer) – the user sees every step.",
+            "Fetch the files to your computer first if you need to keep them."
+          ]
+        },
+        {
+          "h": "The general lesson",
+          "p": [
+            "Fewer permissions mean less damage if they are abused. Allow control only when needed and disconnect when done."
+          ]
+        }
+      ],
+      "app": "tDesKit: deletion only on your own computer, always to the Recycle Bin, careful confirmation – the other side refuses remote deletes.",
+      "faq": [
+        [
+          "Deleted something by mistake on my computer?",
+          "Open the Recycle Bin and restore it – tDesKit never deletes permanently."
+        ],
+        [
+          "Will remote delete be added later?",
+          "No – it is a fixed safety rule of tDesKit."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "dungluongmang",
+    "topic": "dieu-khien",
+    "icon": "gauge",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "chatluong",
+      "gpu",
+      "duongnoi"
+    ],
+    "vi": {
+      "slug": "dieu-khien-tu-xa-ton-bao-nhieu-dung-luong-4g",
+      "name": "Điều khiển từ xa tốn bao nhiêu dung lượng 4G?",
+      "title": "Điều khiển từ xa tốn bao nhiêu dung lượng 4G / 5G? | tDesKit",
+      "desc": "Ước tính dung lượng khi điều khiển máy tính từ xa qua 4G: màn hình đứng yên tốn rất ít, video nhiều chuyển động tốn nhiều. Chọn chất lượng, độ phân giải để tiết kiệm.",
+      "h1": "Điều khiển từ xa tốn bao nhiêu dung lượng 4G?",
+      "lead": "Phát Wi-Fi từ điện thoại để hỗ trợ máy ở xa, liệu có hết gói dữ liệu? Câu trả lời phụ thuộc màn hình máy kia đứng yên hay chuyển động nhiều.",
+      "secs": [
+        {
+          "h": "Màn hình đứng yên tốn rất ít",
+          "p": [
+            "tDesKit nén hình thành video H.264: khi màn hình gần như không đổi (gõ văn bản, đọc email), mỗi khung chỉ gửi phần thay đổi nên lưu lượng rất thấp. Lưu lượng tăng mạnh khi cuộn trang liên tục, xem video, kéo cửa sổ."
+          ]
+        },
+        {
+          "h": "Trần lưu lượng theo chất lượng",
+          "ul": [
+            "Nhanh: tối đa khoảng 3 Mbps ở 1080p 30 khung / giây.",
+            "Cân bằng: tối đa khoảng 8 Mbps.",
+            "Nét chữ: tối đa khoảng 20 Mbps – chỉ nên dùng trong LAN.",
+            "Đây là trần khi màn hình thay đổi liên tục; dùng công cụ Tính băng thông trên trang này để ước theo độ phân giải và FPS."
+          ]
+        },
+        {
+          "h": "Mẹo tiết kiệm dữ liệu",
+          "ul": [
+            "Chọn Chất lượng Nhanh trong cửa sổ phiên.",
+            "Xem một màn hình thay vì Tất cả màn hình.",
+            "Không mở video trên máy kia khi không cần; đóng hiệu ứng động.",
+            "Ngắt phiên khi xong – phiên mở không làm gì vẫn tốn một ít."
+          ]
+        },
+        {
+          "h": "Dòng trạng thái cho biết gì",
+          "p": [
+            "Thanh trên cửa sổ phiên hiện tốc độ thực tế (Mbps) và số khung / giây – nhân với số giây để ước dung lượng đã dùng."
+          ]
+        }
+      ],
+      "app": "tDesKit: H.264 có trần bitrate theo chất lượng, hiện Mbps thực tế – dễ kiểm soát dung lượng 4G.",
+      "faq": [
+        [
+          "1 giờ hỗ trợ văn phòng tốn bao nhiêu?",
+          "Thao tác văn phòng thông thường thường chỉ vài trăm MB mỗi giờ ở chất lượng Nhanh; xem video liên tục có thể vượt 1 GB."
+        ],
+        [
+          "Truyền tệp có tính vào không?",
+          "Có – tệp gửi đi tính đúng dung lượng tệp."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "how-much-mobile-data-does-remote-desktop-use",
+      "name": "How much mobile data does remote desktop use?",
+      "title": "How much 4G / 5G data does remote desktop use? | tDesKit",
+      "desc": "Estimate data use when controlling a computer over 4G: a still screen uses very little, lots of motion uses much more. Choose quality and resolution to save data.",
+      "h1": "How much mobile data does remote desktop use?",
+      "lead": "Tethering from your phone to help a remote PC – will it eat your data plan? It depends on whether the other screen stays still or keeps moving.",
+      "secs": [
+        {
+          "h": "A still screen uses very little",
+          "p": [
+            "tDesKit compresses the screen as H.264 video: when the screen barely changes (typing, reading email) each frame only carries the changes, so traffic is very low. It rises sharply with constant scrolling, video playback and dragging windows."
+          ]
+        },
+        {
+          "h": "Bitrate caps by quality",
+          "ul": [
+            "Fast: at most about 3 Mbps at 1080p 30 fps.",
+            "Balanced: at most about 8 Mbps.",
+            "Sharp text: at most about 20 Mbps – LAN only.",
+            "These are caps for a constantly changing screen; use the Bandwidth calculator on this site for your resolution and FPS."
+          ]
+        },
+        {
+          "h": "Data-saving tips",
+          "ul": [
+            "Choose Fast quality in the session window.",
+            "View one monitor instead of All screens.",
+            "Avoid playing video on the other computer; turn off animations.",
+            "Disconnect when done – an idle open session still uses a little."
+          ]
+        },
+        {
+          "h": "What the status line tells you",
+          "p": [
+            "The session bar shows actual speed (Mbps) and frames per second – multiply by seconds to estimate data used."
+          ]
+        }
+      ],
+      "app": "tDesKit: H.264 with quality-based bitrate caps and a live Mbps readout – easy to keep 4G data in check.",
+      "faq": [
+        [
+          "One hour of office support?",
+          "Typical office work is usually a few hundred MB per hour on Fast; continuous video can exceed 1 GB."
+        ],
+        [
+          "Do file transfers count?",
+          "Yes – files use exactly their size."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "clipboard",
+    "topic": "an-toan",
+    "icon": "clipboard-copy",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "matkhau",
+      "luadao",
+      "tiengviet"
+    ],
+    "vi": {
+      "slug": "dong-bo-clipboard-khi-dieu-khien-tu-xa-an-toan",
+      "name": "Đồng bộ clipboard khi điều khiển từ xa có an toàn không?",
+      "title": "Đồng bộ clipboard khi điều khiển từ xa có an toàn? | tDesKit",
+      "desc": "Sao chép ở máy này dán ở máy kia rất tiện nhưng clipboard hay chứa mật khẩu, số tài khoản. tDesKit chỉ đồng bộ khi được phép, không gửi nội dung có từ trước phiên.",
+      "h1": "Đồng bộ clipboard khi điều khiển từ xa có an toàn không?",
+      "lead": "Clipboard là nơi bạn vừa chép mật khẩu, số tài khoản, mã OTP. Đồng bộ clipboard giữa hai máy tiện nhưng cần kiểm soát. Đây là cách tDesKit xử lý.",
+      "secs": [
+        {
+          "h": "Mặc định tắt, chủ máy quyết định",
+          "ul": [
+            "Ô Mặc định cho đồng bộ clipboard (chữ) ở máy được điều khiển – mặc định không tích.",
+            "Hộp Chấp nhận cho chọn có cho clipboard với từng phiên.",
+            "Quyền kiểm ở máy được điều khiển với từng tin – thu hồi được giữa phiên."
+          ]
+        },
+        {
+          "h": "Không gửi nội dung cũ",
+          "p": [
+            "Khi phiên bắt đầu, tDesKit không gửi thứ đang nằm sẵn trong clipboard – chỉ gửi nội dung bạn chép sau đó. Mật khẩu bạn chép trước khi cho người khác vào sẽ không lọt sang."
+          ]
+        },
+        {
+          "h": "Giới hạn để an toàn",
+          "ul": [
+            "Chỉ đồng bộ chữ (văn bản), tối đa 1 MB.",
+            "Máy điều khiển chỉ nhận clipboard khi phiên thật sự được phép – máy kia không tự ghi đè clipboard của bạn được.",
+            "Nội dung clipboard không ghi vào nhật ký."
+          ]
+        },
+        {
+          "h": "Thói quen tốt",
+          "ul": [
+            "Trước khi cho người lạ điều khiển: chép một chữ bất kỳ để \"xoá\" clipboard.",
+            "Không bật clipboard nếu không cần.",
+            "Cần gửi đoạn chữ dài: dùng Chat – thấy rõ mình gửi gì."
+          ]
+        }
+      ],
+      "app": "tDesKit: đồng bộ clipboard chữ chỉ khi chủ máy cho phép, không gửi nội dung có từ trước phiên, giới hạn 1 MB.",
+      "faq": [
+        [
+          "Chép ảnh, tệp qua clipboard được không?",
+          "Chưa – chỉ chữ. Tệp thì dùng cửa sổ Tệp."
+        ],
+        [
+          "Gửi clipboard một lần?",
+          "Nút Gửi clipboard trong cửa sổ phiên gửi chữ đang chép sang máy kia khi phiên có quyền clipboard."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "is-clipboard-sync-safe-in-remote-desktop",
+      "name": "Is clipboard sync safe in remote desktop?",
+      "title": "Is clipboard sync safe in remote desktop? | tDesKit",
+      "desc": "Copy here, paste there is handy, but the clipboard often holds passwords and account numbers. tDesKit syncs only when allowed and never sends what was copied before.",
+      "h1": "Is clipboard sync safe in remote desktop?",
+      "lead": "The clipboard is where you just copied a password, an account number, a one-time code. Syncing it between two computers is handy but needs control. Here is how tDesKit handles it.",
+      "secs": [
+        {
+          "h": "Off by default, the owner decides",
+          "ul": [
+            "Default clipboard sync (text) on the controlled computer – unticked by default.",
+            "The Accept dialog lets you allow the clipboard per session.",
+            "Permission is checked on the controlled computer for every message – revocable mid-session."
+          ]
+        },
+        {
+          "h": "Nothing from before the session",
+          "p": [
+            "When a session starts, tDesKit does not send what is already in the clipboard – only what you copy afterwards. A password copied before you let someone in does not leak."
+          ]
+        },
+        {
+          "h": "Limits for safety",
+          "ul": [
+            "Text only, up to 1 MB.",
+            "The controlling computer accepts clipboard data only when the session actually allows it – the other side cannot overwrite your clipboard on its own.",
+            "Clipboard content is never written to the log."
+          ]
+        },
+        {
+          "h": "Good habits",
+          "ul": [
+            "Before letting a stranger control your PC, copy any random word to \"clear\" the clipboard.",
+            "Leave the clipboard off if you do not need it.",
+            "For long text, use Chat – you see exactly what you send."
+          ]
+        }
+      ],
+      "app": "tDesKit: text clipboard sync only when the owner allows it, nothing from before the session, 1 MB limit.",
+      "faq": [
+        [
+          "Images or files via clipboard?",
+          "Not yet – text only. Use the Files window for files."
+        ],
+        [
+          "Send the clipboard once?",
+          "Send clipboard in the session window sends the copied text when the session has clipboard permission."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "quaybaoloi",
+    "topic": "quay",
+    "icon": "circle-dot",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quayvung",
+      "quaymicro",
+      "hotrovanphong"
+    ],
+    "vi": {
+      "slug": "quay-video-bao-loi-phan-mem-gui-it",
+      "name": "Quay video báo lỗi phần mềm gửi đội IT",
+      "title": "Quay video báo lỗi phần mềm gửi đội IT | tDesKit",
+      "desc": "Một video 30 giây cho thấy lỗi tốt hơn 10 tin nhắn mô tả. Quay đúng cửa sổ lỗi bằng tRecord, bật micro để giải thích, chọn khung nhẹ để gửi qua Zalo / email.",
+      "h1": "Quay video báo lỗi phần mềm gửi đội IT",
+      "lead": "\"Bấm vào là treo\", \"lúc được lúc không\" – mô tả lỗi bằng chữ rất khó. Một video ngắn quay đúng các bước giúp IT hoặc nhà cung cấp phần mềm hiểu ngay.",
+      "secs": [
+        {
+          "h": "Quay đúng vùng",
+          "ol": [
+            "Mở tDesKit › tRecord › Chọn vùng, kéo khung quanh cửa sổ phần mềm bị lỗi.",
+            "Tích Con trỏ chuột để người xem thấy bạn bấm vào đâu.",
+            "Tích Micro nếu muốn vừa làm vừa nói."
+          ]
+        },
+        {
+          "h": "Quay các bước",
+          "ol": [
+            "Bấm F9 để bắt đầu.",
+            "Làm lại từ đầu các bước dẫn tới lỗi, chậm rãi.",
+            "Để thông báo lỗi hiện vài giây rồi bấm F9 để dừng."
+          ]
+        },
+        {
+          "h": "Gửi đi gọn nhẹ",
+          "ul": [
+            "Chất lượng Nhẹ, 15 khung / giây là đủ cho phần mềm văn phòng.",
+            "Chọn MP4 – mở được trên điện thoại, trình duyệt.",
+            "Kèm phiên bản phần mềm, thời điểm lỗi trong tin nhắn."
+          ]
+        },
+        {
+          "h": "Lưu ý riêng tư",
+          "p": [
+            "Quay vùng thay vì cả màn hình để không lộ email, tin nhắn, mật khẩu khác. Xem lại video trước khi gửi."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: quay đúng vùng cửa sổ lỗi, có con trỏ và micro, MP4 nhẹ để gửi đi.",
+      "faq": [
+        [
+          "Không cài được phần mềm trên máy công ty?",
+          "Dùng công cụ Quay màn hình online trên trang này – chạy trong trình duyệt, không gửi video đi đâu."
+        ],
+        [
+          "IT muốn xem trực tiếp?",
+          "Gửi lời mời tDesKit để IT điều khiển và xem lỗi tận nơi."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "record-a-bug-report-video-for-it",
+      "name": "Record a bug report video for IT",
+      "title": "Record a bug report video for IT | tDesKit",
+      "desc": "A 30-second video shows a bug better than ten messages. Record just the faulty window with tRecord, narrate with the mic and choose a light setting for chat or email.",
+      "h1": "Record a bug report video for IT",
+      "lead": "\"It freezes when I click\", \"sometimes it works\" – bugs are hard to describe in words. A short video of the exact steps lets IT or the vendor understand at once.",
+      "secs": [
+        {
+          "h": "Record the right region",
+          "ol": [
+            "Open tDesKit › tRecord › Choose region and drag around the faulty app’s window.",
+            "Tick Mouse cursor so viewers see where you click.",
+            "Tick Microphone to explain while you work."
+          ]
+        },
+        {
+          "h": "Record the steps",
+          "ol": [
+            "Press F9 to start.",
+            "Repeat the steps that lead to the bug, slowly.",
+            "Leave the error on screen for a few seconds, then press F9 to stop."
+          ]
+        },
+        {
+          "h": "Send it light",
+          "ul": [
+            "Light quality at 15 FPS is enough for office software.",
+            "Choose MP4 – it plays on phones and browsers.",
+            "Add the software version and time of the error in your message."
+          ]
+        },
+        {
+          "h": "Privacy note",
+          "p": [
+            "Record a region rather than the whole screen so other emails, chats or passwords are not exposed. Watch the video before sending."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: record just the faulty window with cursor and mic, light MP4 to share.",
+      "faq": [
+        [
+          "Cannot install software on a work PC?",
+          "Use the online screen recorder on this site – it runs in the browser and uploads nothing."
+        ],
+        [
+          "IT wants to see it live?",
+          "Send a tDesKit invitation so IT can connect and look directly."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "khongtaikhoan",
+    "topic": "dieu-khien",
+    "icon": "shield-check",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "idmay",
+      "duongnoi",
+      "lichsu"
+    ],
+    "vi": {
+      "slug": "phan-mem-dieu-khien-may-tinh-tu-xa-khong-can-tai-khoan",
+      "name": "Phần mềm điều khiển máy tính từ xa không cần tài khoản",
+      "title": "Điều khiển từ xa không cần đăng ký tài khoản | tDesKit",
+      "desc": "Không đăng ký, không đăng nhập, không gửi danh bạ máy lên mây: tDesKit dùng ID 9 số từ khoá riêng của máy. Ưu nhược so với phần mềm cần tài khoản, cách dùng an toàn.",
+      "h1": "Phần mềm điều khiển máy tính từ xa không cần tài khoản",
+      "lead": "Nhiều phần mềm điều khiển từ xa bắt đăng ký tài khoản, đồng bộ danh sách máy lên máy chủ. tDesKit chọn hướng khác: không tài khoản, không telemetry. Điều đó có nghĩa gì với bạn?",
+      "secs": [
+        {
+          "h": "Không tài khoản thì nhận ra máy bằng gì?",
+          "p": [
+            "Mỗi máy có cặp khoá mã hóa riêng sinh ngay trên máy. ID 9 số tính từ khoá đó; khi kết nối bằng ID, tDesKit kiểm máy kia giữ đúng khoá – không cần máy chủ nào \"chứng nhận\" bằng tài khoản."
+          ]
+        },
+        {
+          "h": "Ưu điểm",
+          "ul": [
+            "Cài xong dùng ngay, không email, không mật khẩu tài khoản để bị lộ.",
+            "Danh sách máy đã tin, mật khẩu đã lưu chỉ nằm trên máy của bạn (đã mã hóa).",
+            "Không có tài khoản trung tâm để kẻ xấu chiếm rồi vào mọi máy."
+          ]
+        },
+        {
+          "h": "Nhược điểm cần biết",
+          "ul": [
+            "Không đồng bộ danh sách máy giữa các máy điều khiển – mỗi máy tự nhớ.",
+            "Không có trang quản trị tập trung cho hàng trăm máy.",
+            "Mất thư mục dữ liệu thì phải tin lại các máy (bấm Có khi hỏi mã xác minh)."
+          ]
+        },
+        {
+          "h": "Dùng an toàn",
+          "ul": [
+            "Gõ ID thay vì IP để tự xác minh máy.",
+            "Mật khẩu cố định ≥ 10 ký tự cho máy không người trực; xem Lịch sử định kỳ.",
+            "Kết nối qua Internet chỉ bật trên máy cần."
+          ]
+        }
+      ],
+      "app": "tDesKit: điều khiển từ xa không tài khoản, không telemetry – ID từ khoá riêng, mã hóa đầu cuối, dữ liệu nằm trên máy bạn.",
+      "faq": [
+        [
+          "Không tài khoản thì kết nối qua Internet thế nào?",
+          "Máy bật Cho phép kết nối qua Internet bằng ID sẽ chứng minh với máy chủ chuyển tiếp rằng nó giữ khoá của ID – không cần đăng nhập."
+        ],
+        [
+          "Có bản Pro cần tài khoản không?",
+          "Bản quyền tKit dùng mã bản quyền, không cần tài khoản để điều khiển."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-desktop-software-without-an-account",
+      "name": "Remote desktop software without an account",
+      "title": "Remote desktop with no account sign-up | tDesKit",
+      "desc": "No sign-up, no login, no device list in the cloud: tDesKit uses a 9-digit ID from each computer’s own key. Pros and cons versus account-based tools, and safe use.",
+      "h1": "Remote desktop software without an account",
+      "lead": "Many remote desktop tools require an account and sync your device list to their servers. tDesKit takes another path: no account, no telemetry. What does that mean for you?",
+      "secs": [
+        {
+          "h": "Without accounts, how are computers recognised?",
+          "p": [
+            "Each computer generates its own key pair locally. The 9-digit ID is derived from that key; when you connect by ID, tDesKit checks the other side holds the right key – no server needs to vouch for it with an account."
+          ]
+        },
+        {
+          "h": "Advantages",
+          "ul": [
+            "Install and use – no email, no account password to leak.",
+            "Trusted computers and saved passwords stay on your computer (encrypted).",
+            "No central account an attacker could take over to reach every machine."
+          ]
+        },
+        {
+          "h": "Trade-offs",
+          "ul": [
+            "No device list sync between controlling computers – each remembers its own.",
+            "No central admin console for hundreds of machines.",
+            "Lose the data folder and you re-trust computers (click Yes at the verification prompt)."
+          ]
+        },
+        {
+          "h": "Using it safely",
+          "ul": [
+            "Type the ID rather than the IP to verify automatically.",
+            "Fixed passwords of 10+ characters for unattended PCs; review the History regularly.",
+            "Enable Internet connections only where needed."
+          ]
+        }
+      ],
+      "app": "tDesKit: remote desktop with no account and no telemetry – keys on your computer, end-to-end encryption.",
+      "faq": [
+        [
+          "How do Internet connections work without an account?",
+          "A computer that allows Internet connections by ID proves to the relay that it holds the ID’s key – no login."
+        ],
+        [
+          "Does a Pro version need an account?",
+          "tKit licences use a licence key; no account is needed to connect."
         ]
       ]
     }

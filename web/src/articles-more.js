@@ -301,7 +301,7 @@ export const MORE_ARTICLES = [
     },
   },
   {
-    id: 'videohd', topic: 'quay', icon: 'monitor-play', date: D, tools: [REC], related: ['quay', 'cli', 'trinhchieu'],
+    id: 'videohd', topic: 'quay', icon: 'monitor-play', date: D, tools: [REC], related: ['quay', 'cli', 'trinhchieu', 'quaybaoloi'],
     vi: {
       slug: 'quay-video-huong-dan-su-dung-phan-mem', name: 'Quay video hướng dẫn sử dụng phần mềm',
       title: 'Quay video hướng dẫn phần mềm rõ chữ, gọn nhẹ | tDesKit',
@@ -540,7 +540,7 @@ export const MORE_ARTICLES = [
     },
   },
   {
-    id: 'teplon', topic: 'chia-se', icon: 'hard-drive', date: D, tools: [BW], related: ['tep', 'quanlytep', 'xemip'],
+    id: 'teplon', topic: 'chia-se', icon: 'hard-drive', date: D, tools: [BW], related: ['tep', 'quanlytep', 'xemip', 'guithumuc'],
     vi: {
       slug: 'chep-tep-lon-giua-hai-may-tinh-cach-nao-nhanh', name: 'Chép tệp lớn giữa hai máy tính',
       title: 'Chép tệp lớn giữa hai máy tính: cách nào nhanh nhất? | tDesKit',

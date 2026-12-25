@@ -84,6 +84,7 @@ type
     FDecoder: TDecoder;
     FSave: TFileStream;
     FClipIn: string;
+    FChatIn: TStringList;   // tin nhắn máy kia gửi, chờ giao diện / CLI đọc
     FHasClip: Boolean;
     FRtt: Integer;
     FKbps, FFps: Integer;
@@ -152,6 +153,11 @@ type
     function Transfers: TXferItems;
     function RecvDir: string;
     procedure SendClip(const S: string);
+    { chat (máy kia báo "chat"): gửi một tin ≤ 4 KB; PopChat lấy tin máy kia gửi }
+    function SendChat(const S: string): Boolean;
+    function PopChat(out S: string): Boolean;
+    { máy kia xem được tất cả màn hình một lúc (mục cuối danh sách màn hình) }
+    function CanAllScreens: Boolean;
     procedure SetScreen(I: Integer);
     procedure SetQuality(Q: Integer);
     procedure SetMaxW(W: Integer);
@@ -446,6 +452,7 @@ begin
   inherited Create(True);
   FreeOnTerminate := False;
   FLock := TCriticalSection.Create;
+  FChatIn := TStringList.Create;
   FWake := TEvent.Create(nil, True, False, '');
   Port := TDK_PORT;
   Fps := 30;
@@ -479,6 +486,7 @@ begin
   FreeAndNil(FConn);
   FWake.Free;
   FLock.Free;
+  FChatIn.Free;
   inherited Destroy;
 end;
 
@@ -582,6 +590,33 @@ begin
   Result := FPermsChanged;
   FPermsChanged := False;
   FLock.Leave;
+end;
+
+function TRemoteClient.SendChat(const S: string): Boolean;
+begin
+  Result := HasCap('chat') and (S <> '') and (Length(S) <= 4096) and (State = csActive);   {noi18n}
+  if Result then
+    Push(M_CHAT, S);
+end;
+
+function TRemoteClient.PopChat(out S: string): Boolean;
+begin
+  FLock.Enter;
+  try
+    Result := FChatIn.Count > 0;
+    if Result then
+    begin
+      S := FChatIn[0];
+      FChatIn.Delete(0);
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TRemoteClient.CanAllScreens: Boolean;
+begin
+  Result := HasCap('allscr') and (Length(Screens) > 1);   {noi18n}
 end;
 
 function TRemoteClient.PopClip(out S: string): Boolean;
@@ -891,6 +926,9 @@ end;
 procedure TRemoteClient.SetScreen(I: Integer);
 begin
   FLock.Enter;
+  // như lúc nhận M_ACCEPT: 0..số màn hình-1, hoặc = số màn hình (tất cả) khi máy kia báo "allscr" và có ≥ 2 màn hình
+  if (I < 0) or (I > Length(FScreens)) or ((I = Length(FScreens)) and ((Pos(',allscr,', FCaps) = 0) or (Length(FScreens) < 2))) then   {noi18n}
+    I := 0;
   FScreen := I;
   FLock.Leave;
   if State = csActive then
@@ -957,7 +995,9 @@ begin
               Name := '';
             end;
           end;
-      if (FScreen < 0) or (FScreen >= Length(FScreens)) then
+      // = số màn hình: tất cả (máy kia báo "allscr", từ 2 màn hình)
+      if (FScreen < 0) or (FScreen > Length(FScreens)) or
+        ((FScreen = Length(FScreens)) and ((Pos(',allscr,', FCaps) = 0) or (Length(FScreens) < 2))) then   {noi18n}
         FScreen := 0;
       FPermsChanged := True;
     finally
@@ -1316,6 +1356,14 @@ begin
             FLock.Leave;
           end;
         M_PERMS: ParsePerms(p);
+        M_CHAT:
+          if (p <> '') and (Length(p) <= 4096) then
+          begin
+            FLock.Enter;
+            if FChatIn.Count < 500 then
+              FChatIn.Add(p);
+            FLock.Leave;
+          end;
         M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_OP: HandleFile(t, p);
         M_ERROR:
           begin
