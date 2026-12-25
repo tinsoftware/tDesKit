@@ -226,7 +226,7 @@ msgstr ""
 msgid "Mật khẩu"
 msgstr ""
 
-#: src/tdk_cli.pas:460 src/tdk_cli.pas:880
+#: src/tdk_cli.pas:460 src/tdk_cli.pas:883
 msgid "Ctrl+C để dừng."
 msgstr ""
 
@@ -250,67 +250,67 @@ msgstr ""
 msgid "So với mã hiện trên máy kia rồi chạy lại với --fp <mã> (hoặc --trust)."
 msgstr ""
 
-#: src/tdk_cli.pas:633
+#: src/tdk_cli.pas:636
 msgid "Máy kia chỉ có một màn hình hoặc chưa hỗ trợ xem tất cả."
 msgstr ""
 
-#: src/tdk_cli.pas:668
+#: src/tdk_cli.pas:671
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_cli.pas:698
+#: src/tdk_cli.pas:701
 msgid "Máy kia chưa hỗ trợ chat (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_cli.pas:780
+#: src/tdk_cli.pas:783
 msgid "Không thấy máy tDesKit nào đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_cli.pas:797
+#: src/tdk_cli.pas:800
 msgid "Thư mục dữ liệu này được chép từ máy khác – chạy --new-id để tạo ID mới cho máy này."
 msgstr ""
 
-#: src/tdk_cli.pas:840
+#: src/tdk_cli.pas:843
 msgid "--region cần dạng X,Y,W,H"
 msgstr ""
 
-#: src/tdk_cli.pas:851
+#: src/tdk_cli.pas:854
 msgid "Không có màn hình này – xem --screens."
 msgstr ""
 
-#: src/tdk_cli.pas:858
+#: src/tdk_cli.pas:861
 msgid "Vùng quay quá nhỏ."
 msgstr ""
 
-#: src/tdk_cli.pas:878
+#: src/tdk_cli.pas:881
 msgid "Đang quay"
 msgstr ""
 
-#: src/tdk_cli.pas:894
+#: src/tdk_cli.pas:897
 msgid "Đã lưu"
 msgstr ""
 
-#: src/tdk_cli.pas:926 src/tdk_tv.pas:4887
+#: src/tdk_cli.pas:929 src/tdk_tv.pas:4887
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr ""
 
-#: src/tdk_cli.pas:1015
+#: src/tdk_cli.pas:1018
 msgid "Trên TV: tích \"Luôn cho phép\" rồi chọn Cho phép."
 msgstr ""
 
-#: src/tdk_cli.pas:1058 src/tdk_tvapps.pas:415
+#: src/tdk_cli.pas:1061 src/tdk_tvapps.pas:415
 msgid "TV cần app này nên không cho tắt."
 msgstr ""
 
-#: src/tdk_cli.pas:1088
+#: src/tdk_cli.pas:1091
 msgid "Không thấy file hồ sơ."
 msgstr ""
 
-#: src/tdk_cli.pas:1145
+#: src/tdk_cli.pas:1148
 msgid "Thiếu khoá app sau --find-app."
 msgstr ""
 
-#: src/tdk_cli.pas:1212
+#: src/tdk_cli.pas:1220
 msgid "Tham số không hợp lệ – xem --help."
 msgstr ""
 

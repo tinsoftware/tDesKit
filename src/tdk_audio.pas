@@ -52,6 +52,8 @@ type
 
 { máy này thu được tiếng đang phát không (nhớ kết quả 60 giây) }
 function AudioCaptureAvailable: Boolean;
+{ như trên nhưng thử lại ngay và trả lý do khi không được (CLI --audio-check) }
+function AudioCaptureCheck(out Why: string): Boolean;
 { gói Ogg mở đầu một luồng Opus mới (có OpusHead) – máy điều khiển chỉ bắt đầu phát từ gói này }
 function IsAudioStreamStart(const S: string): Boolean;
 
@@ -293,6 +295,46 @@ end;
 var
   GAvailTick: QWord = 0;
   GAvail: Boolean = False;
+
+function AudioCaptureCheck(out Why: string): Boolean;
+{$IFDEF WINDOWS}
+var
+  c: IAudioClient;
+  cap: IAudioCaptureClient;
+  f: TWaveFmt;
+  init: HRESULT;
+{$ENDIF}
+{$IFDEF UNIX}
+var
+  o: string;
+{$ENDIF}
+begin
+  Result := False;
+  Why := '';
+  if FFmpegExe = '' then
+  begin
+    Why := 'ffmpeg not found';   {noi18n}
+    Exit;
+  end;
+  {$IFDEF WINDOWS}
+  init := CoInitializeEx(nil, COINIT_MULTITHREADED);
+  try
+    Result := OpenLoopback(c, cap, f, Why);
+    if Result then
+      Why := Format('%d Hz, %d ch, %d bit, tag %x', [f.nSamplesPerSec, f.nChannels, f.wBitsPerSample, f.wFormatTag]);   {noi18n}
+    cap := nil;
+    c := nil;
+  finally
+    if Succeeded(init) then
+      CoUninitialize;
+  end;
+  {$ENDIF}
+  {$IFDEF LINUX}
+  Result := RunCommand('pactl', ['info'], o, [poNoConsole]) and (Pos('Server', o) > 0);   {noi18n}
+  if not Result then
+    Why := 'no PulseAudio / PipeWire server (pactl info)';   {noi18n}
+  {$ENDIF}
+end;
 
 function AudioCaptureAvailable: Boolean;
 {$IFDEF WINDOWS}
