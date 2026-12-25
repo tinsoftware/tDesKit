@@ -4693,6 +4693,7 @@ begin
   Result := RunWork(W, Msg, Done);
   if Result then
   begin
+    Preview.FTick.Enabled := False;   // khung xem trước cũng đọc hồ sơ
     PL.Enabled := False;       // hồ sơ đang được đọc / ghi ở luồng khác
     BtnSend.Enabled := False;
     BtnFetch.Enabled := False;
@@ -4701,6 +4702,7 @@ end;
 
 procedure TTvView.EndJob;
 begin
+  Preview.FTick.Enabled := True;
   PL.Enabled := True;
   BtnSend.Enabled := True;
   BtnFetch.Enabled := True;

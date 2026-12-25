@@ -245,7 +245,7 @@ msgstr "Recording"
 msgid "Đã lưu"
 msgstr "Saved"
 
-#: src/tdk_cli.pas:872 src/tdk_tv.pas:4887
+#: src/tdk_cli.pas:872 src/tdk_tv.pas:4889
 msgid "App trên TV đã là bản mới nhất (%s)."
 msgstr "The TV app is already up to date (%s)."
 
@@ -269,7 +269,7 @@ msgstr "Missing app key after --find-app."
 msgid "Tham số không hợp lệ – xem --help."
 msgstr "Invalid arguments – see --help."
 
-#: src/tdk_client.pas:305 src/tdk_recorder.pas:268
+#: src/tdk_client.pas:305 src/tdk_recorder.pas:270
 msgid "Chưa có ffmpeg trên máy này."
 msgstr "ffmpeg is not available on this computer."
 
@@ -317,7 +317,7 @@ msgstr "The other computer's device ID does not match – it may be an impersona
 msgid "Đã huỷ kết nối."
 msgstr "Connection cancelled."
 
-#: src/tdk_client.pas:1201 src/tdk_client.pas:1206 src/tdk_client.pas:1254 src/tdk_xfer.pas:929
+#: src/tdk_client.pas:1201 src/tdk_client.pas:1206 src/tdk_client.pas:1254 src/tdk_xfer.pas:947
 msgid "Mất kết nối."
 msgstr "Connection lost."
 
@@ -641,7 +641,7 @@ msgstr "This computer runs in a Remote Desktop session whose window is minimized
 msgid "Mở lại cửa sổ đó; hoặc trên máy đang mở Remote Desktop bấm \"Giữ hình RDP\" (thanh phiên tDesKit) rồi mở lại Remote Desktop; hoặc cài Chế độ dịch vụ Windows trên máy này."
 msgstr "Restore that window; or on the computer running Remote Desktop click \"Keep RDP picture\" (tDesKit session bar) and reopen Remote Desktop; or install Windows service mode on this computer."
 
-#: src/tdk_host.pas:832 src/tdk_host.pas:1503
+#: src/tdk_host.pas:832 src/tdk_host.pas:1505
 msgid "Không đọc được màn hình của máy này."
 msgstr "Could not read this computer's screens."
 
@@ -685,67 +685,67 @@ msgstr "%s (%s) is viewing / controlling this computer"
 msgid "%s (%s) đã ngắt kết nối"
 msgstr "%s (%s) disconnected"
 
-#: src/tdk_host.pas:1192
+#: src/tdk_host.pas:1194
 msgid "Nhận tệp từ %s (%s): %s"
 msgstr "Received a file from %s (%s): %s"
 
-#: src/tdk_host.pas:1221
+#: src/tdk_host.pas:1223
 msgid "Không cho xoá tệp từ xa – chỉ người dùng máy này xoá được."
 msgstr "Remote delete is not allowed – only the user of this computer can delete."
 
-#: src/tdk_host.pas:1228
+#: src/tdk_host.pas:1230
 msgid "%s (%s) – tệp: %s %s"
 msgstr "%s (%s) – files: %s %s"
 
-#: src/tdk_host.pas:1237
+#: src/tdk_host.pas:1239
 msgid "Không lấy được tệp này."
 msgstr "This file cannot be downloaded."
 
-#: src/tdk_host.pas:1245
+#: src/tdk_host.pas:1247
 msgid "Thư mục trống."
 msgstr "The folder is empty."
 
-#: src/tdk_host.pas:1252
+#: src/tdk_host.pas:1254
 msgid "%s (%s) lấy tệp: %s"
 msgstr "%s (%s) downloaded: %s"
 
-#: src/tdk_host.pas:1491
+#: src/tdk_host.pas:1493
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr "Turn on accepting connections before presenting."
 
-#: src/tdk_host.pas:1496
+#: src/tdk_host.pas:1498
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr "The join code needs at least 4 characters."
 
-#: src/tdk_host.pas:1521
+#: src/tdk_host.pas:1523
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr "Started presenting this screen."
 
-#: src/tdk_host.pas:1550 src/tdk_share.pas:476
+#: src/tdk_host.pas:1552 src/tdk_share.pas:476
 msgid "Đã dừng trình chiếu."
 msgstr "Presentation stopped."
 
-#: src/tdk_host.pas:1845
+#: src/tdk_host.pas:1847
 msgid "Không tạo được cổng mạng."
 msgstr "Could not open a network socket."
 
-#: src/tdk_host.pas:1858
+#: src/tdk_host.pas:1860
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr "Port %d is used by another program."
 
-#: src/tdk_host.pas:1866
+#: src/tdk_host.pas:1868
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr "Accepting connections – port %d"
 
-#: src/tdk_host.pas:1880
+#: src/tdk_host.pas:1882
 msgid "Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối)."
 msgstr "Internet connections on (relay server, end-to-end encrypted)."
 
-#: src/tdk_host.pas:1885
+#: src/tdk_host.pas:1887
 msgid "Tắt kết nối qua Internet."
 msgstr "Internet connections off."
 
-#: src/tdk_host.pas:1958
+#: src/tdk_host.pas:1960
 msgid "Đã dừng nhận kết nối"
 msgstr "Stopped accepting connections"
 
@@ -941,163 +941,163 @@ msgstr "Perpetual Pro key includes updates until %s – this build was released 
 msgid "Kích hoạt: Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro."
 msgstr "Activate: Settings › License & updates › Activate Pro."
 
-#: src/tdk_main.pas:678 src/tdk_settings.pas:354
+#: src/tdk_main.pas:679 src/tdk_settings.pas:354
 msgid "Cỡ chữ & giao diện"
 msgstr "Text & UI size"
 
-#: src/tdk_main.pas:679 src/tdk_settings.pas:954
+#: src/tdk_main.pas:680 src/tdk_settings.pas:954
 msgid "Hướng dẫn sử dụng (F1)"
 msgstr "User guide (F1)"
 
-#: src/tdk_main.pas:680
+#: src/tdk_main.pas:681
 msgid "Giới thiệu, kiểm tra bản mới, phím tắt"
 msgstr "About, check for updates, shortcuts"
 
-#: src/tdk_main.pas:681
+#: src/tdk_main.pas:682
 msgid "Cài đặt (Ctrl+,)"
 msgstr "Settings (Ctrl+,)"
 
-#: src/tdk_main.pas:691 src/tdk_settings.pas:346
+#: src/tdk_main.pas:692 src/tdk_settings.pas:346
 msgid "Theo hệ thống"
 msgstr "System default"
 
-#: src/tdk_main.pas:709
+#: src/tdk_main.pas:710
 msgid "Giới thiệu %s"
 msgstr "About %s"
 
-#: src/tdk_main.pas:738
+#: src/tdk_main.pas:739
 msgid "Điều khiển máy tính khác bằng ID (mạng nội bộ / Internet), quay màn hình chính xác từng pixel"
 msgstr "Control other computers by ID (local network / Internet), pixel-exact screen recording"
 
-#: src/tdk_main.pas:741
+#: src/tdk_main.pas:742
 msgid "Tải, ghi live, xử lý & đăng video tự động"
 msgstr "Download, record live, process & post videos automatically"
 
-#: src/tdk_main.pas:742
+#: src/tdk_main.pas:743
 msgid "Dung lượng & phân quyền thư mục"
 msgstr "Folder sizes & permissions"
 
-#: src/tdk_main.pas:743
+#: src/tdk_main.pas:744
 msgid "Quét mạng & kiểm kê thiết bị cho IT"
 msgstr "Network scanner & device inventory for IT"
 
-#: src/tdk_main.pas:744
+#: src/tdk_main.pas:745
 msgid "Dọn rác máy tính, rác AI & ứng dụng an toàn"
 msgstr "Safe cleanup of PC, AI & app junk"
 
-#: src/tdk_main.pas:745
+#: src/tdk_main.pas:746
 msgid "Dựng video, karaoke, audio, ảnh"
 msgstr "Video editing, karaoke, audio, images"
 
-#: src/tdk_main.pas:761
+#: src/tdk_main.pas:762
 msgid "Bạn muốn làm gì?"
 msgstr "What would you like to do?"
 
-#: src/tdk_main.pas:778
-msgid "Đang phát triển: chụp màn hình, ghi âm, kết nối thẳng hai máy qua Internet (P2P) – mỗi phần chỉ hiện khi đã chạy được."
-msgstr "In development: screenshots, audio recording, direct computer-to-computer Internet connections (P2P) – each part appears only once it works."
+#: src/tdk_main.pas:779
+msgid "Đang phát triển: chụp màn hình, ghi âm – mỗi phần chỉ hiện khi đã chạy được."
+msgstr "In development: screenshots, audio recording – each part appears only once it works."
 
-#: src/tdk_main.pas:785
+#: src/tdk_main.pas:786
 msgid "Mở gần đây"
 msgstr "Recent"
 
-#: src/tdk_main.pas:793
+#: src/tdk_main.pas:794
 msgid "Xóa danh sách"
 msgstr "Clear list"
 
-#: src/tdk_main.pas:1002
+#: src/tdk_main.pas:1003
 msgid "Chưa nhận ra loại file: %s"
 msgstr "Unrecognized file type: %s"
 
-#: src/tdk_main.pas:1018
+#: src/tdk_main.pas:1019
 msgid "Đã mở bằng %s. Các file không hợp chế độ này được bỏ qua:"
 msgstr "Opened in %s. Files that do not fit this mode were skipped:"
 
-#: src/tdk_main.pas:1039
+#: src/tdk_main.pas:1040
 msgid "Đã chuyển %s từ %s tới %s."
 msgstr "Moved %s from %s to %s."
 
-#: src/tdk_main.pas:1040
+#: src/tdk_main.pas:1041
 msgid "Windows: luật tường lửa gắn với đường dẫn cũ – vào tRemote bấm \"Mở tường lửa…\" một lần nữa nếu máy này nhận kết nối."
 msgstr "Windows: the firewall rule is tied to the old path – in tRemote click \"Open firewall…\" once more if this computer accepts connections."
 
-#: src/tdk_main.pas:1315 src/tdk_settings.pas:614
+#: src/tdk_main.pas:1325 src/tdk_settings.pas:614
 msgid "Mở lại tDesKit ngay để áp dụng?"
 msgstr "Restart tDesKit now to apply?"
 
-#: src/tdk_main.pas:1375
+#: src/tdk_main.pas:1385
 msgid "Có lỗi xảy ra: "
 msgstr "An error occurred: "
 
-#: src/tdk_main.pas:1376
+#: src/tdk_main.pas:1386
 msgid "Chi tiết đã ghi vào: "
 msgstr "Details were saved to: "
 
-#: src/tdk_main.pas:1376
+#: src/tdk_main.pas:1386
 msgid "Gửi file này cho tinsoftware để sửa nhanh."
 msgstr "Send this file to tinsoftware for a quick fix."
 
-#: src/tdk_main.pas:1434
+#: src/tdk_main.pas:1444
 msgid "Khởi động lại để cập nhật"
 msgstr "Restart to update"
 
-#: src/tdk_main.pas:1435
+#: src/tdk_main.pas:1445
 msgid "Đã tải bản %s – bấm để khởi động lại và dùng bản mới (đang dùng %s)."
 msgstr "Version %s is downloaded – click to restart and use it (running %s)."
 
-#: src/tdk_main.pas:1441
+#: src/tdk_main.pas:1451
 msgid "Đang tải %s…"
 msgstr "Downloading %s…"
 
-#: src/tdk_main.pas:1442
+#: src/tdk_main.pas:1452
 msgid "Đang tải bản %s ở nền (đang dùng %s)."
 msgstr "Downloading version %s in the background (running %s)."
 
-#: src/tdk_main.pas:1451
+#: src/tdk_main.pas:1461
 msgid "Đang dùng bản mới nhất (%s) · kiểm tra lúc %s – bấm để xem Giới thiệu."
 msgstr "You have the latest version (%s) · checked %s – click for About."
 
-#: src/tdk_main.pas:1457
+#: src/tdk_main.pas:1467
 msgid "Có bản %s"
 msgstr "Version %s available"
 
-#: src/tdk_main.pas:1459
+#: src/tdk_main.pas:1469
 msgid "Có bản mới %s (đang dùng %s) – bấm để xem có gì mới và cập nhật."
 msgstr "Version %s is available (running %s) – click to see what's new and update."
 
-#: src/tdk_main.pas:1465
+#: src/tdk_main.pas:1475
 msgid "%s · đã cũ"
 msgstr "%s · outdated"
 
-#: src/tdk_main.pas:1466
+#: src/tdk_main.pas:1476
 msgid "Bấm để cập nhật."
 msgstr "Click to update."
 
-#: src/tdk_main.pas:1473
+#: src/tdk_main.pas:1483
 msgid "Phiên bản %s · chưa kiểm tra bản mới – bấm để kiểm tra ngay."
 msgstr "Version %s · not checked for updates yet – click to check now."
 
-#: src/tdk_main.pas:1530
+#: src/tdk_main.pas:1540
 msgid "Không kiểm tra được bản mới: "
 msgstr "Could not check for updates: "
 
-#: src/tdk_main.pas:1536
+#: src/tdk_main.pas:1546
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr "You are using the latest version (%s)."
 
-#: src/tdk_main.pas:1552
+#: src/tdk_main.pas:1562
 msgid "Không tải được bản cập nhật: "
 msgstr "Could not download the update: "
 
-#: src/tdk_main.pas:1598
+#: src/tdk_main.pas:1608
 msgid "Đang tải bản %s…"
 msgstr "Downloading version %s…"
 
-#: src/tdk_main.pas:1609
+#: src/tdk_main.pas:1619
 msgid "Đã tải bản mới – bấm nút \"Khởi động lại để cập nhật\" trên thanh đầu khi sẵn sàng."
 msgstr "New version downloaded – click \"Restart to update\" in the header when you are ready."
 
-#: src/tdk_main.pas:1615
+#: src/tdk_main.pas:1625
 msgid "Không cài được bản cập nhật: "
 msgstr "Could not install the update: "
 
@@ -1316,6 +1316,14 @@ msgstr "%s is a PRO feature."
 #: src/tdk_proform.pas:376 src/tdk_settings.pas:435
 msgid "Kích hoạt Pro…"
 msgstr "Activate Pro…"
+
+#: src/tdk_proto.pas:1222
+msgid "Không tìm thấy máy \"%s\"."
+msgstr "Computer \"%s\" not found."
+
+#: src/tdk_proto.pas:1244
+msgid "Không nối được tới %s:%d."
+msgstr "Could not connect to %s:%d."
 
 #: src/tdk_rdform.pas:260
 msgid "Màn hình của máy kia"
@@ -1629,15 +1637,19 @@ msgstr "Saving…"
 msgid "Đã lưu: "
 msgstr "Saved: "
 
-#: src/tdk_record.pas:742
+#: src/tdk_record.pas:740
+msgid "Đang quay thì bị dừng giữa chừng (hết chỗ trống, đổi màn hình…). Phần đã quay vẫn được giữ, nên mở xem lại."
+msgstr "Recording stopped partway (disk full, display changed…). The part already recorded is kept; open it to check."
+
+#: src/tdk_record.pas:744
 msgid "Không quay được."
 msgstr "Recording failed."
 
-#: src/tdk_record.pas:743
+#: src/tdk_record.pas:745
 msgid "Không quay được màn hình:"
 msgstr "Could not record the screen:"
 
-#: src/tdk_recorder.pas:358
+#: src/tdk_recorder.pas:361
 msgid "ffmpeg không ghi được tệp."
 msgstr "ffmpeg could not write the file."
 
@@ -1665,7 +1677,7 @@ msgstr "The relay server refused for now: too many attempts, or the other comput
 msgid "Không nối được máy chủ chuyển tiếp (mạng chặn hoặc không có Internet): "
 msgstr "Could not reach the relay server (network blocked or no Internet): "
 
-#: src/tdk_relay.pas:578
+#: src/tdk_relay.pas:588
 msgid "mất kết nối máy chủ chuyển tiếp"
 msgstr "lost connection to the relay server"
 
@@ -1958,8 +1970,8 @@ msgid "Cách vào: mở tDesKit › tRemote › Dán lời mời (hoặc gõ ID 
 msgstr "How: open tDesKit › tRemote › Paste invitation (or type the ID and password) › Connect."
 
 #: src/tdk_remote.pas:830
-msgid "Mật khẩu chỉ dùng một lần."
-msgstr "The password works only once."
+msgid "Mật khẩu này đổi mỗi lần máy kia mở lại tDesKit."
+msgstr "This password changes each time that computer reopens tDesKit."
 
 #: src/tdk_remote.pas:830 src/tdk_share.pas:499
 msgid "Tải tDesKit"
@@ -2117,43 +2129,43 @@ msgstr "No computer found – the other one must have \"Accept connections\" tic
 msgid "Tìm thấy %d máy."
 msgstr "Found %d computer(s)."
 
-#: src/tdk_remote.pas:1312
+#: src/tdk_remote.pas:1314
 msgid "Bật \"Nhận kết nối\" để máy này online qua Internet."
 msgstr "Turn on \"Accept connections\" to put this computer online over the Internet."
 
-#: src/tdk_remote.pas:1315
+#: src/tdk_remote.pas:1317
 msgid "Đang nối máy chủ chuyển tiếp…"
 msgstr "Connecting to the relay server…"
 
-#: src/tdk_remote.pas:1316
+#: src/tdk_remote.pas:1318
 msgid "Online qua Internet – máy khác gõ ID %s là kết nối được."
 msgstr "Online over the Internet – others connect by typing ID %s."
 
-#: src/tdk_remote.pas:1317
+#: src/tdk_remote.pas:1319
 msgid "Chưa nối được máy chủ chuyển tiếp (đang thử lại): "
 msgstr "Not connected to the relay server yet (retrying): "
 
-#: src/tdk_remote.pas:1322
+#: src/tdk_remote.pas:1324
 msgid "Dịch vụ Windows giữ kết nối qua Internet (đổi lựa chọn này thì bấm Dịch vụ Windows… › Cập nhật)."
 msgstr "The Windows service keeps the Internet connection (after changing this option click Windows service… › Update)."
 
-#: src/tdk_remote.pas:1355
+#: src/tdk_remote.pas:1357
 msgid "xem trình chiếu"
 msgstr "watching the presentation"
 
-#: src/tdk_remote.pas:1357
+#: src/tdk_remote.pas:1359
 msgid "chờ chấp nhận"
 msgstr "waiting for approval"
 
-#: src/tdk_remote.pas:1362
+#: src/tdk_remote.pas:1365
 msgid "đang điều khiển"
 msgstr "controlling"
 
-#: src/tdk_remote.pas:1362
+#: src/tdk_remote.pas:1365
 msgid "đang xem"
 msgstr "viewing"
 
-#: src/tdk_remote.pas:1385
+#: src/tdk_remote.pas:1388
 msgid "tDesKit · %s đang kết nối tới máy này"
 msgstr "tDesKit · %s is connected to this computer"
 
@@ -3445,7 +3457,7 @@ msgstr "Opened %s"
 msgid "Hồ sơ tTVKit"
 msgstr "tTVKit profile"
 
-#: src/tdk_tv.pas:4536 src/tdk_tv.pas:4716 src/tdk_view.pas:340 src/tdk_view.pas:354
+#: src/tdk_tv.pas:4536 src/tdk_tv.pas:4718 src/tdk_view.pas:340 src/tdk_view.pas:354
 msgid "Đang có việc chạy – chờ xong rồi thử lại."
 msgstr "A task is running – wait for it to finish, then try again."
 
@@ -3461,75 +3473,75 @@ msgstr "Image"
 msgid "Tối đa 50 thông báo."
 msgstr "Up to 50 notices."
 
-#: src/tdk_tv.pas:4723
+#: src/tdk_tv.pas:4725
 msgid "Đang thêm file"
 msgstr "Adding files"
 
-#: src/tdk_tv.pas:4797 src/tdk_tv.pas:4923
+#: src/tdk_tv.pas:4799 src/tdk_tv.pas:4925
 msgid "Đang cập nhật app trên TV"
 msgstr "Updating the TV app"
 
-#: src/tdk_tv.pas:4851
+#: src/tdk_tv.pas:4853
 msgid "Đã cài app và ghép với TV – bấm Gửi sang TV để hiện màn hình đang soạn."
 msgstr "App installed and TV paired – click Send to TV to show the screen you are designing."
 
-#: src/tdk_tv.pas:4854
+#: src/tdk_tv.pas:4856
 msgid "Đã cài app – nhập mã PIN đang hiện trên TV rồi bấm Gửi sang TV."
 msgstr "App installed – enter the PIN shown on the TV, then click Send to TV."
 
-#: src/tdk_tv.pas:4907
+#: src/tdk_tv.pas:4909
 msgid "Chưa cập nhật được app trên TV."
 msgstr "The TV app could not be updated."
 
-#: src/tdk_tv.pas:4918
+#: src/tdk_tv.pas:4920
 msgid "Chọn tệp APK có sẵn trên máy này để gửi sang TV?"
 msgstr "Choose an APK file on this computer to send to the TV?"
 
-#: src/tdk_tv.pas:4920
+#: src/tdk_tv.pas:4922
 msgid "App Android (*.apk)"
 msgstr "Android app (*.apk)"
 
-#: src/tdk_tv.pas:4942
+#: src/tdk_tv.pas:4944
 msgid "Đang gửi sang TV"
 msgstr "Sending to TV"
 
-#: src/tdk_tv.pas:4972 src/tdk_tv.pas:4973
+#: src/tdk_tv.pas:4974 src/tdk_tv.pas:4975
 msgid "Chưa gửi được sang TV."
 msgstr "Could not send to the TV."
 
-#: src/tdk_tv.pas:4983 src/tdk_tv.pas:4984
+#: src/tdk_tv.pas:4985 src/tdk_tv.pas:4986
 msgid "Đã gửi – TV đang chiếu thử màn hình mới."
 msgstr "Sent – the TV is previewing the new screen."
 
-#: src/tdk_tv.pas:4986
+#: src/tdk_tv.pas:4988
 msgid "Đã gửi, nhưng app trên TV là bản %s nên chưa hiện được hết các tùy chỉnh mới. Bấm \"Cập nhật app TV\" rồi gửi lại."
 msgstr "Sent, but the TV app is version %s, so it cannot show all of the new customisations yet. Click \"Update TV app\" and send again."
 
-#: src/tdk_tv.pas:4995
+#: src/tdk_tv.pas:4997
 msgid "Đang lấy hồ sơ từ TV"
 msgstr "Getting the profile from the TV"
 
-#: src/tdk_tv.pas:5016
+#: src/tdk_tv.pas:5018
 msgid "Chưa lấy được hồ sơ từ TV."
 msgstr "Could not get the profile from the TV."
 
-#: src/tdk_tv.pas:5022
+#: src/tdk_tv.pas:5024
 msgid "Đã lấy hồ sơ từ TV – sửa xong bấm Gửi sang TV."
 msgstr "Profile loaded from the TV – edit it, then click Send to TV."
 
-#: src/tdk_tv.pas:5035
+#: src/tdk_tv.pas:5037
 msgid "Không đủ chỗ hiện: %s. Bỏ bớt widget khác."
 msgstr "No room for: %s. Turn off other widgets."
 
-#: src/tdk_tv.pas:5036
+#: src/tdk_tv.pas:5038
 msgid "Không đủ chỗ hiện: %s. Bỏ bớt widget khác hoặc chọn bảng tin ba cột."
 msgstr "No room for: %s. Turn off other widgets or choose the three-column board."
 
-#: src/tdk_tv.pas:5047
+#: src/tdk_tv.pas:5049
 msgid "Đang gửi sang TV: %d%%"
 msgstr "Sending to TV: %d%%"
 
-#: src/tdk_tv.pas:5109 src/tdk_view.pas:538
+#: src/tdk_tv.pas:5111 src/tdk_view.pas:538
 msgid "Đang có việc chạy. Dừng việc đó và rời chế độ này?"
 msgstr "A task is running. Stop it and leave this mode?"
 
@@ -3673,155 +3685,155 @@ msgstr "Cannot read image %s – use JPG or PNG."
 msgid "Ảnh %s quá lớn – thu nhỏ dưới 60 triệu điểm ảnh rồi thêm lại."
 msgstr "Image %s is too large – reduce it to under 60 megapixels and add it again."
 
-#: src/tdk_tvcore.pas:2001
+#: src/tdk_tvcore.pas:2006
 msgid "File %s không phải hồ sơ tTVKit hoặc đã hỏng."
 msgstr "File %s is not a tTVKit profile or is damaged."
 
-#: src/tdk_tvcore.pas:2067
+#: src/tdk_tvcore.pas:2072
 msgid "Không ghi được hồ sơ."
 msgstr "Could not write the profile."
 
-#: src/tdk_tvcore.pas:2381
+#: src/tdk_tvcore.pas:2386
 msgid "Không dùng được %s – chọn file nhạc MP3, M4A, AAC, OGG, OPUS, FLAC hoặc WAV."
 msgstr "Cannot use %s – choose an MP3, M4A, AAC, OGG, OPUS, FLAC or WAV music file."
 
-#: src/tdk_tvcore.pas:2393
+#: src/tdk_tvcore.pas:2398
 msgid "%s lớn hơn 200 MB – TV không nhận."
 msgstr "%s is larger than 200 MB – the TV will not accept it."
 
-#: src/tdk_tvcore.pas:2413 src/tdk_tvcore.pas:2505
+#: src/tdk_tvcore.pas:2418 src/tdk_tvcore.pas:2510
 msgid "Không thêm được %s."
 msgstr "Could not add %s."
 
-#: src/tdk_tvcore.pas:2449
+#: src/tdk_tvcore.pas:2454
 msgid "Không dùng được %s – chọn ảnh JPG, PNG, WebP hoặc video MP4, WebM, MKV, MOV."
 msgstr "Cannot use %s – choose JPG, PNG, WebP photos or MP4, WebM, MKV, MOV videos."
 
-#: src/tdk_tvcore.pas:2461
+#: src/tdk_tvcore.pas:2466
 msgid "%s lớn hơn 1 GB – TV không nhận."
 msgstr "%s is larger than 1 GB – the TV will not accept it."
 
-#: src/tdk_tvcore.pas:2695
+#: src/tdk_tvcore.pas:2700
 msgid "Địa chỉ TV chưa đúng – nhập như trên màn hình TV, VD 192.168.1.20 hoặc 192.168.1.20:8765."
 msgstr "The TV address is not valid – enter it as shown on the TV, e.g. 192.168.1.20 or 192.168.1.20:8765."
 
-#: src/tdk_tvcore.pas:2708
+#: src/tdk_tvcore.pas:2713
 msgid "Nhập mã PIN 6 số đang hiện trên TV. TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã. Chỉ cần nhập một lần cho mỗi TV."
 msgstr "Enter the 6-digit PIN shown on the TV. If the TV is showing tTVKit, press OK on the remote to see it. This is only needed once per TV."
 
-#: src/tdk_tvcore.pas:2758
+#: src/tdk_tvcore.pas:2763
 msgid "Không kết nối được TV tại %s. Kiểm tra: TV đang mở app tDesKit, máy tính và TV cùng mạng, địa chỉ đúng như trên màn hình TV."
 msgstr "Could not connect to the TV at %s. Check that the tDesKit app is open on the TV, the PC and the TV are on the same network, and the address matches the one on the TV."
 
-#: src/tdk_tvcore.pas:2771
+#: src/tdk_tvcore.pas:2776
 msgid "TV không còn ghép với máy này – nhập mã PIN đang hiện trên TV (TV đang chiếu tTVKit thì bấm OK trên remote để thấy mã)."
 msgstr "The TV is no longer paired with this computer – enter the PIN shown on the TV (if it is showing tTVKit, press OK on the remote to see it)."
 
-#: src/tdk_tvcore.pas:2772
+#: src/tdk_tvcore.pas:2777
 msgid "App trên TV là bản cũ, chưa có tính năng này – cài bản tDesKit mới lên TV."
 msgstr "The app on the TV is an older version without this feature – install the latest tDesKit on the TV."
 
-#: src/tdk_tvcore.pas:2773
+#: src/tdk_tvcore.pas:2778
 msgid "Sai mã PIN. Sai 5 lần thì TV tự đổi mã – xem lại mã đang hiện trên TV."
 msgstr "Wrong PIN. After 5 wrong tries the TV changes the PIN – check the one now shown on the TV."
 
-#: src/tdk_tvcore.pas:2774
+#: src/tdk_tvcore.pas:2779
 msgid "Hồ sơ quá lớn, TV không nhận."
 msgstr "The profile is too large for the TV."
 
-#: src/tdk_tvcore.pas:2775
+#: src/tdk_tvcore.pas:2780
 msgid "TV báo hồ sơ bị hỏng – thử gửi lại."
 msgstr "The TV reports a damaged profile – try sending again."
 
-#: src/tdk_tvcore.pas:2776 src/tdk_tvcore.pas:3070
+#: src/tdk_tvcore.pas:2781 src/tdk_tvcore.pas:3075
 msgid "TV hết chỗ trống – xóa bớt ảnh, video."
 msgstr "The TV is out of space – remove some photos or videos."
 
-#: src/tdk_tvcore.pas:2778
+#: src/tdk_tvcore.pas:2783
 msgid "TV trả lời lỗi %d – kiểm tra app tDesKit trên TV là bản mới."
 msgstr "The TV answered with error %d – check that the tDesKit app on the TV is up to date."
 
-#: src/tdk_tvcore.pas:2815
+#: src/tdk_tvcore.pas:2820
 msgid "Máy ở địa chỉ này không phải TV đang mở tDesKit."
 msgstr "The device at this address is not a TV with tDesKit open."
 
-#: src/tdk_tvcore.pas:2978
+#: src/tdk_tvcore.pas:2983
 msgid "TV vào trễ: mã tham gia không còn đúng. Bấm chiếu lại."
 msgstr "The TV joined too late: the join code is no longer valid. Try again."
 
-#: src/tdk_tvcore.pas:2979
+#: src/tdk_tvcore.pas:2984
 msgid "Máy này đang khóa địa chỉ của TV vì nhập sai mã nhiều lần – chờ ít phút."
 msgstr "This computer has locked out the TV's address after too many wrong codes – wait a few minutes."
 
-#: src/tdk_tvcore.pas:2980
+#: src/tdk_tvcore.pas:2985
 msgid "TV nối tới một máy khác, không phải máy này – kiểm tra địa chỉ mạng."
 msgstr "The TV reached a different computer, not this one – check the network addresses."
 
-#: src/tdk_tvcore.pas:2981
+#: src/tdk_tvcore.pas:2986
 msgid "TV không giải mã được cỡ hình này – dừng trình chiếu rồi bấm Chiếu lên TV lại để tDesKit thu nhỏ cho vừa."
 msgstr "The TV cannot decode this picture size – stop presenting, then click Show on TV again so tDesKit scales it to fit."
 
-#: src/tdk_tvcore.pas:2983
+#: src/tdk_tvcore.pas:2988
 msgid "TV không nối ngược được về máy này. Cho phép tDesKit qua tường lửa Windows (mạng Riêng tư) và kiểm tra hai máy cùng mạng."
 msgstr "The TV could not connect back to this computer. Allow tDesKit through Windows Firewall (Private networks) and check that both are on the same network."
 
-#: src/tdk_tvcore.pas:3053
+#: src/tdk_tvcore.pas:3058
 msgid "TV đã thoát khỏi màn hình trình chiếu."
 msgstr "The TV has left the presentation screen."
 
-#: src/tdk_tvcore.pas:3063
+#: src/tdk_tvcore.pas:3068
 msgid "Tệp APK không mới hơn bản đang chạy trên TV."
 msgstr "The APK file is not newer than the version on the TV."
 
-#: src/tdk_tvcore.pas:3064
+#: src/tdk_tvcore.pas:3069
 msgid "Tệp này không phải app tDesKit cho Android TV."
 msgstr "This file is not the tDesKit app for Android TV."
 
-#: src/tdk_tvcore.pas:3065
+#: src/tdk_tvcore.pas:3070
 msgid "Tệp APK ký bằng khóa khác với bản trên TV nên không cập nhật đè được – chỉ dùng bản phát hành chính thức."
 msgstr "The APK is signed with a different key than the one on the TV, so it cannot update it – use official releases only."
 
-#: src/tdk_tvcore.pas:3066
+#: src/tdk_tvcore.pas:3071
 msgid "Tệp APK bị hỏng."
 msgstr "The APK file is damaged."
 
-#: src/tdk_tvcore.pas:3067
+#: src/tdk_tvcore.pas:3072
 msgid "TV đang cập nhật – chờ xong rồi thử lại."
 msgstr "The TV is already updating – wait for it to finish, then try again."
 
-#: src/tdk_tvcore.pas:3068
+#: src/tdk_tvcore.pas:3073
 msgid "Việc cài đã bị hủy trên TV."
 msgstr "The installation was cancelled on the TV."
 
-#: src/tdk_tvcore.pas:3069
+#: src/tdk_tvcore.pas:3074
 msgid "TV chặn cài ứng dụng. Trên TV, cho phép tDesKit cài ứng dụng không rõ nguồn gốc rồi thử lại."
 msgstr "The TV blocks app installs. On the TV, allow tDesKit to install unknown apps, then try again."
 
-#: src/tdk_tvcore.pas:3072
+#: src/tdk_tvcore.pas:3077
 msgid "TV không cài được bản mới."
 msgstr "The TV could not install the new version."
 
-#: src/tdk_tvcore.pas:3223
+#: src/tdk_tvcore.pas:3228
 msgid "Chưa tải được thông tin bản mới của app TV (chưa có bản phát hành, hoặc máy này không vào được github.com)."
 msgstr "Could not get the latest TV app details (no release yet, or this computer cannot reach github.com)."
 
-#: src/tdk_tvcore.pas:3247
+#: src/tdk_tvcore.pas:3252
 msgid "Thông tin bản mới của app TV không đúng dạng."
 msgstr "The latest TV app details are not in the expected format."
 
-#: src/tdk_tvcore.pas:3257
+#: src/tdk_tvcore.pas:3262
 msgid "Tải bản mới của app TV không trọn vẹn – thử lại."
 msgstr "The new TV app did not download completely – try again."
 
-#: src/tdk_tvcore.pas:3267
+#: src/tdk_tvcore.pas:3272
 msgid "TV đang hỏi việc cài bản mới – dùng remote làm theo hộp thoại trên TV."
 msgstr "The TV is asking about installing the new version – follow the dialog on the TV with its remote."
 
-#: src/tdk_tvcore.pas:3269
+#: src/tdk_tvcore.pas:3274
 msgid "Đã cập nhật app trên TV: %s → %s."
 msgstr "TV app updated: %s → %s."
 
-#: src/tdk_tvcore.pas:3271
+#: src/tdk_tvcore.pas:3276
 msgid "TV đã nhận bản mới và đang cài. Cài xong, mở lại app tDesKit trên TV nếu nó chưa tự mở."
 msgstr "The TV has received the new version and is installing it. When it is done, open tDesKit on the TV if it has not reopened by itself."
 
@@ -4897,11 +4909,11 @@ msgstr "The file is too large."
 msgid "Ổ đĩa máy nhận không đủ chỗ."
 msgstr "Not enough disk space on the receiving computer."
 
-#: src/tdk_xfer.pas:820
+#: src/tdk_xfer.pas:838
 msgid "Tệp nhận không đủ dữ liệu."
 msgstr "The received file is incomplete."
 
-#: src/tdk_xfer.pas:891 src/tdk_xfer.pas:956
+#: src/tdk_xfer.pas:909 src/tdk_xfer.pas:974
 msgid "Đã huỷ."
 msgstr "Cancelled."
 
@@ -5174,6 +5186,9 @@ msgstr "tDesKit is already running."
 #~ msgid "Mã QR ở góc màn hình"
 #~ msgstr "QR code in the corner"
 
+#~ msgid "Mật khẩu chỉ dùng một lần."
+#~ msgstr "The password works only once."
+
 #~ msgid "Mở app tTVKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình. Máy tính và TV cần chung mạng."
 #~ msgstr "Open the tTVKit app on the TV: the address and PIN are shown on screen. The PC and the TV must be on the same network."
 
@@ -5209,6 +5224,9 @@ msgstr "tDesKit is already running."
 
 #~ msgid "Đang lấy %d tệp về %s"
 #~ msgstr "Downloading %d file(s) to %s"
+
+#~ msgid "Đang phát triển: chụp màn hình, ghi âm, kết nối thẳng hai máy qua Internet (P2P) – mỗi phần chỉ hiện khi đã chạy được."
+#~ msgstr "In development: screenshots, audio recording, direct computer-to-computer Internet connections (P2P) – each part appears only once it works."
 
 #~ msgid "Đang phát triển: chụp màn hình, ghi âm, truyền file, đồng bộ clipboard, dòng lệnh từ xa – mỗi phần chỉ hiện khi đã chạy được."
 #~ msgstr "In development: screenshot, audio recorder, file transfer, clipboard sync, remote terminal – each appears only when it works."

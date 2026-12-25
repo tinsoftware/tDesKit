@@ -137,6 +137,7 @@ type
     procedure FormDropFiles(Sender: TObject; const FileNames: array of string);
     procedure OpenDropped(Files: TStrings);
     procedure FormShowFirst(Sender: TObject);
+    function NeedView(AMode: TMode): TModeView;
     procedure OpenMode(AMode: TMode; const FileName: string);
     function HdrBtn(const Cap, AIcon, AHint: string; Ev: TNotifyEvent): TTdkButton;
     procedure LangClick(Sender: TObject);
@@ -163,7 +164,7 @@ var
 implementation
 
 uses
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_record, tdk_share, tdk_tv, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_media, tdk_remote, tdk_host, tdk_record, tdk_share, tdk_tv, tdk_upddlg, tdk_settings, tdk_guideform, tdk_tools,
   tkit_link, tdk_move;
 
 type
@@ -775,7 +776,7 @@ begin
 
   LblDrop.ShowAccelChar := False;
   LblDrop.Parent := Body;
-  LblDrop.Caption := _('Đang phát triển: chụp màn hình, ghi âm, kết nối thẳng hai máy qua Internet (P2P) – mỗi phần chỉ hiện khi đã chạy được.');
+  LblDrop.Caption := _('Đang phát triển: chụp màn hình, ghi âm – mỗi phần chỉ hiện khi đã chạy được.');
   LblDrop.Font.Color := ClrMuted;
   LblDrop.Font.Size := FS(9);
 
@@ -1049,6 +1050,9 @@ begin
   for i := 1 to ArgCount - 1 do
     if (Arg(i) = '--mode') and ModeOfKey(Arg(i + 1), m) then
       OpenMode(m, '');
+  // máy này đang đặt nhận kết nối: bật lại ngay khi mở app (sau cập nhật, khởi động lại), không đợi ai vào thẻ tRemote
+  if (Views[mdRemote] = nil) and LoadHostOpts.Listen then
+    NeedView(mdRemote);
   if ArgCount >= 1 then
   begin
     L := TStringList.Create;
@@ -1064,6 +1068,22 @@ begin
   end;
 end;
 
+{ tạo chế độ một lần rồi giữ tới khi đóng app; tạo xong còn ẩn }
+function TMainForm.NeedView(AMode: TMode): TModeView;
+begin
+  Result := Views[AMode];
+  if Result <> nil then
+    Exit;
+  Result := ViewClassOf(AMode).Create(Self, AMode);
+  Result.Visible := False;
+  Result.Parent := Self;
+  Result.Align := alClient;
+  Result.OnHome := @GoHome;
+  if Result is TTvView then
+    TTvView(Result).OnCast := @TvCast;
+  Views[AMode] := Result;
+end;
+
 procedure TMainForm.OpenMode(AMode: TMode; const FileName: string);
 var
   v: TModeView;
@@ -1075,17 +1095,7 @@ begin
     ActiveView.Visible := False;
     ActiveView := nil;
   end;
-  v := Views[AMode];
-  if v = nil then
-  begin
-    v := ViewClassOf(AMode).Create(Self, AMode);
-    v.Parent := Self;
-    v.Align := alClient;
-    v.OnHome := @GoHome;
-    if v is TTvView then
-      TTvView(v).OnCast := @TvCast;
-    Views[AMode] := v;
-  end;
+  v := NeedView(AMode);
   Body.Visible := False;
   v.Visible := True;
   v.BringToFront;

@@ -1,8 +1,8 @@
 # tDesKit user guide
 
-tDesKit is a desktop toolkit from tinsoftware: **control another computer on your local network** and **record the screen**
-with pixel-exact regions. One window, 2 modes that work today: **tRemote** remote desktop, **tRecord** screen recorder. Other parts
-(screenshot, audio recorder, file transfer, remote terminal…) only appear once they are finished.
+tDesKit is a desktop toolkit from tinsoftware with 4 modes in one window: **tRemote** controls other computers (local network, or over the
+Internet by ID, with file transfer), **tRecord** records the screen with pixel-exact regions, **tShare** presents to many viewers, **tTVKit**
+designs screens for Android TV / Google TV. Other parts (screenshot, audio recorder, remote terminal…) only appear once they are finished.
 
 > Preview 0.1. Bugs or feature requests: tinsoftware89@gmail.com
 
@@ -66,7 +66,7 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    (Windows asks for administrator rights – click Yes): the app adds a rule allowing tDesKit to accept connections (TCP 47590) and answer
    discovery (UDP 47591) on **Private / Domain** networks. If the network is set to **Public**, switch it to Private in Windows Settings.
 2. Click **Copy invitation** and paste it into a chat / email to the person who will connect – the message contains the computer name,
-   **Computer ID** (9 digits, e.g. `432 374 671`), the **One-time password** (8 characters, **Change** makes a new one), the local address
+   **Computer ID** (9 digits, e.g. `432 374 671`), the **One-time password** (8 characters, renewed each time the app starts, **Change** makes a new one now), the local address
    and the tDesKit download link.
    - The **Computer ID** is derived from this computer's own encryption key, generated randomly on first run – it is **not** based on the
      MAC address, serial number or computer name and cannot be traced back to the machine. Next to it is the full **verification code**
@@ -82,6 +82,7 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
 - **Unattended access** (always-on machine, nobody to click Accept): click **Set fixed password…** (at least 10 characters), then tick
   **Unattended access**. Anyone with the fixed password gets straight in – enable it only on your own machine and keep the password secret.
   The fixed password is stored only as a PBKDF2 hash, encrypted on this machine, and cannot be shown again.
+- Once **Accept connections** is ticked, just opening tDesKit makes the computer reachable; there is no need to open tRemote.
 - After 5 wrong passwords that address is locked for 1 minute (longer on repeat).
 - **Windows service mode** (always-on computers nobody sits at – servers, build machines, remote PCs): set a fixed password, then click
   **Run as a Windows service…** (Windows asks for administrator rights – click Yes). tDesKit installs a Windows service so this computer
@@ -134,7 +135,8 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
   other computer cannot be deleted** – the controlled computer refuses remote delete requests (even from older versions). Drives / root
   folders cannot be renamed; service mode only works inside `C:\Users\Public`. Only while the session has control; files travel in the end-to-end encrypted channel. Older versions on the
   other computer (before 0.1.12): sent files go to `Downloads\tDesKit` there, and only single files can be downloaded.
-- Windows does not allow simulating **Ctrl+Alt+Del** or the admin prompt (UAC) – a Windows security limit.
+- A normal session cannot send **Ctrl+Alt+Del** or click the admin prompt (UAC) – a Windows security limit. If you need it, install
+  **Windows service mode** on the other computer (see above).
 
 ## 4. tRecord – Screen recorder (preview)
 

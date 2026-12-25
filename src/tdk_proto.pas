@@ -79,6 +79,7 @@ type
     procedure SetKeys(const ASend, ARecv: string);
     { gửi một tin (an toàn khi nhiều luồng cùng gửi) }
     function Send(T: Byte; const Payload: string): Boolean;
+    procedure TrySend(T: Byte; const Payload: string);
     { nhận một tin; False = đứt kết nối / hết giờ / dữ liệu bị sửa }
     function Recv(out T: Byte; out Payload: string): Boolean;
     procedure Close;
@@ -175,8 +176,8 @@ procedure SockSetBlocking(H: TSocket);
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  tdk_crypto, tdk_x25519, tdk_sys, tkit_license;
+  {$IFDEF UNIX}BaseUnix, {$ENDIF}resolve,
+  tdk_crypto, tdk_x25519, tdk_sys, tdk_i18n, tkit_license;
 
 const
   MAGIC = 'TDK1';
@@ -391,6 +392,18 @@ begin
   end;
   if not Result then
     Close;
+end;
+
+{ gửi lời báo cuối trước khi cắt: đường gửi đang kẹt (máy kia mất mạng) thì bỏ qua, không bắt nơi gọi chờ }
+procedure TSecConn.TrySend(T: Byte; const Payload: string);
+begin
+  if FClosed or not FLock.TryEnter then
+    Exit;
+  try
+    Send(T, Payload);
+  finally
+    FLock.Leave;
+  end;
 end;
 
 function TSecConn.Recv(out T: Byte; out Payload: string): Boolean;
@@ -1134,25 +1147,106 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF WINDOWS}
+type
+  TWsaSet = record
+    Count: LongWord;
+    Sock: array[0..63] of PtrUInt;
+  end;
+  TWsaTime = record
+    Sec, USec: LongInt;
+  end;
+
+function wsaSelect(n: LongInt; r, w, e: Pointer; const T: TWsaTime): LongInt; stdcall; external 'ws2_32.dll' name 'select';
+{$ENDIF}
+
+{ chờ kết nối đang mở (non-blocking) xong: True = đã nối }
+function WaitConnected(H: TSocket; Ms: Integer): Boolean;
+{$IFDEF WINDOWS}
+var
+  w, e: TWsaSet;
+  tv: TWsaTime;
+begin
+  w := Default(TWsaSet);
+  w.Count := 1;
+  w.Sock[0] := PtrUInt(H);
+  e := w;
+  tv.Sec := Ms div 1000;
+  tv.USec := (Ms mod 1000) * 1000;
+  // nối xong: nằm trong w; bị từ chối: nằm trong e
+  Result := (wsaSelect(0, nil, @w, @e, tv) > 0) and (w.Count > 0);
+end;
+{$ELSE}
+var
+  f: tpollfd;
+  e: LongInt;
+  len: TSockLen;
+begin
+  f.fd := H;
+  f.events := POLLOUT;
+  f.revents := 0;
+  Result := False;
+  if fpPoll(@f, 1, Ms) <= 0 then
+    Exit;
+  e := -1;
+  len := SizeOf(e);
+  Result := (fpgetsockopt(H, SOL_SOCKET, SO_ERROR, @e, @len) = 0) and (e = 0);
+end;
+{$ENDIF}
+
+{ tự nối có hẹn giờ: máy không trả lời thì bỏ sau TimeoutMs (kiểu chờ thường mất ~20 giây trên Windows, vài phút trên Linux).
+  Không dùng nhánh hẹn giờ của ssockets: FPC 3.2.2 trên Windows để socket lại ở chế độ non-blocking. }
 function TcpConnect(const Host: string; Port: Integer; TimeoutMs: Integer; out Err: string): TSocketStream;
+var
+  h: TSocket;
+  a: Sockets.TInetSockAddr;
+  ip: Sockets.in_addr;
+  r: THostResolver;
+  {$IFDEF WINDOWS}v: LongWord;{$ENDIF}
 begin
   Result := nil;
   Err := '';
-  try
-    // kết nối kiểu chờ thường (không dùng nhánh kết nối có hẹn giờ của ssockets – trên Windows nhánh đó có thể để socket
-    // ở chế độ non-blocking); máy không có thật thì Windows tự bỏ sau ~20 giây
-    Result := TInetSocket.Create(Host, Port);
-    // FPC 3.2.2 ssockets (Windows): sau khi kết nối có hẹn giờ, ioctlsocket(FIONBIO) đọc 4 byte từ biến enum 1 byte →
-    // socket có thể vẫn ở chế độ non-blocking, lần đọc đầu thất bại ngay ("máy kia không trả lời đúng"). Đặt lại cho chắc.
-    SockSetBlocking(Result.Handle);
-    TuneSocket(Result.Handle, 0);
-  except
-    on E: Exception do
-    begin
-      Err := E.Message;
-      FreeAndNil(Result);
+  ip := StrToNetAddr(Host);
+  if ip.s_addr = 0 then
+  begin
+    r := THostResolver.Create(nil);
+    try
+      if r.NameLookup(Host) then
+        ip := HostToNet(r.HostAddress);
+    finally
+      r.Free;
     end;
   end;
+  if ip.s_addr = 0 then
+  begin
+    Err := Format(_('Không tìm thấy máy "%s".'), [Host]);
+    Exit;
+  end;
+  FillChar(a, SizeOf(a), 0);
+  a.sin_family := AF_INET;
+  a.sin_port := htons(Port);
+  a.sin_addr := ip;
+  h := fpSocket(AF_INET, SOCK_STREAM, 0);
+  if h = TSocket(-1) then
+  begin
+    Err := 'socket';   {noi18n}
+    Exit;
+  end;
+  {$IFDEF WINDOWS}
+  v := 1;
+  ioctlsocket_(h, LongInt($8004667E) {FIONBIO}, @v);
+  {$ELSE}
+  FpFcntl(h, F_SETFL, FpFcntl(h, F_GETFL, 0) or O_NONBLOCK);
+  {$ENDIF}
+  if (fpConnect(h, @a, SizeOf(a)) <> 0) and not WaitConnected(h, TimeoutMs) then
+  begin
+    CloseSocket(h);
+    Err := Format(_('Không nối được tới %s:%d.'), [Host, Port]);
+    Exit;
+  end;
+  SockSetBlocking(h);
+  TuneSocket(h, 0);
+  Result := TSocketStream.Create(h);
 end;
 
 end.

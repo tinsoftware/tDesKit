@@ -498,7 +498,7 @@ begin
     FLock.Leave;
   end;
   if (FConn <> nil) and not FConn.Closed and (FState = csActive) then
-    FConn.Send(M_BYE, 'bye');   {noi18n}
+    FConn.TrySend(M_BYE, 'bye');   {noi18n}
   if FConn <> nil then
     FConn.Close;
   FWake.SetEvent;

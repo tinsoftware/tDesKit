@@ -1,8 +1,8 @@
 # Hướng dẫn sử dụng tDesKit
 
-tDesKit là bộ công cụ máy tính của tinsoftware: **điều khiển máy tính khác trong mạng nội bộ** và **quay màn hình** chính xác
-từng pixel. Một cửa sổ, 2 chế độ đã chạy được: **tRemote** điều khiển từ xa, **tRecord** quay màn hình. Các phần khác (chụp màn hình,
-ghi âm, truyền file, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.
+tDesKit là bộ công cụ máy tính của tinsoftware, gồm 4 chế độ trong một cửa sổ: **tRemote** điều khiển máy tính khác (mạng nội bộ hoặc qua
+Internet bằng ID, kèm truyền tệp), **tRecord** quay màn hình chính xác từng pixel, **tShare** trình chiếu cho nhiều người xem, **tTVKit** soạn
+màn hình cho Android TV / Google TV. Các phần khác (chụp màn hình, ghi âm, dòng lệnh từ xa…) chỉ hiện khi đã làm xong.
 
 > Bản thử nghiệm 0.1. Gặp lỗi hoặc cần thêm tính năng: tinsoftware89@gmail.com
 
@@ -61,7 +61,7 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    quyền quản trị – bấm Có): app thêm luật cho phép tDesKit nhận kết nối (TCP 47590) và trả lời tìm máy (UDP 47591) trong mạng
    **Riêng / Tên miền**. Mạng đang đặt là **Công cộng** thì đổi sang Riêng (Cài đặt Windows › Mạng › thuộc tính mạng).
 2. Bấm **Sao chép lời mời** rồi dán vào Zalo / email gửi người cần điều khiển – tin nhắn gồm tên máy, **ID máy** (9 chữ số,
-   VD `432 374 671`), **Mật khẩu một lần** (8 ký tự, đổi được bằng nút **Đổi**), địa chỉ trong mạng nội bộ và link tải tDesKit.
+   VD `432 374 671`), **Mật khẩu một lần** (8 ký tự, tự đổi mỗi lần mở app, đổi ngay bằng nút **Đổi**), địa chỉ trong mạng nội bộ và link tải tDesKit.
    - **ID máy** tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy – **không** lấy từ địa chỉ MAC, số sê-ri hay tên máy,
      không tra ngược ra thông tin máy được. Bên cạnh là **mã xác minh** đầy đủ (`ABCD-EFGH-JKLM-NPQR`) để kiểm kỹ khi cần.
    - **Tên · alias** (nút bút chì): tên hiển thị (VD "Mac mini phòng IT") và **alias** để gõ kết nối (VD `mac-mini-it` – chữ a-z,
@@ -75,6 +75,7 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 - **Truy cập không người trực** (máy luôn bật, không ai ngồi bấm Chấp nhận): bấm **Đặt mật khẩu cố định…** (ít nhất 10 ký tự),
   rồi tích **Truy cập không người trực**. Ai có mật khẩu cố định là vào thẳng – chỉ bật trên máy của bạn và giữ kín mật khẩu.
   Mật khẩu cố định chỉ lưu dạng đã băm (PBKDF2) và mã hóa trên máy này, không xem lại được.
+- Đã tích **Nhận kết nối** thì lần sau chỉ cần mở tDesKit là máy sẵn sàng, không phải vào tRemote.
 - Nhập sai mật khẩu 5 lần, địa chỉ đó bị khoá 1 phút (lần sau lâu hơn).
 - **Chế độ dịch vụ Windows** (máy luôn bật, không ai ngồi – máy chủ, máy build, máy ở xa): đặt mật khẩu cố định rồi bấm
   **Chạy như dịch vụ Windows…** (Windows hỏi quyền quản trị – bấm Có). tDesKit cài một dịch vụ Windows để máy này nhận kết nối bằng
@@ -122,7 +123,8 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
   máy được điều khiển tự từ chối lệnh xoá từ xa (kể cả từ bản cũ). Không đổi tên được ổ đĩa / thư mục gốc; chế độ dịch vụ chỉ thao tác
   trong `C:\Users\Public`. Chỉ có khi phiên được quyền điều khiển; tệp đi trong kênh đã mã hóa đầu cuối. Máy kia bản
   cũ (trước 0.1.12): tệp gửi đi vào `Tải về\tDesKit` bên đó, chỉ lấy về được tệp lẻ.
-- Windows không cho giả lập **Ctrl+Alt+Del** và cửa sổ hỏi quyền quản trị (UAC) – đây là giới hạn bảo mật của Windows.
+- Phiên thường không gửi được **Ctrl+Alt+Del** và không bấm được hộp quyền quản trị (UAC) – giới hạn bảo mật của Windows. Cần thì cài
+  **chế độ dịch vụ Windows** trên máy kia (xem trên).
 
 ## 4. tRecord – Quay màn hình (bản sơ bộ)
 

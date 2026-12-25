@@ -736,6 +736,8 @@ begin
     LFile.Caption := FLastFile + '  ·  ' + HumanBytes(FileSizeOf(FLastFile));
     SetStatus(_('Đã lưu: ') + FLastFile);
     RecentAdd(mdRecord, FLastFile);
+    if FRec.Early then
+      Fail(_('Đang quay thì bị dừng giữa chừng (hết chỗ trống, đổi màn hình…). Phần đã quay vẫn được giữ, nên mở xem lại.') + LineEnding + RightStr(FRec.Err, 400));
   end
   else
   begin

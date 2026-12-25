@@ -466,6 +466,7 @@ type
   TRelayPinger = class(TThread)
   private
     FWs: TWsConn;
+    FPong: QWord;   // lần cuối máy chủ trả lời
   protected
     procedure Execute; override;
   end;
@@ -481,6 +482,12 @@ begin
     if GetTickCount64 - t >= 25000 then
     begin
       t := GetTickCount64;
+      // máy vừa ngủ dậy / đổi mạng: đường cũ đã chết mà hệ điều hành chưa biết → cắt để nối lại
+      if t - FPong > 80000 then
+      begin
+        FWs.Close;
+        Break;
+      end;
       if not FWs.SendText('ping') then   {noi18n}
         Break;
     end;
@@ -550,6 +557,7 @@ begin
       wait := 3;
       pinger := TRelayPinger.Create(True);
       pinger.FWs := ws;
+      pinger.FPong := GetTickCount64;
       pinger.FreeOnTerminate := False;
       pinger.Start;
       while not Terminated do
@@ -557,6 +565,8 @@ begin
         r := ws.Recv(d, txt, 1000);
         if r < 0 then
           Break;
+        if r > 0 then
+          pinger.FPong := GetTickCount64;
         if (r = 0) or not txt or (d = 'pong') then   {noi18n}
           Continue;
         try

@@ -808,7 +808,7 @@ begin
   if FConn <> nil then
   begin
     if FInfo.State = ssActive then
-      FConn.Send(M_BYE, 'kicked');   // báo máy kia lý do trước khi cắt   {noi18n}
+      FConn.TrySend(M_BYE, 'kicked');   // báo máy kia lý do trước khi cắt   {noi18n}
     FConn.Close;
   end;
 end;
@@ -1097,6 +1097,8 @@ begin
     end;
     FServer.AddLog(Format(_('%s (%s) đã ngắt kết nối'), [FInfo.Name, FInfo.Addr]));
   finally
+    if FConn <> nil then
+      FConn.Close;   // cắt trước: luồng gửi hình / tệp đang kẹt vì máy kia mất mạng được gỡ ra ngay, không phải chờ
     if FViewer then
     begin
       FServer.FLock.Enter;

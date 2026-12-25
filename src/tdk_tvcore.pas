@@ -1272,6 +1272,8 @@ begin
   ForceDirectories(MediaDir);
   ForceDirectories(MusicDir);
   d := nil;
+  if not FileExists(FDir + 'config.json') and FileExists(FDir + 'config.tmp') then
+    RenameFile(FDir + 'config.tmp', FDir + 'config.json');   // lần trước dừng đúng lúc đang thay tệp
   if FileExists(FDir + 'config.json') then
   begin
     sl := TStringList.Create;
@@ -1587,13 +1589,16 @@ begin
   if FView then
     Exit;
   t := FJson.FormatJSON;
-  st := TFileStream.Create(FDir + 'config.json', fmCreate);
+  // ghi ra tệp tạm rồi mới thay: mất điện giữa chừng không làm hỏng bản nháp
+  st := TFileStream.Create(FDir + 'config.tmp', fmCreate);
   try
     if t <> '' then
       st.WriteBuffer(t[1], Length(t));
   finally
     st.Free;
   end;
+  DeleteFile(FDir + 'config.json');
+  RenameFile(FDir + 'config.tmp', FDir + 'config.json');
 end;
 
 procedure TTvProfile.Touch;

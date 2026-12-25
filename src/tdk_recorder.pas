@@ -39,7 +39,7 @@ type
     FLock: TCriticalSection;
     FStop: Boolean;
     FErr: string;
-    FOk: Boolean;
+    FOk, FEarly: Boolean;
     FStarted: QWord;
     FRunning: Boolean;
   protected
@@ -51,6 +51,8 @@ type
     function ElapsedSec: Integer;
     function Err: string;
     property Ok: Boolean read FOk;
+    { ffmpeg tự dừng giữa chừng (hết chỗ, đổi màn hình…): tệp có nhưng thiếu phần sau, lý do ở Err }
+    property Early: Boolean read FEarly;
     property Opts: TRecordOpts read FOpts;
     property IsRecording: Boolean read FRunning;
   end;
@@ -350,7 +352,8 @@ begin
     except
     end;
     FOk := FileExists(FOpts.OutFile) and (FileSizeOf(FOpts.OutFile) > 0);
-    if not FOk then
+    FEarly := FOk and not FStop and (FProc.ExitStatus <> 0);
+    if not FOk or FEarly then
     begin
       FLock.Enter;
       FErr := Trim(log) + ' [ffmpeg ' + IntToStr(FProc.ExitStatus) + ']';   {noi18n}

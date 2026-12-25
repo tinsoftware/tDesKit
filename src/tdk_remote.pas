@@ -827,7 +827,7 @@ begin
   if FOpts.Relay then
     Result := Result + _('Ở nơi khác (khác mạng) vẫn vào được bằng ID – qua Internet, mã hóa đầu cuối.') + LineEnding;
   Result := Result + _('Cách vào: mở tDesKit › tRemote › Dán lời mời (hoặc gõ ID và mật khẩu) › Kết nối.') + LineEnding +
-    _('Mật khẩu chỉ dùng một lần.') + ' ' + _('Tải tDesKit') + ': ' + ReleasesUrl;
+    _('Mật khẩu này đổi mỗi lần máy kia mở lại tDesKit.') + ' ' + _('Tải tDesKit') + ': ' + ReleasesUrl;
 end;
 
 procedure TRemoteView.CopyClick(Sender: TObject);
@@ -1297,7 +1297,9 @@ var
   s, names, clip: string;
   a: TSessionInfos;
   i, pid, act: Integer;
+  clipOk: Boolean;
 begin
+  clipOk := False;
   FindPoll;
   {$IFDEF WINDOWS}
   if (FSvc = -2) or (GetTickCount64 - FSvcTick > 4000) then
@@ -1358,6 +1360,7 @@ begin
       else
       begin
         Inc(act);
+        clipOk := clipOk or a[i].Clipboard;
         names := names + IfThen(names <> '', ', ', '') + a[i].Name;
         s := s + IfThen(a[i].Control and not a[i].ViewOnly, _('đang điều khiển'), _('đang xem')) +
           IfThen(a[i].Clipboard, ' · clipboard', '') + ' · ' + FormatDateTime('hh:nn', a[i].Started) +
@@ -1391,10 +1394,13 @@ begin
     FloatShow(FBadge);
     // clipboard máy này → máy kia (khi có phiên được phép)
     clip := '';
+    if clipOk then
     try
       clip := Clipboard.AsText;
     except
     end;
+    if Length(clip) > 1024 * 1024 then
+      clip := '';   // máy kia cũng chỉ nhận tới 1 MB
     if (clip <> '') and (clip <> FLastClip) then
     begin
       FLastClip := clip;

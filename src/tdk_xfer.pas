@@ -769,7 +769,23 @@ begin
     fs := TFileStream(FStreams[i]);
     if FItems[i].Done + Length(P) - 4 > FItems[i].Size then
       Exit;   // nhiều hơn kích thước đã báo
-    fs.WriteBuffer(P[5], Length(P) - 4);
+    try
+      fs.WriteBuffer(P[5], Length(P) - 4);
+    except
+      on E: Exception do
+      begin
+        // hết chỗ, rút USB…: bỏ tệp này, phiên điều khiển vẫn chạy; máy gửi được báo ở OnEnd
+        FItems[i].State := 2;
+        FItems[i].Err := E.Message;
+        FStreams[i] := nil;
+        try
+          fs.Free;
+        except
+        end;
+        SysUtils.DeleteFile(FItems[i].Path + '.part');
+        Exit;
+      end;
+    end;
     Inc(FItems[i].Done, Length(P) - 4);
     Result := True;
   finally
@@ -800,6 +816,8 @@ begin
   FLock.Enter;
   try
     i := IndexOf(Id);
+    if (i >= 0) and (FItems[i].State = 2) then
+      Err := FItems[i].Err;
     if (i < 0) or (FStreams[i] = nil) then
       Exit;
     TFileStream(FStreams[i]).Free;
