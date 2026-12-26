@@ -264,8 +264,16 @@ tDesKit-cli --tv-send profile.zip --tv 192.168.1.20 --pin 123456 [--preview]   (
 tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456                (get the profile from the TV)
 tDesKit-cli --tv-scan                                                          (find TVs on the network)
 tDesKit-cli --tv-install 192.168.1.20                                          (install the app on a TV with debugging on)
-tDesKit-cli --selftest-crypto</code></pre>
+tDesKit-cli --selftest-crypto
+tDesKit-cli --browser-status  ·  --browser-install [chrome,edge,firefox…]  ·  --browser-uninstall   (tKit tinsoftware browser extension)</code></pre>
 <p><code>--host</code> is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow access; the password comes from <code>--password</code> or the <code>TDK_PASSWORD</code> environment variable (otherwise a one-time password is generated and printed).</p>
+<h3 id="tkit-tinsoftware-browser-extension">tKit tinsoftware browser extension</h3>
+<p>The <strong>tKit tinsoftware</strong> extension (Chrome, Edge, Brave, Cốc Cốc, Firefox) is shared by all tKit apps. Turn it on once: <strong>Settings › Linked apps › Browser – tKit tinsoftware extension › CONNECT BROWSERS</strong> (or <code>tDesKit-cli --browser-install</code>), install the extension, then click <em>Refresh</em> in the extension. <strong>Disconnect</strong> to stop.</p>
+<ul>
+<li>Select an IP address, computer name or tDesKit ID on a web page › right-click › <strong>Connect with tDesKit</strong>: tDesKit opens tRemote and <strong>only fills in the address</strong> – check it, then click <strong>Connect</strong> yourself; the other computer still asks for the password and the person there clicks Accept as usual.</li>
+<li>In the extension's tDesKit panel: buttons that open <strong>tRemote</strong>, <strong>tRecord</strong>, <strong>tShare</strong> directly; <strong>Find tDesKit computers on the network</strong> (name · IP · ID of computers accepting connections – click to fill in the address); a status line shows whether this computer accepts connections.</li>
+<li>The extension <strong>never</strong> connects on its own, never turns on remote control, never records / presents for you and never receives passwords, join codes or keys. If tDesKit is already open, the extension's command goes to the open window.</li>
+</ul>
 <h2 id="8-faq">8. FAQ</h2>
 <ul>
 <li><strong>Not found / cannot connect?</strong> Both computers must be on the same network; the other one has <em>Accept connections</em> ticked and clicked <strong>Open firewall…</strong> (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and <code>ping</code> the other computer.</li>

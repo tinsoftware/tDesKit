@@ -12,7 +12,7 @@ uses
 
 const
   // khả năng tDesKit nhận khi được app khác gọi (ghi danh + --capabilities) – thêm tham số mới thì thêm ở đây & skill tkit-link (bản gốc tFA)
-  TDK_CAPS = 'mode,host,connect,discover,screens,record-screen,send-file,present,service,capabilities,find-app';
+  TDK_CAPS = 'mode,page,host,connect,discover,screens,record-screen,send-file,present,service,capabilities,find-app';
 
 { gọi sớm lúc khởi động (giao diện & dòng lệnh) }
 procedure KitLinkInit;
