@@ -4573,6 +4573,912 @@ export const ARTICLES = [
         ]
       ]
     }
+  },
+  {
+    "id": "chixem",
+    "topic": "dieu-khien",
+    "icon": "eye",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "matkhau",
+      "bangnhieumay",
+      "hotro"
+    ],
+    "vi": {
+      "slug": "che-do-chi-xem-khi-dieu-khien-may-tinh-tu-xa",
+      "name": "Chế độ chỉ xem khi điều khiển máy tính từ xa",
+      "title": "Chế độ chỉ xem (view only) khi điều khiển máy tính từ xa | tDesKit",
+      "desc": "Chỉ cần xem màn hình máy kia, không bấm nhầm? Tích Chỉ xem khi kết nối, hoặc chủ máy tắt quyền điều khiển giữa phiên. Khi nào nên dùng chế độ chỉ xem.",
+      "h1": "Chế độ chỉ xem khi điều khiển máy tính từ xa",
+      "lead": "Không phải lúc nào cũng cần cầm chuột máy kia. Xem người khác thao tác để chỉ lỗi, theo dõi máy chủ, kiểm tra màn hình quầy – chế độ chỉ xem giúp không bấm nhầm và người ngồi máy yên tâm hơn.",
+      "secs": [
+        {
+          "h": "Người kết nối chọn chỉ xem",
+          "ol": [
+            "tRemote › ô Điều khiển máy khác: tích Chỉ xem (không điều khiển).",
+            "Bấm Kết nối như bình thường.",
+            "Bạn thấy màn hình máy kia nhưng chuột / bàn phím của bạn không gửi sang."
+          ]
+        },
+        {
+          "h": "Chủ máy giới hạn quyền",
+          "ul": [
+            "Bỏ tích Mặc định cho điều khiển chuột & bàn phím: mọi phiên mới chỉ xem.",
+            "Hộp Chấp nhận cho chọn có cho điều khiển với từng người.",
+            "Đang có phiên: chọn trong danh sách rồi bấm Quyền điều khiển để bật / tắt ngay – quyền được kiểm ở máy này với từng thao tác."
+          ]
+        },
+        {
+          "h": "Khi nào nên dùng",
+          "ul": [
+            "Người kia tự thao tác, bạn chỉ nhìn và hướng dẫn qua Chat hoặc Đàm thoại.",
+            "Theo dõi máy chủ, máy build, màn hình quầy – Bảng nhiều máy luôn ở chế độ chỉ xem.",
+            "Kiểm tra lỗi hiển thị mà không muốn đụng vào phiên làm việc của người khác."
+          ]
+        },
+        {
+          "h": "Lưu ý",
+          "p": [
+            "Chỉ xem vẫn là một phiên kết nối: máy kia vẫn hiện dải báo có người đang xem và có nút Ngắt. Không có cách xem lén."
+          ]
+        }
+      ],
+      "app": "tDesKit: chỉ xem theo lựa chọn của người kết nối hoặc chủ máy, bật / tắt quyền điều khiển giữa phiên, luôn có dải báo.",
+      "faq": [
+        [
+          "Chỉ xem có nghe được âm thanh máy kia không?",
+          "Có, nếu chủ máy cho nghe âm thanh – tắt được bằng nút Âm thanh."
+        ],
+        [
+          "Chỉ xem có gửi tệp được không?",
+          "Không – truyền tệp cần quyền điều khiển."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "view-only-mode-in-remote-desktop",
+      "name": "View-only mode in remote desktop",
+      "title": "View-only mode when controlling a computer remotely | tDesKit",
+      "desc": "Just need to watch the other screen without clicking by mistake? Tick View only when connecting, or let the owner turn control off mid-session. When to use it.",
+      "h1": "View-only mode in remote desktop",
+      "lead": "You do not always need the other mouse. Watching someone reproduce a bug, monitoring a server or checking a counter screen – view-only mode avoids accidental clicks and reassures the person at the computer.",
+      "secs": [
+        {
+          "h": "The connecting person chooses view only",
+          "ol": [
+            "tRemote › Control another computer: tick View only (no control).",
+            "Click Connect as usual.",
+            "You see the other screen, but your mouse / keyboard are not sent."
+          ]
+        },
+        {
+          "h": "The owner limits permissions",
+          "ul": [
+            "Untick Default mouse & keyboard control: every new session is view only.",
+            "The Accept dialog lets you allow control per person.",
+            "During a session: select it in the list and click Control permission to toggle immediately – checked on this computer for every input."
+          ]
+        },
+        {
+          "h": "When to use it",
+          "ul": [
+            "The other person works; you watch and guide via Chat or Talk.",
+            "Monitoring servers, build machines, counter screens – the Multi-computer board is always view only.",
+            "Checking a display problem without touching someone’s work."
+          ]
+        },
+        {
+          "h": "Note",
+          "p": [
+            "View only is still a session: the other computer shows the notice bar with a Disconnect button. There is no hidden viewing."
+          ]
+        }
+      ],
+      "app": "tDesKit: view only chosen by the viewer or the owner, control toggled mid-session, notice bar always shown.",
+      "faq": [
+        [
+          "Can I hear the other computer in view only?",
+          "Yes, if the owner allows sound – mute with the Sound button."
+        ],
+        [
+          "Can I send files in view only?",
+          "No – file transfer needs control permission."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "mahoa",
+    "topic": "an-toan",
+    "icon": "shield-check",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "maxacminh",
+      "duongnoi",
+      "khongtaikhoan"
+    ],
+    "vi": {
+      "slug": "ma-hoa-dau-cuoi-trong-dieu-khien-tu-xa-la-gi",
+      "name": "Mã hóa đầu cuối trong điều khiển từ xa là gì?",
+      "title": "Mã hóa đầu cuối trong phần mềm điều khiển từ xa là gì? | tDesKit",
+      "desc": "Hình, thao tác, tệp, mật khẩu giữa hai máy được bảo vệ ra sao: trao khoá X25519, mã hóa ChaCha20-Poly1305, mã xác minh máy, máy chủ chỉ thấy byte đã mã hóa.",
+      "h1": "Mã hóa đầu cuối trong điều khiển từ xa là gì?",
+      "lead": "Khi điều khiển máy tính từ xa, màn hình, phím gõ (kể cả mật khẩu bạn gõ trên máy kia) và tệp đều đi qua mạng. Mã hóa đầu cuối nghĩa là chỉ hai máy ở hai đầu đọc được – mọi thiết bị ở giữa chỉ thấy dữ liệu vô nghĩa.",
+      "secs": [
+        {
+          "h": "tDesKit mã hóa thế nào",
+          "ul": [
+            "Mỗi phiên hai máy trao khoá tạm bằng X25519 (chuẩn RFC 7748) – không gửi khoá qua mạng.",
+            "Mọi gói dữ liệu được mã hóa và chống sửa bằng ChaCha20-Poly1305 (RFC 8439); gói bị sửa sẽ bị từ chối.",
+            "Mật khẩu không gửi đi dạng chữ: máy chứng minh biết mật khẩu bằng mã băm PBKDF2 gắn với phiên.",
+            "Mã hóa luôn bật, kể cả trong mạng nội bộ – không có tuỳ chọn tắt."
+          ]
+        },
+        {
+          "h": "Biết chắc đang nói chuyện với đúng máy",
+          "p": [
+            "Mỗi máy có khoá định danh riêng; ID 9 số và mã xác minh 80 bit tính từ khoá đó. Gõ ID để kết nối thì tDesKit tự kiểm máy trả lời giữ đúng khoá của ID; kết nối bằng IP lần đầu thì so mã xác minh trên hai màn hình."
+          ]
+        },
+        {
+          "h": "Qua Internet thì sao?",
+          "ul": [
+            "Đi thẳng P2P hoặc qua máy chủ chuyển tiếp – máy chủ chỉ chuyển byte đã mã hóa, không giải mã được.",
+            "Máy chủ không giả được máy kia: khoá không khớp ID là bị từ chối.",
+            "Không có tài khoản trên máy chủ, không lưu nội dung phiên."
+          ]
+        },
+        {
+          "h": "Mã hóa không thay được thói quen tốt",
+          "ul": [
+            "Chỉ cho người mình biết vào máy; cảnh giác cuộc gọi \"hỗ trợ kỹ thuật\" lạ.",
+            "Mật khẩu cố định đủ dài, đổi khi có người nghỉ việc.",
+            "Xem Lịch sử kết nối định kỳ."
+          ]
+        }
+      ],
+      "app": "tDesKit: mã hóa đầu cuối X25519 + ChaCha20-Poly1305 luôn bật, mã xác minh chống giả mạo, máy chủ chuyển tiếp không đọc được dữ liệu.",
+      "faq": [
+        [
+          "Mã hóa có làm chậm không?",
+          "Không đáng kể – ChaCha20 rất nhanh trên mọi CPU, phần nặng nhất vẫn là nén hình."
+        ],
+        [
+          "Tinsoftware có xem được màn hình của tôi không?",
+          "Không – dữ liệu chỉ giải mã được ở hai máy trong phiên."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "what-is-end-to-end-encryption-in-remote-desktop",
+      "name": "What is end-to-end encryption in remote desktop?",
+      "title": "What is end-to-end encryption in remote desktop software? | tDesKit",
+      "desc": "How screen, input, files and passwords between two PCs are protected: X25519 key exchange, ChaCha20-Poly1305, device verification codes, relays that only see ciphertext.",
+      "h1": "What is end-to-end encryption in remote desktop?",
+      "lead": "When you control a computer remotely, the screen, every key you type (including passwords on the other machine) and files cross the network. End-to-end encryption means only the two computers can read it – anything in between sees meaningless data.",
+      "secs": [
+        {
+          "h": "How tDesKit encrypts",
+          "ul": [
+            "Each session the two computers agree on temporary keys with X25519 (RFC 7748) – keys never cross the network.",
+            "Every packet is encrypted and tamper-proofed with ChaCha20-Poly1305 (RFC 8439); altered packets are rejected.",
+            "Passwords are never sent as text: the computer proves it knows the password with a PBKDF2-based proof bound to the session.",
+            "Encryption is always on, even on the LAN – there is no option to turn it off."
+          ]
+        },
+        {
+          "h": "Knowing you reach the right computer",
+          "p": [
+            "Each computer has its own identity key; the 9-digit ID and the 80-bit verification code come from it. Connecting by ID, tDesKit checks the answering computer holds that ID’s key; connecting by IP for the first time, compare the verification code on both screens."
+          ]
+        },
+        {
+          "h": "What about the Internet?",
+          "ul": [
+            "Direct P2P or through the relay – the relay only forwards encrypted bytes and cannot decrypt them.",
+            "The relay cannot impersonate a computer: a key that does not match the ID is rejected.",
+            "No accounts on the server, no session content stored."
+          ]
+        },
+        {
+          "h": "Encryption does not replace good habits",
+          "ul": [
+            "Only let people you know in; beware of unexpected \"tech support\" calls.",
+            "Use long fixed passwords and change them when staff leave.",
+            "Review the connection History regularly."
+          ]
+        }
+      ],
+      "app": "tDesKit: always-on X25519 + ChaCha20-Poly1305 end-to-end encryption, verification codes against impersonation, a relay that cannot read your data.",
+      "faq": [
+        [
+          "Does encryption slow things down?",
+          "Not noticeably – ChaCha20 is fast on any CPU; video compression is the heavy part."
+        ],
+        [
+          "Can tinsoftware see my screen?",
+          "No – data can only be decrypted by the two computers in the session."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "dulieu",
+    "topic": "an-toan",
+    "icon": "hard-drive",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "idmay",
+      "lichsu",
+      "portable"
+    ],
+    "vi": {
+      "slug": "tdeskit-luu-gi-tren-may-sao-luu-chuyen-may-moi",
+      "name": "tDesKit lưu gì trên máy, sao lưu và chuyển sang máy mới",
+      "title": "tDesKit lưu gì trên máy? Sao lưu và chuyển sang máy mới | tDesKit",
+      "desc": "tDesKit lưu khoá máy, máy đã tin, mật khẩu đã mã hóa, lịch sử ở đâu; cách sao lưu, khi đổi máy giữ ID hay tạo ID mới, vì sao mật khẩu đã lưu không mở được ở máy khác.",
+      "h1": "tDesKit lưu gì trên máy, sao lưu và chuyển sang máy mới",
+      "lead": "tDesKit không có tài khoản trên mây – mọi thứ nằm trong một thư mục dữ liệu trên máy bạn. Biết thư mục đó chứa gì giúp sao lưu đúng và chuyển máy không rắc rối.",
+      "secs": [
+        {
+          "h": "Thư mục dữ liệu ở đâu?",
+          "ul": [
+            "Windows: %LOCALAPPDATA%\\tDesKit.",
+            "Linux: ~/.config/tDesKit.",
+            "Bản mang theo USB (có tệp portable.txt cạnh tDesKit.exe): thư mục data\\ bên cạnh.",
+            "Đường dẫn hiện trong Giới thiệu (bấm logo góc trái)."
+          ]
+        },
+        {
+          "h": "Trong đó có gì",
+          "ul": [
+            "Khoá định danh của máy (sinh ra ID 9 số và mã xác minh).",
+            "Danh sách máy đã tin, địa chỉ MAC để bật máy (Wake-on-LAN).",
+            "Mật khẩu cố định đã lưu – mã hóa bằng khoá riêng của máy này.",
+            "Cài đặt, lịch sử kết nối, lựa chọn đồng bộ thư mục.",
+            "Không có nội dung màn hình, tệp đã truyền hay nội dung chat."
+          ]
+        },
+        {
+          "h": "Chuyển sang máy mới",
+          "ol": [
+            "Cách đơn giản: cài tDesKit trên máy mới, để app tạo ID mới; báo ID mới cho người cần kết nối.",
+            "Nếu chép cả thư mục dữ liệu sang: tDesKit phát hiện hai máy trùng ID và hỏi tạo ID mới – nên đồng ý.",
+            "Mật khẩu cố định đã lưu không mở được ở máy khác (cố ý) – kết nối lại một lần bằng mật khẩu để lưu."
+          ]
+        },
+        {
+          "h": "Sao lưu nên làm gì",
+          "p": [
+            "Lưu lại danh sách ID / tên máy hay dùng và mật khẩu cố định ở trình quản lý mật khẩu của bạn là đủ; không cần sao lưu khoá máy."
+          ]
+        }
+      ],
+      "app": "tDesKit: dữ liệu nằm trên máy bạn, mật khẩu đã lưu được mã hóa gắn với máy, phát hiện trùng ID khi chép sang máy khác.",
+      "faq": [
+        [
+          "Gỡ tDesKit có xoá dữ liệu không?",
+          "Xoá thư mục ứng dụng không xoá thư mục dữ liệu; muốn xoá hết thì xoá thêm thư mục dữ liệu."
+        ],
+        [
+          "Xoá lịch sử kết nối ở đâu?",
+          "tRemote › Lịch sử › Xoá lịch sử."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "what-tdeskit-stores-backup-and-moving-to-a-new-pc",
+      "name": "What tDesKit stores, backup and moving to a new PC",
+      "title": "What does remote desktop software store? Backup and new PC | tDesKit",
+      "desc": "Where tDesKit keeps the device key, trusted computers, encrypted passwords and history; how to back up, keep or renew the ID, why saved passwords stay on one PC.",
+      "h1": "What tDesKit stores, backup and moving to a new PC",
+      "lead": "tDesKit has no cloud account – everything lives in one data folder on your computer. Knowing what is inside helps you back up correctly and move PCs without trouble.",
+      "secs": [
+        {
+          "h": "Where is the data folder?",
+          "ul": [
+            "Windows: %LOCALAPPDATA%\\tDesKit.",
+            "Linux: ~/.config/tDesKit.",
+            "Portable copy (portable.txt next to tDesKit.exe): the data\\ folder beside it.",
+            "The path is shown in About (click the logo top left)."
+          ]
+        },
+        {
+          "h": "What is inside",
+          "ul": [
+            "The computer’s identity key (source of the 9-digit ID and verification code).",
+            "Trusted computers and MAC addresses for Wake-on-LAN.",
+            "Saved fixed passwords – encrypted with this computer’s own key.",
+            "Settings, connection history, folder-sync choices.",
+            "No screen content, transferred files or chat content."
+          ]
+        },
+        {
+          "h": "Moving to a new PC",
+          "ol": [
+            "Simplest: install tDesKit on the new PC and let it create a new ID; share the new ID.",
+            "If you copy the whole data folder: tDesKit notices two computers with the same ID and offers a new one – accept it.",
+            "Saved fixed passwords do not open on another PC (by design) – connect once with the password to save it again."
+          ]
+        },
+        {
+          "h": "What to back up",
+          "p": [
+            "Keeping a list of the IDs / names you use and the fixed passwords in your password manager is enough; the device key does not need backing up."
+          ]
+        }
+      ],
+      "app": "tDesKit: data stays on your PC, saved passwords are encrypted and bound to it, duplicate IDs are detected when copied.",
+      "faq": [
+        [
+          "Does removing tDesKit delete the data?",
+          "Deleting the app folder keeps the data folder; delete that too to remove everything."
+        ],
+        [
+          "Where do I clear the history?",
+          "tRemote › History › Clear history."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "datlich",
+    "topic": "chia-se",
+    "icon": "clock",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "dongbo",
+      "guinhieumay",
+      "cli"
+    ],
+    "vi": {
+      "slug": "dat-lich-dong-bo-gui-tep-tu-dong-task-scheduler-cron",
+      "name": "Đặt lịch đồng bộ / gửi tệp tự động",
+      "title": "Đặt lịch đồng bộ thư mục, gửi tệp tự động | tDesKit",
+      "desc": "Mỗi tối tự đồng bộ thư mục báo giá tới các máy, hoặc gửi bộ cài mới: lệnh tDesKit-cli --sync / --send-many đặt trong Task Scheduler (Windows) hoặc cron (Linux).",
+      "h1": "Đặt lịch đồng bộ / gửi tệp tự động",
+      "lead": "Đồng bộ thư mục và gửi tệp tới nhiều máy đều có dòng lệnh, nên có thể giao cho hệ điều hành chạy theo giờ – không cần mở app mỗi ngày.",
+      "secs": [
+        {
+          "h": "Chuẩn bị",
+          "ul": [
+            "Các máy nhận đã đặt mật khẩu cố định; từ máy này đã kết nối mỗi máy một lần (mật khẩu được lưu mã hóa).",
+            "Chạy lịch bằng đúng tài khoản Windows / Linux đã lưu mật khẩu – mật khẩu gắn với tài khoản và máy đó.",
+            "Chạy thử lệnh bằng tay trước, thêm --dry-run để xem trước."
+          ]
+        },
+        {
+          "h": "Windows: Task Scheduler",
+          "p": [
+            "Mở Command Prompt, tạo lịch chạy 18:00 hằng ngày:",
+            "schtasks /Create /SC DAILY /ST 18:00 /TN \"tDesKit dong bo\" /TR \"\\\"C:\\tDesKit\\tDesKit-cli.exe\\\" --sync D:\\BaoGia --to D:\\BaoGia --machines all\"",
+            "Hoặc dùng giao diện Task Scheduler › Create Basic Task với cùng lệnh."
+          ]
+        },
+        {
+          "h": "Linux: cron",
+          "p": [
+            "crontab -e rồi thêm dòng:",
+            "0 18 * * * /opt/tDesKit/tDesKit-cli --sync /srv/baogia --to D:\\BaoGia --machines all >> ~/tdeskit-sync.log 2>&1"
+          ]
+        },
+        {
+          "h": "Đọc kết quả",
+          "ul": [
+            "Mỗi máy một dòng: sync <tên> ok new= changed= same= conflict=…",
+            "Mã thoát khác 0 khi có máy không nhận đủ – Task Scheduler / cron ghi lại, có thể gửi cảnh báo.",
+            "Gửi tệp: tDesKit-cli --send-many all --send <tệp> [--to <thư mục>]."
+          ]
+        }
+      ],
+      "app": "tDesKit: đồng bộ thư mục và gửi tệp tới nhiều máy bằng dòng lệnh, chạy theo lịch, có mã thoát để giám sát.",
+      "faq": [
+        [
+          "Máy nhận tắt lúc chạy lịch?",
+          "Dòng của máy đó báo lỗi, các máy khác vẫn nhận; có thể bật máy trước bằng tDesKit-cli --wake <ID>."
+        ],
+        [
+          "Có xoá tệp bên kia không?",
+          "Không – đồng bộ chỉ thêm / cập nhật, bản cũ vào Thùng rác bên kia."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "schedule-folder-sync-and-file-sending",
+      "name": "Schedule folder sync and file sending",
+      "title": "Schedule folder sync and file sending automatically | tDesKit",
+      "desc": "Sync a quotes folder to every PC each evening or push a new installer: put tDesKit-cli --sync / --send-many in Task Scheduler (Windows) or cron (Linux).",
+      "h1": "Schedule folder sync and file sending",
+      "lead": "Folder sync and sending files to many computers both have a command line, so the operating system can run them on a schedule – no need to open the app every day.",
+      "secs": [
+        {
+          "h": "Preparation",
+          "ul": [
+            "Receiving computers have a fixed password; from this computer you connected to each once (password saved encrypted).",
+            "Run the schedule under the same Windows / Linux account that saved the passwords – they are bound to that account and computer.",
+            "Run the command by hand first; add --dry-run to preview."
+          ]
+        },
+        {
+          "h": "Windows: Task Scheduler",
+          "p": [
+            "Open Command Prompt and schedule it daily at 18:00:",
+            "schtasks /Create /SC DAILY /ST 18:00 /TN \"tDesKit sync\" /TR \"\\\"C:\\tDesKit\\tDesKit-cli.exe\\\" --sync D:\\Quotes --to D:\\Quotes --machines all\"",
+            "Or use Task Scheduler › Create Basic Task with the same command."
+          ]
+        },
+        {
+          "h": "Linux: cron",
+          "p": [
+            "Run crontab -e and add:",
+            "0 18 * * * /opt/tDesKit/tDesKit-cli --sync /srv/quotes --to D:\\Quotes --machines all >> ~/tdeskit-sync.log 2>&1"
+          ]
+        },
+        {
+          "h": "Reading the result",
+          "ul": [
+            "One line per computer: sync <name> ok new= changed= same= conflict=…",
+            "A non-zero exit code when a computer did not receive everything – Task Scheduler / cron records it for alerts.",
+            "Sending files: tDesKit-cli --send-many all --send <file> [--to <folder>]."
+          ]
+        }
+      ],
+      "app": "tDesKit: folder sync and multi-computer file sending from the command line, schedulable, with exit codes for monitoring.",
+      "faq": [
+        [
+          "A receiving PC is off at run time?",
+          "Its line reports an error while others still receive; wake it first with tDesKit-cli --wake <ID>."
+        ],
+        [
+          "Does it delete files on the other side?",
+          "No – sync only adds / updates; old versions go to that computer’s Recycle Bin."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "phongmay",
+    "topic": "dieu-khien",
+    "icon": "monitor",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "bangnhieumay",
+      "lophoc",
+      "guinhieumay"
+    ],
+    "vi": {
+      "slug": "quan-ly-phong-may-thuc-hanh-minh-bach",
+      "name": "Quản lý phòng máy thực hành minh bạch",
+      "title": "Quản lý phòng máy thực hành, phòng đào tạo minh bạch | tDesKit",
+      "desc": "Giáo viên xem nhiều máy cùng lúc, trình chiếu màn hình mình, phát bài tập tới cả phòng, bật máy đầu giờ – học viên luôn thấy dải báo khi máy đang được xem.",
+      "h1": "Quản lý phòng máy thực hành minh bạch",
+      "lead": "Phòng máy ở trường, trung tâm tin học hay phòng đào tạo doanh nghiệp cần vài việc lặp lại mỗi buổi: bật máy, phát tài liệu, trình chiếu, xem học viên làm bài. tDesKit làm được cả, và học viên luôn biết khi máy đang được xem.",
+      "secs": [
+        {
+          "h": "Chuẩn bị một lần",
+          "ul": [
+            "Trên các máy học viên: đặt mật khẩu cố định, bật Truy cập không người trực, đặt tên dễ nhận (May-01, May-02…).",
+            "Trên máy giáo viên: kết nối mỗi máy một lần để lưu mật khẩu.",
+            "Bật Wake-on-LAN trong BIOS các máy nếu muốn bật máy từ xa."
+          ]
+        },
+        {
+          "h": "Trong mỗi buổi",
+          "ol": [
+            "Bật máy: chọn máy trong danh sách đã tin, bấm Bật máy (Wake-on-LAN).",
+            "Phát tài liệu: Gửi tệp tới nhiều máy, hoặc Đồng bộ thư mục bài tập.",
+            "Giảng: tShare trình chiếu màn hình giáo viên, học viên vào bằng mã 6 số.",
+            "Xem học viên làm bài: Bảng nhiều máy (chỉ xem); bấm đúp một máy để hỗ trợ trực tiếp, nhắn bằng Chat."
+          ]
+        },
+        {
+          "h": "Minh bạch với học viên",
+          "ul": [
+            "Máy đang được xem hoặc điều khiển luôn hiện dải báo, có nút Ngắt.",
+            "Không có chế độ chạy ẩn, không tự chụp màn hình, không ghi lịch sử duyệt web.",
+            "Lịch sử kết nối trên từng máy cho biết ai đã vào, lúc nào."
+          ]
+        },
+        {
+          "h": "Mạng",
+          "p": [
+            "Cùng mạng LAN là đủ, không cần Internet; mã hóa đầu cuối kể cả trong LAN."
+          ]
+        }
+      ],
+      "app": "tDesKit: bảng nhiều máy, trình chiếu, gửi / đồng bộ tệp, bật máy từ xa cho phòng máy – luôn có dải báo, không theo dõi ngầm.",
+      "faq": [
+        [
+          "Xem được tối đa bao nhiêu máy?",
+          "Bảng nhiều máy hiện tối đa 16 máy cùng lúc."
+        ],
+        [
+          "Học viên tắt được dải báo không?",
+          "Không tắt được dải báo; học viên có thể bấm Ngắt nếu cần."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "run-a-computer-lab-transparently",
+      "name": "Run a computer lab transparently",
+      "title": "Run a computer lab or training room transparently | tDesKit",
+      "desc": "Watch many PCs at once, present your screen, hand out files to the whole room, wake PCs at the start of class – students always see a notice bar when watched.",
+      "h1": "Run a computer lab transparently",
+      "lead": "School labs, IT training centres and corporate training rooms repeat the same tasks each session: power on PCs, hand out material, present, watch students work. tDesKit covers them, and students always know when their PC is being viewed.",
+      "secs": [
+        {
+          "h": "One-time setup",
+          "ul": [
+            "On student PCs: set a fixed password, enable Unattended access, use clear names (PC-01, PC-02…).",
+            "On the teacher PC: connect to each once to save the passwords.",
+            "Enable Wake-on-LAN in BIOS if you want to power PCs on remotely."
+          ]
+        },
+        {
+          "h": "Each session",
+          "ol": [
+            "Power on: select PCs in the trusted list, click Wake computer.",
+            "Hand out material: Send files to many computers or Folder sync.",
+            "Teach: tShare presents the teacher’s screen; students join with a 6-digit code.",
+            "Watch work: Multi-computer board (view only); double-click a PC to help directly, message via Chat."
+          ]
+        },
+        {
+          "h": "Transparent for students",
+          "ul": [
+            "A PC being viewed or controlled always shows a notice bar with Disconnect.",
+            "No hidden mode, no automatic screenshots, no browsing history logging.",
+            "The connection History on each PC shows who connected and when."
+          ]
+        },
+        {
+          "h": "Network",
+          "p": [
+            "The same LAN is enough, no Internet needed; end-to-end encrypted even on the LAN."
+          ]
+        }
+      ],
+      "app": "tDesKit: multi-computer board, presenting, file sending / sync and Wake-on-LAN for labs – notice bar always on, no hidden monitoring.",
+      "faq": [
+        [
+          "How many PCs can I watch?",
+          "The Multi-computer board shows up to 16 at once."
+        ],
+        [
+          "Can students hide the notice bar?",
+          "No; they can click Disconnect if needed."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "quydinh",
+    "topic": "an-toan",
+    "icon": "list-checks",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "luadao",
+      "lichsu",
+      "matkhau"
+    ],
+    "vi": {
+      "slug": "quy-dinh-dung-phan-mem-dieu-khien-tu-xa-trong-cong-ty",
+      "name": "Quy định dùng phần mềm điều khiển từ xa trong công ty",
+      "title": "Quy định dùng phần mềm điều khiển từ xa trong công ty | tDesKit",
+      "desc": "Checklist cho công ty nhỏ: ai được điều khiển máy ai, khi nào cần đồng ý, mật khẩu cố định cho máy nào, bật Internet hay không, xem lịch sử, xử lý khi nghỉ việc.",
+      "h1": "Quy định dùng phần mềm điều khiển từ xa trong công ty",
+      "lead": "Phần mềm điều khiển từ xa rất tiện nhưng cũng là \"cửa vào\" máy tính. Một quy định ngắn, rõ giúp IT làm việc nhanh mà nhân viên vẫn yên tâm về dữ liệu cá nhân trên màn hình.",
+      "secs": [
+        {
+          "h": "Checklist quy định",
+          "ol": [
+            "Ai được điều khiển máy nào (IT, trưởng nhóm…) – ghi rõ.",
+            "Máy nhân viên: mật khẩu một lần + bấm Chấp nhận mỗi lần; không đặt truy cập không người trực.",
+            "Máy chủ, máy dùng chung: mật khẩu cố định ≥ 10 ký tự, lưu trong trình quản lý mật khẩu của IT.",
+            "Kết nối qua Internet chỉ bật trên máy cần làm việc từ xa.",
+            "Thông báo cho nhân viên: khi bị điều khiển luôn có dải báo, có quyền bấm Ngắt.",
+            "Xem lịch sử kết nối định kỳ; đổi mật khẩu cố định khi có người nghỉ việc."
+          ]
+        },
+        {
+          "h": "Tôn trọng dữ liệu cá nhân",
+          "p": [
+            "Màn hình nhân viên có thể có tin nhắn, tài khoản cá nhân. Chỉ kết nối khi có việc, báo trước qua Chat, đóng phiên khi xong. Doanh nghiệp nên tham khảo quy định về bảo vệ dữ liệu cá nhân hiện hành (như Nghị định 13/2023/NĐ-CP) khi soạn nội quy."
+          ]
+        },
+        {
+          "h": "tDesKit hỗ trợ quy định thế nào",
+          "ul": [
+            "Không có chế độ chạy ẩn; dải báo luôn hiện.",
+            "Quyền điều khiển, clipboard từng phiên; bật / tắt giữa phiên.",
+            "Lịch sử kết nối, khoá dò mật khẩu sai.",
+            "Không xoá tệp từ xa; micro chỉ mở khi người dùng bấm Nghe máy."
+          ]
+        }
+      ],
+      "app": "tDesKit: minh bạch theo mặc định – dải báo, quyền từng phiên, lịch sử kết nối, không xoá từ xa, không mở micro khi chưa đồng ý.",
+      "faq": [
+        [
+          "Có cần nhân viên đồng ý mỗi lần không?",
+          "Với máy cá nhân nên có (mật khẩu một lần + Chấp nhận); máy chủ dùng chung thì dùng mật khẩu cố định."
+        ],
+        [
+          "Bài này có phải tư vấn pháp lý không?",
+          "Không – đây là gợi ý thực hành; nội quy cụ thể nên tham khảo bộ phận pháp chế."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "company-policy-for-remote-desktop-tools",
+      "name": "Company policy for remote desktop tools",
+      "title": "Company policy for remote desktop software: a checklist | tDesKit",
+      "desc": "A checklist for small companies: who controls which PC, when consent is needed, which PCs get fixed passwords, Internet access, reviewing history, staff leaving.",
+      "h1": "Company policy for remote desktop tools",
+      "lead": "Remote desktop software is handy but it is also a door into computers. A short, clear policy lets IT work fast while staff stay confident about personal data on their screens.",
+      "secs": [
+        {
+          "h": "Policy checklist",
+          "ol": [
+            "Who may control which computers (IT, team leads…) – write it down.",
+            "Staff PCs: one-time password + Accept each time; no unattended access.",
+            "Servers and shared PCs: fixed passwords of 10+ characters stored in IT’s password manager.",
+            "Internet connections only on computers that need remote work.",
+            "Tell staff: a notice bar always shows while controlled, and they may click Disconnect.",
+            "Review connection history regularly; change fixed passwords when someone leaves."
+          ]
+        },
+        {
+          "h": "Respect personal data",
+          "p": [
+            "Staff screens may show personal messages and accounts. Connect only when needed, announce it via Chat, end the session when done. Check the data protection rules that apply to your organisation when writing the policy."
+          ]
+        },
+        {
+          "h": "How tDesKit supports the policy",
+          "ul": [
+            "No hidden mode; the notice bar is always shown.",
+            "Control and clipboard permissions per session, changeable mid-session.",
+            "Connection history and lockout after wrong passwords.",
+            "No remote deletion; the microphone opens only when the user clicks Answer."
+          ]
+        }
+      ],
+      "app": "tDesKit: transparent by default – notice bar, per-session permissions, connection history, no remote deletion, no microphone without consent.",
+      "faq": [
+        [
+          "Must staff consent every time?",
+          "For personal PCs, yes is recommended (one-time password + Accept); shared servers use fixed passwords."
+        ],
+        [
+          "Is this legal advice?",
+          "No – it is practical guidance; consult your legal team for the actual policy."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "portable",
+    "topic": "dieu-khien",
+    "icon": "download",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "dulieu",
+      "idmay",
+      "tuonglua"
+    ],
+    "vi": {
+      "slug": "chay-tdeskit-khong-can-cai-dat-ban-mang-theo-usb",
+      "name": "Chạy tDesKit không cần cài đặt (mang theo USB)",
+      "title": "Phần mềm điều khiển từ xa không cần cài đặt, mang theo USB | tDesKit",
+      "desc": "tDesKit chạy ngay sau khi giải nén, không cần quyền quản trị để cài. Bật chế độ mang theo USB bằng tệp portable.txt để giữ dữ liệu cạnh chương trình.",
+      "h1": "Chạy tDesKit không cần cài đặt (mang theo USB)",
+      "lead": "Kỹ thuật viên hay đi hỗ trợ nhiều nơi cần một công cụ chạy ngay, không để lại nhiều dấu vết trên máy khách. tDesKit cho Windows là một thư mục giải nén ra là chạy.",
+      "secs": [
+        {
+          "h": "Chạy ngay",
+          "ol": [
+            "Tải tDesKit-win64.zip, giải nén ra thư mục bất kỳ.",
+            "Chạy tDesKit.exe – không cần trình cài đặt.",
+            "Lần đầu app hỏi tải ffmpeg (một lần) để quay / nén hình."
+          ]
+        },
+        {
+          "h": "Chế độ mang theo USB",
+          "ul": [
+            "Tạo tệp trống portable.txt cạnh tDesKit.exe.",
+            "Dữ liệu (ID máy, máy đã tin, mật khẩu đã lưu, cài đặt) nằm ở thư mục data\\ bên cạnh thay vì trong hồ sơ người dùng Windows.",
+            "Mang USB sang máy khác vẫn giữ danh sách máy đã tin; mật khẩu đã lưu mã hóa gắn với máy nên có thể phải nhập lại."
+          ]
+        },
+        {
+          "h": "Khi nào cần quyền quản trị",
+          "ul": [
+            "Mở tường lửa để máy này nhận kết nối trong LAN (Windows hỏi một lần).",
+            "Cài chế độ dịch vụ Windows (vào được màn hình khoá / đăng nhập).",
+            "Chỉ đi điều khiển máy khác thì không cần."
+          ]
+        },
+        {
+          "h": "Lưu ý",
+          "p": [
+            "Chép thư mục data\\ của một máy sang máy khác sẽ trùng ID – tDesKit phát hiện và hỏi tạo ID mới."
+          ]
+        }
+      ],
+      "app": "tDesKit: giải nén là chạy, chế độ mang theo USB bằng portable.txt, chỉ cần quyền quản trị khi mở tường lửa hoặc cài dịch vụ.",
+      "faq": [
+        [
+          "Linux có bản mang theo không?",
+          "Bản Linux cũng là tệp nén giải ra là chạy (cần ffmpeg, GTK2 từ hệ thống)."
+        ],
+        [
+          "Bản này có tự cập nhật không?",
+          "Có – nút phiên bản báo khi có bản mới và tải về giúp."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "run-tdeskit-without-installing-portable-usb",
+      "name": "Run tDesKit without installing (portable USB)",
+      "title": "Remote desktop software with no install, portable on USB | tDesKit",
+      "desc": "tDesKit runs right after unzipping, no installer or admin rights to install. Enable portable mode with portable.txt to keep data next to the program.",
+      "h1": "Run tDesKit without installing (portable USB)",
+      "lead": "Technicians who support many places need a tool that runs instantly and leaves little behind on the customer’s PC. tDesKit for Windows is a folder you unzip and run.",
+      "secs": [
+        {
+          "h": "Run instantly",
+          "ol": [
+            "Download tDesKit-win64.zip and unzip it anywhere.",
+            "Run tDesKit.exe – no installer.",
+            "The first time the app offers to download ffmpeg (once) for capturing / compressing video."
+          ]
+        },
+        {
+          "h": "Portable USB mode",
+          "ul": [
+            "Create an empty portable.txt next to tDesKit.exe.",
+            "Data (computer ID, trusted computers, saved passwords, settings) lives in the data\\ folder beside it instead of the Windows user profile.",
+            "Taking the USB to another PC keeps the trusted list; saved passwords are bound to the computer, so you may need to re-enter them."
+          ]
+        },
+        {
+          "h": "When admin rights are needed",
+          "ul": [
+            "Opening the firewall so this PC accepts LAN connections (Windows asks once).",
+            "Installing Windows service mode (lock / login screen access).",
+            "Only controlling other computers needs none."
+          ]
+        },
+        {
+          "h": "Note",
+          "p": [
+            "Copying one PC’s data\\ folder to another causes a duplicate ID – tDesKit detects it and offers a new ID."
+          ]
+        }
+      ],
+      "app": "tDesKit: unzip and run, portable mode with portable.txt, admin rights only for the firewall or service mode.",
+      "faq": [
+        [
+          "Is there a portable Linux build?",
+          "The Linux build is also an archive you unpack and run (needs ffmpeg and GTK2 from the system)."
+        ],
+        [
+          "Does it update itself?",
+          "Yes – the version button shows new releases and downloads them for you."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "khongwatermark",
+    "topic": "quay",
+    "icon": "circle-dot",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quayvung",
+      "quaymicro",
+      "videohd"
+    ],
+    "vi": {
+      "slug": "quay-man-hinh-khong-chen-logo-watermark",
+      "name": "Quay màn hình không chèn logo, watermark",
+      "title": "Quay màn hình máy tính không chèn logo, watermark | tDesKit",
+      "desc": "Video quay màn hình sạch, không logo phần mềm: tRecord quay đúng vùng bạn chọn, kèm micro, MP4 / MKV, khung dọc 9:16 cho Shorts – không đóng dấu lên video.",
+      "h1": "Quay màn hình không chèn logo, watermark",
+      "lead": "Nhiều phần mềm quay màn hình đóng logo lên góc video, phải trả phí mới gỡ. tRecord trong tDesKit không chèn gì vào video – thứ bạn quay là thứ bạn nhận.",
+      "secs": [
+        {
+          "h": "Quay video sạch",
+          "ol": [
+            "Mở tDesKit › tRecord, chọn màn hình hoặc vùng (chính xác từng pixel).",
+            "Chọn khung xuất: giữ nguyên, 16:9, 9:16 cho Shorts / TikTok, 1:1…",
+            "Bấm F9 để bắt đầu / dừng; tệp MP4 hoặc MKV lưu vào thư mục bạn chọn."
+          ]
+        },
+        {
+          "h": "Vì sao không có watermark",
+          "ul": [
+            "tRecord chỉ quay đúng vùng màn hình bạn chọn và nén bằng ffmpeg – không lớp chèn nào.",
+            "Dải ● REC · Dừng nằm ngoài vùng quay nên không lọt vào video.",
+            "Không cần tài khoản, không tải video lên đâu."
+          ]
+        },
+        {
+          "h": "Gợi ý cho video đẹp",
+          "ul": [
+            "Bật con trỏ chuột khi làm hướng dẫn, tắt khi quay trình chiếu.",
+            "Chất lượng Nét cho chữ nhỏ, mã nguồn.",
+            "Micro: nói gần mic, phòng yên tĩnh."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: quay màn hình không watermark, vùng chính xác từng pixel, khung dọc 9:16, micro, MP4 / MKV.",
+      "faq": [
+        [
+          "tRecord có giới hạn thời lượng không?",
+          "Không đặt giới hạn – chỉ phụ thuộc chỗ trống ổ đĩa."
+        ],
+        [
+          "Quay được âm thanh hệ thống không?",
+          "Bản hiện tại ghi micro; âm thanh hệ thống nằm trong lộ trình tRecord."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "screen-recording-without-watermark",
+      "name": "Screen recording without a watermark",
+      "title": "Record your screen without a logo or watermark | tDesKit",
+      "desc": "Clean screen recordings with no software logo: tRecord captures exactly the region you pick, with microphone, MP4 / MKV, vertical 9:16 for Shorts – nothing stamped on.",
+      "h1": "Screen recording without a watermark",
+      "lead": "Many screen recorders stamp a logo in the corner unless you pay. tRecord in tDesKit adds nothing to your video – what you record is what you get.",
+      "secs": [
+        {
+          "h": "Clean recordings",
+          "ol": [
+            "Open tDesKit › tRecord and pick a monitor or a pixel-exact region.",
+            "Choose the output frame: original, 16:9, 9:16 for Shorts / TikTok, 1:1…",
+            "Press F9 to start / stop; MP4 or MKV is saved to your chosen folder."
+          ]
+        },
+        {
+          "h": "Why there is no watermark",
+          "ul": [
+            "tRecord only captures the region you choose and compresses with ffmpeg – no overlay layer.",
+            "The ● REC · Stop badge sits outside the recorded area so it never appears in the video.",
+            "No account, nothing uploaded anywhere."
+          ]
+        },
+        {
+          "h": "Tips for good videos",
+          "ul": [
+            "Show the cursor for tutorials, hide it for presentations.",
+            "Sharp quality for small text and code.",
+            "Microphone: speak close to it in a quiet room."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: watermark-free screen recording, pixel-exact regions, vertical 9:16, microphone, MP4 / MKV.",
+      "faq": [
+        [
+          "Is there a time limit?",
+          "No set limit – only free disk space."
+        ],
+        [
+          "Can it record system sound?",
+          "The current version records the microphone; system audio is on the tRecord roadmap."
+        ]
+      ]
+    }
   }
 ];
 
