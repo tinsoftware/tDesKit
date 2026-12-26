@@ -16,10 +16,10 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio, tdk_wol;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio, tdk_wol, tdk_batch;
 
 const
-  CMDS: array[0..31] of string = ('--wake', '--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..32] of string = ('--send-many', '--wake', '--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
     '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
@@ -133,6 +133,7 @@ begin
   WriteLn('  --screens [--json]           ', _('liệt kê màn hình của máy này'));
   WriteLn('  --history [--limit N]        ', _('lịch sử kết nối tới máy này'));
   WriteLn('  --wake <ID | tên | MAC>      ', _('bật máy đã tin bằng Wake-on-LAN (cùng mạng nội bộ)'));   {noi18n}
+  WriteLn('  --send-many <ID,… | all> --send <tệp> [--to <thư mục>]   ', _('gửi tệp tới nhiều máy đã tin có mật khẩu cố định'));   {noi18n}
   WriteLn;
   WriteLn(_('Quay màn hình:'));
   WriteLn('  --record-screen <tệp.mp4|.mkv> [--monitor N | --region X,Y,W,H] [--canvas WxH] [--fit fit|fill|stretch]');   {noi18n}
@@ -160,6 +161,79 @@ begin
   Result := InstallFFmpeg(nil, err);
   if not Result then
     WriteLn(StdErr, _('Không tải được ffmpeg: '), err);
+end;
+
+{ --send-many <ID | tên,… | all> --send <tệp | thư mục> [--send …] [--to <thư mục máy kia>]: gửi cùng tệp tới nhiều máy đã tin có mật khẩu
+  cố định đã lưu; in "batch <tên> ok | fail …" cho từng máy; mã thoát 0 khi mọi máy nhận đủ }
+function CmdSendMany: Integer;
+var
+  all: TBatchTargets;
+  jobs: array of TBatchJob;
+  files, want: TStringList;
+  i, j: Integer;
+  busy, bad: Boolean;
+  k: string;
+begin
+  Result := 1;
+  all := BatchTargets;
+  files := TStringList.Create;
+  want := TStringList.Create;
+  try
+    for i := 1 to ArgCount - 1 do
+      if Arg(i) = '--send' then
+        files.Add(ExpandFileName(Arg(i + 1)));
+    if files.Count = 0 then
+    begin
+      WriteLn(StdErr, _('Thiếu --send <tệp hoặc thư mục>.'));
+      Exit;
+    end;
+    want.CommaText := Arg(2);
+    jobs := nil;
+    for i := 0 to High(all) do
+    begin
+      k := '';
+      for j := 0 to want.Count - 1 do
+        if SameText(want[j], 'all') or SameText(want[j], all[i].Name) or (want[j] = all[i].Fp) or   {noi18n}
+          (StringReplace(want[j], ' ', '', [rfReplaceAll]) = all[i].Target) then
+          k := want[j];
+      if k = '' then
+        Continue;
+      SetLength(jobs, Length(jobs) + 1);
+      jobs[High(jobs)] := TBatchJob.Create(all[i], files, Opt('--to', ''));
+    end;
+    if Length(jobs) = 0 then
+    begin
+      WriteLn(StdErr, _('Không có máy nào khớp – chỉ gửi được tới máy đã tin có lưu mật khẩu cố định (kết nối một lần bằng mật khẩu cố định).'));
+      Exit;
+    end;
+    repeat
+      Sleep(200);
+      busy := False;
+      for i := 0 to High(jobs) do
+      begin
+        jobs[i].Tick;
+        if jobs[i].State in [bsConnecting, bsSending] then
+          busy := True;
+      end;
+    until not busy or StopFlag;
+    bad := False;
+    for i := 0 to High(jobs) do
+    begin
+      if jobs[i].State = bsDone then
+        WriteLn('batch ', jobs[i].Target.Name, ' ok ', jobs[i].FilesOk, ' ', jobs[i].TotalBytes)   {noi18n}
+      else
+      begin
+        WriteLn('batch ', jobs[i].Target.Name, ' fail ', jobs[i].Msg);   {noi18n}
+        bad := True;
+      end;
+      jobs[i].Free;
+    end;
+    if not bad then
+      Result := 0;
+  finally
+    files.Free;
+    want.Free;
+  end;
 end;
 
 { --wake <ID | tên | mã xác minh | MAC>: bật máy đã tin bằng Wake-on-LAN }
@@ -1197,6 +1271,7 @@ begin
   else if a = '--screens' then Result := CmdScreens
   else if a = '--history' then Result := CmdHistory
   else if a = '--wake' then Result := CmdWake
+  else if a = '--send-many' then Result := CmdSendMany
   else if a = '--audio-check' then
   begin
     if AudioCaptureCheck(e1) then WriteLn('audio OK ', e1) else WriteLn('audio unavailable: ', e1);   {noi18n}

@@ -131,6 +131,10 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
+- **Gửi tệp tới nhiều máy** (nút trên thanh tRemote): tích các máy cần gửi (máy đã tin **có lưu mật khẩu cố định**), thêm tệp / thư mục
+  (nút hoặc kéo thả), ghi thư mục đích bên máy kia (để trống = `Tải về\tDesKit` trên từng máy), bấm **Gửi**. Mỗi máy một dòng tiến độ;
+  máy tắt / ngoài mạng báo lỗi riêng, máy khác vẫn nhận. Thư mục gửi đi giữ nguyên cấp con, trùng tên thì thêm (2), (3)… Mỗi máy cần cho
+  quyền điều khiển (máy nhận tệp như phiên bình thường, vẫn hiện dải báo). Dòng lệnh: `tDesKit-cli --send-many all --send <tệp> [--to <thư mục>]`.
 - **Bảng nhiều máy** (nút trên thanh tRemote): xem cùng lúc tối đa 16 máy đã tin **có lưu mật khẩu cố định** – mỗi máy một ô hình nhỏ,
   chỉ xem, 5 khung / giây, chất lượng Nhanh, không âm thanh (mỗi máy chỉ vài trăm kb/s). Máy được xem vẫn hiện dải báo như mọi phiên. Bấm đúp
   một ô để mở phiên điều khiển đầy đủ; máy mất kết nối tự nối lại sau 15 giây; đóng bảng là ngắt mọi phiên xem. Máy chưa lưu mật khẩu cố

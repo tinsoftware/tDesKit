@@ -4335,6 +4335,122 @@ export const ARTICLES = [
         ]
       ]
     }
+  },
+  {
+    "id": "guinhieumay",
+    "topic": "chia-se",
+    "icon": "send",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "guithumuc",
+      "bangnhieumay",
+      "hotrovanphong"
+    ],
+    "vi": {
+      "slug": "gui-tep-toi-nhieu-may-tinh-cung-luc",
+      "name": "Gửi tệp tới nhiều máy tính cùng lúc",
+      "title": "Gửi tệp tới nhiều máy tính cùng lúc trong văn phòng | tDesKit",
+      "desc": "Cần chép bộ cài, biểu mẫu, tài liệu cho cả phòng? Chọn nhiều máy, thêm tệp / thư mục, bấm Gửi – mỗi máy một dòng tiến độ, máy tắt báo lỗi riêng.",
+      "h1": "Gửi tệp tới nhiều máy tính cùng lúc",
+      "lead": "Phát một bộ cài, mẫu báo giá mới hay tài liệu đào tạo cho cả phòng thường phải chép USB từng máy hoặc mở thư mục chia sẻ cho cả mạng. tDesKit gửi cùng lúc tới nhiều máy qua kênh mã hóa.",
+      "secs": [
+        {
+          "h": "Chuẩn bị",
+          "ol": [
+            "Các máy nhận đặt mật khẩu cố định và bật Truy cập không người trực, cho phép điều khiển.",
+            "Từ máy của bạn, kết nối tới từng máy một lần bằng mật khẩu cố định, để tích Nhớ mật khẩu cố định."
+          ]
+        },
+        {
+          "h": "Gửi",
+          "ol": [
+            "tRemote › Gửi tệp tới nhiều máy.",
+            "Tích các máy cần gửi (hoặc Chọn tất cả).",
+            "Thêm tệp / thư mục bằng nút hoặc kéo thả vào cửa sổ.",
+            "Ghi thư mục đích bên máy kia nếu cần (để trống = Tải về\\tDesKit), bấm Gửi."
+          ]
+        },
+        {
+          "h": "Theo dõi",
+          "ul": [
+            "Mỗi máy một dòng: Đang kết nối → Đang gửi … % → Xong.",
+            "Máy tắt hoặc ngoài mạng báo lỗi riêng, các máy khác vẫn nhận.",
+            "Thư mục giữ nguyên cấp con; trùng tên thì thêm (2), (3)… không ghi đè."
+          ]
+        },
+        {
+          "h": "Dòng lệnh, chạy theo lịch",
+          "p": [
+            "tDesKit-cli --send-many all --send bao-gia.xlsx --to D:\\BaoGia gửi tới mọi máy đã lưu mật khẩu; in kết quả từng máy và trả mã lỗi khi có máy chưa nhận – hợp để đặt lịch trong Task Scheduler / cron."
+          ]
+        }
+      ],
+      "app": "tDesKit: gửi cùng tệp / thư mục tới nhiều máy đã tin một lúc, mã hóa đầu cuối, tiến độ từng máy, có dòng lệnh.",
+      "faq": [
+        [
+          "Máy nhận có biết đang nhận tệp không?",
+          "Có – trong lúc nhận, máy đó hiện dải báo đang có kết nối như mọi phiên."
+        ],
+        [
+          "Gửi tới máy chỉ có mật khẩu một lần được không?",
+          "Không – mỗi máy cần người bấm Chấp nhận; dùng cửa sổ Tệp trong phiên cho từng máy."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "send-files-to-many-computers-at-once",
+      "name": "Send files to many computers at once",
+      "title": "Send files to many computers at once in the office | tDesKit",
+      "desc": "Need to copy an installer, form or document to the whole team? Pick several computers, add files / folders, click Send – one progress row each, errors shown per computer.",
+      "h1": "Send files to many computers at once",
+      "lead": "Rolling out an installer, a new quote template or training documents usually means a USB stick for every PC or a share open to the whole network. tDesKit sends to many computers at once through the encrypted channel.",
+      "secs": [
+        {
+          "h": "Preparation",
+          "ol": [
+            "On the receiving computers: set a fixed password, enable Unattended access and allow control.",
+            "From your computer, connect to each one once with the fixed password, keeping Remember fixed password ticked."
+          ]
+        },
+        {
+          "h": "Sending",
+          "ol": [
+            "tRemote › Send files to many computers.",
+            "Tick the computers (or Select all).",
+            "Add files / folders with the buttons or drag and drop.",
+            "Type a target folder on the other side if needed (empty = Downloads\\tDesKit), click Send."
+          ]
+        },
+        {
+          "h": "Following progress",
+          "ul": [
+            "One row per computer: Connecting → Sending … % → Done.",
+            "A computer that is off or unreachable shows its own error; the others still receive.",
+            "Folders keep their subfolders; name clashes get (2), (3)… – nothing is overwritten."
+          ]
+        },
+        {
+          "h": "Command line and schedules",
+          "p": [
+            "tDesKit-cli --send-many all --send quote.xlsx --to D:\\Quotes sends to every computer with a saved password, prints the result per computer and exits with an error when one did not receive – handy in Task Scheduler / cron."
+          ]
+        }
+      ],
+      "app": "tDesKit: send the same files / folders to many trusted computers at once, end-to-end encrypted, progress per computer, with a command line.",
+      "faq": [
+        [
+          "Does the receiving computer know?",
+          "Yes – while receiving it shows the connection notice bar like any session."
+        ],
+        [
+          "Can I send to computers with only a one-time password?",
+          "No – each would need someone to click Accept; use the Files window in a session for those."
+        ]
+      ]
+    }
   }
 ];
 

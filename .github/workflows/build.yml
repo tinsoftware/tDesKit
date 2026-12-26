@@ -321,6 +321,18 @@ jobs:
           WP=$!; sleep 1
           TDK_DATA=$PWD/out/ct TDK_WOL_PORT=40009 TDK_WOL_TO=127.0.0.1 ./bin/tDesKit-cli --wake "$ID"
           wait $WP
+          # Gửi tệp tới nhiều máy: 2 máy mật khẩu cố định (mỗi máy thư mục nhà riêng), lưu mật khẩu một lần, rồi --send-many all (tệp + thư mục);
+          # một máy tắt → máy đó báo lỗi, máy kia vẫn nhận
+          mkdir -p out/bs/src/td/con out/bs/home1 out/bs/home2; head -c 1500000 /dev/urandom > out/bs/src/b.bin; echo a > out/bs/src/td/con/a.txt
+          for i in 1 2; do HOME=$PWD/out/bs/home$i TDK_DATA=$PWD/out/bs/h$i ./bin/tDesKit-cli --host --port 4773$i --fixed-password "Co-Dinh-CI-$i" --name "CI-$i" --seconds 60 > out-bs$i.log 2>&1 & done
+          sleep 2
+          for i in 1 2; do TDK_DATA=$PWD/out/bs/c ./bin/tDesKit-cli --connect 127.0.0.1:4773$i --password "Co-Dinh-CI-$i" --trust --seconds 2 --no-audio > /dev/null 2>&1 || true; done
+          TDK_DATA=$PWD/out/bs/c ./bin/tDesKit-cli --send-many all --send out/bs/src/b.bin --send out/bs/src/td | tee out-bs.txt
+          test "$(grep -c '^batch CI-[12] ok 2 ' out-bs.txt)" = 2
+          for i in 1 2; do cmp out/bs/src/b.bin out/bs/home$i/Downloads/tDesKit/b.bin; test -f out/bs/home$i/Downloads/tDesKit/td/con/a.txt; done
+          pkill -f 'port 47732' || true; sleep 1
+          set +e; TDK_DATA=$PWD/out/bs/c timeout 120 ./bin/tDesKit-cli --send-many CI-1,CI-2 --send out/bs/src/td/con/a.txt | tee out-bs2.txt; rc=${PIPESTATUS[0]}; set -e
+          test "$rc" = 1; grep -q '^batch CI-1 ok' out-bs2.txt; grep -q '^batch CI-2 fail' out-bs2.txt
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'

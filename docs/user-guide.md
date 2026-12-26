@@ -144,6 +144,11 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    (message the person at the other computer), **Files**,
    **Disconnect**. If the connection drops → **Reconnect**.
 
+- **Send files to many computers** (button on the tRemote bar): tick the computers (trusted ones **with a saved fixed password**), add files /
+  folders (buttons or drag and drop), type the target folder on the other side (empty = `Downloads\tDesKit` on each), click **Send**. One
+  progress row per computer; a computer that is off / unreachable shows its own error while the others still receive. Folders keep their
+  subfolders; name clashes get (2), (3)… Each computer must allow control (it receives files like a normal session, notice bar included).
+  Command line: `tDesKit-cli --send-many all --send <file> [--to <folder>]`.
 - **Multi-computer board** (button on the tRemote bar): watch up to 16 trusted computers **with a saved fixed password** at once – one
   small tile each, view only, 5 frames / second, Fast quality, no sound (a few hundred kb/s per computer). Watched computers still show the
   notice bar as in any session. Double-click a tile to open a full control session; lost connections retry after 15 seconds; closing the
