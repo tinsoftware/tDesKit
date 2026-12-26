@@ -33,6 +33,28 @@ type
     procedure ShowQuiet;
   end;
 
+type
+  TTalkAnswerFn = procedure(SessId: Integer; Ok: Boolean) of object;
+
+  { máy được điều khiển: máy kia xin đàm thoại → Nghe máy / Từ chối; đang nói → "micro máy này đang bật" + Kết thúc.
+    Luôn nổi trên cùng – người dùng máy này luôn thấy khi micro đang mở }
+  TTalkForm = class(TForm)
+  private
+    FMsg: TLabel;
+    FYes, FNo: TTdkButton;
+    FAnswer: TTalkAnswerFn;
+    FState: Integer;
+    FPeer: string;
+    procedure YesClick(Sender: TObject);
+    procedure NoClick(Sender: TObject);
+    procedure DoClose(Sender: TObject; var CloseAction: TCloseAction);
+  public
+    SessId: Integer;
+    constructor CreateTalk(AOwner: TComponent; ASess: Integer; const APeer: string; AAnswer: TTalkAnswerFn);
+    procedure SetState(St: Integer);
+    property State: Integer read FState;
+  end;
+
 implementation
 
 uses
@@ -150,6 +172,87 @@ begin
   FSend := nil;
   FBtn.Enabled := False;
   FEdit.Enabled := False;
+end;
+
+constructor TTalkForm.CreateTalk(AOwner: TComponent; ASess: Integer; const APeer: string; AAnswer: TTalkAnswerFn);
+begin
+  inherited CreateNew(AOwner);
+  SessId := ASess;
+  FPeer := APeer;
+  FAnswer := AAnswer;
+  Caption := _('Đàm thoại');
+  BorderStyle := bsDialog;
+  FormStyle := fsStayOnTop;
+  Position := poScreenCenter;
+  Width := S(440);
+  Height := S(150);
+  Font.Name := UIFontBody;
+  Font.Size := FS(10);
+  Color := clWhite;
+  OnClose := @DoClose;
+  FMsg := TLabel.Create(Self);
+  FMsg.Parent := Self;
+  FMsg.WordWrap := True;
+  FMsg.AutoSize := False;
+  FMsg.SetBounds(S(16), S(14), Width - S(32), S(60));
+  FYes := TTdkButton.Create(Self);
+  FYes.Parent := Self;
+  FYes.Kind := bkOk;
+  FYes.Icon := 'phone';
+  FYes.Caption := _('Nghe máy');
+  FYes.OnClick := @YesClick;
+  FYes.FitWidth;
+  FNo := TTdkButton.Create(Self);
+  FNo.Parent := Self;
+  FNo.Kind := bkWarn;
+  FNo.Icon := 'phone-off';
+  FNo.Caption := _('Từ chối');
+  FNo.OnClick := @NoClick;
+  FNo.FitWidth;
+  SetState(1);
+end;
+
+procedure TTalkForm.SetState(St: Integer);
+begin
+  FState := St;
+  if St = 1 then
+  begin
+    FMsg.Caption := Format(_('%s muốn đàm thoại với bạn. Nghe máy thì micro máy này sẽ bật cho người kia nghe.'), [FPeer]);
+    FYes.Visible := True;
+    FNo.Caption := _('Từ chối');
+  end
+  else
+  begin
+    FMsg.Caption := Format(_('Đang đàm thoại với %s – micro máy này đang bật.'), [FPeer]);
+    FMsg.Font.Color := ClrDanger;
+    FYes.Visible := False;
+    FNo.Caption := _('Kết thúc');
+  end;
+  FNo.FitWidth;
+  FNo.SetBounds(ClientWidth - S(16) - FNo.Width, ClientHeight - S(14) - FNo.Height, FNo.Width, FNo.Height);
+  FYes.SetBounds(FNo.Left - S(8) - FYes.Width, FNo.Top, FYes.Width, FYes.Height);
+end;
+
+procedure TTalkForm.YesClick(Sender: TObject);
+begin
+  if Assigned(FAnswer) then
+    FAnswer(SessId, True);
+  FYes.Enabled := False;
+end;
+
+procedure TTalkForm.NoClick(Sender: TObject);
+begin
+  if Assigned(FAnswer) then
+    FAnswer(SessId, False);
+  FNo.Enabled := False;
+end;
+
+procedure TTalkForm.DoClose(Sender: TObject; var CloseAction: TCloseAction);
+begin
+  // đóng cửa sổ = từ chối / kết thúc (không để micro mở mà không có cửa sổ báo)
+  if Assigned(FAnswer) and FNo.Enabled then
+    FAnswer(SessId, False);
+  CloseAction := caHide;
 end;
 
 procedure TChatForm.ShowQuiet;

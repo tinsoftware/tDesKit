@@ -44,7 +44,7 @@ type
     XListen, XControl, XClip, XUnattended, XRelay, XHwEnc, XAudio: TCheckBox;
     LRelay: TLabel;
     LAddr, LId, LFp, LName, LPass, LState, LNote, LSess, LFixed, LSvc: TLabel;
-    BtnName, BtnFw, BtnPaste: TTdkButton;
+    BtnName, BtnFw, BtnPaste, BtnWake: TTdkButton;
     FFinder: TThread;
     FFindTick: QWord;
     FFindManual: Boolean;
@@ -62,6 +62,7 @@ type
     LstHosts: TListBox;
     FHosts: TFoundHosts;
     FHostAddrs: TStringList;
+    FHostKeys: TStringList;   // mã xác minh từng dòng danh sách (Wake-on-LAN)
     FTick: TTimer;
     FAsking: Boolean;
     FBadge: TSessionBadge;
@@ -69,6 +70,7 @@ type
     FSessIds: array of Integer;
     FChatN: Integer;               // số tin chat đã đọc từ máy chủ
     FChats: TList;                 // TChatForm, Tag = mã phiên
+    FTalks: TList;                 // TTalkForm đang hiện
     FFound: TFoundHosts;
     FInputWhy: string;
     FPrevAct: Integer;
@@ -82,6 +84,7 @@ type
     procedure NameClick(Sender: TObject);
     procedure FwClick(Sender: TObject);
     procedure PasteClick(Sender: TObject);
+    procedure WakeClick(Sender: TObject);
     procedure StartFind(Manual: Boolean);
     procedure FindPoll;
     function InviteText: string;
@@ -89,6 +92,7 @@ type
     procedure CopyClick(Sender: TObject);
     procedure FixedClick(Sender: TObject);
     procedure KickClick(Sender: TObject);
+    procedure TalkPoll;
     function ChatFor(SessId: Integer; const Peer: string; DoCreate: Boolean): TChatForm;
     function ChatSend(Sender: TObject; const S: string): Boolean;
     procedure ChatClick(Sender: TObject);
@@ -124,7 +128,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol;
 
 {$IFDEF WINDOWS}
 function FirewallRuleOk: Boolean; forward;
@@ -330,6 +334,7 @@ var
 begin
   inherited Create(AOwner, AMode);
   FHostAddrs := TStringList.Create;
+  FHostKeys := TStringList.Create;
   FServer := AppHost;
   FOpts := LoadHostOpts;
   FPass := NewSessionPassword;
@@ -547,6 +552,10 @@ begin
   LstHosts.OnDblClick := @HostPick;
   LstHosts.OnClick := @HostPick;
   LstHosts.Tag := y;
+  BtnWake := Btn(PR, _('Bật máy'), 'power', bkLight, @WakeClick);
+  BtnWake.Hint := _('Bật máy đang chọn bằng Wake-on-LAN (cùng mạng nội bộ; máy kia phải bật Wake-on-LAN trong BIOS / card mạng)');
+  BtnWake.ShowHint := True;
+  BtnWake.Enabled := False;
 
   XListen.Checked := FOpts.Listen;
   XControl.Checked := FOpts.AllowControl;
@@ -581,6 +590,7 @@ end;
 destructor TRemoteView.Destroy;
 begin
   FreeAndNil(FChats);   // các cửa sổ chat do Self sở hữu, LCL tự giải phóng
+  FreeAndNil(FTalks);
   if FTick <> nil then
     FTick.Enabled := False;
   if FFinder <> nil then
@@ -589,6 +599,7 @@ begin
     FreeAndNil(FFinder);
   end;
   FHostAddrs.Free;
+  FHostKeys.Free;
   inherited Destroy;
 end;
 
@@ -644,7 +655,8 @@ begin
   h := PL.ClientHeight - MemoLog.Tag - S(16);
   MemoLog.Height := Max(S(80), h);
   MemoLog.Width := PL.ClientWidth - S(40);
-  LstHosts.Height := Max(S(60), PR.ClientHeight - LstHosts.Tag - S(16));
+  LstHosts.Height := Max(S(60), PR.ClientHeight - LstHosts.Tag - S(16) - BtnWake.Height - S(8));
+  BtnWake.SetBounds(LstHosts.Left, LstHosts.Top + LstHosts.Height + S(8), BtnWake.Width, BtnWake.Height);
   LstHosts.Width := Max(S(300), PR.ClientWidth - S(40));
   LstSess.Width := PL.ClientWidth - S(40);
 end;
@@ -875,6 +887,21 @@ begin
 end;
 
 { đọc lời mời trong clipboard: dòng có "ID" → 9 số; dòng "Mật khẩu" / "Password" → mật khẩu }
+procedure TRemoteView.WakeClick(Sender: TObject);
+var
+  spec, nm, err: string;
+begin
+  if (LstHosts.ItemIndex < 0) or (LstHosts.ItemIndex >= FHostKeys.Count) then
+    Exit;
+  spec := FindWake(FHostKeys[LstHosts.ItemIndex], nm);
+  if spec = '' then
+    SetStatus(_('Chưa biết địa chỉ MAC của máy này – cần kết nối thành công tới máy đó ít nhất một lần (cùng mạng nội bộ).'))
+  else if SendWake(spec, err) then
+    SetStatus(Format(_('Đã gửi lệnh bật máy tới %s – máy thường lên sau 20–60 giây, rồi tìm lại trong mạng.'), [nm]))
+  else
+    SetStatus(_('Không gửi được gói bật máy: ') + err);
+end;
+
 procedure TRemoteView.PasteClick(Sender: TObject);
 var
   L: TStringList;
@@ -1190,6 +1217,7 @@ begin
   try
     LstHosts.Items.Clear;
     FHostAddrs.Clear;
+    FHostKeys.Clear;
     seen := '';
     for i := 0 to High(FFound) do
     begin
@@ -1197,6 +1225,7 @@ begin
         '   · ' + FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT, ':' + IntToStr(FFound[i].Port), '') +
         IfThen(IsKnownHost(FFound[i].Fp), '  ✓', ''));
       FHostAddrs.Add(FFound[i].Addr + IfThen(FFound[i].Port <> TDK_PORT, ':' + IntToStr(FFound[i].Port), ''));
+      FHostKeys.Add(FFound[i].Fp);
       seen := seen + FFound[i].Fp + ';';
     end;
     L := TStringList.Create;
@@ -1213,6 +1242,7 @@ begin
         else
           LstHosts.Items.Add(p[1] + '   ' + p[2] + '  ✓');
         FHostAddrs.Add(p[2]);
+        FHostKeys.Add(p[0]);
       end;
     finally
       L.Free;
@@ -1224,11 +1254,12 @@ end;
 
 procedure TRemoteView.HostPick(Sender: TObject);
 var
-  a: string;
+  a, nm: string;
 begin
   if (LstHosts.ItemIndex < 0) or (LstHosts.ItemIndex >= FHostAddrs.Count) then
     Exit;
   a := FHostAddrs[LstHosts.ItemIndex];
+  BtnWake.Enabled := (LstHosts.ItemIndex < FHostKeys.Count) and (FindWake(FHostKeys[LstHosts.ItemIndex], nm) <> '');
   if EndsStr(':' + IntToStr(TDK_PORT), a) then
     a := Copy(a, 1, Length(a) - Length(IntToStr(TDK_PORT)) - 1);
   EAddr.Text := a;
@@ -1346,6 +1377,7 @@ begin
   while FServer.PopLog(s) do
     MemoLog.Lines.Add(s);
   ChatPoll;
+  TalkPoll;
   // trạng thái kết nối qua Internet
   if not XRelay.Checked then
     s := ''
@@ -1515,6 +1547,48 @@ begin
   end;
 end;
 
+{ đàm thoại: hiện hộp Nghe máy / Từ chối, đổi sang "micro đang bật" khi đang nói, đóng khi phiên thôi đàm thoại }
+procedure TRemoteView.TalkPoll;
+var
+  t: TTalkInfos;
+  i, j: Integer;
+  f: TTalkForm;
+  live: Boolean;
+begin
+  t := FServer.Talks;
+  if (Length(t) = 0) and ((FTalks = nil) or (FTalks.Count = 0)) then
+    Exit;
+  if FTalks = nil then
+    FTalks := TList.Create;
+  for i := 0 to High(t) do
+  begin
+    f := nil;
+    for j := 0 to FTalks.Count - 1 do
+      if TTalkForm(FTalks[j]).SessId = t[i].SessId then
+        f := TTalkForm(FTalks[j]);
+    if f = nil then
+    begin
+      f := TTalkForm.CreateTalk(Self, t[i].SessId, t[i].Peer, @FServer.AnswerTalk);
+      FTalks.Add(f);
+      f.Show;
+    end;
+    if f.State <> t[i].State then
+      f.SetState(t[i].State);
+  end;
+  for j := FTalks.Count - 1 downto 0 do
+  begin
+    live := False;
+    for i := 0 to High(t) do
+      if t[i].SessId = TTalkForm(FTalks[j]).SessId then
+        live := True;
+    if not live then
+    begin
+      TTalkForm(FTalks[j]).Free;
+      FTalks.Delete(j);
+    end;
+  end;
+end;
+
 procedure TRemoteView.ChatClick(Sender: TObject);
 var
   a: TSessionInfos;
@@ -1550,6 +1624,7 @@ function AppHost: THostServer;
 begin
   if GHost = nil then
     GHost := THostServer.Create;
+  GHost.HasUi := True;   // có người bấm Nghe máy (CLI / dịch vụ không có → từ chối đàm thoại)
   Result := GHost;
 end;
 

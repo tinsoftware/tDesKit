@@ -11,7 +11,7 @@ unit tdk_client;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer, tdk_relay, tdk_audio;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_xfer, tdk_relay, tdk_audio, tdk_wol;
 
 type
   TClientState = (csConnecting, csVerify, csAuth, csWaiting, csActive, csClosed);
@@ -70,6 +70,7 @@ type
     FErr, FHostErr: string;
     FTrust: Integer;          // 0 chưa trả lời · 1 tin · 2 không
     FHostFp, FHostId, FHostName, FHostOS, FHostVer, FEnc: string;
+    FHostWol: string;   // "mac@quảng bá;…" máy kia gửi trong M_ACCEPT (Wake-on-LAN)
     FScreens: TMonitorList;
     FScreen: Integer;
     FCanControl, FCanClip, FUsedFixed: Boolean;
@@ -87,6 +88,12 @@ type
     FPlayer: TAudioPlayer;
     FAudioOn: Boolean;
     FAudioBytes: Int64;
+    FTalkWant: Boolean;       // người dùng máy này muốn đàm thoại
+    FTalkState: Integer;      // 0 không · 1 đang gọi · 2 đang nói chuyện
+    FTalkMsg: string;         // on | declined | off – tin M_TALK mới nhất (giao diện đọc rồi xoá)
+    FMicPump: TAudioPump;
+    FVoicePlayer: TAudioPlayer;
+    FVoiceSave: TFileStream;
     FClipIn: string;
     FChatIn: TStringList;   // tin nhắn máy kia gửi, chờ giao diện / CLI đọc
     FHasClip: Boolean;
@@ -109,6 +116,10 @@ type
   protected
     procedure Execute; override;
     procedure HandleAudio(const P: string);
+    procedure HandleVoice(const P: string);
+    procedure HandleTalk(const P: string);
+    procedure StopTalkLocal;
+    function SendVoice(const S: string): Boolean;
     procedure StopPlayer;
   public
     Host: string;
@@ -127,6 +138,7 @@ type
     SaveFile: string;         // (dòng lệnh / thử) ghi luồng H.264 nhận được
     AudioSaveFile: string;    // (dòng lệnh / thử) ghi luồng Ogg / Opus nhận được
     NoAudioPlay: Boolean;     // không phát tiếng (dòng lệnh)
+    VoiceSaveFile: string;    // (dòng lệnh / thử) ghi giọng máy kia trong đàm thoại
     NoDecode: Boolean;
     constructor Create;
     destructor Destroy; override;
@@ -171,6 +183,11 @@ type
     function AudioOn: Boolean;
     function CanAudio: Boolean;
     function AudioBytes: Int64;
+    { đàm thoại (máy kia báo "talk"): xin / kết thúc; trạng thái 0 không · 1 đang gọi · 2 đang nói; PopTalkMsg: on | declined | off }
+    function CanTalk: Boolean;
+    procedure SetTalk(On: Boolean);
+    function TalkState: Integer;
+    function PopTalkMsg(out M: string): Boolean;
     procedure SetScreen(I: Integer);
     procedure SetQuality(Q: Integer);
     procedure SetMaxW(W: Integer);
@@ -650,6 +667,101 @@ begin
     SendConfig;   // tắt: máy kia dừng thu; luồng nhận tự dừng phát khi thấy FAudioOn = False
 end;
 
+function TRemoteClient.CanTalk: Boolean;
+begin
+  Result := HasCap('talk');   {noi18n}
+end;
+
+function TRemoteClient.TalkState: Integer;
+begin
+  Result := FTalkState;
+end;
+
+function TRemoteClient.PopTalkMsg(out M: string): Boolean;
+begin
+  FLock.Enter;
+  M := FTalkMsg;
+  FTalkMsg := '';
+  FLock.Leave;
+  Result := M <> '';
+end;
+
+procedure TRemoteClient.SetTalk(On: Boolean);
+begin
+  if On and not CanTalk then
+    Exit;
+  FTalkWant := On;
+  if On and (FTalkState = 0) then
+    FTalkState := 1;
+  if State = csActive then
+    SendConfig;   // tắt: luồng nhận tự đóng micro / loa (StopTalkLocal) ở lượt kế
+end;
+
+function TRemoteClient.SendVoice(const S: string): Boolean;
+begin
+  Result := State = csActive;
+  if Result then
+    Push(M_VOICE, S);
+end;
+
+procedure TRemoteClient.StopTalkLocal;
+begin
+  if FMicPump <> nil then
+  begin
+    FMicPump.StopPump;
+    FMicPump.WaitFor;
+    FreeAndNil(FMicPump);
+  end;
+  if FVoicePlayer <> nil then
+  begin
+    FVoicePlayer.StopPlayer;
+    FVoicePlayer.WaitFor;
+    FreeAndNil(FVoicePlayer);
+  end;
+  FTalkState := 0;
+end;
+
+{ M_TALK từ máy kia: on = người kia đã nghe máy → mở micro máy này; declined / off → đóng }
+procedure TRemoteClient.HandleTalk(const P: string);
+begin
+  FLock.Enter;
+  FTalkMsg := P;
+  FLock.Leave;
+  if (P = 'on') and FTalkWant then   {noi18n}
+  begin
+    if FMicPump = nil then
+      FMicPump := TAudioPump.Create(@SendVoice, True);
+    FTalkState := 2;
+  end
+  else if P <> 'on' then   {noi18n}
+  begin
+    FTalkWant := False;
+    StopTalkLocal;
+  end;
+end;
+
+procedure TRemoteClient.HandleVoice(const P: string);
+begin
+  if FTalkState <> 2 then
+    Exit;
+  if FVoiceSave <> nil then
+    FVoiceSave.WriteBuffer(P[1], Length(P));
+  if NoAudioPlay then
+    Exit;
+  if IsAudioStreamStart(P) then
+  begin
+    if FVoicePlayer <> nil then
+    begin
+      FVoicePlayer.StopPlayer;
+      FVoicePlayer.WaitFor;
+      FreeAndNil(FVoicePlayer);
+    end;
+    FVoicePlayer := TAudioPlayer.Create;
+  end;
+  if FVoicePlayer <> nil then
+    FVoicePlayer.Feed(P);
+end;
+
 procedure TRemoteClient.StopPlayer;
 begin
   if FPlayer = nil then
@@ -990,8 +1102,8 @@ end;
 
 procedure TRemoteClient.SendConfig;
 begin
-  Push(M_CONFIG, Format('{"screen":%d,"fps":%d,"quality":%d,"maxw":%d,"audio":%s}', [ScreenIdx, Fps, Quality, MaxW,
-    BoolToStr(FAudioOn and HasCap('audio'), 'true', 'false')]));   {noi18n}
+  Push(M_CONFIG, Format('{"screen":%d,"fps":%d,"quality":%d,"maxw":%d,"audio":%s,"talk":%s}', [ScreenIdx, Fps, Quality, MaxW,
+    BoolToStr(FAudioOn and HasCap('audio'), 'true', 'false'), BoolToStr(FTalkWant and HasCap('talk'), 'true', 'false')]));   {noi18n}
 end;
 
 procedure TRemoteClient.SetScreen(I: Integer);
@@ -1048,6 +1160,7 @@ begin
       FCanControl := o.Get('control', False);
       FCanClip := o.Get('clipboard', False);
       FCaps := ',' + o.Get('caps', '') + ',';
+      FHostWol := o.Get('wol', '');   {noi18n}
       FScreens := nil;
       a := o.Get('screens', TJSONArray(nil));
       if a <> nil then
@@ -1386,10 +1499,15 @@ begin
       Exit;
     end;
     ParseAccept(p);
+    // nhớ MAC máy kia (đã xác thực, trong kênh mã hóa) để bật máy bằng Wake-on-LAN sau này
+    if FHostWol <> '' then
+      RememberWake(FHostFp, FHostId, FHostName, FHostWol);
     if SaveFile <> '' then
       FSave := TFileStream.Create(SaveFile, fmCreate);
     if AudioSaveFile <> '' then
       FAudioSave := TFileStream.Create(AudioSaveFile, fmCreate);
+    if VoiceSaveFile <> '' then
+      FVoiceSave := TFileStream.Create(VoiceSaveFile, fmCreate);
     SetState(csActive);
     SendConfig;
     SockSetTimeout(sock.Handle, 20000);
@@ -1405,6 +1523,9 @@ begin
       // vừa tắt tiếng: đóng bộ phát (máy kia đã thôi gửi nên không còn gói nào tới để tự đóng)
       if not FAudioOn and (FPlayer <> nil) then
         StopPlayer;
+      // người dùng vừa bấm kết thúc đàm thoại
+      if not FTalkWant and (FTalkState <> 0) then
+        StopTalkLocal;
       case t of
         M_VIDEO_START: StartVideo(p);
         M_VIDEO:
@@ -1435,6 +1556,12 @@ begin
         M_AUDIO:
           if (p <> '') and (Length(p) <= 64 * 1024) then
             HandleAudio(p);
+        M_VOICE:
+          if (p <> '') and (Length(p) <= 64 * 1024) then
+            HandleVoice(p);
+        M_TALK:
+          if Length(p) <= 16 then
+            HandleTalk(p);
         M_CHAT:
           if (p <> '') and (Length(p) <= 4096) then
           begin
@@ -1476,6 +1603,8 @@ begin
     FreeAndNil(FSave);
     FreeAndNil(FAudioSave);
     StopPlayer;
+    StopTalkLocal;
+    FreeAndNil(FVoiceSave);
     if State <> csClosed then
       SetState(csClosed);
   end;

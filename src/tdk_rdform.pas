@@ -39,7 +39,7 @@ type
     Bar: TPanel;
     LblName, LblState: TLabel;
     CScreen, CQuality: TTdkCombo;
-    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp, BtnChat, BtnAudio: TTdkButton;
+    BtnFit, BtnFull, BtnClip, BtnBye, BtnAgain, BtnFiles, BtnSas, BtnRdp, BtnChat, BtnAudio, BtnTalk: TTdkButton;
     FFiles: TFilesForm;
     FChat: TChatForm;
     View: TRemoteCanvas;
@@ -69,6 +69,8 @@ type
     procedure FilesClick(Sender: TObject);
     procedure ChatClick(Sender: TObject);
     procedure AudioClick(Sender: TObject);
+    procedure TalkClick(Sender: TObject);
+    procedure TalkLook;
     procedure AudioLook;
     function ChatSend(Sender: TObject; const S: string): Boolean;
     procedure EnsureChat;
@@ -331,6 +333,13 @@ begin
   BtnAudio.ShowHint := True;
   BtnAudio.Visible := False;
   AudioLook;
+  BtnTalk := TTdkButton.Create(Self);
+  BtnTalk.Parent := Bar;
+  BtnTalk.Kind := bkDark;
+  BtnTalk.OnClick := @TalkClick;
+  BtnTalk.ShowHint := True;
+  BtnTalk.Visible := False;
+  TalkLook;
   BtnSas := TTdkButton.Create(Self);
   BtnSas.Parent := Bar;
   BtnSas.Kind := bkDark;
@@ -491,6 +500,11 @@ begin
     BtnFiles.SetBounds(r - BtnFiles.Width, (Bar.Height - BtnFiles.Height) div 2, BtnFiles.Width, BtnFiles.Height);
     r := BtnFiles.Left - S(6);
   end;
+  if BtnTalk.Visible then
+  begin
+    BtnTalk.SetBounds(r - BtnTalk.Width, (Bar.Height - BtnTalk.Height) div 2, BtnTalk.Width, BtnTalk.Height);
+    r := BtnTalk.Left - S(6);
+  end;
   if BtnAudio.Visible then
   begin
     BtnAudio.SetBounds(r - BtnAudio.Width, (Bar.Height - BtnAudio.Height) div 2, BtnAudio.Width, BtnAudio.Height);
@@ -647,6 +661,8 @@ begin
       BtnChat.Visible := FClient.HasCap('chat');   {noi18n}
       BtnAudio.Visible := FClient.CanAudio;
       AudioLook;
+      BtnTalk.Visible := FClient.CanTalk;
+      TalkLook;
       BtnSas.Visible := FClient.HasCap('sas') and FClient.CanControl;
       BarResize(nil);
     end;
@@ -671,6 +687,23 @@ begin
     begin
       FLastClip := clip;
       Clipboard.AsText := clip;
+    end;
+    if FClient.PopTalkMsg(clip) then
+    begin
+      if clip = 'declined' then   {noi18n}
+        FMsg := _('Người dùng máy kia không nhận đàm thoại (hoặc máy kia không có ai để nghe máy).')
+      else if clip = 'off' then   {noi18n}
+        FMsg := _('Đã kết thúc đàm thoại.')
+      else
+        FMsg := '';
+      TalkLook;
+      BarResize(nil);
+      View.Invalidate;
+    end;
+    if (BtnTalk.Tag <> FClient.TalkState) then
+    begin
+      TalkLook;
+      BarResize(nil);
     end;
     while FClient.PopChat(clip) do
     begin
@@ -793,6 +826,34 @@ begin
     BtnAudio.Hint := _('Đã tắt tiếng máy kia – bấm để nghe lại');
   end;
   BtnAudio.FitWidth;
+end;
+
+{ nút Đàm thoại: 0 Đàm thoại · 1 Đang gọi… (bấm = huỷ) · 2 Kết thúc }
+procedure TRemoteForm.TalkLook;
+var
+  st: Integer;
+begin
+  if FClient = nil then st := 0 else st := FClient.TalkState;
+  BtnTalk.Tag := st;
+  case st of
+    1: begin BtnTalk.Icon := 'phone-call'; BtnTalk.Caption := _('Đang gọi…'); BtnTalk.Kind := bkWarn;
+         BtnTalk.Hint := _('Chờ người dùng máy kia nghe máy – bấm để huỷ'); end;
+    2: begin BtnTalk.Icon := 'phone-off'; BtnTalk.Caption := _('Kết thúc'); BtnTalk.Kind := bkErr;
+         BtnTalk.Hint := _('Đang đàm thoại – micro máy này đang bật; bấm để kết thúc'); end;
+  else
+    begin BtnTalk.Icon := 'phone'; BtnTalk.Caption := _('Đàm thoại'); BtnTalk.Kind := bkDark;
+      BtnTalk.Hint := _('Nói chuyện với người dùng máy kia (họ phải bấm Nghe máy; nên dùng tai nghe để không vọng tiếng)'); end;
+  end;
+  BtnTalk.FitWidth;
+end;
+
+procedure TRemoteForm.TalkClick(Sender: TObject);
+begin
+  if FClient = nil then
+    Exit;
+  FClient.SetTalk(FClient.TalkState = 0);
+  TalkLook;
+  BarResize(nil);
 end;
 
 procedure TRemoteForm.AudioClick(Sender: TObject);

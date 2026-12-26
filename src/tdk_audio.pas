@@ -20,6 +20,7 @@ type
   TAudioPump = class(TThread)
   private
     FSend: TAudioSend;
+    FMic: Boolean;   // True: micro mặc định (đàm thoại) thay vì tiếng loa
     FStop: Boolean;
     FProc: TProcess;
     FLock: SyncObjs.TCriticalSection;
@@ -28,7 +29,7 @@ type
   protected
     procedure Execute; override;
   public
-    constructor Create(ASend: TAudioSend);
+    constructor Create(ASend: TAudioSend; AMic: Boolean = False);
     destructor Destroy; override;
     procedure StopPump;
     property Err: string read FErr;
@@ -61,15 +62,19 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ActiveX,{$ENDIF}
-  tdk_tools;
+  tdk_tools, tdk_recorder;
 
 function IsAudioStreamStart(const S: string): Boolean;
 begin
   Result := (Copy(S, 1, 4) = 'OggS') and (Pos('OpusHead', S) > 0);
 end;
 
-function EncArgs: TStringArray;
+function EncArgs(Voice: Boolean = False): TStringArray;
 begin
+  if Voice then   // giọng nói: 32 kb/s, chế độ voip của Opus
+    Result := ['-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', '-frame_duration', '20', '-f', 'ogg',   {noi18n}
+      '-page_duration', '20000', '-flush_packets', '1', 'pipe:1']   {noi18n}
+  else
   Result := ['-c:a', 'libopus', '-b:a', '64k', '-application', 'lowdelay', '-frame_duration', '20', '-f', 'ogg',   {noi18n}
     '-page_duration', '20000', '-flush_packets', '1', 'pipe:1'];   {noi18n}
 end;
@@ -375,9 +380,10 @@ begin
   Result := GAvail;
 end;
 
-constructor TAudioPump.Create(ASend: TAudioSend);
+constructor TAudioPump.Create(ASend: TAudioSend; AMic: Boolean);
 begin
   FSend := ASend;
+  FMic := AMic;
   FLock := SyncObjs.TCriticalSection.Create;
   FreeOnTerminate := False;
   inherited Create(False);
@@ -450,6 +456,42 @@ begin
     FProc.Executable := FFmpegExe;
     HideProc(FProc);
     FProc.Parameters.AddStrings(['-hide_banner', '-nostats', '-loglevel', 'error']);   {noi18n}
+    if FMic then
+    begin
+      // micro mặc định: Windows dshow (micro đầu tiên), Linux PulseAudio / PipeWire, macOS avfoundation
+      {$IFDEF WINDOWS}
+      e := FirstMicDevice;
+      if e = '' then
+      begin
+        FErr := 'no microphone';   {noi18n}
+        Exit;
+      end;
+      FProc.Parameters.AddStrings(['-f', 'dshow', '-audio_buffer_size', '40', '-i', 'audio=' + e]);   {noi18n}
+      {$ELSE}
+      {$IFDEF DARWIN}
+      FProc.Parameters.AddStrings(['-f', 'avfoundation', '-i', ':0']);   {noi18n}
+      {$ELSE}
+      FProc.Parameters.AddStrings(['-f', 'pulse', '-fragment_size', '1920', '-i', 'default']);   {noi18n}
+      {$ENDIF}
+      {$ENDIF}
+      FProc.Parameters.AddStrings(['-nostdin', '-ac', '1', '-ar', '48000']);   {noi18n}
+      FProc.Parameters.AddStrings(EncArgs(True));
+      try
+        FProc.Execute;
+      except
+        on ex: Exception do
+        begin
+          FErr := ex.Message;
+          Exit;
+        end;
+      end;
+      while not FStop and not Terminated and FProc.Running do
+      begin
+        Drain;
+        Sleep(10);
+      end;
+      Exit;
+    end;
     {$IFDEF WINDOWS}
     if not OpenLoopback(client, cap, fmt, e) then
     begin

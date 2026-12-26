@@ -4102,6 +4102,124 @@ export const ARTICLES = [
     }
   },
   ...MORE_ARTICLES,
+  {
+    "id": "damthoai",
+    "topic": "dieu-khien",
+    "icon": "phone",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "chat",
+      "amthanh",
+      "hotrovanphong"
+    ],
+    "vi": {
+      "slug": "dam-thoai-noi-chuyen-khi-dieu-khien-may-tinh-tu-xa",
+      "name": "Đàm thoại (nói chuyện) khi điều khiển máy tính từ xa",
+      "title": "Đàm thoại bằng micro khi điều khiển máy tính từ xa | tDesKit",
+      "desc": "Vừa điều khiển vừa nói chuyện với người ngồi máy kia: bấm Đàm thoại, người kia bấm Nghe máy thì micro hai bên mới bật. Mã hóa đầu cuối, nên dùng tai nghe.",
+      "h1": "Đàm thoại (nói chuyện) khi điều khiển máy tính từ xa",
+      "lead": "Hướng dẫn đồng nghiệp từng bước sẽ nhanh hơn nhiều khi nói được với nhau. tDesKit có đàm thoại ngay trong phiên điều khiển – nhưng micro máy kia chỉ bật khi người ngồi đó đồng ý.",
+      "secs": [
+        {
+          "h": "Gọi",
+          "ol": [
+            "Trong cửa sổ phiên, bấm Đàm thoại – nút thành Đang gọi….",
+            "Máy kia hiện hộp \"… muốn đàm thoại với bạn\" với hai nút Nghe máy / Từ chối.",
+            "Người kia bấm Nghe máy: hai bên nói chuyện qua micro và loa; nút của bạn thành Kết thúc."
+          ]
+        },
+        {
+          "h": "Quyền riêng tư của người bị điều khiển",
+          "ul": [
+            "Micro chỉ bật sau khi người ngồi máy bấm Nghe máy – không có cách mở micro lén.",
+            "Trong lúc nói luôn có cửa sổ đỏ \"micro máy này đang bật\" với nút Kết thúc; đóng cửa sổ cũng là kết thúc.",
+            "Máy không có người (chế độ dịch vụ, truy cập không người trực) tự từ chối.",
+            "Giọng nói đi trong kênh mã hóa đầu cuối, không ghi âm."
+          ]
+        },
+        {
+          "h": "Âm thanh rõ hơn",
+          "ul": [
+            "Dùng tai nghe ở cả hai bên để không vọng tiếng (loa phát lại lọt vào micro).",
+            "Trong lúc đàm thoại, tiếng loa máy kia tạm không gửi sang để tránh vọng.",
+            "Giọng nói nén Opus khoảng 32 kb/s – rất nhẹ, kể cả qua 4G."
+          ]
+        },
+        {
+          "h": "Khi nào dùng chat, khi nào đàm thoại?",
+          "p": [
+            "Chat hợp gửi chính xác đường dẫn, mã lỗi, mật khẩu Wi-Fi; đàm thoại hợp hướng dẫn nhiều bước, người dùng lớn tuổi, hoặc khi cần hỏi nhanh liên tục."
+          ]
+        }
+      ],
+      "app": "tDesKit: đàm thoại hai chiều trong phiên điều khiển – người kia bấm Nghe máy mới bật micro, luôn có báo \"micro đang bật\".",
+      "faq": [
+        [
+          "Máy kia không có micro thì sao?",
+          "Bạn vẫn nói được (máy kia nghe qua loa); người kia trả lời bằng chat."
+        ],
+        [
+          "Có ghi âm cuộc nói chuyện không?",
+          "Không – tDesKit không lưu giọng nói."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "voice-talk-during-remote-desktop",
+      "name": "Voice talk during remote desktop",
+      "title": "Voice talk while controlling a computer remotely | tDesKit",
+      "desc": "Control and talk with the person at the other computer: click Talk; their microphone turns on only after they click Answer. End-to-end encrypted; use a headset.",
+      "h1": "Voice talk during remote desktop",
+      "lead": "Walking a colleague through steps is much faster when you can talk. tDesKit has voice talk inside the remote session – but the other computer’s microphone turns on only if the person there agrees.",
+      "secs": [
+        {
+          "h": "Calling",
+          "ol": [
+            "In the session window click Talk – the button shows Calling….",
+            "The other computer shows \"… wants to talk with you\" with Answer / Decline.",
+            "When they click Answer you talk through microphones and speakers; your button turns into End."
+          ]
+        },
+        {
+          "h": "Privacy of the person being helped",
+          "ul": [
+            "The microphone turns on only after the person clicks Answer – no way to open it silently.",
+            "While talking a red window always says \"this computer’s microphone is on\" with End; closing it ends the talk.",
+            "Computers nobody sits at (service mode, unattended access) decline automatically.",
+            "Voice travels end-to-end encrypted and is never recorded."
+          ]
+        },
+        {
+          "h": "Clearer sound",
+          "ul": [
+            "Use headsets on both sides to avoid echo (speakers leaking into the microphone).",
+            "During a talk the other computer’s speaker sound is paused to avoid echo.",
+            "Voice is Opus at about 32 kb/s – very light, even over 4G."
+          ]
+        },
+        {
+          "h": "Chat or talk?",
+          "p": [
+            "Chat is best for exact paths, error codes and Wi-Fi passwords; talking is best for multi-step guidance, older users or rapid back-and-forth questions."
+          ]
+        }
+      ],
+      "app": "tDesKit: two-way voice inside remote sessions – the microphone opens only after Answer, always with a \"microphone on\" notice.",
+      "faq": [
+        [
+          "The other computer has no microphone?",
+          "You can still talk (they hear you on their speakers); they can reply by chat."
+        ],
+        [
+          "Are talks recorded?",
+          "No – tDesKit never stores voice."
+        ]
+      ]
+    }
+  }
 ];
 
 export const artPath = (lang, a) => ARTICLE_HUB.path[lang === 'en' ? 'en' : 'vi'] + (a ? '/' + a[lang === 'en' ? 'en' : 'vi'].slug : '');

@@ -85,6 +85,10 @@ Opus 64 kb/s trong Ogg (trang 20 ms) → `M_AUDIO` (khả năng `audio`, bật b
 (≤ ~200 ms chờ) / PulseAudio / audiotoolbox. Chưa có: đồng bộ chính xác với hình (chỉ giữ trễ thấp), gửi tiếng micro sang máy kia,
 tiếng trong trình chiếu tShare.
 
+**Đàm thoại + Wake-on-LAN (12/2026):** micro hai chiều chỉ khi người máy được điều khiển bấm Nghe máy; bật máy đã tin bằng magic packet.
+Tham khảo phần mềm giám sát nhân viên (bảng nhiều máy, gửi tệp hàng loạt, đồng bộ thư mục → nên làm; chặn web / app → app tKit riêng;
+tự chụp màn hình, lịch sử web, nhật ký USB → **không** làm trong tDesKit – trái nguyên tắc không chạy lén, rủi ro NĐ 13/2023).
+
 **Chưa làm (đã cân nhắc):** bản macOS – cần máy Mac thật để kiểm, xin quyền Ghi màn hình / Trợ năng và ký / công chứng (notarize) app.
 
 **Phối hợp app tKit:** tNetKit tìm thiết bị đang mở cổng 47590 → *Điều khiển bằng tDesKit* (`--connect <IP>`), Wake-on-LAN dùng chung

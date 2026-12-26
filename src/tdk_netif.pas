@@ -12,6 +12,7 @@ interface
 type
   TNetIf = record
     Addr, Bcast: string;
+    Mac: string;   // aa:bb:cc:dd:ee:ff của card (Wake-on-LAN); '' nếu không đọc được
   end;
   TNetIfs = array of TNetIf;
 
@@ -37,6 +38,29 @@ type
 
 function GetIpAddrTable_(pTable: Pointer; var pdwSize: ULONG; bOrder: BOOL): DWORD; stdcall;
   external 'iphlpapi.dll' name 'GetIpAddrTable';
+function GetIfEntry_(pIfRow: Pointer): DWORD; stdcall; external 'iphlpapi.dll' name 'GetIfEntry';
+
+{ MAC của card theo chỉ số (MIB_IFROW: wszName 512 byte, dwIndex @512, dwPhysAddrLen @528, bPhysAddr @532) }
+function MacOfIndex(Idx: DWORD): string;
+var
+  row: array[0..1023] of Byte;
+  n, i: Integer;
+begin
+  Result := '';
+  FillChar(row, SizeOf(row), 0);
+  PDWORD(@row[512])^ := Idx;
+  if GetIfEntry_(@row[0]) <> 0 then
+    Exit;
+  n := PDWORD(@row[528])^;
+  if n <> 6 then
+    Exit;
+  for i := 0 to 5 do
+  begin
+    if i > 0 then
+      Result := Result + ':';
+    Result := Result + LowerCase(IntToHex(row[532 + i], 2));
+  end;
+end;
 
 { DWORD giữ thứ tự byte mạng trong bộ nhớ }
 function IpStr(V: DWORD): string;
@@ -74,12 +98,13 @@ begin
     SetLength(Result, Length(Result) + 1);
     Result[High(Result)].Addr := a;
     Result[High(Result)].Bcast := IpStr((row^.dwAddr and row^.dwMask) or not row^.dwMask);
+    Result[High(Result)].Mac := MacOfIndex(row^.dwIndex);
   end;
 end;
 {$ELSE}
 function LocalNets: TNetIfs;
 var
-  outp, ln, a, b: string;
+  outp, ln, a, b, t: string;
   L: TStringList;
   i, p: Integer;
 
@@ -129,6 +154,23 @@ begin
       SetLength(Result, Length(Result) + 1);
       Result[High(Result)].Addr := a;
       Result[High(Result)].Bcast := b;
+      // `ip -o`: "2: eth0    inet …" – tên card ở cột 2 → /sys/class/net/<card>/address
+      Result[High(Result)].Mac := '';
+      t := Trim(Copy(ln, Pos(':', ln) + 1, MaxInt));
+      t := Copy(t, 1, Pos(' ', t + ' ') - 1);
+      t := StringReplace(t, ':', '', [rfReplaceAll]);
+      if (t <> '') and FileExists('/sys/class/net/' + t + '/address') then
+      try
+        with TStringList.Create do
+        try
+          LoadFromFile('/sys/class/net/' + t + '/address');
+          if (Count > 0) and (Length(Trim(Strings[0])) = 17) and (Trim(Strings[0]) <> '00:00:00:00:00:00') then
+            Result[High(Result)].Mac := LowerCase(Trim(Strings[0]));
+        finally
+          Free;
+        end;
+      except
+      end;
     end;
   finally
     L.Free;

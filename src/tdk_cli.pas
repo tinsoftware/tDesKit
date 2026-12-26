@@ -16,10 +16,10 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio, tdk_wol;
 
 const
-  CMDS: array[0..30] of string = ('--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..31] of string = ('--wake', '--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
     '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
@@ -119,11 +119,12 @@ begin
   WriteLn;
   WriteLn(_('Điều khiển từ xa (Remote Desktop):'));
   WriteLn('  --service-install [--fixed-password <mk>] | --service-uninstall | --service-status   (Windows, ' + _('quyền quản trị') + ')');   {noi18n}
-  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]] [--chat-reply <chữ>] [--hwenc]');   {noi18n}
+  WriteLn('  --host [--port 47590] [--password <mk>] [--name <tên>] [--alias <alias>] [--seconds N] [--present <mã> [--present-screen N] [--tv <IP[:cổng]> --pin <6 số>]] [--chat-reply <chữ>] [--hwenc] [--talk-accept]');   {noi18n}
   WriteLn('      ', _('cho phép điều khiển máy này (chạy đến khi Ctrl+C). Mật khẩu lấy từ --password hoặc biến TDK_PASSWORD;'));
   WriteLn('      ', _('không có thì tạo mật khẩu một lần. Ai có mật khẩu là vào được – chỉ chạy khi bạn chủ động cho phép.'));
   WriteLn('  --connect <IP[:cổng] | ID 9 số | alias> [--password <mk>] [--fp <mã xác minh> | --trust] [--view-only]');   {noi18n}
   WriteLn('            [--seconds N] [--save <tệp.h264>] [--type <chữ>] [--click X,Y] [--key <mã VK>]');   {noi18n}
+  WriteLn('            [--talk [--save-voice <tệp.ogg>]] [--save-audio <tệp.ogg>] [--no-audio]');   {noi18n}
   WriteLn('            [--screen <số | all>] [--chat <tin nhắn>]   (' + _('tin nhắn máy kia gửi in dạng "chat …"') + ')');   {noi18n}
   WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
   WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
@@ -131,6 +132,7 @@ begin
   WriteLn('  --new-id                     ', _('tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)'));
   WriteLn('  --screens [--json]           ', _('liệt kê màn hình của máy này'));
   WriteLn('  --history [--limit N]        ', _('lịch sử kết nối tới máy này'));
+  WriteLn('  --wake <ID | tên | MAC>      ', _('bật máy đã tin bằng Wake-on-LAN (cùng mạng nội bộ)'));   {noi18n}
   WriteLn;
   WriteLn(_('Quay màn hình:'));
   WriteLn('  --record-screen <tệp.mp4|.mkv> [--monitor N | --region X,Y,W,H] [--canvas WxH] [--fit fit|fill|stretch]');   {noi18n}
@@ -158,6 +160,29 @@ begin
   Result := InstallFFmpeg(nil, err);
   if not Result then
     WriteLn(StdErr, _('Không tải được ffmpeg: '), err);
+end;
+
+{ --wake <ID | tên | mã xác minh | MAC>: bật máy đã tin bằng Wake-on-LAN }
+function CmdWake: Integer;
+var
+  spec, nm, err: string;
+begin
+  Result := 1;
+  spec := FindWake(Arg(2), nm);
+  if (spec = '') and (NormMac(Arg(2)) <> '') then
+    spec := NormMac(Arg(2));
+  if spec = '' then
+  begin
+    WriteLn(StdErr, _('Chưa biết địa chỉ MAC của máy này – cần kết nối thành công tới máy đó ít nhất một lần (cùng mạng nội bộ).'));
+    Exit;
+  end;
+  if not SendWake(spec, err) then
+  begin
+    WriteLn(StdErr, _('Không gửi được gói bật máy: '), err);
+    Exit;
+  end;
+  WriteLn('wake sent ', IfThen(nm <> '', nm + ' ', ''), spec);   {noi18n}
+  Result := 0;
 end;
 
 { lịch sử kết nối tới máy này (mới nhất trước) }
@@ -393,6 +418,7 @@ begin
   o.AllowControl := not Flag('--view-only');
   o.AutoAccept := True;   // chủ máy tự chạy --host với mật khẩu – không có ai để bấm Chấp nhận
   o.HwEnc := Flag('--hwenc');   // thử mã hóa bằng card đồ hoạ (không có thì x264)
+  o.TalkAuto := Flag('--talk-accept');   // chủ máy chạy CLI và chủ động cho đàm thoại (không có ai bấm Nghe máy)
   if Flag('--relay') then
     o.Relay := True;   // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp)
   // --fixed-password: đặt mật khẩu cố định (truy cập không người trực, lưu khoá PBKDF2 mã hóa) – như tích trong tRemote
@@ -578,6 +604,8 @@ begin
     c.NoAudioPlay := True;
     c.AudioSaveFile := Opt('--save-audio', '');
     c.SetAudioOn((c.AudioSaveFile <> '') and not Flag('--no-audio'));
+    // --talk: xin đàm thoại (micro máy này ↔ máy kia); --save-voice <tệp.ogg> ghi giọng máy kia
+    c.VoiceSaveFile := Opt('--save-voice', '');
     c.NoDecode := FFmpegExe = '';
     c.Go;
     secs := StrToIntDef(Opt('--seconds', '10'), 10);
@@ -695,6 +723,8 @@ begin
             c.FileOp('ren', Opt('--rename', ''), Opt('--name', ''));   {noi18n}
           if Opt('--ls', '') <> '' then
             c.RequestList(Opt('--ls', ''));
+          if Flag('--talk') then
+            c.SetTalk(True);
           // --chat <tin nhắn>: gửi một tin cho người dùng máy kia
           if Opt('--chat', '') <> '' then
             if not c.SendChat(Opt('--chat', '')) then
@@ -702,6 +732,8 @@ begin
         end;
         while c.PopChat(js) do
           WriteLn('chat ', js);   {noi18n}
+        if c.PopTalkMsg(js) then
+          WriteLn('talk ', js);   {noi18n}
         while c.PopOp(js) do
           WriteLn('op ', js);   {noi18n}
         if c.PopList(js) then
@@ -1164,6 +1196,7 @@ begin
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
   else if a = '--history' then Result := CmdHistory
+  else if a = '--wake' then Result := CmdWake
   else if a = '--audio-check' then
   begin
     if AudioCaptureCheck(e1) then WriteLn('audio OK ', e1) else WriteLn('audio unavailable: ', e1);   {noi18n}

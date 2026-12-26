@@ -294,6 +294,33 @@ jobs:
           test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/rx.ogg)" = 'opus'
           v=$(ffmpeg -hide_banner -i out/rx.ogg -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-\?[0-9.]*\) dB.*/\1/p'); echo "max_volume=$v"
           awk -v v="$v" 'BEGIN{exit !(v > -30)}'
+          # Đàm thoại: máy không có ai bấm Nghe máy phải từ chối; --talk-accept → micro hai chiều (micro = monitor của loa ảo đang phát tiếng bíp)
+          pactl set-default-source vspk.monitor
+          TDK_DATA=$PWD/out/ht ./bin/tDesKit-cli --host --port 47707 --password 'Mat-Khau-6' --seconds 8 > out-ht1.log 2>&1 &
+          sleep 2
+          TDK_DATA=$PWD/out/ct ./bin/tDesKit-cli --connect 127.0.0.1:47707 --password 'Mat-Khau-6' --trust --seconds 4 --talk > out-ct1.txt 2>&1 || true
+          grep -q '^talk declined' out-ct1.txt
+          sleep 5
+          (ffmpeg -hide_banner -loglevel error -re -f lavfi -i 'sine=frequency=600:duration=20' -f pulse tone2 &)
+          TDK_DATA=$PWD/out/ht ./bin/tDesKit-cli --host --port 47708 --password 'Mat-Khau-6' --seconds 15 --talk-accept > out-ht2.log 2>&1 &
+          sleep 2
+          TDK_DATA=$PWD/out/ct ./bin/tDesKit-cli --connect 127.0.0.1:47708 --password 'Mat-Khau-6' --trust --seconds 7 --talk --save-voice out/voice.ogg > out-ct2.txt 2>&1 || true
+          cat out-ct2.txt | grep -E '^talk|^caps'
+          grep -q '^talk on' out-ct2.txt
+          grep -q 'micro' out-ht2.log
+          v=$(ffmpeg -hide_banner -i out/voice.ogg -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-\?[0-9.]*\) dB.*/\1/p'); echo "voice max_volume=$v"
+          awk -v v="$v" 'BEGIN{exit !(v > -30)}'
+          # Wake-on-LAN: lần kết nối trên đã lưu MAC máy kia → --wake gửi magic packet (thử qua cổng / địa chỉ riêng)
+          ID=$(cut -f2 out/ct/wake.txt | head -1); test -n "$ID"
+          python3 -c "
+          import socket,sys
+          s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('127.0.0.1',40009)); s.settimeout(8)
+          d,_=s.recvfrom(200)
+          mac=open('out/ct/wake.txt').read().split('\t')[3].split('@')[0].replace(':','')
+          sys.exit(0 if d==b'\xff'*6+bytes.fromhex(mac)*16 else 1)" &
+          WP=$!; sleep 1
+          TDK_DATA=$PWD/out/ct TDK_WOL_PORT=40009 TDK_WOL_TO=127.0.0.1 ./bin/tDesKit-cli --wake "$ID"
+          wait $WP
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'

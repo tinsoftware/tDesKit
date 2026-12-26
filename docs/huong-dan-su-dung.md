@@ -81,6 +81,9 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 - **Cho máy điều khiển nghe âm thanh máy này** (mặc định bật): người điều khiển nghe được tiếng đang phát ra loa máy này (video, thông
   báo, cuộc gọi) – nén Opus ~64 kb/s, đi trong kênh mã hóa đầu cuối, không lưu lại. Bỏ tích thì tiếng dừng ngay, kể cả phiên đang chạy.
   Windows thu tiếng loa mặc định; Linux cần PulseAudio / PipeWire. Không có loa / thiết bị phát thì nút Âm thanh không hiện ở máy kia.
+- **Đàm thoại:** người điều khiển bấm Đàm thoại thì máy này hiện hộp **Nghe máy / Từ chối**. Chỉ khi bấm Nghe máy, micro máy này mới bật cho
+  người kia nghe – trong lúc nói luôn có cửa sổ đỏ *"micro máy này đang bật"* với nút **Kết thúc** (đóng cửa sổ cũng là kết thúc). Máy chạy chế
+  độ dịch vụ / không có ai ở máy thì tự từ chối. Trong lúc đàm thoại, tiếng loa máy này tạm không gửi đi (tránh vọng tiếng); nên dùng tai nghe.
 - **Mã hóa hình bằng card đồ hoạ** (mặc định tắt): tích ô này thì máy được điều khiển dùng bộ mã hóa H.264 của card NVIDIA (NVENC),
   Intel (Quick Sync) hoặc AMD (AMF) – nhẹ CPU, mượt hơn ở màn hình 2K / 4K. Máy không có card hỗ trợ, driver cũ hoặc card không ra hình
   thì tDesKit tự dùng lại cách thường (x264) – không cần làm gì. Trình chiếu (tShare) luôn dùng cách thường.
@@ -124,9 +127,14 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 4. Cửa sổ phiên: thanh trên ghi trạng thái, độ trễ (ms), tốc độ (Mbps), khung hình / giây. Chọn **màn hình** của máy kia (khi có
    nhiều màn hình – mục cuối **Tất cả màn hình** xem cả bàn làm việc nhiều màn hình trong một khung), **Chất lượng**, **1:1 / Vừa cửa sổ**,
    **Toàn màn hình** (Ctrl+Alt+Enter để thoát), **Gửi clipboard**, **Âm thanh** (nghe tiếng máy kia – bấm để tắt, máy kia thôi gửi cho đỡ tốn
-   mạng), **Chat** (nhắn tin với người ngồi máy kia), **Tệp**, **Ngắt**.
+   mạng), **Đàm thoại** (nói chuyện bằng micro hai chiều – nút thành *Đang gọi…* tới khi người kia nghe máy, rồi *Kết thúc*), **Chat** (nhắn tin
+   với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
+- **Bật máy (Wake-on-LAN):** kết nối thành công tới một máy trong mạng nội bộ một lần thì tDesKit nhớ địa chỉ MAC của máy đó (gửi trong kênh mã
+  hóa, chỉ lưu trên máy này). Lần sau máy đó tắt: chọn trong danh sách máy đã tin rồi bấm **Bật máy**. Máy kia phải bật *Wake-on-LAN* trong BIOS
+  / thuộc tính card mạng (Windows: Card mạng › Power Management / Advanced › Wake on Magic Packet) và cắm dây mạng; thường chỉ chạy trong cùng
+  mạng LAN.
 - **Gõ tiếng Việt:** dùng bộ gõ (Unikey, EVKey…) **trên máy điều khiển** – chữ đã ghép dấu được gửi sang máy kia nguyên vẹn.
   Phím tắt (Ctrl+C, Alt+Tab trong cửa sổ, F5…) gửi dạng phím.
 - Điều khiển được nhiều máy cùng lúc – mỗi máy một cửa sổ.
@@ -304,6 +312,8 @@ tDesKit-cli --connect 432374671 --password <mk> --send a.zip --send b.pdf      (
 tDesKit-cli --connect 432374671 --password <mk> --get "C:\Users\Public\log.txt" --ls "C:\Users\Public"
 tDesKit-cli --connect 432374671 --password <mk> --screen all --chat "Chào bạn"   (xem tất cả màn hình, nhắn tin)
 tDesKit-cli --connect 432374671 --password <mk> --save-audio tieng.ogg    (ghi tiếng máy kia ra tệp Opus; --no-audio: không nhận tiếng)
+tDesKit-cli --connect 432374671 --password <mk> --talk         (đàm thoại; máy kia phải bấm Nghe máy, hoặc chạy --host --talk-accept)
+tDesKit-cli --wake 432374671       (bật máy đã tin bằng Wake-on-LAN – ID, tên hoặc địa chỉ MAC)
 tDesKit-cli --host --hwenc ...     (mã hóa hình bằng card đồ hoạ khi có)   ·   tDesKit-cli --history   (lịch sử kết nối tới máy này)
 tDesKit-cli --host --present 123456 [--present-screen 0]                    (trình chiếu, người xem vào bằng mã 123456)
 tDesKit-cli --host --relay ...     ·     tDesKit-cli --connect <ID> [--no-relay | --relay-only] [--no-p2p]     (qua Internet bằng ID)

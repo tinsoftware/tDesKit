@@ -12,7 +12,7 @@ unit tdk_host;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer, tdk_relay, tdk_audio;
+  Classes, SysUtils, SyncObjs, Process, sockets, ssockets, tdk_proto, tdk_capture, tdk_capproc, tdk_xfer, tdk_relay, tdk_audio, tdk_wol;
 
 type
   THostOpts = record
@@ -29,6 +29,7 @@ type
     RememberPass: Boolean;      // (máy điều khiển) lưu mã hóa mật khẩu cố định của máy kia sau khi vào được
     Relay: Boolean;             // cho phép kết nối qua Internet bằng ID (máy chủ chuyển tiếp – tdk_relay), mặc định tắt
     AllowAudio: Boolean;        // cho máy điều khiển nghe tiếng đang phát trên máy này (mặc định bật; máy điều khiển tự tắt được)
+    TalkAuto: Boolean;          // (dòng lệnh --talk-accept) tự nhận đàm thoại – chủ máy đã chủ động chạy; giao diện luôn hỏi
     HwEnc: Boolean;             // mã hóa hình bằng card đồ hoạ khi có (NVENC / Quick Sync / AMF), mặc định tắt – không được thì x264
   end;
 
@@ -45,6 +46,13 @@ type
     Viewer: Boolean;          // người xem trình chiếu (chỉ xem, mã tham gia)
   end;
   TSessionInfos = array of TSessionInfo;
+
+  { đàm thoại: 0 không · 1 máy kia đang gọi, chờ người dùng máy này · 2 đang nói chuyện }
+  TTalkInfo = record
+    SessId, State: Integer;
+    Peer: string;
+  end;
+  TTalkInfos = array of TTalkInfo;
 
   { tin nhắn trong phiên (chat) – Mine = chủ máy này gõ }
   TChatMsg = record
@@ -159,6 +167,11 @@ type
     FOutChat: TStringList;    // tin nhắn chủ máy chờ gửi (THostServer.SendChat, dưới FLock) – luồng phiên gửi
     FResult: string;          // ghi lịch sử: ok · denied · password · blocked
     FAudio: TAudioPump;       // tiếng máy này → máy điều khiển (khi máy kia bật "audio" trong M_CONFIG và chủ máy cho)
+    FAudioReq: Boolean;       // máy kia muốn nghe tiếng (tạm tắt khi đàm thoại để không vọng tiếng)
+    FTalk: Integer;           // TTalkInfo.State
+    FTalkAnswer: Integer;     // giao diện trả lời (dưới FLock): 0 chưa · 1 nghe máy · 2 từ chối / kết thúc
+    FMic: TAudioPump;         // micro máy này → máy kia
+    FVoice: TAudioPlayer;     // giọng máy kia → loa máy này
     FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen: Integer;
     FLastBytes: Int64;
     FLastTick: QWord;
@@ -173,7 +186,12 @@ type
     procedure HandleConfig(const P: string);
     function CurMon: TMonitorInfo;
     function SendAudio(const S: string): Boolean;
+    function SendVoice(const S: string): Boolean;
     procedure SetAudio(On: Boolean);
+    procedure TalkRequest(Want: Boolean);
+    procedure TalkStart;
+    procedure TalkStop(const Why: string);
+    procedure TalkPoll;
     function MapX(N: Integer): Integer;
     function MapY(N: Integer): Integer;
   protected
@@ -229,6 +247,7 @@ type
     FLog, FClipIn: TStringList;
     FChat: array of TChatMsg;
     FChatBase: Integer;   // số thứ tự tuyệt đối của FChat[0] (tin cũ bị bỏ bớt)
+    FHasUi: Boolean;
     FRunning: Boolean;
     procedure RelaySync;
     procedure AddLog(const S: string);
@@ -249,6 +268,11 @@ type
     function ChatCount: Integer;
     function ChatGet(I: Integer): TChatMsg;
     function SendChat(SessId: Integer; const Text: string): Boolean;
+    { đàm thoại: giao diện đọc phiên đang gọi / đang nói và trả lời (Ok = nghe máy; False = từ chối / kết thúc) }
+    function Talks: TTalkInfos;
+    procedure AnswerTalk(SessId: Integer; Ok: Boolean);
+    { có giao diện để người dùng bấm Nghe máy (tdk_remote đặt True); CLI / dịch vụ: không – đàm thoại bị từ chối trừ khi TalkAuto }
+    property HasUi: Boolean read FHasUi write FHasUi;
     function Start(const AOpts: THostOpts; out Err: string): Boolean;
     procedure Stop;
     procedure SetOpts(const AOpts: THostOpts);
@@ -1363,7 +1387,7 @@ var
   d: TJSONData;
   o: TJSONObject;
   sc, fps, q, mw: Integer;
-  au: Boolean;
+  au, tk: Boolean;
 begin
   if FViewer then
     Exit;   // người xem trình chiếu dùng chung hình của người trình chiếu
@@ -1381,10 +1405,14 @@ begin
     q := o.Get('quality', FCfgQuality);
     mw := o.Get('maxw', FCfgMaxW);
     au := o.Get('audio', False);   {noi18n}
+    tk := o.Get('talk', False);   {noi18n}
   finally
     d.Free;
   end;
-  SetAudio(au);
+  FAudioReq := au;
+  if FTalk <> 2 then
+    SetAudio(au);
+  TalkRequest(tk);
   if mw < 320 then
     mw := 320;
   if (sc <> FCfgScreen) or (fps <> FCfgFps) or (q <> FCfgQuality) or (mw <> FCfgMaxW) or (FPump = nil) then
@@ -1396,6 +1424,88 @@ begin
     FCfgMaxW := mw;
     StartPump;
   end;
+end;
+
+function TSessionThread.SendVoice(const S: string): Boolean;
+begin
+  Result := (FConn <> nil) and FConn.Send(M_VOICE, S);
+end;
+
+{ máy kia xin / thôi đàm thoại (M_CONFIG "talk"); chỉ mở micro khi người dùng máy này bấm Nghe máy (hoặc chủ máy chạy CLI --talk-accept) }
+procedure TSessionThread.TalkRequest(Want: Boolean);
+begin
+  if FViewer then
+    Exit;
+  if Want and (FTalk = 0) then
+  begin
+    FServer.FLock.Enter;
+    FTalkAnswer := 0;
+    FTalk := 1;
+    FServer.FLock.Leave;
+    FServer.AddLog(Format(_('%s muốn đàm thoại với bạn'), [FInfo.Name]));
+    // dịch vụ Windows / không có ai bấm: không tự mở micro
+    if not FServer.FOpts.TalkAuto and (ServiceAgentMode or not FServer.FHasUi) then
+      TalkStop('declined');   {noi18n}
+  end
+  else if not Want and (FTalk <> 0) then
+    TalkStop('off');   {noi18n}
+end;
+
+procedure TSessionThread.TalkStart;
+begin
+  SetAudio(False);   // không gửi tiếng loa trong lúc đàm thoại – tiếng máy kia phát ra loa sẽ vọng ngược lại
+  FMic := TAudioPump.Create(@SendVoice, True);
+  FServer.FLock.Enter;
+  FTalk := 2;
+  FServer.FLock.Leave;
+  FConn.Send(M_TALK, 'on');   {noi18n}
+  FServer.AddLog(Format(_('Đang đàm thoại với %s – micro máy này đang bật'), [FInfo.Name]));
+end;
+
+procedure TSessionThread.TalkStop(const Why: string);
+begin
+  if FMic <> nil then
+  begin
+    FMic.StopPump;
+    FMic.WaitFor;
+    FreeAndNil(FMic);
+  end;
+  if FVoice <> nil then
+  begin
+    FVoice.StopPlayer;
+    FVoice.WaitFor;
+    FreeAndNil(FVoice);
+  end;
+  if FTalk = 2 then
+    FServer.AddLog(Format(_('Đã kết thúc đàm thoại với %s'), [FInfo.Name]))
+  else if FTalk = 1 then
+    FServer.AddLog(Format(_('Đã từ chối đàm thoại với %s'), [FInfo.Name]));
+  FServer.FLock.Enter;
+  FTalk := 0;
+  FTalkAnswer := 0;
+  FServer.FLock.Leave;
+  if (FConn <> nil) and not FConn.Closed then
+    FConn.Send(M_TALK, Why);
+  SetAudio(FAudioReq);
+end;
+
+{ luồng phiên: xem giao diện đã trả lời / bấm Kết thúc chưa }
+procedure TSessionThread.TalkPoll;
+var
+  ans: Integer;
+begin
+  if FTalk = 0 then
+    Exit;
+  FServer.FLock.Enter;
+  ans := FTalkAnswer;
+  FTalkAnswer := 0;
+  FServer.FLock.Leave;
+  if FServer.FOpts.TalkAuto and (FTalk = 1) then
+    ans := 1;
+  if (ans = 1) and (FTalk = 1) then
+    TalkStart
+  else if ans = 2 then
+    TalkStop(IfThen(FTalk = 1, 'declined', 'off'));   {noi18n}
 end;
 
 function TSessionThread.SendAudio(const S: string): Boolean;
@@ -1438,7 +1548,7 @@ var
   lst: TMonitorList;
   cn: Integer;
   chatL: TStringList;
-  capAu: string;
+  capAu, wol: string;
 begin
   chatL := nil;
   try
@@ -1537,12 +1647,15 @@ begin
     end;
     // pactl / COM – không chạy khi đang giữ khoá máy chủ
     if not FViewer and FServer.FOpts.AllowAudio and AudioCaptureAvailable then capAu := ',audio' else capAu := '';   {noi18n}
+    // MAC của máy này cho Wake-on-LAN – chỉ người đã vào được (không gửi người xem trình chiếu)
+    if FViewer then wol := '' else wol := LocalWakeSpec;
+    if not FViewer then capAu := capAu + ',talk';   {noi18n}
     FServer.FLock.Enter;
     FInfo.State := ssActive;
     FInfo.Started := Now;
-    acc := Format('{"name":%s,"os":"%s","ver":"%s","screens":[%s],"control":%s,"clipboard":%s,"caps":"%s"}',
+    acc := Format('{"name":%s,"os":"%s","ver":"%s","screens":[%s],"control":%s,"clipboard":%s,"caps":"%s","wol":"%s"}',
       [JsonStr(FServer.FOpts.Name), OSName, AppVersion, scr, BoolToStr(FInfo.Control and not FInfo.ViewOnly, 'true', 'false'),
-       BoolToStr(FInfo.Clipboard, 'true', 'false'), IfThen(FViewer, 'present', HostCaps + capAu)]);   {noi18n}
+       BoolToStr(FInfo.Clipboard, 'true', 'false'), IfThen(FViewer, 'present', HostCaps + capAu), wol]);   {noi18n}
     FServer.FLock.Leave;
     if FViewer then FResult := 'viewer' else FResult := 'ok';   {noi18n}
     if not FConn.Send(M_ACCEPT, acc) then
@@ -1578,11 +1691,29 @@ begin
             FServer.FClipIn.Add(p);
             FServer.FLock.Leave;
           end;
+        M_VOICE:
+          // giọng máy kia: chỉ phát khi đang đàm thoại (người dùng máy này đã đồng ý)
+          if (FTalk = 2) and (p <> '') and (Length(p) <= 64 * 1024) then
+          begin
+            if IsAudioStreamStart(p) then
+            begin
+              if FVoice <> nil then
+              begin
+                FVoice.StopPlayer;
+                FVoice.WaitFor;
+                FreeAndNil(FVoice);
+              end;
+              FVoice := TAudioPlayer.Create;
+            end;
+            if FVoice <> nil then
+              FVoice.Feed(p);
+          end;
         M_CHAT:
           if not FViewer and (p <> '') and (Length(p) <= 4096) then
             FServer.AddChat(FInfo.Id, FInfo.Name, p, False);
         M_BYE: Break;
       end;
+      TalkPoll;
       // chủ máy vừa bỏ tích "Cho … nghe âm thanh" → dừng ngay
       if (FAudio <> nil) and not FServer.FOpts.AllowAudio then
         SetAudio(False);
@@ -1628,6 +1759,8 @@ begin
     end
     else
       InjectReleaseAll;
+    if FTalk <> 0 then
+      TalkStop('off');   {noi18n}
     SetAudio(False);
     StopPumpWait;
     if FSenders <> nil then
@@ -2240,6 +2373,42 @@ begin
   FClipIn.Free;
   FLock.Free;
   inherited Destroy;
+end;
+
+function THostServer.Talks: TTalkInfos;
+var
+  i: Integer;
+begin
+  Result := nil;
+  FLock.Enter;
+  try
+    for i := 0 to FSessions.Count - 1 do
+      with TSessionThread(FSessions[i]) do
+        if (FTalk <> 0) and not Finished then
+        begin
+          SetLength(Result, Length(Result) + 1);
+          Result[High(Result)].SessId := FInfo.Id;
+          Result[High(Result)].State := FTalk;
+          Result[High(Result)].Peer := FInfo.Name;
+        end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure THostServer.AnswerTalk(SessId: Integer; Ok: Boolean);
+var
+  i: Integer;
+begin
+  FLock.Enter;
+  try
+    for i := 0 to FSessions.Count - 1 do
+      with TSessionThread(FSessions[i]) do
+        if FInfo.Id = SessId then
+          if Ok then FTalkAnswer := 1 else FTalkAnswer := 2;
+  finally
+    FLock.Leave;
+  end;
 end;
 
 procedure THostServer.AddChat(SessId: Integer; const Who, Text: string; Mine: Boolean);

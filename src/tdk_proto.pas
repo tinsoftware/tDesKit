@@ -48,6 +48,8 @@ const
   M_FILE_GET = 19;     // C→H JSON {path} – xin lấy tệp; máy được điều khiển gửi lại bằng OFFER / DATA / END
   M_FILE_OP = 20;      // C→H JSON {op: mkdir | ren | del, path, name} · H→C JSON {ok, err, op, path, trash} (khả năng "fops")
   M_AUDIO = 22;        // H→C: trang Ogg / Opus – tiếng đang phát trên máy được điều khiển (khả năng "audio"; máy điều khiển bật bằng M_CONFIG "audio")
+  M_VOICE = 23;        // hai chiều: trang Ogg / Opus giọng nói từ micro (đàm thoại – chỉ khi người máy được điều khiển đã bấm Nghe máy)
+  M_TALK = 24;         // H→C: on | declined | off – trạng thái đàm thoại (máy điều khiển xin bằng M_CONFIG "talk")
   M_CHAT = 21;         // hai chiều: tin nhắn chữ UTF-8 ≤ 4 KB (khả năng "chat"); người xem trình chiếu không chat
 
   { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }
