@@ -17,6 +17,19 @@ uses
 type
   TAudioSend = function(const S: string): Boolean of object;
 
+  {$IFDEF WINDOWS}
+  { WAVEHDR (winmm) }
+  PWaveHdrRec = ^TWaveHdrRec;
+  TWaveHdrRec = record
+    lpData: PAnsiChar;
+    dwBufferLength, dwBytesRecorded: LongWord;
+    dwUser: PtrUInt;
+    dwFlags, dwLoops: LongWord;
+    lpNext: PWaveHdrRec;
+    reserved: PtrUInt;
+  end;
+  {$ENDIF}
+
   TAudioPump = class(TThread)
   private
     FSend: TAudioSend;
@@ -26,6 +39,7 @@ type
     FLock: SyncObjs.TCriticalSection;
     FErr: string;
     procedure Drain;
+    procedure OnOut(const S: string);
   protected
     procedure Execute; override;
   public
@@ -42,6 +56,15 @@ type
     FLock: SyncObjs.TCriticalSection;
     FWake: TEvent;
     FStop: Boolean;
+    FProc: TProcess;
+    FPLock: SyncObjs.TCriticalSection;
+    {$IFDEF WINDOWS}
+    FWo: THandle;
+    FHdr: array[0..31] of TWaveHdrRec;
+    FBlk: array[0..31] of string;
+    FPend: string;
+    {$ENDIF}
+    procedure OnPcm(const S: string);
   protected
     procedure Execute; override;
   public
@@ -57,6 +80,8 @@ function AudioCaptureAvailable: Boolean;
 function AudioCaptureCheck(out Why: string): Boolean;
 { gói Ogg mở đầu một luồng Opus mới (có OpusHead) – máy điều khiển chỉ bắt đầu phát từ gói này }
 function IsAudioStreamStart(const S: string): Boolean;
+{ được mở bộ phát mới cho luồng vừa bắt đầu không (tối đa 1 lần / giây – máy kia gửi OpusHead liên tục không làm ta mở / đóng ffmpeg liên tục) }
+function AudioRestartAllowed(var LastAt: QWord): Boolean;
 
 implementation
 
@@ -67,6 +92,16 @@ uses
 function IsAudioStreamStart(const S: string): Boolean;
 begin
   Result := (Copy(S, 1, 4) = 'OggS') and (Pos('OpusHead', S) > 0);
+end;
+
+function AudioRestartAllowed(var LastAt: QWord): Boolean;
+var
+  t: QWord;
+begin
+  t := GetTickCount64;
+  Result := (LastAt = 0) or (t - LastAt >= 1000);
+  if Result then
+    LastAt := t;
 end;
 
 function EncArgs(Voice: Boolean = False): TStringArray;
@@ -157,15 +192,8 @@ type
 
 { waveOut (winmm) }
 type
-  PWaveHdr = ^TWaveHdr;
-  TWaveHdr = record
-    lpData: PAnsiChar;
-    dwBufferLength, dwBytesRecorded: DWORD;
-    dwUser: PtrUInt;
-    dwFlags, dwLoops: DWORD;
-    lpNext: PWaveHdr;
-    reserved: PtrUInt;
-  end;
+  PWaveHdr = PWaveHdrRec;
+  TWaveHdr = TWaveHdrRec;
   TPcmFmt = packed record
     wFormatTag, nChannels: Word;
     nSamplesPerSec, nAvgBytesPerSec: DWORD;
@@ -380,6 +408,64 @@ begin
   Result := GAvail;
 end;
 
+{ luồng đọc riêng đầu ra ffmpeg: ống trên Windows (FPC 3.2.2) mặc định chỉ 1 KB – một luồng vừa ghi stdin vừa đọc stdout sẽ kẹt cứng khi
+  ffmpeg chờ ta đọc còn ta chờ ffmpeg nhận. Đọc ở luồng này thì luồng kia ghi thoải mái; tiến trình bị dừng → Read trả 0 → luồng thoát }
+type
+  TPipeData = procedure(const S: string) of object;
+
+  TPipeReader = class(TThread)
+  private
+    FStream: TStream;
+    FOn: TPipeData;
+  protected
+    procedure Execute; override;
+  public
+    constructor CreateFor(AStream: TStream; AOn: TPipeData);
+  end;
+
+constructor TPipeReader.CreateFor(AStream: TStream; AOn: TPipeData);
+begin
+  FStream := AStream;
+  FOn := AOn;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TPipeReader.Execute;
+var
+  buf: array[0..16383] of Byte;
+  n: Integer;
+  s: string;
+begin
+  while not Terminated do
+  begin
+    try
+      n := FStream.Read(buf, SizeOf(buf));
+    except
+      n := 0;
+    end;
+    if n <= 0 then
+      Break;
+    SetString(s, PAnsiChar(@buf[0]), n);
+    FOn(s);
+  end;
+end;
+
+{ dừng tiến trình (an toàn khi gọi từ luồng khác) – gỡ mọi Read / Write đang chờ trên ống }
+procedure KillProc(Lock: SyncObjs.TCriticalSection; P: TProcess);
+begin
+  Lock.Enter;
+  try
+    if (P <> nil) and P.Running then
+      try
+        P.Terminate(0);
+      except
+      end;
+  finally
+    Lock.Leave;
+  end;
+end;
+
 constructor TAudioPump.Create(ASend: TAudioSend; AMic: Boolean);
 begin
   FSend := ASend;
@@ -391,6 +477,11 @@ end;
 
 destructor TAudioPump.Destroy;
 begin
+  if not Finished then
+  begin
+    StopPump;
+    WaitFor;
+  end;
   FLock.Free;
   inherited Destroy;
 end;
@@ -398,27 +489,25 @@ end;
 procedure TAudioPump.StopPump;
 begin
   FStop := True;
+  KillProc(FLock, FProc);
 end;
 
-{ ffmpeg stdout → gửi (mỗi lần đọc thường là một trang Ogg ~20 ms); stderr bỏ đi }
+procedure TAudioPump.OnOut(const S: string);
+begin
+  if not FStop and not FSend(S) then
+  begin
+    FStop := True;
+    KillProc(FLock, FProc);
+  end;
+end;
+
+{ stderr ffmpeg (ít, mức error) – đọc không chờ để ống không đầy }
 procedure TAudioPump.Drain;
 var
-  buf: array[0..16383] of Byte;
+  buf: array[0..4095] of Byte;
   n: Integer;
   s: string;
 begin
-  while FProc.Output.NumBytesAvailable > 0 do
-  begin
-    n := FProc.Output.Read(buf, SizeOf(buf));
-    if n <= 0 then
-      Break;
-    SetString(s, PAnsiChar(@buf[0]), n);
-    if not FSend(s) then
-    begin
-      FStop := True;
-      Exit;
-    end;
-  end;
   while FProc.Stderr.NumBytesAvailable > 0 do
   begin
     n := FProc.Stderr.Read(buf, SizeOf(buf));
@@ -447,15 +536,19 @@ var
   init: HRESULT;
   {$ENDIF}
   e: string;
+  rd: TPipeReader;
+  pr: TProcess;
 begin
-  FProc := TProcess.Create(nil);
+  rd := nil;
+  pr := TProcess.Create(nil);
   {$IFDEF WINDOWS}
   init := CoInitializeEx(nil, COINIT_MULTITHREADED);
   {$ENDIF}
   try
-    FProc.Executable := FFmpegExe;
-    HideProc(FProc);
-    FProc.Parameters.AddStrings(['-hide_banner', '-nostats', '-loglevel', 'error']);   {noi18n}
+    pr.Executable := FFmpegExe;
+    HideProc(pr);
+    pr.PipeBufferSize := 256 * 1024;
+    pr.Parameters.AddStrings(['-hide_banner', '-nostats', '-loglevel', 'error']);   {noi18n}
     if FMic then
     begin
       // micro mặc định: Windows dshow (micro đầu tiên), Linux PulseAudio / PipeWire, macOS avfoundation
@@ -466,46 +559,36 @@ begin
         FErr := 'no microphone';   {noi18n}
         Exit;
       end;
-      FProc.Parameters.AddStrings(['-f', 'dshow', '-audio_buffer_size', '40', '-i', 'audio=' + e]);   {noi18n}
+      pr.Parameters.AddStrings(['-f', 'dshow', '-audio_buffer_size', '40', '-i', 'audio=' + e]);   {noi18n}
       {$ELSE}
       {$IFDEF DARWIN}
-      FProc.Parameters.AddStrings(['-f', 'avfoundation', '-i', ':0']);   {noi18n}
+      pr.Parameters.AddStrings(['-f', 'avfoundation', '-i', ':0']);   {noi18n}
       {$ELSE}
-      FProc.Parameters.AddStrings(['-f', 'pulse', '-fragment_size', '1920', '-i', 'default']);   {noi18n}
+      pr.Parameters.AddStrings(['-f', 'pulse', '-fragment_size', '1920', '-i', 'default']);   {noi18n}
       {$ENDIF}
       {$ENDIF}
-      FProc.Parameters.AddStrings(['-nostdin', '-ac', '1', '-ar', '48000']);   {noi18n}
-      FProc.Parameters.AddStrings(EncArgs(True));
-      try
-        FProc.Execute;
-      except
-        on ex: Exception do
-        begin
-          FErr := ex.Message;
-          Exit;
-        end;
-      end;
-      while not FStop and not Terminated and FProc.Running do
-      begin
-        Drain;
-        Sleep(10);
-      end;
-      Exit;
-    end;
-    {$IFDEF WINDOWS}
-    if not OpenLoopback(client, cap, fmt, e) then
+      pr.Parameters.AddStrings(['-nostdin', '-ac', '1', '-ar', '48000']);   {noi18n}
+      pr.Parameters.AddStrings(EncArgs(True));
+    end
+    else
     begin
-      FErr := e;
-      Exit;
+      {$IFDEF WINDOWS}
+      if not OpenLoopback(client, cap, fmt, e) then
+      begin
+        FErr := e;
+        Exit;
+      end;
+      pr.Parameters.AddStrings(['-f', 's16le', '-ar', IntToStr(fmt.nSamplesPerSec), '-ac', '2', '-i', 'pipe:0', '-ar', '48000']);   {noi18n}
+      {$ELSE}
+      // PulseAudio / PipeWire: nguồn "monitor" của loa mặc định
+      pr.Parameters.AddStrings(['-nostdin', '-f', 'pulse', '-fragment_size', '1920', '-i', '@DEFAULT_MONITOR@', '-ac', '2', '-ar', '48000']);   {noi18n}
+      {$ENDIF}
+      pr.Parameters.AddStrings(EncArgs);
     end;
-    FProc.Parameters.AddStrings(['-f', 's16le', '-ar', IntToStr(fmt.nSamplesPerSec), '-ac', '2', '-i', 'pipe:0', '-ar', '48000']);   {noi18n}
-    {$ELSE}
-    // PulseAudio / PipeWire: nguồn "monitor" của loa mặc định
-    FProc.Parameters.AddStrings(['-nostdin', '-f', 'pulse', '-fragment_size', '1920', '-i', '@DEFAULT_MONITOR@', '-ac', '2', '-ar', '48000']);   {noi18n}
-    {$ENDIF}
-    FProc.Parameters.AddStrings(EncArgs);
+    if FStop then
+      Exit;
     try
-      FProc.Execute;
+      pr.Execute;
     except
       on ex: Exception do
       begin
@@ -513,64 +596,79 @@ begin
         Exit;
       end;
     end;
+    FLock.Enter;
+    FProc := pr;
+    FLock.Leave;
+    if FStop then
+      KillProc(FLock, FProc);
+    rd := TPipeReader.CreateFor(pr.Output, @OnOut);
     {$IFDEF WINDOWS}
-    client.Start;
-    t0 := GetTickCount64;
-    written := 0;
-    while not FStop and not Terminated and FProc.Running do
+    if not FMic then
     begin
-      // gói thu được → PCM s16 stereo → stdin ffmpeg
-      pk := 0;
-      while Succeeded(cap.GetNextPacketSize(pk)) and (pk > 0) do
+      client.Start;
+      t0 := GetTickCount64;
+      written := 0;
+      while not FStop and not Terminated and pr.Running do
       begin
-        if Failed(cap.GetBuffer(data, frames, flags, nil, nil)) then
-          Break;
-        pcm := ToS16Stereo(data, frames, fmt, (flags and AUDCLNT_BUFFERFLAGS_SILENT) <> 0);
-        cap.ReleaseBuffer(frames);
-        try
-          FProc.Input.WriteBuffer(pcm[1], Length(pcm));
-        except
-          FStop := True;
-          Break;
+        // gói thu được → PCM s16 stereo → stdin ffmpeg (luồng đọc riêng lấy Opus ra)
+        pk := 0;
+        while not FStop and Succeeded(cap.GetNextPacketSize(pk)) and (pk > 0) do
+        begin
+          if Failed(cap.GetBuffer(data, frames, flags, nil, nil)) then
+            Break;
+          pcm := ToS16Stereo(data, frames, fmt, (flags and AUDCLNT_BUFFERFLAGS_SILENT) <> 0);
+          cap.ReleaseBuffer(frames);
+          try
+            pr.Input.WriteBuffer(pcm[1], Length(pcm));
+          except
+            FStop := True;
+            Break;
+          end;
+          Inc(written, frames);
         end;
-        Inc(written, frames);
-      end;
-      // loa im lặng: Windows không đưa gói nào → bù khoảng lặng theo đồng hồ để luồng Opus đều (không dồn trễ khi có tiếng lại)
-      expect := Int64(GetTickCount64 - t0) * fmt.nSamplesPerSec div 1000;
-      if expect - written > fmt.nSamplesPerSec div 10 then
-      begin
-        frames := expect - written - fmt.nSamplesPerSec div 50;
-        pcm := ToS16Stereo(nil, frames, fmt, True);
-        try
-          FProc.Input.WriteBuffer(pcm[1], Length(pcm));
-        except
-          FStop := True;
+        // loa im lặng: Windows không đưa gói nào → bù khoảng lặng theo đồng hồ để luồng Opus đều (không dồn trễ khi có tiếng lại)
+        expect := Int64(GetTickCount64 - t0) * fmt.nSamplesPerSec div 1000;
+        if expect - written > fmt.nSamplesPerSec div 10 then
+        begin
+          frames := expect - written - fmt.nSamplesPerSec div 50;
+          pcm := ToS16Stereo(nil, frames, fmt, True);
+          try
+            pr.Input.WriteBuffer(pcm[1], Length(pcm));
+          except
+            FStop := True;
+          end;
+          Inc(written, frames);
         end;
-        Inc(written, frames);
+        Drain;
+        Sleep(10);
       end;
-      Drain;
-      Sleep(10);
-    end;
-    client.Stop;
-    {$ELSE}
-    while not FStop and not Terminated and FProc.Running do
-    begin
-      Drain;
-      Sleep(10);
-    end;
+      client.Stop;
+    end
+    else
     {$ENDIF}
-    if not FProc.Running and (FErr = '') then
+    while not FStop and not Terminated and pr.Running do
+    begin
+      Drain;
+      Sleep(20);
+    end;
+    if not pr.Running and (FErr = '') and not FStop then
       FErr := 'ffmpeg exited';   {noi18n}
   finally
+    KillProc(FLock, pr);
     try
-      if FProc.Running then
-      begin
-        FProc.Terminate(0);
-        FProc.WaitOnExit(2000);
-      end;
+      if pr.Running then
+        pr.WaitOnExit(2000);
     except
     end;
-    FreeAndNil(FProc);
+    if rd <> nil then
+    begin
+      rd.WaitFor;
+      rd.Free;
+    end;
+    FLock.Enter;
+    FProc := nil;
+    FLock.Leave;
+    pr.Free;
     {$IFDEF WINDOWS}
     cap := nil;
     client := nil;
@@ -586,6 +684,7 @@ constructor TAudioPlayer.Create;
 begin
   FQ := TStringList.Create;
   FLock := SyncObjs.TCriticalSection.Create;
+  FPLock := SyncObjs.TCriticalSection.Create;
   FWake := TEvent.Create(nil, False, False, '');
   FreeOnTerminate := False;
   inherited Create(False);
@@ -593,8 +692,14 @@ end;
 
 destructor TAudioPlayer.Destroy;
 begin
+  if not Finished then
+  begin
+    StopPlayer;
+    WaitFor;
+  end;
   FQ.Free;
   FLock.Free;
+  FPLock.Free;
   FWake.Free;
   inherited Destroy;
 end;
@@ -617,32 +722,73 @@ procedure TAudioPlayer.StopPlayer;
 begin
   FStop := True;
   FWake.SetEvent;
+  KillProc(FPLock, FProc);
 end;
+
+{$IFDEF WINDOWS}
+{ luồng đọc: PCM đã giải → khối 20 ms → waveOut; quá ~200 ms đang chờ phát thì bỏ khối (đuổi kịp thời gian thực) }
+procedure TAudioPlayer.OnPcm(const S: string);
+var
+  i, busy: Integer;
+begin
+  FPend := FPend + S;
+  while Length(FPend) >= 3840 do
+  begin
+    busy := 0;
+    for i := 0 to High(FHdr) do
+      if (FHdr[i].dwFlags and 2) <> 0 then   // WHDR_PREPARED
+      begin
+        if (FHdr[i].dwFlags and WHDR_DONE) <> 0 then
+        begin
+          waveOutUnprepareHeader(FWo, @FHdr[i], SizeOf(TWaveHdr));
+          FHdr[i].dwFlags := 0;
+        end
+        else
+          Inc(busy);
+      end;
+    if busy < 10 then
+      for i := 0 to High(FHdr) do
+        if FHdr[i].dwFlags = 0 then
+        begin
+          FBlk[i] := Copy(FPend, 1, 3840);
+          FillChar(FHdr[i], SizeOf(TWaveHdr), 0);
+          FHdr[i].lpData := PAnsiChar(FBlk[i]);
+          FHdr[i].dwBufferLength := 3840;
+          waveOutPrepareHeader(FWo, @FHdr[i], SizeOf(TWaveHdr));
+          waveOutWrite(FWo, @FHdr[i], SizeOf(TWaveHdr));
+          Break;
+        end;
+    Delete(FPend, 1, 3840);
+  end;
+end;
+{$ELSE}
+procedure TAudioPlayer.OnPcm(const S: string);
+begin
+end;
+{$ENDIF}
 
 procedure TAudioPlayer.Execute;
 var
   p: TProcess;
   s: string;
-  buf: array[0..16383] of Byte;
-  n: Integer;
+  buf: array[0..4095] of Byte;
+  rd: TPipeReader;
   {$IFDEF WINDOWS}
-  wo: THandle;
   wf: TPcmFmt;
-  hdr: array[0..31] of TWaveHdr;
-  blk: array[0..31] of string;
-  pend: string;
-  i, busy: Integer;
+  i: Integer;
   {$ENDIF}
 begin
+  rd := nil;
   p := TProcess.Create(nil);
   {$IFDEF WINDOWS}
-  wo := 0;
-  FillChar(hdr, SizeOf(hdr), 0);
-  pend := '';
+  FWo := 0;
+  FillChar(FHdr, SizeOf(FHdr), 0);
+  FPend := '';
   {$ENDIF}
   try
     p.Executable := FFmpegExe;
     HideProc(p);
+    p.PipeBufferSize := 256 * 1024;
     p.Parameters.AddStrings(['-hide_banner', '-nostats', '-loglevel', 'error', '-fflags', 'nobuffer', '-probesize', '32',   {noi18n}
       '-analyzeduration', '0', '-f', 'ogg', '-i', 'pipe:0']);   {noi18n}
     {$IFDEF WINDOWS}
@@ -654,8 +800,11 @@ begin
     wf.nBlockAlign := 4;
     wf.nAvgBytesPerSec := 48000 * 4;
     wf.cbSize := 0;
-    if waveOutOpen(@wo, WAVE_MAPPER, @wf, 0, 0, 0) <> 0 then
+    if waveOutOpen(@FWo, WAVE_MAPPER, @wf, 0, 0, 0) <> 0 then
+    begin
+      FWo := 0;
       Exit;   // máy này không có thiết bị phát
+    end;
     {$ELSE}
     {$IFDEF DARWIN}
     p.Parameters.AddStrings(['-f', 'audiotoolbox', '-']);   {noi18n}
@@ -663,15 +812,25 @@ begin
     p.Parameters.AddStrings(['-f', 'pulse', '-buffer_duration', '60', 'tDesKit']);   {noi18n}
     {$ENDIF}
     {$ENDIF}
+    if FStop then
+      Exit;
     try
       p.Execute;
     except
       Exit;
     end;
+    FPLock.Enter;
+    FProc := p;
+    FPLock.Leave;
+    if FStop then
+      KillProc(FPLock, p);
+    {$IFDEF WINDOWS}
+    rd := TPipeReader.CreateFor(p.Output, @OnPcm);
+    {$ENDIF}
     while not FStop and not Terminated and p.Running do
     begin
-      FWake.WaitFor(10);
-      // hàng đợi → stdin ffmpeg
+      FWake.WaitFor(20);
+      // hàng đợi → stdin ffmpeg (luồng đọc riêng lấy PCM ra nên không kẹt)
       repeat
         s := '';
         FLock.Enter;
@@ -689,68 +848,34 @@ begin
             FStop := True;
           end;
       until (s = '') or FStop;
-      {$IFDEF WINDOWS}
-      // PCM đã giải → khối 20 ms → waveOut; quá ~200 ms đang chờ phát thì bỏ khối (đuổi kịp thời gian thực)
-      while p.Output.NumBytesAvailable > 0 do
-      begin
-        n := p.Output.Read(buf, SizeOf(buf));
-        if n <= 0 then
-          Break;
-        SetLength(s, n);
-        Move(buf[0], s[1], n);
-        pend := pend + s;
-      end;
-      while Length(pend) >= 3840 do
-      begin
-        busy := 0;
-        for i := 0 to High(hdr) do
-          if (hdr[i].dwFlags and 2) <> 0 then   // WHDR_PREPARED
-          begin
-            if (hdr[i].dwFlags and WHDR_DONE) <> 0 then
-            begin
-              waveOutUnprepareHeader(wo, @hdr[i], SizeOf(TWaveHdr));
-              hdr[i].dwFlags := 0;
-            end
-            else
-              Inc(busy);
-          end;
-        if busy < 10 then
-          for i := 0 to High(hdr) do
-            if hdr[i].dwFlags = 0 then
-            begin
-              blk[i] := Copy(pend, 1, 3840);
-              FillChar(hdr[i], SizeOf(TWaveHdr), 0);
-              hdr[i].lpData := PAnsiChar(blk[i]);
-              hdr[i].dwBufferLength := 3840;
-              waveOutPrepareHeader(wo, @hdr[i], SizeOf(TWaveHdr));
-              waveOutWrite(wo, @hdr[i], SizeOf(TWaveHdr));
-              Break;
-            end;
-        Delete(pend, 1, 3840);
-      end;
-      {$ENDIF}
       while p.Stderr.NumBytesAvailable > 0 do
         if p.Stderr.Read(buf, SizeOf(buf)) <= 0 then
           Break;
     end;
   finally
+    KillProc(FPLock, p);
     try
       if p.Running then
-      begin
-        p.Terminate(0);
         p.WaitOnExit(2000);
-      end;
     except
     end;
+    if rd <> nil then
+    begin
+      rd.WaitFor;
+      rd.Free;
+    end;
+    FPLock.Enter;
+    FProc := nil;
+    FPLock.Leave;
     p.Free;
     {$IFDEF WINDOWS}
-    if wo <> 0 then
+    if FWo <> 0 then
     begin
-      waveOutReset(wo);
-      for i := 0 to High(hdr) do
-        if (hdr[i].dwFlags and 2) <> 0 then
-          waveOutUnprepareHeader(wo, @hdr[i], SizeOf(TWaveHdr));
-      waveOutClose(wo);
+      waveOutReset(FWo);
+      for i := 0 to High(FHdr) do
+        if (FHdr[i].dwFlags and 2) <> 0 then
+          waveOutUnprepareHeader(FWo, @FHdr[i], SizeOf(TWaveHdr));
+      waveOutClose(FWo);
     end;
     {$ENDIF}
   end;

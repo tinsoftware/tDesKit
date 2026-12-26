@@ -31,6 +31,7 @@ type
     FDone, FTotal: Int64;
     FFiles, FFilesOk: Integer;
     procedure Finish(St: TBatchState; const M: string);
+    procedure SendCollected;
   public
     Target: TBatchTarget;
     constructor Create(const T: TBatchTarget; Items: TStrings; const Dir: string);
@@ -53,6 +54,40 @@ implementation
 
 uses
   tdk_sys, tdk_i18n, tdk_proto;
+
+var
+  // danh sách tệp của lượt gửi: quét một lần cho mọi máy (giữ 30 giây) – không quét lại thư mục cho từng máy
+  GBookTmp: TXferBook;
+  GKey: string;
+  GAt: QWord;
+  GJobs: TXferJobs;
+
+procedure TBatchJob.SendCollected;
+var
+  key, d: string;
+  i: Integer;
+  jobs: TXferJobs;
+begin
+  key := FItems.Text;
+  if (key <> GKey) or (GetTickCount64 - GAt > 30000) then
+  begin
+    FreeAndNil(GBookTmp);   // sổ tạm chỉ để XferCollect cấp số – bỏ mỗi lần quét lại
+    GBookTmp := TXferBook.Create('');
+    GJobs := nil;
+    for i := 0 to FItems.Count - 1 do
+      XferCollect(GBookTmp, FItems[i], '', 0, GJobs);
+    GKey := key;
+    GAt := GetTickCount64;
+  end;
+  // mỗi phiên số hiệu + mục tiến độ riêng; máy kia không báo "fdir" → vào thư mục nhận mặc định bên đó
+  d := '';
+  if FClient.HasCap('fdir') then   {noi18n}
+    d := FDir;
+  SetLength(jobs, Length(GJobs));
+  for i := 0 to High(GJobs) do
+    jobs[i] := XferJobFor(FClient.XferBook, GJobs[i].Path, GJobs[i].Rel, d, False, 0);
+  FClient.SendJobs(jobs);
+end;
 
 function BatchTargets: TBatchTargets;
 var
@@ -125,8 +160,7 @@ procedure TBatchJob.Cancel;
 begin
   if FClient = nil then
     Exit;
-  FClient.Disconnect;
-  FreeAndNil(FClient);
+  FreeClientLater(FClient);
   if FState in [bsConnecting, bsSending] then
   begin
     FState := bsFailed;
@@ -140,8 +174,7 @@ begin
   FMsg := M;
   if FClient <> nil then
   begin
-    FClient.Disconnect;
-    FreeAndNil(FClient);
+    FreeClientLater(FClient);
   end;
 end;
 
@@ -179,7 +212,7 @@ begin
       Finish(bsFailed, _('Máy kia không cho quyền điều khiển nên không nhận tệp.'));
       Exit;
     end;
-    FClient.SendItems(FItems, FDir);
+    SendCollected;
     FStarted := True;
     FState := bsSending;
     FT0 := GetTickCount64;
@@ -252,5 +285,8 @@ begin
     Result := _('Lỗi: ') + J.Msg;
   end;
 end;
+
+finalization
+  GBookTmp.Free;
 
 end.
