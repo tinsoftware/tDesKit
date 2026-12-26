@@ -77,6 +77,7 @@ function UpdOldReason: string;
 implementation
 
 uses
+  {$IFNDEF WINDOWS}BaseUnix,{$ENDIF}
   StrUtils, fpjson, jsonparser, Zipper, IniFiles, DateUtils, tdk_brand, tdk_sys, tdk_i18n;
 
 { ---------- SHA-256 (FIPS 180-4) ---------- }
@@ -499,15 +500,28 @@ procedure RemoveTree(const Dir: string);
 var
   sr: TSearchRec;
   p: string;
+  {$IFNDEF WINDOWS}
+  st: Stat;
+  {$ENDIF}
 begin
+  {$IFNDEF WINDOWS}
+  // symlink tới thư mục: chỉ gỡ liên kết – không xoá nội dung nơi nó trỏ tới (FindFirst đi theo liên kết)
+  if (fpLStat(PChar(ExcludeTrailingPathDelimiter(Dir)), st) = 0) and fpS_ISLNK(st.st_mode) then
+  begin
+    fpUnlink(PChar(ExcludeTrailingPathDelimiter(Dir)));
+    Exit;
+  end;
+  {$ENDIF}
   p := IncludeTrailingPathDelimiter(Dir);
-  if FindFirst(p + '*', faAnyFile, sr) = 0 then
+  if FindFirst(p + '*', faAnyFile or faSymLink, sr) = 0 then
   try
     repeat
       if (sr.Name = '.') or (sr.Name = '..') then
         Continue;
-      if (sr.Attr and faDirectory) <> 0 then
-        RemoveTree(p + sr.Name)
+      if ((sr.Attr and faDirectory) <> 0) and ((sr.Attr and faSymLink) <> 0) then
+        RemoveDir(p + sr.Name)   // Windows: junction / symlink thư mục – chỉ gỡ liên kết
+      else if (sr.Attr and faDirectory) <> 0 then
+        RemoveTree(p + sr.Name)   // Unix: tự kiểm lstat ở đầu hàm
       else
         DeleteFile(p + sr.Name);
     until FindNext(sr) <> 0;

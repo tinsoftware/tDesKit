@@ -124,14 +124,14 @@ function XferGetU32(const S: string; P: Integer): LongWord;
   này – máy được điều khiển từ chối M_FILE_OP "del"). Trash = True: đưa vào Thùng rác (Windows: SHFileOperation; Linux: chuẩn freedesktop
   ~/.local/share/Trash) – không vào được Thùng rác thì KHÔNG xoá (không lặng lẽ xoá hẳn). Err đã dịch }
 function XferFileOp(const Op, Path, NewName, Root: string; Trash: Boolean; out Err: string; out Trashed: Boolean): Boolean;
+{ Path nằm trong Root và không cấp nào từ Root trở xuống là junction / symlink (Root = '' → luôn True) }
+function InRoot(const Path, Root: string): Boolean;
 
 implementation
 
 uses
-  {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
+  {$IFDEF WINDOWS}Windows, ShellApi,{$ELSE}BaseUnix,{$ENDIF}
   StrUtils, DateUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
-
-function InRoot(const Path, Root: string): Boolean; forward;
 
 {$IFNDEF WINDOWS}
 function FileIsSymlink(const P: string): Boolean;
@@ -154,15 +154,31 @@ function DelTree(const D: string): Boolean;
 var
   sr: TSearchRec;
   f: string;
+  {$IFNDEF WINDOWS}
+  st: Stat;
+  {$ENDIF}
 begin
   Result := True;
-  if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
+  {$IFNDEF WINDOWS}
+  // chính D là symlink (trỏ tới thư mục): chỉ gỡ liên kết
+  if (fpLStat(PChar(ExcludeTrailingPathDelimiter(D)), st) = 0) and fpS_ISLNK(st.st_mode) then
+    Exit(fpUnlink(PChar(ExcludeTrailingPathDelimiter(D))) = 0);
+  {$ENDIF}
+  if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile or faSymLink, sr) = 0 then
   try
     repeat
       if (sr.Name = '.') or (sr.Name = '..') then
         Continue;
       f := IncludeTrailingPathDelimiter(D) + sr.Name;
-      // liên kết thư mục: chỉ gỡ liên kết, không đi vào xoá nội dung nơi nó trỏ tới
+      {$IFNDEF WINDOWS}
+      // Linux / macOS: FindFirst đi theo symlink (báo là thư mục) – hỏi thẳng lstat; liên kết chỉ gỡ liên kết, không xoá nội dung đích
+      if (fpLStat(PChar(f), st) = 0) and fpS_ISLNK(st.st_mode) then
+      begin
+        Result := (fpUnlink(PChar(f)) = 0) and Result;
+        Continue;
+      end;
+      {$ENDIF}
+      // Windows: junction / symlink thư mục (reparse point) – RemoveDir chỉ gỡ liên kết
       if ((sr.Attr and faDirectory) <> 0) and ((sr.Attr and faSymLink) = 0) then
         Result := DelTree(f) and Result
       else if (sr.Attr and faDirectory) <> 0 then
@@ -750,6 +766,13 @@ begin
       Break;
     Result := IncludeTrailingPathDelimiter(Result) + SafeFileNameOf(c);
   end;
+  // giới hạn gốc (dịch vụ LocalSystem – chỉ trong Public): thư mục con "rel" có sẵn có thể là junction / symlink do người dùng thường
+  // tạo trỏ ra ngoài (VD C:\Windows\System32) – kiểm cả đường dẫn cuối cùng, không chỉ "dir"
+  if (FRoot <> '') and not InRoot(Result, FRoot) then
+  begin
+    Err := _('Không được ghi vào thư mục này.');
+    Result := '';
+  end;
 end;
 
 function TXferBook.NewId: LongWord;
@@ -827,6 +850,7 @@ var
   sz, freeB, total, mt: Int64;
   fs: TFileStream;
   repl: Boolean;
+  k: Integer;
 begin
   Result := False;
   repl := False;
@@ -874,12 +898,29 @@ begin
     if Err <> '' then
       Exit;
   end;
+  // cùng mã với một tệp đang nhận dở: tệp cũ sẽ không bao giờ đóng (rò handle, .part kẹt) – từ chối
+  FLock.Enter;
+  try
+    k := IndexOf(Id);
+    if (k >= 0) and not FItems[k].Upload and (FStreams[k] <> nil) then
+      Err := 'id';   {noi18n}
+  finally
+    FLock.Leave;
+  end;
+  if Err <> '' then
+    Exit;
   nm := SafeFileNameOf(nm);
   tgt := TargetDir(dir, rel, Err);
   if Err <> '' then
     Exit;
   try
     EnsureDir(tgt);
+    // kiểm lại sau khi tạo thư mục (một cấp có thể vừa bị thay bằng junction trong lúc tạo)
+    if (FRoot <> '') and not InRoot(tgt, FRoot) then
+    begin
+      Err := _('Không được ghi vào thư mục này.');
+      Exit;
+    end;
     freeB := DiskFreeOf(tgt, total);
     if (freeB >= 0) and (freeB < sz + 64 * 1024 * 1024) then
     begin
@@ -1089,8 +1130,18 @@ begin
       FBook.Finish(FJobs[k].Id, False, _('Đã huỷ.'), '');
       Continue;
     end;
-    if not SendOne(FJobs[k]) and FCancel then
-      Continue;
+    // lỗi đọc giữa chừng (ổ mạng / USB rút ra…) làm TFileStream.Read ném ngoại lệ: chỉ hỏng tệp này – luồng không chết im,
+    // các tệp sau vẫn gửi, giao diện không treo ở "đang gửi"
+    try
+      if not SendOne(FJobs[k]) and FCancel then
+        Continue;
+    except
+      on E: Exception do
+      begin
+        FSend(M_FILE_END, Format('{"id":%d,"cancel":true}', [FJobs[k].Id]));   {noi18n}
+        FBook.Finish(FJobs[k].Id, False, E.Message, '');
+      end;
+    end;
   end;
 end;
 

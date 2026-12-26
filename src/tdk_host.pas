@@ -178,6 +178,7 @@ type
     FViewer: Boolean;         // phiên người xem trình chiếu
     FXfer: TXferBook;         // tệp nhận / gửi trong phiên (tdk_xfer)
     FSenders: TList;          // TXferSender đang gửi tệp máy kia xin lấy
+    FPermsDirty: Boolean;     // chủ máy vừa đổi quyền (SetPerms, dưới FLock) – luồng phiên gửi M_PERMS
     function SendMsg(T: Byte; const P: string): Boolean;
     procedure HandleFile(T: Byte; const P: string);
     procedure StartPump;
@@ -399,11 +400,7 @@ begin
   try
     L.Text := O.FormatJSON;
     try
-      ForceDirectories(ExtractFileDir(FN));
-      L.SaveToFile(FN);
-      {$IFDEF UNIX}
-      FpChmod(FN, &600);
-      {$ENDIF}
+      SaveFileSecure(FN, L.Text);   // ghi .tmp quyền 600 rồi đổi tên – không hỏng remote.json khi mất điện
     except
     end;
   finally
@@ -1182,7 +1179,7 @@ begin
   end;
   // không bỏ cuộc khi chưa chụp được (màn hình khoá, hộp thoại UAC, phiên RDP ngắt…): báo rõ lý do rồi thử lại mỗi 3 giây
   while not FStopFlag and not Terminated and Alive do
-  begin
+  try
     if not DesktopReady(why, code) then
     begin
       Report(why + ' ' + _('tDesKit tự thử lại…'));
@@ -1227,6 +1224,14 @@ begin
     end;
     Report(msg + ' ' + _('tDesKit tự thử lại…'));
     Nap(3000);
+  except
+    // ngoại lệ bất ngờ (tạo tiến trình, đọc ống…): báo máy kia rồi thử lại – không để luồng hình chết im (màn hình đứng mà không lý do)
+    on E: Exception do
+    begin
+      FreeProc;
+      Report(_('Không quay được màn hình máy này.') + ' ' + E.Message + ' ' + _('tDesKit tự thử lại…'));
+      Nap(3000);
+    end;
   end;
 end;
 
@@ -1543,7 +1548,7 @@ var
   err, p, proof, proof2, scr, acc: string;
   t: Byte;
   retry, i, k: Integer;
-  okSess, okFixed, autoIn: Boolean;
+  okSess, okFixed, autoIn, permsNow: Boolean;
   waitStart: QWord;
   lst: TMonitorList;
   cn: Integer;
@@ -1612,7 +1617,10 @@ begin
       Sleep(200);
       Exit;
     end;
-    FServer.ClearFail(FInfo.Addr);
+    // chỉ mật khẩu thật (một lần / cố định) mới xoá đếm sai – mã tham gia trình chiếu được phát cho nhiều người xem,
+    // nếu cũng xoá thì kẻ dò chen một lần vào xem giữa các lần đoán là vô hiệu khoá dò mật khẩu
+    if okSess or okFixed then
+      FServer.ClearFail(FInfo.Addr);
     if not autoIn then
     begin
       FConn.Send(M_AUTH_RESULT, Format('{"ok":true,"wait":true,"fixed":%s}', [BoolToStr(okFixed and not okSess, 'true', 'false')]));   {noi18n}
@@ -1714,6 +1722,13 @@ begin
         M_BYE: Break;
       end;
       TalkPoll;
+      // chủ máy vừa đổi quyền (SetPerms) – báo máy kia
+      FServer.FLock.Enter;
+      permsNow := FPermsDirty;
+      FPermsDirty := False;
+      FServer.FLock.Leave;
+      if permsNow then
+        SendPerms;
       // chủ máy vừa bỏ tích "Cho … nghe âm thanh" → dừng ngay
       if (FAudio <> nil) and not FServer.FOpts.AllowAudio then
         SetAudio(False);
@@ -1896,7 +1911,7 @@ begin
       begin
         req := ExcludeTrailingPathDelimiter(JsonPath(P));
         if not ok or (req = '') or not (FileExists(req) or DirectoryExists(req)) or
-          ((root <> '') and (Pos(LowerCase(IncludeTrailingPathDelimiter(root)), LowerCase(ExpandFileName(req))) <> 1)) then
+          not InRoot(req, root) then   // dịch vụ: chỉ trong Public, từ chối cả junction / symlink bên trong (không chỉ so chữ)
         begin
           FConn.Send(M_ERROR, _('Không lấy được tệp này.'));
           Exit;
@@ -2277,15 +2292,21 @@ begin
     ip := NetAddrToStr(addr.sin_addr);
     FServer.FLock.Enter;
     try
-      FServer.Reap;
-      if (FServer.FSessions.Count >= IfThen(FServer.FShare <> nil, 60, 8)) or (FServer.PreAuthCount(ip) >= 3) then
-      begin
-        CloseSocket(c);   // quá nhiều kết nối cùng lúc / một địa chỉ mở nhiều kết nối chưa xác thực
-        Continue;
+      try
+        FServer.Reap;
+        if (FServer.FSessions.Count >= IfThen(FServer.FShare <> nil, 60, 8)) or (FServer.PreAuthCount(ip) >= 3) then
+        begin
+          CloseSocket(c);   // quá nhiều kết nối cùng lúc / một địa chỉ mở nhiều kết nối chưa xác thực
+          Continue;
+        end;
+        Inc(FServer.FNextId);
+        s := TSessionThread.Create(FServer, c, ip, FServer.FNextId);
+        FServer.FSessions.Add(s);
+      except
+        // không tạo được luồng (hết tài nguyên…): bỏ kết nối này, vẫn nghe tiếp – không để luồng nghe chết im
+        // (giao diện vẫn báo "đang nhận kết nối" mà không ai vào được)
+        CloseSocket(c);
       end;
-      Inc(FServer.FNextId);
-      s := TSessionThread.Create(FServer, c, ip, FServer.FNextId);
-      FServer.FSessions.Add(s);
     finally
       FServer.FLock.Leave;
     end;
@@ -2898,27 +2919,26 @@ end;
 procedure THostServer.SetPerms(AId: Integer; Control, Clip: Boolean);
 var
   i: Integer;
-  s: TSessionThread;
+  found: Boolean;
 begin
-  s := nil;
+  found := False;
   FLock.Enter;
   try
     for i := 0 to FSessions.Count - 1 do
       if TSessionThread(FSessions[i]).FInfo.Id = AId then
       begin
-        s := TSessionThread(FSessions[i]);
-        s.FInfo.Control := Control;
-        s.FInfo.Clipboard := Clip;
+        found := True;
+        TSessionThread(FSessions[i]).FInfo.Control := Control;
+        TSessionThread(FSessions[i]).FInfo.Clipboard := Clip;
+        // không gửi từ đây: phiên có thể bị Reap (Free) ngay sau khi nhả khoá, và gửi mạng chặn luồng giao diện tới 20 giây khi
+        // máy kia nghẽn – luồng phiên tự gửi M_PERMS (quyền đã có hiệu lực ngay ở máy này, kiểm với từng tin)
+        TSessionThread(FSessions[i]).FPermsDirty := True;
       end;
   finally
     FLock.Leave;
   end;
-  if s <> nil then
-  begin
-    if not Control then
-      InjectReleaseAll;
-    s.SendPerms;
-  end;
+  if found and not Control then
+    InjectReleaseAll;
 end;
 
 procedure THostServer.Kick(AId: Integer);
