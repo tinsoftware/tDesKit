@@ -174,8 +174,14 @@ C	tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (l
 C	tDesKit-cli --tv-scan                                                       (dò TV trong mạng)
 C	tDesKit-cli --tv-install 192.168.1.20                                       (cài app lên TV đã bật Gỡ lỗi)
 C	tDesKit-cli --selftest-crypto
+C	tDesKit-cli --browser-status  ·  --browser-install [chrome,edge,firefox…]  ·  --browser-uninstall   (extension trình duyệt tKit tinsoftware)
 /C
 P	`--host` dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD` (không có thì app tạo mật khẩu một lần và in ra).
+H3	extension-trình-duyệt-tkit-tinsoftware	Extension trình duyệt tKit tinsoftware
+P	Extension **tKit tinsoftware** (Chrome, Edge, Brave, Cốc Cốc, Firefox) dùng chung cho các app tKit. Bật một lần: **Cài đặt › Ứng dụng liên kết › Trình duyệt – extension tKit tinsoftware › KẾT NỐI TRÌNH DUYỆT** (hoặc `tDesKit-cli --browser-install`), cài extension rồi bấm *Làm mới* trong extension. **Gỡ kết nối** để thôi.
+LI	Bôi đen một địa chỉ IP, tên máy hoặc ID tDesKit trên trang web › chuột phải › **Kết nối bằng tDesKit**: tDesKit mở tRemote và **chỉ điền sẵn địa chỉ** – bạn kiểm tra rồi tự bấm **Kết nối**; máy kia vẫn hỏi mật khẩu và người bên đó bấm Chấp nhận như bình thường.
+LI	Trong khung tDesKit của extension: nút mở thẳng **tRemote**, **tRecord**, **tShare**; **Tìm máy tDesKit trong mạng** (tên · IP · ID của các máy đang bật nhận kết nối, bấm để điền sẵn địa chỉ); dòng trạng thái cho biết máy này có đang nhận kết nối không.
+LI	Extension **không** tự kết nối, không bật nhận điều khiển, không quay / trình chiếu thay bạn và không bao giờ nhận mật khẩu, mã tham gia hay khoá. tDesKit đang mở thì lệnh từ extension chuyển sang cửa sổ đang mở.
 H2	8-hỏi-đáp	8. Hỏi đáp
 LI	**Không tìm thấy / không kết nối được?** Hai máy phải cùng mạng; máy kia đã tích *Nhận kết nối* và bấm **Mở tường lửa…** (nếu app báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và `ping` địa chỉ máy kia.
 LI	**Có cần Internet / tài khoản không?** Không cần tài khoản. Trong mạng nội bộ / VPN không cần Internet; ở hai nơi khác nhau thì cần Internet để đi qua máy chủ chuyển tiếp.

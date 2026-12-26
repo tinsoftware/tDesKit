@@ -125,6 +125,8 @@ type
     constructor Create(AOwner: TComponent; AMode: TMode); override;
     destructor Destroy; override;
     function CanLeave: Boolean; override;
+    { "tDesKit --connect <địa chỉ>" (tKit Link / extension trình duyệt): chỉ điền sẵn địa chỉ – KHÔNG tự kết nối, người dùng bấm Kết nối }
+    procedure PrefillTarget(const Addr: string);
   end;
 
 implementation
@@ -1176,6 +1178,16 @@ begin
   for i := 0 to High(a) do
     if a[i].Id = k then
       FServer.SetPerms(k, not a[i].Control, a[i].Clipboard);
+end;
+
+procedure TRemoteView.PrefillTarget(const Addr: string);
+begin
+  EAddr.Text := Trim(Addr);
+  AddrChange(nil);
+  EPass.Text := '';
+  SetStatus(Format(_('Đã điền sẵn %s – nhập mật khẩu hiện trên máy kia (nếu cần) rồi bấm Kết nối.'), [Trim(Addr)]));
+  if EPass.CanFocus then
+    EPass.SetFocus;
 end;
 
 procedure TRemoteView.ConnectClick(Sender: TObject);

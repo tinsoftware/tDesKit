@@ -9,7 +9,7 @@ program tdk;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tdk_sys,
-  tdk_brand, tdk_cli, tdk_ui, tdk_i18n, tkit_link, tdk_update, tdk_settings, tdk_kitlink, tdk_license, tdk_main;
+  tdk_brand, tdk_cli, tkit_browser, tdk_nativehost, tdk_ui, tdk_i18n, tkit_link, tdk_update, tdk_settings, tdk_kitlink, tdk_license, tdk_main;
 
 {$R *.res}
 
@@ -33,7 +33,38 @@ begin
   end;
 end;
 
+{ tham số mở chế độ / điền sẵn địa chỉ (tKit Link mục 5) }
+function OpenArgs: TStringArray;
+var
+  i: Integer;
 begin
+  Result := nil;
+  i := 1;
+  while i < ArgCount do
+  begin
+    if (Arg(i) = '--mode') or (Arg(i) = '--page') or (Arg(i) = '--connect') then
+    begin
+      SetLength(Result, Length(Result) + 2);
+      Result[High(Result) - 1] := Arg(i);
+      Result[High(Result)] := Arg(i + 1);
+      Inc(i);
+    end;
+    Inc(i);
+  end;
+end;
+
+function HasOpenArgs: Boolean;
+begin
+  Result := Length(OpenArgs) > 0;
+end;
+
+begin
+  // trình duyệt gọi (extension tKit tinsoftware) khi máy chỉ có tDesKit.exe – phục vụ như tDesKit-cli, không mở cửa sổ
+  if KitIsNativeHostLaunch then
+  begin
+    NativeHostRun;
+    Halt(0);
+  end;
   if IsCliMode then
   begin
     ExitCode := RunCli;
@@ -45,6 +76,12 @@ begin
   KitLinkInit;   // tKit Link: tải HTTPS, SHA-256, dịch (KitTranslate) – trang Cài đặt › Ứng dụng liên kết
   if not RelaunchLock then
   begin
+    // tKit Link / extension trình duyệt mở "tDesKit --mode … / --connect …" khi app đang chạy → chuyển cho phiên đang chạy
+    if HasOpenArgs then
+    begin
+      PostOpenRequest(OpenArgs);
+      Halt(0);
+    end;
     Application.Initialize;
     MessageDlg(AppName, _('tDesKit đang chạy.'), mtInformation, [mbOK], 0);
     Halt(0);

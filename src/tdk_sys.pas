@@ -71,6 +71,10 @@ procedure OpenInShell(const PathOrUrl: string);
 function AcquireInstanceLock: Boolean;
 { nhả khóa 1 phiên (trước khi mở lại app) }
 procedure ReleaseInstanceLock;
+{ app đang chạy (khoá một phiên đã có): phiên mới gửi tham số mở (--mode / --page / --connect) cho phiên đang chạy qua tệp
+  DataDir/open-request.txt rồi thoát; phiên đang chạy đọc bằng TakeOpenRequest (bộ đếm giờ). Yêu cầu cũ hơn 60 giây bị bỏ. }
+procedure PostOpenRequest(const Args: array of string);
+function TakeOpenRequest(out Args: TStringArray): Boolean;
 { chạy lại chính app (đổi ngôn ngữ / cỡ chữ / sau khi cập nhật) – phiên mới chờ phiên này thoát }
 procedure RelaunchSelf;
 { dung lượng trống / tổng của ổ chứa Dir (byte); -1 nếu không đọc được }
@@ -657,6 +661,62 @@ end;
 procedure ReleaseInstanceLock;
 begin
   FreeAndNil(GLock);
+end;
+
+function OpenRequestFile: string;
+begin
+  Result := DataDir + 'open-request.txt';   {noi18n}
+end;
+
+procedure PostOpenRequest(const Args: array of string);
+var
+  sl: TStringList;
+  a, tmp: string;
+begin
+  sl := TStringList.Create;
+  try
+    for a in Args do
+      sl.Add(StringReplace(StringReplace(a, #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]));
+    tmp := OpenRequestFile + '.tmp';   {noi18n}
+    try
+      sl.SaveToFile(tmp);
+      SysUtils.DeleteFile(OpenRequestFile);
+      SysUtils.RenameFile(tmp, OpenRequestFile);
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+function TakeOpenRequest(out Args: TStringArray): Boolean;
+var
+  sl: TStringList;
+  i: Integer;
+  age: LongInt;
+begin
+  Result := False;
+  Args := nil;
+  if not FileExists(OpenRequestFile) then
+    Exit;
+  age := FileAge(OpenRequestFile);
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile(OpenRequestFile);
+    except
+      Exit;
+    end;
+    SysUtils.DeleteFile(OpenRequestFile);
+    if (age = -1) or (Abs(Now - FileDateToDateTime(age)) > 60 / 86400) then
+      Exit;
+    SetLength(Args, sl.Count);
+    for i := 0 to sl.Count - 1 do
+      Args[i] := sl[i];
+    Result := sl.Count > 0;
+  finally
+    sl.Free;
+  end;
 end;
 
 procedure RelaunchSelf;

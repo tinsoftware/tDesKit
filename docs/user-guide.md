@@ -362,10 +362,25 @@ tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456                (
 tDesKit-cli --tv-scan                                                          (find TVs on the network)
 tDesKit-cli --tv-install 192.168.1.20                                          (install the app on a TV with debugging on)
 tDesKit-cli --selftest-crypto
+tDesKit-cli --browser-status  ·  --browser-install [chrome,edge,firefox…]  ·  --browser-uninstall   (tKit tinsoftware browser extension)
 ```
 
 `--host` is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow
 access; the password comes from `--password` or the `TDK_PASSWORD` environment variable (otherwise a one-time password is generated and printed).
+
+### tKit tinsoftware browser extension
+
+The **tKit tinsoftware** extension (Chrome, Edge, Brave, Cốc Cốc, Firefox) is shared by all tKit apps. Turn it on once: **Settings › Linked
+apps › Browser – tKit tinsoftware extension › CONNECT BROWSERS** (or `tDesKit-cli --browser-install`), install the extension, then click
+*Refresh* in the extension. **Disconnect** to stop.
+
+- Select an IP address, computer name or tDesKit ID on a web page › right-click › **Connect with tDesKit**: tDesKit opens tRemote and **only
+  fills in the address** – check it, then click **Connect** yourself; the other computer still asks for the password and the person there
+  clicks Accept as usual.
+- In the extension's tDesKit panel: buttons that open **tRemote**, **tRecord**, **tShare** directly; **Find tDesKit computers on the network**
+  (name · IP · ID of computers accepting connections – click to fill in the address); a status line shows whether this computer accepts connections.
+- The extension **never** connects on its own, never turns on remote control, never records / presents for you and never receives
+  passwords, join codes or keys. If tDesKit is already open, the extension's command goes to the open window.
 
 ## 8. FAQ
 

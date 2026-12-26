@@ -137,6 +137,34 @@ jobs:
           mkdir -p lib/cli
           fpc -O2 -dTDK_CONSOLE -Fusrc -FUlib/cli -FEbin tdkcli.lpr > cli.log 2>&1 || { grep -E "Error:|Fatal:" cli.log | head -40 | sed 's/^/::error::/'; exit 1; }
           mv bin/tdkcli bin/tDesKit-cli
+      # extension trình duyệt tKit tinsoftware (Native Messaging): khung tin hello / tdk.connect (giá trị lạ → bad_params, không mở app) /
+      # chế độ / tdk.discover; đăng ký vào HOME giả (--browser-install / --browser-uninstall); tham số mở chuyển cho phiên đang chạy
+      - name: Extension trình duyệt (Native Messaging)
+        run: |
+          T=$RUNNER_TEMP/ext
+          mkdir -p $T/nh && python3 scripts/test_nativehost.py ./bin/tDesKit-cli $T/nh
+          mkdir -p $T/bh/.config/google-chrome $T/bh0
+          HOME=$T/bh TDK_DATA=$T/d ./bin/tDesKit-cli --browser-install > $T/bi.txt || { echo '--browser-install lỗi'; cat $T/bi.txt; exit 1; }
+          M=$T/bh/.config/google-chrome/NativeMessagingHosts/net.tinsoftware.tdk.json
+          grep -q '"path" : "'"$PWD"'/bin/tDesKit-cli"' $M && grep -q 'nijjajgpikhdjfnophlofihfamkgcmfd' $M || { echo 'tệp khai báo Chrome sai'; cat $M; exit 1; }
+          HOME=$T/bh TDK_DATA=$T/d ./bin/tDesKit-cli --browser-install firefox > /dev/null && grep -q 'tkit@tinsoftware.net' $T/bh/.mozilla/native-messaging-hosts/net.tinsoftware.tdk.json || { echo '--browser-install firefox sai'; exit 1; }
+          HOME=$T/bh TDK_DATA=$T/d TDK_LANG=vi ./bin/tDesKit-cli --browser-status | grep -q '^Firefox *đã kết nối' || { echo '--browser-status sai'; exit 1; }
+          HOME=$T/bh TDK_DATA=$T/d ./bin/tDesKit-cli --browser-uninstall > /dev/null && [ ! -f $M ] && [ ! -f $T/bh/.mozilla/native-messaging-hosts/net.tinsoftware.tdk.json ] || { echo '--browser-uninstall còn tệp'; exit 1; }
+          set +e; HOME=$T/bh0 TDK_DATA=$T/d ./bin/tDesKit-cli --browser-install > /dev/null; rc=$?; set -e
+          test $rc = 1 || { echo "--browser-install không có trình duyệt phải trả mã 1, được $rc"; exit 1; }
+          # app đang chạy: "tDesKit --mode tremote --connect …" (extension mở) giao cho phiên đang chạy rồi thoát ngay
+          Xvfb :98 -screen 0 1400x1000x24 > /dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:98
+          mkdir -p $T/gh
+          HOME=$T/gh TDK_DATA=$T/g TDK_OPEN=tremote TDK_LANG=vi ./bin/tDesKit > $T/gui.log 2>&1 &
+          G=$!
+          for i in $(seq 1 40); do [ -f $T/g/running.lock ] && break; sleep 0.5; done
+          sleep 3
+          HOME=$T/gh TDK_DATA=$T/g timeout 10 ./bin/tDesKit --mode tremote --connect 10.1.2.3
+          for i in $(seq 1 20); do [ ! -f $T/g/open-request.txt ] && break; sleep 0.5; done
+          [ ! -f $T/g/open-request.txt ] || { echo 'phiên đang chạy không nhận tham số mở'; cat $T/gui.log; exit 1; }
+          kill $G || true
       - name: Kiểm thử bản web (tdeskit.tinsoftware.net)
         run: cd web && node --test test/*.test.js
       - name: Máy chủ chuyển tiếp chạy thử (wrangler dev) – chống giả ID
