@@ -127,6 +127,7 @@ begin
   WriteLn('            [--talk [--save-voice <tệp.ogg>]] [--save-audio <tệp.ogg>] [--no-audio]');   {noi18n}
   WriteLn('            [--screen <số | all>] [--chat <tin nhắn>]   (' + _('tin nhắn máy kia gửi in dạng "chat …"') + ')');   {noi18n}
   WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
+  WriteLn('      ', _('Mật khẩu cũng lấy được từ biến TDK_PASSWORD – nên dùng: tham số --password hiện trong danh sách tiến trình của máy.'));
   WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
   WriteLn('  --id                         ', _('in ID 9 số của máy này'));
   WriteLn('  --new-id                     ', _('tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)'));
@@ -594,6 +595,7 @@ var
   tv: TTvLink;
   o: THostOpts;
   err, pass, s, why: string;
+  genPass: Boolean;
   t0: QWord;
   secs: Integer;
   a: TStringArray;
@@ -643,7 +645,8 @@ begin
     SaveHostOpts(o);
   end;
   pass := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
-  if pass = '' then
+  genPass := pass = '';
+  if genPass then
     pass := NewSessionPassword;
   srv := THostServer.Create;
   try
@@ -690,7 +693,8 @@ begin
       s := s + IfThen(s <> '', ', ', '') + a[i];
     WriteLn('  ', _('Địa chỉ'), ':        ', IfThen(s <> '', s, '?'), '  (', _('cổng'), ' ', o.Port, ')');
     WriteLn('  ', _('Mã xác minh'), ':    ', Fingerprint(srv.Identity.Pk));
-    if Opt('--password', '') = '' then
+    // chỉ in mật khẩu một lần vừa tạo – mật khẩu chủ máy tự đặt (--password / TDK_PASSWORD) không in ra nhật ký
+    if genPass then
       WriteLn('  ', _('Mật khẩu'), ':       ', pass);
     WriteLn(_('Ctrl+C để dừng.'));
     Flush(Output);   // chạy nền / ghi ra tệp: in ngay, không đợi đầy bộ đệm

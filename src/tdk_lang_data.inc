@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2927] of string = (
+  EMB_EN: array[0..2931] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '"%s" không phải địa chỉ IP, tên máy hay ID tDesKit (9 số).',
@@ -959,6 +959,8 @@ const
     'Cannot write the activation key file: %s',
     'Không ghi được hồ sơ.',
     'Could not write the profile.',
+    'Không ghi được tệp %s.',
+    'Cannot write the file %s.',
     'Không gửi được gói bật máy: ',
     'Could not send the wake packet: ',
     'Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh.',
@@ -1429,6 +1431,8 @@ const
     'Password',
     'Mật khẩu Wi-Fi',
     'Wi-Fi password',
+    'Mật khẩu cũng lấy được từ biến TDK_PASSWORD – nên dùng: tham số --password hiện trong danh sách tiến trình của máy.',
+    'The password can also come from the TDK_PASSWORD variable – recommended: a --password argument shows in the computer''s process list.',
     'Mật khẩu cố định (ít nhất 10 ký tự) – để trống để xoá:',
     'Fixed password (at least 10 characters) – leave empty to remove:',
     'Mật khẩu cố định cần ít nhất 10 ký tự.',
