@@ -215,8 +215,12 @@ end;
 procedure TTalkForm.SetState(St: Integer);
 begin
   FState := St;
+  // cuộc gọi mới có thể dùng lại cửa sổ cũ (nút đã khoá sau lần trước) → mở lại nút
+  FYes.Enabled := True;
+  FNo.Enabled := True;
   if St = 1 then
   begin
+    FMsg.Font.Color := ClrText;
     FMsg.Caption := Format(_('%s muốn đàm thoại với bạn. Nghe máy thì micro máy này sẽ bật cho người kia nghe.'), [FPeer]);
     FYes.Visible := True;
     FNo.Caption := _('Từ chối');

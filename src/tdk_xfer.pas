@@ -566,6 +566,9 @@ begin
   inherited Destroy;
 end;
 
+const
+  TREE_MAX_BYTES = 6 * 1024 * 1024;
+
 function FileMTimeUtc(const P: string): Int64;
 var
   a: LongInt;
@@ -594,6 +597,7 @@ var
   arr: TJSONArray;
   base: string;
   n: Integer;
+  bytes: Int64;
 
   procedure Walk(const D, Rel: string; Depth: Integer);
   var
@@ -601,7 +605,7 @@ var
     it: TJSONObject;
     r: string;
   begin
-    if (Depth > 32) or (n >= 50000) then
+    if (Depth > 32) or (n >= 50000) or (bytes > TREE_MAX_BYTES) then
       Exit;
     if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
     try
@@ -613,6 +617,10 @@ var
           Walk(IncludeTrailingPathDelimiter(D) + sr.Name, r, Depth + 1)
         else if not AnsiEndsText('.part', sr.Name) and (n < 50000) then
         begin
+          // một khung tDK1 tối đa 8 MB – dừng trước khi danh sách vượt (đánh dấu "more", máy kia báo chưa đủ)
+          Inc(bytes, Length(r) * 2 + 48);
+          if bytes > TREE_MAX_BYTES then
+            Exit;
           it := TJSONObject.Create;
           it.Add('r', r);
           it.Add('s', sr.Size);
@@ -634,12 +642,20 @@ begin
     arr := TJSONArray.Create;
     o.Add('files', arr);
     n := 0;
+    bytes := 0;
+    {$IFDEF WINDOWS}
+    o.Add('ci', True);   // tên tệp không phân biệt hoa thường
+    {$ENDIF}
     if (base = '') or ((Root <> '') and not InRoot(base, Root)) then
       o.Add('err', 'denied')   {noi18n}
     else if not DirectoryExists(base) then
       o.Add('err', 'notfound')   {noi18n}
     else
+    begin
       Walk(base, '', 0);
+      if (n >= 50000) or (bytes > TREE_MAX_BYTES) then
+        o.Add('more', True);
+    end;
     Result := o.AsJSON;
   finally
     o.Free;
@@ -1032,6 +1048,15 @@ begin
     TFileStream(FStreams[i]).Free;
     FStreams[i] := nil;
     ok := FItems[i].Done = FItems[i].Size;
+    // kiểm lại gốc lúc thay tên (thư mục có thể bị đổi thành junction trong lúc nhận)
+    if ok and (FRoot <> '') and not InRoot(ExtractFileDir(FItems[i].Path), FRoot) then
+    begin
+      SysUtils.DeleteFile(FItems[i].Path + '.part');
+      FItems[i].State := 2;
+      Err := _('Không được ghi vào thư mục này.');
+      FItems[i].Err := Err;
+      Exit;
+    end;
     // đồng bộ: bản cũ cùng tên vào Thùng rác (khôi phục được); không vào được thì KHÔNG thay
     if ok and FItems[i].Replace and FileExists(FItems[i].Path) then
       if not ToRecycleBin(FItems[i].Path) then

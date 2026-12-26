@@ -125,8 +125,7 @@ procedure TWallTile.Drop;
 begin
   if FClient = nil then
     Exit;
-  FClient.Disconnect;
-  FreeAndNil(FClient);
+  FreeClientLater(FClient);
 end;
 
 procedure TWallTile.Tick;
