@@ -4219,6 +4219,122 @@ export const ARTICLES = [
         ]
       ]
     }
+  },
+  {
+    "id": "bangnhieumay",
+    "topic": "dieu-khien",
+    "icon": "layout-grid",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "khongnguoitruc",
+      "wol",
+      "hotrovanphong"
+    ],
+    "vi": {
+      "slug": "xem-nhieu-may-tinh-cung-luc-bang-nhieu-may",
+      "name": "Xem nhiều máy tính cùng lúc trên một màn hình",
+      "title": "Xem nhiều máy tính cùng lúc trên một màn hình | tDesKit",
+      "desc": "Theo dõi máy chủ, máy build, máy quầy cùng lúc: bảng nhiều máy của tDesKit hiện tối đa 16 máy đã tin dạng hình nhỏ, chỉ xem, nhẹ mạng; bấm đúp để điều khiển.",
+      "h1": "Xem nhiều máy tính cùng lúc trên một màn hình",
+      "lead": "Phòng IT nhỏ thường phải để mắt tới vài máy luôn bật: máy chủ, máy build, máy in tem, máy quầy. Mở từng phiên rất mất công – bảng nhiều máy của tDesKit cho thấy tất cả trong một cửa sổ.",
+      "secs": [
+        {
+          "h": "Chuẩn bị",
+          "ol": [
+            "Trên mỗi máy cần theo dõi: đặt mật khẩu cố định và bật Truy cập không người trực.",
+            "Từ máy của bạn, kết nối tới từng máy một lần bằng mật khẩu cố định, để tích Nhớ mật khẩu cố định (mật khẩu được mã hóa trên máy bạn)."
+          ]
+        },
+        {
+          "h": "Mở bảng",
+          "ol": [
+            "tRemote › nút Bảng nhiều máy trên thanh trên cùng.",
+            "Mỗi máy là một ô hình nhỏ, tên và tốc độ ở dưới; tối đa 16 máy.",
+            "Bấm đúp một ô để mở phiên điều khiển đầy đủ trong cửa sổ riêng."
+          ]
+        },
+        {
+          "h": "Nhẹ mạng, minh bạch",
+          "ul": [
+            "Mỗi ô chỉ xem, 5 khung/giây, hình nhỏ, không âm thanh – thường vài trăm kb/s mỗi máy.",
+            "Máy được xem vẫn hiện dải báo đang có người kết nối như mọi phiên – không có chế độ xem lén.",
+            "Máy mất kết nối hoặc tắt: ô báo và tự nối lại sau 15 giây. Đóng bảng là ngắt hết."
+          ]
+        },
+        {
+          "h": "Kết hợp",
+          "ul": [
+            "Máy đang tắt: chọn trong danh sách máy đã tin, bấm Bật máy (Wake-on-LAN).",
+            "Máy ở chi nhánh: bật kết nối qua Internet bằng ID – bảng nhắm máy bằng ID nên đi được cả qua Internet."
+          ]
+        }
+      ],
+      "app": "tDesKit: bảng nhiều máy – xem tối đa 16 máy đã tin cùng lúc, chỉ xem, nhẹ mạng; bấm đúp để điều khiển.",
+      "faq": [
+        [
+          "Vì sao máy của tôi không hiện trên bảng?",
+          "Bảng chỉ hiện máy đã tin có lưu mật khẩu cố định – mật khẩu một lần thì cần người bấm Chấp nhận mỗi lần."
+        ],
+        [
+          "Điều khiển trực tiếp trên ô được không?",
+          "Không – ô chỉ xem; bấm đúp để mở phiên điều khiển đầy đủ."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "watch-many-computers-at-once-multi-computer-board",
+      "name": "Watch many computers at once on one screen",
+      "title": "Watch many computers at once on one screen | tDesKit",
+      "desc": "Keep an eye on servers, build machines and counters together: tDesKit’s board shows up to 16 trusted computers as small view-only tiles; double-click to control.",
+      "h1": "Watch many computers at once on one screen",
+      "lead": "Small IT teams keep watch over a few always-on computers: servers, build machines, label printers, counters. Opening each session is tedious – tDesKit’s multi-computer board shows them all in one window.",
+      "secs": [
+        {
+          "h": "Preparation",
+          "ol": [
+            "On each computer to watch: set a fixed password and enable Unattended access.",
+            "From your computer, connect to each one once with the fixed password, keeping Remember fixed password ticked (stored encrypted on your computer)."
+          ]
+        },
+        {
+          "h": "Open the board",
+          "ol": [
+            "tRemote › Multi-computer board button on the top bar.",
+            "Each computer is a small tile with its name and speed below; up to 16 computers.",
+            "Double-click a tile to open a full control session in its own window."
+          ]
+        },
+        {
+          "h": "Light and transparent",
+          "ul": [
+            "Each tile is view only, 5 frames/s, small, no sound – usually a few hundred kb/s per computer.",
+            "Watched computers still show the notice bar as in any session – there is no hidden viewing.",
+            "A computer that drops or turns off shows it and retries after 15 seconds. Closing the board ends everything."
+          ]
+        },
+        {
+          "h": "Combine with",
+          "ul": [
+            "Computer off: select it in the trusted list and click Wake computer (Wake-on-LAN).",
+            "Branch office computers: enable Internet connections by ID – the board targets computers by ID, so it also works over the Internet."
+          ]
+        }
+      ],
+      "app": "tDesKit: multi-computer board – watch up to 16 trusted computers at once, view only, light on bandwidth; double-click to control.",
+      "faq": [
+        [
+          "Why is my computer not on the board?",
+          "The board only shows trusted computers with a saved fixed password – one-time passwords need someone to click Accept each time."
+        ],
+        [
+          "Can I control directly in a tile?",
+          "No – tiles are view only; double-click to open a full control session."
+        ]
+      ]
+    }
   }
 ];
 

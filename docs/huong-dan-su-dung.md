@@ -131,6 +131,10 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
+- **Bảng nhiều máy** (nút trên thanh tRemote): xem cùng lúc tối đa 16 máy đã tin **có lưu mật khẩu cố định** – mỗi máy một ô hình nhỏ,
+  chỉ xem, 5 khung / giây, chất lượng Nhanh, không âm thanh (mỗi máy chỉ vài trăm kb/s). Máy được xem vẫn hiện dải báo như mọi phiên. Bấm đúp
+  một ô để mở phiên điều khiển đầy đủ; máy mất kết nối tự nối lại sau 15 giây; đóng bảng là ngắt mọi phiên xem. Máy chưa lưu mật khẩu cố
+  định không hiện trên bảng (kết nối một lần bằng mật khẩu cố định, để tích *Nhớ mật khẩu cố định*).
 - **Bật máy (Wake-on-LAN):** kết nối thành công tới một máy trong mạng nội bộ một lần thì tDesKit nhớ địa chỉ MAC của máy đó (gửi trong kênh mã
   hóa, chỉ lưu trên máy này). Lần sau máy đó tắt: chọn trong danh sách máy đã tin rồi bấm **Bật máy**. Máy kia phải bật *Wake-on-LAN* trong BIOS
   / thuộc tính card mạng (Windows: Card mạng › Power Management / Advanced › Wake on Magic Packet) và cắm dây mạng; thường chỉ chạy trong cùng

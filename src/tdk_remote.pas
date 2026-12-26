@@ -85,6 +85,7 @@ type
     procedure FwClick(Sender: TObject);
     procedure PasteClick(Sender: TObject);
     procedure WakeClick(Sender: TObject);
+    procedure WallClick(Sender: TObject);
     procedure StartFind(Manual: Boolean);
     procedure FindPoll;
     function InviteText: string;
@@ -128,7 +129,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol, tdk_wall;
 
 {$IFDEF WINDOWS}
 function FirewallRuleOk: Boolean; forward;
@@ -342,6 +343,8 @@ begin
   InputSupported(FInputWhy);
   AddBtn(_('Kết nối'), 'plug', bkPrimary, @ConnectClick);
   AddBtn(_('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
+  AddBtn(_('Bảng nhiều máy'), 'layout-grid', bkLight, @WallClick).Hint :=
+    _('Xem cùng lúc các máy đã tin có lưu mật khẩu cố định (chỉ xem, hình nhỏ) – bấm đúp một máy để điều khiển');
 
   PL := TScrollBox.Create(Self);
   PL.Parent := Work;
@@ -887,6 +890,11 @@ begin
 end;
 
 { đọc lời mời trong clipboard: dòng có "ID" → 9 số; dòng "Mật khẩu" / "Password" → mật khẩu }
+procedure TRemoteView.WallClick(Sender: TObject);
+begin
+  ShowWall;
+end;
+
 procedure TRemoteView.WakeClick(Sender: TObject);
 var
   spec, nm, err: string;

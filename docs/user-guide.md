@@ -144,6 +144,11 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    (message the person at the other computer), **Files**,
    **Disconnect**. If the connection drops → **Reconnect**.
 
+- **Multi-computer board** (button on the tRemote bar): watch up to 16 trusted computers **with a saved fixed password** at once – one
+  small tile each, view only, 5 frames / second, Fast quality, no sound (a few hundred kb/s per computer). Watched computers still show the
+  notice bar as in any session. Double-click a tile to open a full control session; lost connections retry after 15 seconds; closing the
+  board ends every viewing session. Computers without a saved fixed password are not shown (connect once with the fixed password and keep
+  *Remember fixed password* ticked).
 - **Wake computer (Wake-on-LAN):** after one successful connection to a computer on the local network, tDesKit remembers its MAC address (sent
   inside the encrypted channel, stored only on this computer). When that computer is off later, select it in the trusted list and click
   **Wake computer**. The other computer must have *Wake-on-LAN* enabled in BIOS / network adapter properties (Windows: Network adapter › Power
