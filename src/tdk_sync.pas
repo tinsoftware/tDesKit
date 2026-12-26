@@ -19,6 +19,23 @@ uses
 type
   TSyncState = (syConnecting, syListing, syMaking, sySending, syDone, syFailed);
 
+  { so sánh ở luồng nền (quét thư mục máy này + đối chiếu danh sách máy kia – có thể hàng chục nghìn tệp) }
+  TSyncScan = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    TreeJson, LocalDir, RemoteDir: string;
+    Book: TXferBook;
+    Dry: Boolean;
+    Err: string;
+    NewCount, ChangedCount, SameCount, ConflictCount: Integer;
+    SendBytes: Int64;
+    Conflicts: TStringList;
+    Jobs: TXferJobs;
+    constructor Create;
+    destructor Destroy; override;
+  end;
+
   TSyncJob = class
   private
     FClient: TRemoteClient;
@@ -30,9 +47,12 @@ type
     FT0, FQuiet: QWord;
     FSent, FBad: Integer;
     FDone, FTotalBytes: Int64;
+    FScan: TSyncScan;
     procedure SetFail(const M: string);
     procedure Finish;
+    procedure StopScan;
     procedure Compare(const TreeJson: string);
+    procedure CompareDone;
   public
     Target: TBatchTarget;
     NewCount, ChangedCount, SameCount, ConflictCount: Integer;
@@ -54,7 +74,10 @@ function SyncSummary(J: TSyncJob): string;
 implementation
 
 uses
-  fpjson, jsonparser, tdk_i18n, tdk_proto;
+  SyncObjs, DateUtils, fpjson, jsonparser, tdk_i18n, tdk_proto;
+
+const
+  SYNC_MAX_FILES = 50000;
 
 { tệp máy này: đường dẫn tương đối ('/') → cỡ / giờ sửa }
 type
@@ -63,16 +86,23 @@ type
     Size, MTime: Int64;
   end;
 
-var
-  GScan: array of TLocalFile;
-  GScanN: Integer;
+type
+  TLocalFiles = array of TLocalFile;
 
-procedure Walk(const D, Rel: string; Depth: Integer);
+var
+  // quét thư mục máy này một lần cho mọi máy đích của cùng lượt (giữ 30 giây)
+  GScanLock: SyncObjs.TCriticalSection;
+  GCacheDir: string;
+  GCacheAt: QWord;
+  GCache: TLocalFiles;
+  GCacheN: Integer;
+
+procedure Walk(const D, Rel: string; Depth: Integer; var L: TLocalFiles; var N: Integer);
 var
   sr: TSearchRec;
   r: string;
 begin
-  if (Depth > 32) or (GScanN >= 50000) then
+  if (Depth > 32) or (N > SYNC_MAX_FILES) then
     Exit;
   if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
   try
@@ -81,21 +111,39 @@ begin
         Continue;
       if Rel = '' then r := sr.Name else r := Rel + '/' + sr.Name;
       if (sr.Attr and faDirectory) <> 0 then
-        Walk(IncludeTrailingPathDelimiter(D) + sr.Name, r, Depth + 1)
-      else if GScanN < 50000 then
+        Walk(IncludeTrailingPathDelimiter(D) + sr.Name, r, Depth + 1, L, N)
+      else if N <= SYNC_MAX_FILES then
       begin
-        if GScanN > High(GScan) then
-          SetLength(GScan, Length(GScan) * 2 + 64);
-        GScan[GScanN].Rel := r;
-        GScan[GScanN].Full := IncludeTrailingPathDelimiter(D) + sr.Name;
-        GScan[GScanN].Size := sr.Size;
-        GScan[GScanN].MTime := FileMTimeUtc(GScan[GScanN].Full);
-        Inc(GScanN);
+        if N > High(L) then
+          SetLength(L, Length(L) * 2 + 64);
+        L[N].Rel := r;
+        L[N].Full := IncludeTrailingPathDelimiter(D) + sr.Name;
+        L[N].Size := sr.Size;
+        L[N].MTime := DateTimeToUnix(LocalTimeToUniversal(FileDateToDateTime(sr.Time)));
+        Inc(N);
       end;
     until FindNext(sr) <> 0;
   finally
     SysUtils.FindClose(sr);
   end;
+end;
+
+{ khoá so khớp: từng cấp làm sạch như bên nhận (SafeFileNameOf), máy kia Windows → không phân biệt hoa thường }
+function MatchKey(const Rel: string; CaseIns: Boolean): string;
+var
+  parts: TStringArray;
+  i: Integer;
+begin
+  parts := Rel.Split(['/']);
+  Result := '';
+  for i := 0 to High(parts) do
+  begin
+    if Result <> '' then
+      Result := Result + '/';
+    Result := Result + SafeFileNameOf(parts[i]);
+  end;
+  if CaseIns then
+    Result := UTF8Encode(WideLowerCase(UTF8Decode(Result)));
 end;
 
 { phần thư mục của đường dẫn bên máy kia (máy kia có thể là Windows hoặc Linux – tách theo cả '\' lẫn '/') }
@@ -157,10 +205,10 @@ end;
 
 destructor TSyncJob.Destroy;
 begin
+  StopScan;
   if FClient <> nil then
   begin
-    FClient.Disconnect;
-    FreeAndNil(FClient);
+    FreeClientLater(FClient);
   end;
   Conflicts.Free;
   inherited Destroy;
@@ -168,35 +216,50 @@ end;
 
 procedure TSyncJob.SetFail(const M: string);
 begin
+  StopScan;
   FState := syFailed;
   FMsg := M;
   if FClient <> nil then
   begin
-    FClient.Disconnect;
-    FreeAndNil(FClient);
+    FreeClientLater(FClient);
   end;
 end;
 
 procedure TSyncJob.Finish;
 begin
+  StopScan;
   FState := syDone;
   if FClient <> nil then
   begin
-    FClient.Disconnect;
-    FreeAndNil(FClient);
+    FreeClientLater(FClient);
   end;
 end;
 
-procedure TSyncJob.Compare(const TreeJson: string);
+constructor TSyncScan.Create;
+begin
+  Conflicts := TStringList.Create;
+  FreeOnTerminate := False;
+  inherited Create(True);
+end;
+
+destructor TSyncScan.Destroy;
+begin
+  Conflicts.Free;
+  inherited Destroy;
+end;
+
+procedure TSyncScan.Execute;
 var
   d: TJSONData;
   arr: TJSONArray;
-  remote: TStringList;   // rel → "cỡ|giờ"
-  i, k: Integer;
+  remote: TStringList;   // khoá → chỉ số trong rs / rm
+  rs, rm: array of Int64;
+  i, k, nj: Integer;
   o: TJSONObject;
-  jobs: TXferJobs;
-  rs, rm: Int64;
-  v, relDir: string;
+  ci: Boolean;
+  loc: TLocalFiles;
+  locN: Integer;
+  relDir: string;
   isNew, isChanged: Boolean;
 begin
   remote := TStringList.Create;
@@ -207,45 +270,75 @@ begin
     try
       d := GetJSON(AsUtf8(TreeJson));
       try
-        if (d is TJSONObject) and (TJSONObject(d).Find('files') is TJSONArray) then
+        if not (d is TJSONObject) then
+          raise Exception.Create('json');   {noi18n}
+        if TJSONObject(d).Get('more', False) then
+        begin
+          Err := Format(_('Thư mục bên máy kia quá nhiều tệp (trên %d) – chọn thư mục nhỏ hơn.'), [SYNC_MAX_FILES]);
+          Exit;
+        end;
+        ci := TJSONObject(d).Get('ci', False);
+        if TJSONObject(d).Find('files') is TJSONArray then
         begin
           arr := TJSONArray(TJSONObject(d).Find('files'));
+          SetLength(rs, arr.Count);
+          SetLength(rm, arr.Count);
           for i := 0 to arr.Count - 1 do
             if arr.Items[i] is TJSONObject then
             begin
               o := TJSONObject(arr.Items[i]);
-              remote.Values[o.Get('r', '')] := IntToStr(o.Get('s', Int64(0))) + '|' + IntToStr(o.Get('m', Int64(0)));
+              rs[i] := o.Get('s', Int64(0));
+              rm[i] := o.Get('m', Int64(0));
+              remote.AddObject(MatchKey(o.Get('r', ''), ci), TObject(PtrInt(i)));
             end;
         end;
       finally
         d.Free;
       end;
     except
-      SetFail(_('Máy kia trả danh sách không đọc được.'));
+      Err := _('Máy kia trả danh sách không đọc được.');
       Exit;
     end;
-    GScan := nil;
-    GScanN := 0;
-    Walk(FLocal, '', 0);
-    jobs := nil;
-    for i := 0 to GScanN - 1 do
+    // thư mục máy này: quét một lần cho mọi máy đích (giữ 30 giây)
+    GScanLock.Enter;
+    try
+      if (GCacheDir <> LocalDir) or (GetTickCount64 - GCacheAt > 30000) then
+      begin
+        GCache := nil;
+        GCacheN := 0;
+        Walk(LocalDir, '', 0, GCache, GCacheN);
+        GCacheDir := LocalDir;
+        GCacheAt := GetTickCount64;
+      end;
+      loc := GCache;
+      locN := GCacheN;
+    finally
+      GScanLock.Leave;
+    end;
+    if locN > SYNC_MAX_FILES then
     begin
-      k := remote.IndexOfName(GScan[i].Rel);
-      isNew := k < 0;
+      Err := Format(_('Thư mục máy này quá nhiều tệp (trên %d) – chọn thư mục nhỏ hơn.'), [SYNC_MAX_FILES]);
+      Exit;
+    end;
+    Jobs := nil;
+    nj := 0;
+    for i := 0 to locN - 1 do
+    begin
+      if Terminated then
+        Exit;
+      isNew := not remote.Find(MatchKey(loc[i].Rel, ci), k);
       isChanged := False;
       if not isNew then
       begin
-        v := remote.ValueFromIndex[k];
-        rs := StrToInt64Def(Copy(v, 1, Pos('|', v) - 1), -1);
-        rm := StrToInt64Def(Copy(v, Pos('|', v) + 1, MaxInt), 0);
-        if (rs = GScan[i].Size) and (Abs(rm - GScan[i].MTime) <= 2) then
+        k := PtrInt(remote.Objects[k]);
+        if (rs[k] = loc[i].Size) and (Abs(rm[k] - loc[i].MTime) <= 2) then
           isChanged := False
-        else if rm > GScan[i].MTime + 2 then
+        else if rm[k] > loc[i].MTime + 2 then
         begin
           // bên kia sửa sau máy này → xung đột, không đè
           Inc(ConflictCount);
           if Conflicts.Count < 200 then
-            Conflicts.Add(GScan[i].Rel);
+            Conflicts.Add(loc[i].Rel);
           Continue;
         end
         else
@@ -257,28 +350,94 @@ begin
         Continue;
       end;
       if isNew then Inc(NewCount) else Inc(ChangedCount);
-      Inc(SendBytes, GScan[i].Size);
-      if not FDry then
+      Inc(SendBytes, loc[i].Size);
+      if not Dry then
       begin
         relDir := '';
-        if Pos('/', GScan[i].Rel) > 0 then
-          relDir := Copy(GScan[i].Rel, 1, LastDelimiter('/', GScan[i].Rel) - 1);
-        SetLength(jobs, Length(jobs) + 1);
-        jobs[High(jobs)] := XferJobFor(FClient.XferBook, GScan[i].Full, relDir, FRemote, not isNew, GScan[i].MTime);
+        if Pos('/', loc[i].Rel) > 0 then
+          relDir := Copy(loc[i].Rel, 1, LastDelimiter('/', loc[i].Rel) - 1);
+        if nj > High(Jobs) then
+          SetLength(Jobs, Length(Jobs) * 2 + 64);
+        Jobs[nj] := XferJobFor(Book, loc[i].Full, relDir, RemoteDir, not isNew, loc[i].MTime);
+        Inc(nj);
       end;
     end;
-    GScan := nil;
-    if FDry or (Length(jobs) = 0) then
+    SetLength(Jobs, nj);
+  finally
+    remote.Free;
+  end;
+end;
+
+procedure TSyncJob.StopScan;
+begin
+  if FScan <> nil then
+  begin
+    FScan.Terminate;
+    FScan.WaitFor;
+    FreeAndNil(FScan);
+  end;
+end;
+
+procedure TSyncJob.Compare(const TreeJson: string);
+begin
+  FScan := TSyncScan.Create;
+  FScan.TreeJson := TreeJson;
+  FScan.LocalDir := FLocal;
+  FScan.RemoteDir := FRemote;
+  FScan.Book := FClient.XferBook;
+  FScan.Dry := FDry;
+  FState := syListing;
+  FScan.Start;
+end;
+
+procedure TSyncJob.CompareDone;
+var
+  sc: TSyncScan;
+begin
+  sc := FScan;
+  FScan := nil;
+  try
+    if sc.Err <> '' then
+    begin
+      SetFail(sc.Err);
+      Exit;
+    end;
+    NewCount := sc.NewCount;
+    ChangedCount := sc.ChangedCount;
+    SameCount := sc.SameCount;
+    ConflictCount := sc.ConflictCount;
+    SendBytes := sc.SendBytes;
+    Conflicts.Assign(sc.Conflicts);
+    if FDry or (Length(sc.Jobs) = 0) then
     begin
       Finish;
       Exit;
     end;
-    FClient.SendJobs(jobs);
+    FClient.SendJobs(sc.Jobs);
     FState := sySending;
     FT0 := GetTickCount64;
     FQuiet := 0;
   finally
-    remote.Free;
+    sc.Free;
+  end;
+end;
+
+{ khoá "err" ở gốc danh sách (không dò chuỗi – tệp tên "err" không được làm hỏng) }
+function TreeErr(const Js: string): string;
+var
+  d: TJSONData;
+begin
+  Result := '';
+  try
+    d := GetJSON(AsUtf8(Js));
+    try
+      if d is TJSONObject then
+        Result := TJSONObject(d).Get('err', '');
+    finally
+      d.Free;
+    end;
+  except
+    Result := '';
   end;
 end;
 
@@ -290,6 +449,14 @@ var
 begin
   if (FClient = nil) or (FState in [syDone, syFailed]) then
     Exit;
+  if FScan <> nil then
+  begin
+    if FScan.Finished then
+      CompareDone
+    else if FClient.State = csClosed then
+      SetFail(_('Mất kết nối'));
+    Exit;
+  end;
   if FClient.State = csClosed then
   begin
     if FClient.ErrText <> '' then SetFail(FClient.ErrText) else SetFail(_('Mất kết nối'));
@@ -321,12 +488,7 @@ begin
     syListing:
       if FClient.PopTree(js) then
       begin
-        err := '';
-        if Pos('"err"', js) > 0 then
-        begin
-          if Pos('notfound', js) > 0 then err := 'notfound'   {noi18n}
-          else err := 'denied';   {noi18n}
-        end;
+        err := TreeErr(js);
         if err = 'denied' then   {noi18n}
           SetFail(_('Máy kia không cho ghi vào thư mục này.'))
         else if err = 'notfound' then   {noi18n}
@@ -435,5 +597,11 @@ begin
     Result := _('Lỗi: ') + J.Msg;
   end;
 end;
+
+initialization
+  GScanLock := SyncObjs.TCriticalSection.Create;
+
+finalization
+  GScanLock.Free;
 
 end.

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2839] of string = (
+  EMB_EN: array[0..2845] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '%d app, %d đang tắt. Bấm vào một app để tắt hoặc bật lại.',
@@ -961,6 +961,8 @@ const
     'This file cannot be downloaded.',
     'Không mở được %s (%s).',
     'Could not open %s (%s).',
+    'Không mở được micro: ',
+    'Could not open the microphone: ',
     'Không mở được màn hình X11 (biến DISPLAY).',
     'Could not open the X11 display (DISPLAY).',
     'Không mở được thư mục.',
@@ -1853,6 +1855,8 @@ const
     'Folder %s is not empty – choose an empty or new folder.',
     'Thư mục %s đã có tệp khác (không phải %s).',
     'Folder %s already contains other files (not %s).',
+    'Thư mục bên máy kia quá nhiều tệp (trên %d) – chọn thư mục nhỏ hơn.',
+    'The folder on the other computer has too many files (over %d) – choose a smaller folder.',
     'Thư mục cài',
     'Install folder',
     'Thư mục dữ liệu của tDesKit được chép từ máy khác nên máy này đang trùng ID với máy đó.',
@@ -1867,6 +1871,8 @@ const
     'Folder on this computer',
     'Thư mục máy này không có.',
     'The local folder does not exist.',
+    'Thư mục máy này quá nhiều tệp (trên %d) – chọn thư mục nhỏ hơn.',
+    'This computer''s folder has too many files (over %d) – choose a smaller folder.',
     'Thư mục mới',
     'New folder',
     'Thư mục mới (Ctrl+Shift+N)',

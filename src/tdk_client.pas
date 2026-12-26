@@ -91,6 +91,7 @@ type
     FAudioOn: Boolean;
     FAudioBytes: Int64;
     FTalkWant: Boolean;       // người dùng máy này muốn đàm thoại
+    FAudioAt, FVoiceAt: QWord;   // lần cuối mở bộ phát mới (giới hạn tần suất)
     FTalkState: Integer;      // 0 không · 1 đang gọi · 2 đang nói chuyện
     FTalkMsg: string;         // on | declined | off – tin M_TALK mới nhất (giao diện đọc rồi xoá)
     FMicPump: TAudioPump;
@@ -233,6 +234,8 @@ type
 
 { tìm máy tDesKit đang bật nhận kết nối trong mạng nội bộ (gửi quảng bá UDP, chờ TimeoutMs) }
 function DiscoverHosts(TimeoutMs: Integer): TFoundHosts;
+{ ngắt ngay và giải phóng ở luồng nền – không để giao diện chờ máy đang nối (TcpConnect / relay có thể mất vài giây) }
+procedure FreeClientLater(var C: TRemoteClient);
 { tham số ffmpeg giải mã H.264 → BGRA W×H }
 function DecoderArgs(W, H: Integer): TStringArray;
 
@@ -471,7 +474,9 @@ begin
     while FClient.PopOut(m) do
       if not FClient.FConn.Send(m.T, m.P) then
         Exit;
-    if (FClient.FState = csActive) and (GetTickCount64 - lastPing >= 2000) then
+    // đang gọi đàm thoại: ping dày hơn – máy kia xem câu trả lời (Nghe máy / Từ chối) sau mỗi tin nhận được
+    if (FClient.FState = csActive) and ((GetTickCount64 - lastPing >= 2000) or
+      ((FClient.FTalkState = 1) and (GetTickCount64 - lastPing >= 250))) then
     begin
       lastPing := GetTickCount64;
       ts := lastPing;
@@ -756,7 +761,7 @@ begin
     FVoiceSave.WriteBuffer(P[1], Length(P));
   if NoAudioPlay then
     Exit;
-  if IsAudioStreamStart(P) then
+  if IsAudioStreamStart(P) and AudioRestartAllowed(FVoiceAt) then
   begin
     if FVoicePlayer <> nil then
     begin
@@ -795,7 +800,7 @@ begin
     FAudioSave.WriteBuffer(P[1], Length(P));
   if NoAudioPlay then
     Exit;
-  if isNew then
+  if isNew and AudioRestartAllowed(FAudioAt) then
   begin
     StopPlayer;
     FPlayer := TAudioPlayer.Create;
@@ -1664,6 +1669,33 @@ begin
 end;
 
 { ---------------- tìm máy ---------------- }
+
+type
+  TClientReaper = class(TThread)
+  private
+    FC: TRemoteClient;
+  protected
+    procedure Execute; override;
+  end;
+
+procedure TClientReaper.Execute;
+begin
+  FC.Free;
+end;
+
+procedure FreeClientLater(var C: TRemoteClient);
+var
+  r: TClientReaper;
+begin
+  if C = nil then
+    Exit;
+  C.Disconnect;
+  r := TClientReaper.Create(True);
+  r.FC := C;
+  r.FreeOnTerminate := True;
+  C := nil;
+  r.Start;
+end;
 
 function DiscoverHosts(TimeoutMs: Integer): TFoundHosts;
 var

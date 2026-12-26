@@ -10,47 +10,47 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
-#: src/tdk_batch.pas:133
+#: src/tdk_batch.pas:167
 msgid "Đã huỷ"
 msgstr ""
 
-#: src/tdk_batch.pas:161 src/tdk_sync.pas:295
+#: src/tdk_batch.pas:194 src/tdk_sync.pas:457 src/tdk_sync.pas:462
 msgid "Mất kết nối"
 msgstr ""
 
-#: src/tdk_batch.pas:167 src/tdk_sync.pas:304
+#: src/tdk_batch.pas:200 src/tdk_sync.pas:471
 msgid "Không kết nối được trong 90 giây (máy tắt / ngoài mạng?)"
 msgstr ""
 
-#: src/tdk_batch.pas:174 src/tdk_cli.pas:854
+#: src/tdk_batch.pas:207 src/tdk_cli.pas:854
 msgid "Máy kia chưa hỗ trợ truyền tệp (bản tDesKit cũ)."
 msgstr ""
 
-#: src/tdk_batch.pas:179 src/tdk_sync.pas:314
+#: src/tdk_batch.pas:212 src/tdk_sync.pas:481
 msgid "Máy kia không cho quyền điều khiển nên không nhận tệp."
 msgstr ""
 
-#: src/tdk_batch.pas:218
+#: src/tdk_batch.pas:251
 msgid "Không có tệp nào được gửi (đường dẫn sai?)"
 msgstr ""
 
-#: src/tdk_batch.pas:231
+#: src/tdk_batch.pas:264
 msgid "%d tệp lỗi – %s"
 msgstr ""
 
-#: src/tdk_batch.pas:248 src/tdk_batchform.pas:295 src/tdk_rdform.pas:443 src/tdk_rdform.pas:565
+#: src/tdk_batch.pas:281 src/tdk_batchform.pas:295 src/tdk_rdform.pas:443 src/tdk_rdform.pas:565
 msgid "Đang kết nối…"
 msgstr ""
 
-#: src/tdk_batch.pas:249 src/tdk_sync.pas:428
+#: src/tdk_batch.pas:282 src/tdk_sync.pas:590
 msgid "Đang gửi %d%%"
 msgstr ""
 
-#: src/tdk_batch.pas:250
+#: src/tdk_batch.pas:283
 msgid "Xong – %d tệp"
 msgstr ""
 
-#: src/tdk_batch.pas:252 src/tdk_sync.pas:435
+#: src/tdk_batch.pas:285 src/tdk_sync.pas:597
 msgid "Lỗi: "
 msgstr ""
 
@@ -194,19 +194,19 @@ msgstr ""
 msgid "Nghe máy"
 msgstr ""
 
-#: src/tdk_chat.pas:209 src/tdk_chat.pas:222 src/tdk_remote.pas:270
+#: src/tdk_chat.pas:209 src/tdk_chat.pas:226 src/tdk_remote.pas:270
 msgid "Từ chối"
 msgstr ""
 
-#: src/tdk_chat.pas:220
+#: src/tdk_chat.pas:224
 msgid "%s muốn đàm thoại với bạn. Nghe máy thì micro máy này sẽ bật cho người kia nghe."
 msgstr ""
 
-#: src/tdk_chat.pas:226
+#: src/tdk_chat.pas:230
 msgid "Đang đàm thoại với %s – micro máy này đang bật."
 msgstr ""
 
-#: src/tdk_chat.pas:229 src/tdk_rdform.pas:841
+#: src/tdk_chat.pas:233 src/tdk_rdform.pas:841
 msgid "Kết thúc"
 msgstr ""
 
@@ -478,83 +478,83 @@ msgstr ""
 msgid "Tham số không hợp lệ – xem --help."
 msgstr ""
 
-#: src/tdk_client.pas:349 src/tdk_recorder.pas:270
+#: src/tdk_client.pas:352 src/tdk_recorder.pas:270
 msgid "Chưa có ffmpeg trên máy này."
 msgstr ""
 
-#: src/tdk_client.pas:1366
+#: src/tdk_client.pas:1371
 msgid "Có %d máy cùng alias \"%s\" trong mạng – kết nối bằng ID hoặc địa chỉ IP:"
 msgstr ""
 
-#: src/tdk_client.pas:1381
+#: src/tdk_client.pas:1386
 msgid "Máy kia không trả lời đúng – có thể không phải tDesKit hoặc bị tường lửa chặn."
 msgstr ""
 
-#: src/tdk_client.pas:1383
+#: src/tdk_client.pas:1388
 msgid "Địa chỉ này không phải máy tDesKit đang nhận kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1385
+#: src/tdk_client.pas:1390
 msgid "Hai máy dùng phiên bản tDesKit khác nhau – cập nhật cả hai máy."
 msgstr ""
 
-#: src/tdk_client.pas:1422
+#: src/tdk_client.pas:1427
 msgid "Không tìm thấy máy có ID %s trong mạng nội bộ, và máy đó chưa online qua Internet."
 msgstr ""
 
-#: src/tdk_client.pas:1423
+#: src/tdk_client.pas:1428
 msgid "Máy kia cần tích \"Nhận kết nối\" (cùng mạng) hoặc \"Cho phép kết nối qua Internet\"."
 msgstr ""
 
-#: src/tdk_client.pas:1435
+#: src/tdk_client.pas:1440
 msgid "Không kết nối được tới máy kia"
 msgstr ""
 
-#: src/tdk_client.pas:1436
+#: src/tdk_client.pas:1441
 msgid "Kiểm tra máy kia đã tích \"Nhận kết nối\" trong tRemote, cùng mạng và tường lửa cho phép tDesKit."
 msgstr ""
 
-#: src/tdk_client.pas:1452
+#: src/tdk_client.pas:1457
 msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo)."
 msgstr ""
 
-#: src/tdk_client.pas:1460
+#: src/tdk_client.pas:1465
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr ""
 
-#: src/tdk_client.pas:1470
+#: src/tdk_client.pas:1475
 msgid "Đã huỷ kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1485 src/tdk_client.pas:1490 src/tdk_client.pas:1538 src/tdk_xfer.pas:1131
+#: src/tdk_client.pas:1490 src/tdk_client.pas:1495 src/tdk_client.pas:1543 src/tdk_xfer.pas:1159
 msgid "Mất kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1517
+#: src/tdk_client.pas:1522
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr ""
 
-#: src/tdk_client.pas:1521
+#: src/tdk_client.pas:1526
 msgid "Sai mật khẩu."
 msgstr ""
 
-#: src/tdk_client.pas:1544
+#: src/tdk_client.pas:1549
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr ""
 
-#: src/tdk_client.pas:1546 src/tdk_client.pas:1638
+#: src/tdk_client.pas:1551 src/tdk_client.pas:1643
 msgid "Máy kia đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1551
+#: src/tdk_client.pas:1556
 msgid "Máy kia trả lời không đúng."
 msgstr ""
 
-#: src/tdk_client.pas:1573
+#: src/tdk_client.pas:1578
 msgid "Mất kết nối với máy kia."
 msgstr ""
 
-#: src/tdk_client.pas:1636
+#: src/tdk_client.pas:1641
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr ""
 
@@ -562,7 +562,7 @@ msgstr ""
 msgid "Lên thư mục cha"
 msgstr ""
 
-#: src/tdk_filesform.pas:116 src/tdk_filesform.pas:143 src/tdk_histform.pas:83 src/tdk_wall.pas:232
+#: src/tdk_filesform.pas:116 src/tdk_filesform.pas:143 src/tdk_histform.pas:83 src/tdk_wall.pas:231
 msgid "Làm mới"
 msgstr ""
 
@@ -870,171 +870,175 @@ msgstr ""
 msgid "Xoá toàn bộ lịch sử kết nối tới máy này?"
 msgstr ""
 
-#: src/tdk_host.pas:744
+#: src/tdk_host.pas:745
 msgid "Đã điều khiển / xem"
 msgstr ""
 
-#: src/tdk_host.pas:745 src/tdk_share.pas:243
+#: src/tdk_host.pas:746 src/tdk_share.pas:243
 msgid "Xem trình chiếu"
 msgstr ""
 
-#: src/tdk_host.pas:746
+#: src/tdk_host.pas:747
 msgid "Bị từ chối"
 msgstr ""
 
-#: src/tdk_host.pas:747
+#: src/tdk_host.pas:748
 msgid "Sai mật khẩu"
 msgstr ""
 
-#: src/tdk_host.pas:748
+#: src/tdk_host.pas:749
 msgid "Bị khoá (sai nhiều lần)"
 msgstr ""
 
-#: src/tdk_host.pas:1180
+#: src/tdk_host.pas:1181
 msgid "Máy được điều khiển chưa có ffmpeg – mở tDesKit trên máy đó để tải về."
 msgstr ""
 
-#: src/tdk_host.pas:1188 src/tdk_host.pas:1228
+#: src/tdk_host.pas:1189 src/tdk_host.pas:1229
 msgid "tDesKit tự thử lại…"
 msgstr ""
 
-#: src/tdk_host.pas:1217
+#: src/tdk_host.pas:1218
 msgid "Không quay được màn hình máy này."
 msgstr ""
 
-#: src/tdk_host.pas:1219
+#: src/tdk_host.pas:1220
 msgid "Windows từ chối quyền chụp: màn hình có thể đang khoá, tắt hoặc ở chế độ ngủ, hoặc máy đang được mở qua Remote Desktop của Windows mà cửa sổ đó bị thu nhỏ / đã đóng."
 msgstr ""
 
-#: src/tdk_host.pas:1225
+#: src/tdk_host.pas:1226
 msgid "Máy này đang chạy trong phiên Remote Desktop mà cửa sổ Remote Desktop đang thu nhỏ – Windows ngừng vẽ màn hình nên không có hình."
 msgstr ""
 
-#: src/tdk_host.pas:1226
+#: src/tdk_host.pas:1227
 msgid "Mở lại cửa sổ đó; hoặc trên máy đang mở Remote Desktop bấm \"Giữ hình RDP\" (thanh phiên tDesKit) rồi mở lại Remote Desktop; hoặc cài Chế độ dịch vụ Windows trên máy này."
 msgstr ""
 
-#: src/tdk_host.pas:1287 src/tdk_host.pas:2174
+#: src/tdk_host.pas:1288 src/tdk_host.pas:2184
 msgid "Không đọc được màn hình của máy này."
 msgstr ""
 
-#: src/tdk_host.pas:1379
+#: src/tdk_host.pas:1380
 msgid "%s (%s) gửi Ctrl+Alt+Del"
 msgstr ""
 
-#: src/tdk_host.pas:1381
+#: src/tdk_host.pas:1382
 msgid "Ctrl+Alt+Del chỉ gửi được khi máy kia chạy tDesKit ở chế độ dịch vụ Windows."
 msgstr ""
 
-#: src/tdk_host.pas:1445
+#: src/tdk_host.pas:1446
 msgid "%s muốn đàm thoại với bạn"
 msgstr ""
 
-#: src/tdk_host.pas:1462
+#: src/tdk_host.pas:1463
 msgid "Đang đàm thoại với %s – micro máy này đang bật"
 msgstr ""
 
-#: src/tdk_host.pas:1480
+#: src/tdk_host.pas:1481
 msgid "Đã kết thúc đàm thoại với %s"
 msgstr ""
 
-#: src/tdk_host.pas:1482
+#: src/tdk_host.pas:1483
 msgid "Đã từ chối đàm thoại với %s"
 msgstr ""
 
-#: src/tdk_host.pas:1561
+#: src/tdk_host.pas:1511
+msgid "Không mở được micro: "
+msgstr ""
+
+#: src/tdk_host.pas:1571
 msgid "%s: bắt tay thất bại (%s)"
 msgstr ""
 
-#: src/tdk_host.pas:1573
+#: src/tdk_host.pas:1583
 msgid "%s: đang bị khoá vì nhập sai mật khẩu nhiều lần"
 msgstr ""
 
-#: src/tdk_host.pas:1609
+#: src/tdk_host.pas:1619
 msgid "%s (%s): sai mật khẩu"
 msgstr ""
 
-#: src/tdk_host.pas:1622
+#: src/tdk_host.pas:1632
 msgid "%s (%s) xin điều khiển máy này – chờ chấp nhận"
 msgstr ""
 
-#: src/tdk_host.pas:1630
+#: src/tdk_host.pas:1640
 msgid "%s (%s): không được chấp nhận"
 msgstr ""
 
-#: src/tdk_host.pas:1665
+#: src/tdk_host.pas:1675
 msgid "%s (%s) đang xem trình chiếu"
 msgstr ""
 
-#: src/tdk_host.pas:1673
+#: src/tdk_host.pas:1683
 msgid "%s (%s) đang xem / điều khiển máy này"
 msgstr ""
 
-#: src/tdk_host.pas:1749
+#: src/tdk_host.pas:1759
 msgid "%s (%s) đã ngắt kết nối"
 msgstr ""
 
-#: src/tdk_host.pas:1851
+#: src/tdk_host.pas:1861
 msgid "Nhận tệp từ %s (%s): %s"
 msgstr ""
 
-#: src/tdk_host.pas:1885
+#: src/tdk_host.pas:1895
 msgid "Không cho xoá tệp từ xa – chỉ người dùng máy này xoá được."
 msgstr ""
 
-#: src/tdk_host.pas:1892
+#: src/tdk_host.pas:1902
 msgid "%s (%s) – tệp: %s %s"
 msgstr ""
 
-#: src/tdk_host.pas:1901
+#: src/tdk_host.pas:1911
 msgid "Không lấy được tệp này."
 msgstr ""
 
-#: src/tdk_host.pas:1909
+#: src/tdk_host.pas:1919
 msgid "Thư mục trống."
 msgstr ""
 
-#: src/tdk_host.pas:1923
+#: src/tdk_host.pas:1933
 msgid "%s (%s) lấy tệp: %s"
 msgstr ""
 
-#: src/tdk_host.pas:2162
+#: src/tdk_host.pas:2172
 msgid "Bật nhận kết nối trước khi trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:2167
+#: src/tdk_host.pas:2177
 msgid "Mã tham gia cần ít nhất 4 ký tự."
 msgstr ""
 
-#: src/tdk_host.pas:2192
+#: src/tdk_host.pas:2202
 msgid "Bắt đầu trình chiếu màn hình này."
 msgstr ""
 
-#: src/tdk_host.pas:2227 src/tdk_share.pas:476
+#: src/tdk_host.pas:2237 src/tdk_share.pas:476
 msgid "Đã dừng trình chiếu."
 msgstr ""
 
-#: src/tdk_host.pas:2672
+#: src/tdk_host.pas:2682
 msgid "Không tạo được cổng mạng."
 msgstr ""
 
-#: src/tdk_host.pas:2685
+#: src/tdk_host.pas:2695
 msgid "Cổng %d đang được chương trình khác dùng."
 msgstr ""
 
-#: src/tdk_host.pas:2693
+#: src/tdk_host.pas:2703
 msgid "Bắt đầu nhận kết nối – cổng %d"
 msgstr ""
 
-#: src/tdk_host.pas:2707
+#: src/tdk_host.pas:2717
 msgid "Bật kết nối qua Internet (máy chủ chuyển tiếp, mã hóa đầu cuối)."
 msgstr ""
 
-#: src/tdk_host.pas:2712
+#: src/tdk_host.pas:2722
 msgid "Tắt kết nối qua Internet."
 msgstr ""
 
-#: src/tdk_host.pas:2785
+#: src/tdk_host.pas:2795
 msgid "Đã dừng nhận kết nối"
 msgstr ""
 
@@ -2078,7 +2082,7 @@ msgstr ""
 msgid "Gửi cùng tệp / thư mục tới nhiều máy đã tin có lưu mật khẩu cố định"
 msgstr ""
 
-#: src/tdk_remote.pas:352 src/tdk_wall.pas:213
+#: src/tdk_remote.pas:352 src/tdk_wall.pas:212
 msgid "Bảng nhiều máy"
 msgstr ""
 
@@ -2938,51 +2942,59 @@ msgstr ""
 msgid "tDesKit · Đang trình chiếu màn hình này – %d người xem"
 msgstr ""
 
-#: src/tdk_sync.pas:135
+#: src/tdk_sync.pas:183
 msgid "Thư mục máy này không có."
 msgstr ""
 
-#: src/tdk_sync.pas:140
+#: src/tdk_sync.pas:188
 msgid "Chưa nhập thư mục bên máy kia."
 msgstr ""
 
-#: src/tdk_sync.pas:224
+#: src/tdk_sync.pas:277
+msgid "Thư mục bên máy kia quá nhiều tệp (trên %d) – chọn thư mục nhỏ hơn."
+msgstr ""
+
+#: src/tdk_sync.pas:299
 msgid "Máy kia trả danh sách không đọc được."
 msgstr ""
 
-#: src/tdk_sync.pas:309
+#: src/tdk_sync.pas:320
+msgid "Thư mục máy này quá nhiều tệp (trên %d) – chọn thư mục nhỏ hơn."
+msgstr ""
+
+#: src/tdk_sync.pas:476
 msgid "Máy kia chưa hỗ trợ đồng bộ (cập nhật tDesKit trên máy đó)."
 msgstr ""
 
-#: src/tdk_sync.pas:331
+#: src/tdk_sync.pas:493
 msgid "Máy kia không cho ghi vào thư mục này."
 msgstr ""
 
-#: src/tdk_sync.pas:337 src/tdk_sync.pas:367
+#: src/tdk_sync.pas:499 src/tdk_sync.pas:529
 msgid "Không tạo được thư mục bên máy kia (thư mục cha phải có sẵn)."
 msgstr ""
 
-#: src/tdk_sync.pas:352
+#: src/tdk_sync.pas:514
 msgid "Máy kia không trả danh sách tệp."
 msgstr ""
 
-#: src/tdk_sync.pas:418
+#: src/tdk_sync.pas:580
 msgid "%d mới · %d cập nhật · %d giống"
 msgstr ""
 
-#: src/tdk_sync.pas:420
+#: src/tdk_sync.pas:582
 msgid "%d xung đột (bản máy kia mới hơn – bỏ qua)"
 msgstr ""
 
-#: src/tdk_sync.pas:427
+#: src/tdk_sync.pas:589
 msgid "Đang so sánh…"
 msgstr ""
 
-#: src/tdk_sync.pas:431
+#: src/tdk_sync.pas:593
 msgid "Xong, %d tệp lỗi – %s"
 msgstr ""
 
-#: src/tdk_sync.pas:433 src/tdk_tvinstall.pas:526
+#: src/tdk_sync.pas:595 src/tdk_tvinstall.pas:526
 msgid "Xong"
 msgstr ""
 
@@ -5346,23 +5358,23 @@ msgstr ""
 msgid "%s – bấm đúp để điều khiển"
 msgstr ""
 
-#: src/tdk_wall.pas:184
+#: src/tdk_wall.pas:183
 msgid "Chờ hình…"
 msgstr ""
 
-#: src/tdk_wall.pas:186
+#: src/tdk_wall.pas:185
 msgid "Mất kết nối – thử lại sau 15 giây"
 msgstr ""
 
-#: src/tdk_wall.pas:307
+#: src/tdk_wall.pas:306
 msgid "Chưa có máy nào: bảng chỉ hiện máy đã tin có lưu mật khẩu cố định (kết nối một lần bằng mật khẩu cố định, tích Nhớ mật khẩu)."
 msgstr ""
 
-#: src/tdk_wall.pas:310
+#: src/tdk_wall.pas:309
 msgid "%d máy · chỉ xem, 5 khung/giây · bấm đúp một máy để điều khiển"
 msgstr ""
 
-#: src/tdk_wall.pas:312
+#: src/tdk_wall.pas:311
 msgid "%d máy chưa lưu mật khẩu cố định không hiện"
 msgstr ""
 
@@ -5446,31 +5458,31 @@ msgstr ""
 msgid "Không mở được thư mục."
 msgstr ""
 
-#: src/tdk_xfer.pas:736
+#: src/tdk_xfer.pas:752 src/tdk_xfer.pas:771 src/tdk_xfer.pas:1018
 msgid "Không được ghi vào thư mục này."
 msgstr ""
 
-#: src/tdk_xfer.pas:860
+#: src/tdk_xfer.pas:879
 msgid "Tệp quá lớn."
 msgstr ""
 
-#: src/tdk_xfer.pas:870
+#: src/tdk_xfer.pas:889
 msgid "Không nhận tệp máy kia tự gửi sang (chưa yêu cầu lấy về)."
 msgstr ""
 
-#: src/tdk_xfer.pas:886
+#: src/tdk_xfer.pas:905
 msgid "Ổ đĩa máy nhận không đủ chỗ."
 msgstr ""
 
-#: src/tdk_xfer.pas:1000
+#: src/tdk_xfer.pas:1028
 msgid "Không cập nhật được: không chuyển được bản cũ vào Thùng rác."
 msgstr ""
 
-#: src/tdk_xfer.pas:1018
+#: src/tdk_xfer.pas:1046
 msgid "Tệp nhận không đủ dữ liệu."
 msgstr ""
 
-#: src/tdk_xfer.pas:1089 src/tdk_xfer.pas:1158
+#: src/tdk_xfer.pas:1117 src/tdk_xfer.pas:1186
 msgid "Đã huỷ."
 msgstr ""
 

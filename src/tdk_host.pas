@@ -172,6 +172,7 @@ type
     FTalkAnswer: Integer;     // giao diện trả lời (dưới FLock): 0 chưa · 1 nghe máy · 2 từ chối / kết thúc
     FMic: TAudioPump;         // micro máy này → máy kia
     FVoice: TAudioPlayer;     // giọng máy kia → loa máy này
+    FVoiceAt: QWord;          // lần cuối mở bộ phát giọng mới (giới hạn tần suất)
     FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen: Integer;
     FLastBytes: Int64;
     FLastTick: QWord;
@@ -190,7 +191,7 @@ type
     procedure SetAudio(On: Boolean);
     procedure TalkRequest(Want: Boolean);
     procedure TalkStart;
-    procedure TalkStop(const Why: string);
+    procedure TalkStop(const Why: string; Closing: Boolean = False);
     procedure TalkPoll;
     function MapX(N: Integer): Integer;
     function MapY(N: Integer): Integer;
@@ -1462,7 +1463,7 @@ begin
   FServer.AddLog(Format(_('Đang đàm thoại với %s – micro máy này đang bật'), [FInfo.Name]));
 end;
 
-procedure TSessionThread.TalkStop(const Why: string);
+procedure TSessionThread.TalkStop(const Why: string; Closing: Boolean);
 begin
   if FMic <> nil then
   begin
@@ -1486,7 +1487,8 @@ begin
   FServer.FLock.Leave;
   if (FConn <> nil) and not FConn.Closed then
     FConn.Send(M_TALK, Why);
-  SetAudio(FAudioReq);
+  if not Closing then   // phiên đang đóng: không mở lại tiếng loa (ffmpeg + WASAPI) chỉ để tắt ngay sau đó
+    SetAudio(FAudioReq);
 end;
 
 { luồng phiên: xem giao diện đã trả lời / bấm Kết thúc chưa }
@@ -1502,6 +1504,14 @@ begin
   FServer.FLock.Leave;
   if FServer.FOpts.TalkAuto and (FTalk = 1) then
     ans := 1;
+  // micro không mở được / ffmpeg dừng (máy không có micro…) → kết thúc, không để giao diện báo "micro đang bật" sai
+  if (FTalk = 2) and (FMic <> nil) and FMic.Finished then
+  begin
+    if FMic.Err <> '' then
+      FServer.AddLog(_('Không mở được micro: ') + Copy(Trim(FMic.Err), 1, 200));
+    TalkStop('off');   {noi18n}
+    Exit;
+  end;
   if (ans = 1) and (FTalk = 1) then
     TalkStart
   else if ans = 2 then
@@ -1695,7 +1705,7 @@ begin
           // giọng máy kia: chỉ phát khi đang đàm thoại (người dùng máy này đã đồng ý)
           if (FTalk = 2) and (p <> '') and (Length(p) <= 64 * 1024) then
           begin
-            if IsAudioStreamStart(p) then
+            if IsAudioStreamStart(p) and AudioRestartAllowed(FVoiceAt) then
             begin
               if FVoice <> nil then
               begin
@@ -1760,7 +1770,7 @@ begin
     else
       InjectReleaseAll;
     if FTalk <> 0 then
-      TalkStop('off');   {noi18n}
+      TalkStop('off', True);   {noi18n}
     SetAudio(False);
     StopPumpWait;
     if FSenders <> nil then

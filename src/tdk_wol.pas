@@ -68,12 +68,78 @@ begin
     end;
 end;
 
+function ParseIp4(const Ip: string; out B: array of Integer): Boolean;
+var
+  p: TStringArray;
+  i: Integer;
+begin
+  p := Trim(Ip).Split(['.']);
+  if Length(p) <> 4 then
+    Exit(False);
+  for i := 0 to 3 do
+  begin
+    B[i] := StrToIntDef(p[i], -1);
+    if (B[i] < 0) or (B[i] > 255) then
+      Exit(False);
+  end;
+  Result := True;
+end;
+
+{ địa chỉ quảng bá máy kia khai chỉ dùng khi thuộc mạng riêng (10/8, 172.16/12, 192.168/16, 169.254/16), CGNAT / VPN 100.64/10
+  hoặc trùng quảng bá một card mạng máy này – máy kia không khiến được --wake gửi gói ra địa chỉ Internet bất kỳ }
+function BcastAllowed(const Ip: string; const Nets: TNetIfs): Boolean;
+var
+  b: array[0..3] of Integer;
+  i: Integer;
+begin
+  if not ParseIp4(Ip, b) then
+    Exit(False);
+  Result := ((b[0] = 255) and (b[1] = 255) and (b[2] = 255) and (b[3] = 255)) or (b[0] = 10) or
+    ((b[0] = 172) and (b[1] >= 16) and (b[1] <= 31)) or ((b[0] = 192) and (b[1] = 168)) or ((b[0] = 169) and (b[1] = 254)) or
+    ((b[0] = 100) and (b[1] >= 64) and (b[1] <= 127));
+  if not Result then
+    for i := 0 to High(Nets) do
+      if Nets[i].Bcast = Trim(Ip) then
+        Exit(True);
+end;
+
+{ làm sạch "mac@bcast;…" máy kia gửi: tối đa 8 mục, MAC + IPv4 đúng dạng (địa chỉ được lọc lúc gửi – BcastAllowed) }
+function CleanSpec(const Spec: string): string;
+var
+  items: TStringArray;
+  i, n, at: Integer;
+  mac, bc: string;
+  b: array[0..3] of Integer;
+begin
+  Result := '';
+  n := 0;
+  items := Copy(Spec, 1, 1024).Split([';']);
+  for i := 0 to High(items) do
+  begin
+    at := Pos('@', items[i]);
+    if at = 0 then
+      Continue;
+    mac := NormMac(Copy(items[i], 1, at - 1));
+    bc := Trim(Copy(items[i], at + 1, MaxInt));
+    if (mac = '') or not ParseIp4(bc, b) then
+      Continue;
+    if Result <> '' then
+      Result := Result + ';';
+    Result := Result + mac + '@' + bc;
+    Inc(n);
+    if n >= 8 then
+      Break;
+  end;
+end;
+
 procedure RememberWake(const Fp, DevId, Name, Spec: string);
 var
   L: TStringList;
   i: Integer;
+  sp: string;
 begin
-  if (Fp = '') or (Spec = '') then
+  sp := CleanSpec(Spec);
+  if (Fp = '') or (sp = '') or (Pos(#9, Fp + DevId) > 0) then
     Exit;
   L := TStringList.Create;
   try
@@ -86,7 +152,7 @@ begin
     for i := L.Count - 1 downto 0 do
       if Copy(L[i], 1, Length(Fp) + 1) = Fp + #9 then
         L.Delete(i);
-    L.Add(Fp + #9 + DevId + #9 + StringReplace(StringReplace(Name, #9, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]) + #9 + Spec);
+    L.Add(Fp + #9 + DevId + #9 + Copy(StringReplace(StringReplace(StringReplace(Name, #9, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]), #13, ' ', [rfReplaceAll]), 1, 100) + #9 + sp);
     try
       ForceDirectories(DataDir);
       L.SaveToFile(WakeFile);
@@ -117,15 +183,31 @@ begin
     except
       Exit;
     end;
+    // mã xác minh / ID trước (máy kia không tự chọn được); tên máy kia tự đặt → chỉ dùng khi đúng một máy mang tên đó
     for i := 0 to L.Count - 1 do
     begin
       p := L[i].Split([#9]);
       if Length(p) < 4 then
         Continue;
-      if (p[0] = k) or ((p[1] <> '') and (p[1] = digits)) or SameText(p[2], k) then
+      if (p[0] = k) or ((p[1] <> '') and (p[1] = digits)) then
       begin
         Name := p[2];
-        Exit(p[3]);
+        Exit(CleanSpec(p[3]));
+      end;
+    end;
+    for i := 0 to L.Count - 1 do
+    begin
+      p := L[i].Split([#9]);
+      if (Length(p) >= 4) and SameText(p[2], k) then
+      begin
+        if Result <> '' then
+        begin
+          Result := '';   // nhiều máy cùng tên – không đoán
+          Name := '';
+          Exit;
+        end;
+        Name := p[2];
+        Result := CleanSpec(p[3]);
       end;
     end;
   finally
@@ -207,7 +289,7 @@ begin
       for j := 1 to 16 do
         pkt := pkt + raw;
       dests.Clear;
-      if bc <> '' then
+      if (bc <> '') and BcastAllowed(bc, nets) then
         dests.Add(bc);
       dests.Add('255.255.255.255');
       for j := 0 to High(nets) do
