@@ -211,21 +211,44 @@ end;
 
 function ChaCha20Xor(const Key, Nonce: string; Counter: LongWord; const Data: string): string;
 var
-  blk: array[0..63] of Byte;
-  i, p: Integer;
+  st, x: array[0..15] of LongWord;
+  ks: array[0..63] of Byte absolute x;
+  i, p, m: Integer;
+  d: PByte;
 begin
   Result := Data;
+  if Result = '' then
+    Exit;
+  UniqueString(Result);   // một lần – ghi qua con trỏ (gán Result[i] gọi kiểm "chuỗi riêng" với từng byte, chậm với khung hình lớn)
+  d := PByte(@Result[1]);
+  // trạng thái dựng một lần cho cả tin (khoá / nonce không đổi), mỗi khối chỉ đổi bộ đếm – cùng phép tính với ChaChaBlock
+  st[0] := $61707865; st[1] := $3320646e; st[2] := $79622d32; st[3] := $6b206574;
+  for i := 0 to 7 do
+    st[4 + i] := Le32(Key, 1 + i * 4);
+  for i := 0 to 2 do
+    st[13 + i] := Le32(Nonce, 1 + i * 4);
   p := 0;
   while p < Length(Data) do
   begin
-    ChaChaBlock(Key, Nonce, Counter, blk);
-    Inc(Counter);
-    for i := 0 to 63 do
+    st[12] := Counter;
+    x := st;
+    for i := 1 to 10 do
     begin
-      if p + i >= Length(Data) then
-        Break;
-      Result[p + i + 1] := Chr(Ord(Data[p + i + 1]) xor blk[i]);
+      QR(x[0], x[4], x[8], x[12]); QR(x[1], x[5], x[9], x[13]); QR(x[2], x[6], x[10], x[14]); QR(x[3], x[7], x[11], x[15]);
+      QR(x[0], x[5], x[10], x[15]); QR(x[1], x[6], x[11], x[12]); QR(x[2], x[7], x[8], x[13]); QR(x[3], x[4], x[9], x[14]);
     end;
+    for i := 0 to 15 do
+      x[i] := x[i] + st[i];   // máy little-endian (Poly1305 bên dưới cũng yêu cầu) → byte của x đúng thứ tự dòng khoá
+    Inc(Counter);
+    m := Length(Data) - p;
+    if m >= 64 then
+    begin
+      for i := 0 to 15 do
+        PLongWord(d + p)[i] := PLongWord(d + p)[i] xor x[i];
+    end
+    else
+      for i := 0 to m - 1 do
+        d[p + i] := d[p + i] xor ks[i];
     Inc(p, 64);
   end;
 end;
@@ -254,20 +277,25 @@ begin
     n := Length(Msg) - p + 1;
     if n >= 16 then
     begin
-      blk := Copy(Msg, p, 16);
+      // khối đủ 16 byte: đọc thẳng từ Msg (không cấp phát chuỗi tạm mỗi 16 byte)
       hibit := 1 shl 24;
+      h0 := h0 + (Le32(Msg, p) and M26);
+      h1 := h1 + ((Le32(Msg, p + 3) shr 2) and M26);
+      h2 := h2 + ((Le32(Msg, p + 6) shr 4) and M26);
+      h3 := h3 + ((Le32(Msg, p + 9) shr 6) and M26);
+      h4 := h4 + ((Le32(Msg, p + 12) shr 8) or hibit);
     end
     else
     begin
       blk := Copy(Msg, p, n) + #1 + StringOfChar(#0, 15 - n);
       hibit := 0;
+      h0 := h0 + (Le32(blk, 1) and M26);
+      h1 := h1 + ((Le32(blk, 4) shr 2) and M26);
+      h2 := h2 + ((Le32(blk, 7) shr 4) and M26);
+      h3 := h3 + ((Le32(blk, 10) shr 6) and M26);
+      h4 := h4 + ((Le32(blk, 13) shr 8) or hibit);
     end;
     Inc(p, 16);
-    h0 := h0 + (Le32(blk, 1) and M26);
-    h1 := h1 + ((Le32(blk, 4) shr 2) and M26);
-    h2 := h2 + ((Le32(blk, 7) shr 4) and M26);
-    h3 := h3 + ((Le32(blk, 10) shr 6) and M26);
-    h4 := h4 + ((Le32(blk, 13) shr 8) or hibit);
     d0 := QWord(h0) * r0 + QWord(h1) * s4 + QWord(h2) * s3 + QWord(h3) * s2 + QWord(h4) * s1;
     d1 := QWord(h0) * r1 + QWord(h1) * r0 + QWord(h2) * s4 + QWord(h3) * s3 + QWord(h4) * s2;
     d2 := QWord(h0) * r2 + QWord(h1) * r1 + QWord(h2) * r0 + QWord(h3) * s4 + QWord(h4) * s3;
