@@ -131,6 +131,15 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    với người ngồi máy kia), **Tệp**, **Ngắt**.
    Mất kết nối → nút **Kết nối lại**.
 
+- **Đồng bộ thư mục** (nút trên thanh tRemote): một chiều – thư mục máy này → cùng thư mục trên các máy đã tin có lưu mật khẩu cố định.
+  Chọn thư mục máy này, nhập thư mục trên máy kia (VD `D:\Data\BaoGia`; thư mục cha phải có sẵn, thư mục cuối chưa có thì tự tạo), tích
+  các máy, bấm **Xem trước** (chỉ so sánh: bao nhiêu tệp mới / cập nhật / giống / xung đột, chưa gửi gì) rồi **Đồng bộ**.
+  - Chỉ gửi tệp **mới** và tệp **đã đổi** (khác cỡ hoặc máy này sửa sau); giờ sửa được giữ nguyên nên lần sau không gửi lại.
+  - **Không xoá gì bên máy kia** – tệp chỉ có bên kia giữ nguyên. Tệp được cập nhật: **bản cũ vào Thùng rác máy kia** (khôi phục được);
+    không vào được Thùng rác thì không thay tệp đó và báo lỗi.
+  - Tệp bên kia **sửa sau** máy này mà khác nội dung = **xung đột**: bỏ qua, không đè, báo tên tệp.
+  - App nhớ thư mục và máy đã chọn cho lần sau. Dòng lệnh (đặt lịch được): `tDesKit-cli --sync <thư mục> --to <thư mục máy kia>
+    --machines all [--dry-run]`.
 - **Gửi tệp tới nhiều máy** (nút trên thanh tRemote): tích các máy cần gửi (máy đã tin **có lưu mật khẩu cố định**), thêm tệp / thư mục
   (nút hoặc kéo thả), ghi thư mục đích bên máy kia (để trống = `Tải về\tDesKit` trên từng máy), bấm **Gửi**. Mỗi máy một dòng tiến độ;
   máy tắt / ngoài mạng báo lỗi riêng, máy khác vẫn nhận. Thư mục gửi đi giữ nguyên cấp con, trùng tên thì thêm (2), (3)… Mỗi máy cần cho

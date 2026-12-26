@@ -89,6 +89,9 @@ tiếng trong trình chiếu tShare.
 Tham khảo phần mềm giám sát nhân viên (bảng nhiều máy, gửi tệp hàng loạt, đồng bộ thư mục → nên làm; chặn web / app → app tKit riêng;
 tự chụp màn hình, lịch sử web, nhật ký USB → **không** làm trong tDesKit – trái nguyên tắc không chạy lén, rủi ro NĐ 13/2023).
 
+**Bảng nhiều máy, gửi tệp tới nhiều máy, đồng bộ thư mục một chiều (12/2026)** – xong trong tDesKit (lõi so sánh tự làm, không cần
+tFolderAudit). Chưa: đồng bộ hai chiều, đồng bộ theo lịch trong app (hiện dùng CLI + Task Scheduler / cron), lấy về (máy kia → máy này).
+
 **Chưa làm (đã cân nhắc):** bản macOS – cần máy Mac thật để kiểm, xin quyền Ghi màn hình / Trợ năng và ký / công chứng (notarize) app.
 
 **Phối hợp app tKit:** tNetKit tìm thiết bị đang mở cổng 47590 → *Điều khiển bằng tDesKit* (`--connect <IP>`), Wake-on-LAN dùng chung

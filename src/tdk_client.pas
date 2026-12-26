@@ -80,6 +80,8 @@ type
     FXfer: TXferBook;
     FSenders: TList;
     FListReply: string;
+    FTreeReply: string;
+    FTreeNew: Boolean;
     FListNew: Boolean;
     FOpReplies: TStringList;   // trả lời M_FILE_OP chưa đọc
     FDecoder: TDecoder;
@@ -160,6 +162,12 @@ type
     { truyền tệp (khả năng "file"): gửi tệp sang máy kia (lưu ở Tải về\tDesKit bên đó) · duyệt thư mục · lấy tệp về RecvDir }
     procedure SendFiles(Paths: TStrings);
     procedure RequestList(const Path: string);
+    { đồng bộ (máy kia báo "sync"): xin danh sách mọi tệp dưới Path; PopTree lấy JSON trả về (TreeListJson) }
+    procedure RequestTree(const Path: string);
+    function PopTree(out Json: string): Boolean;
+    { gửi danh sách việc dựng sẵn (XferJobFor) – đồng bộ }
+    procedure SendJobs(const Jobs: TXferJobs);
+    function XferBook: TXferBook;
     procedure RequestFile(const Path: string);
     { cửa sổ Tệp hai cột: tệp / thư mục (đệ quy) → thư mục RemoteDir bên kia ('' = Tải về\tDesKit bên đó) ·
       lấy tệp / thư mục bên kia → LocalDir máy này ('' = RecvDir). Thư mục đích chỉ dùng khi máy kia báo "fdir" }
@@ -994,6 +1002,43 @@ begin
   end;
 end;
 
+procedure TRemoteClient.RequestTree(const Path: string);
+begin
+  if HasCap('sync') then   {noi18n}
+    Push(M_FILE_TREE, '{"path":' + JsonQ(Path) + '}');   {noi18n}
+end;
+
+function TRemoteClient.PopTree(out Json: string): Boolean;
+begin
+  FLock.Enter;
+  Result := FTreeNew;
+  Json := FTreeReply;
+  FTreeNew := False;
+  FLock.Leave;
+end;
+
+function TRemoteClient.XferBook: TXferBook;
+begin
+  FLock.Enter;
+  try
+    if FXfer = nil then
+      begin FXfer := TXferBook.Create(DefaultRecvDir(False)); FXfer.StrictDir := True; end;
+    if FSenders = nil then
+      FSenders := TList.Create;
+    Result := FXfer;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TRemoteClient.SendJobs(const Jobs: TXferJobs);
+begin
+  if not HasCap('file') or not CanControl or (Length(Jobs) = 0) then
+    Exit;
+  XferBook;
+  FSenders.Add(TXferSender.CreateJobs(FXfer, @SendMsg, Jobs));
+end;
+
 procedure TRemoteClient.RequestList(const Path: string);
 begin
   if HasCap('file') then
@@ -1048,6 +1093,14 @@ begin
     FLock.Enter;
     FListReply := P;
     FListNew := True;
+    FLock.Leave;
+    Exit;
+  end;
+  if T = M_FILE_TREE then
+  begin
+    FLock.Enter;
+    FTreeReply := P;
+    FTreeNew := True;
     FLock.Leave;
     Exit;
   end;
@@ -1570,7 +1623,7 @@ begin
               FChatIn.Add(p);
             FLock.Leave;
           end;
-        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_OP: HandleFile(t, p);
+        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_OP, M_FILE_TREE: HandleFile(t, p);
         M_ERROR:
           begin
             FLock.Enter;

@@ -87,6 +87,7 @@ type
     procedure WakeClick(Sender: TObject);
     procedure WallClick(Sender: TObject);
     procedure BatchClick(Sender: TObject);
+    procedure SyncClick(Sender: TObject);
     procedure StartFind(Manual: Boolean);
     procedure FindPoll;
     function InviteText: string;
@@ -130,7 +131,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol, tdk_wall, tdk_batchform;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol, tdk_wall, tdk_batchform, tdk_syncform;
 
 {$IFDEF WINDOWS}
 function FirewallRuleOk: Boolean; forward;
@@ -344,6 +345,8 @@ begin
   InputSupported(FInputWhy);
   AddBtn(_('Kết nối'), 'plug', bkPrimary, @ConnectClick);
   AddBtn(_('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
+  AddBtn(_('Đồng bộ thư mục'), 'folder-sync', bkLight, @SyncClick).Hint :=
+    _('Đồng bộ một chiều thư mục máy này tới các máy đã tin (chỉ gửi tệp mới / đã đổi, không xoá bên kia)');
   AddBtn(_('Gửi tệp tới nhiều máy'), 'send', bkLight, @BatchClick).Hint :=
     _('Gửi cùng tệp / thư mục tới nhiều máy đã tin có lưu mật khẩu cố định');
   AddBtn(_('Bảng nhiều máy'), 'layout-grid', bkLight, @WallClick).Hint :=
@@ -893,6 +896,11 @@ begin
 end;
 
 { đọc lời mời trong clipboard: dòng có "ID" → 9 số; dòng "Mật khẩu" / "Password" → mật khẩu }
+procedure TRemoteView.SyncClick(Sender: TObject);
+begin
+  ShowSync;
+end;
+
 procedure TRemoteView.BatchClick(Sender: TObject);
 begin
   ShowBatchSend;

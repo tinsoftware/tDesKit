@@ -893,7 +893,7 @@ end;
   sas = gửi được Ctrl+Alt+Del (chế độ dịch vụ) · file = nhận / gửi tệp · svc = đang chạy chế độ dịch vụ }
 function HostCaps: string;
 begin
-  Result := 'file,fdir,fops,chat,allscr';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục · allscr: màn hình số N = tất cả
+  Result := 'file,fdir,fops,chat,allscr,sync';   {noi18n}   // fdir: nhận "dir" / "rel" trong OFFER, lấy cả thư mục · allscr: màn hình số N = tất cả
   if ServiceAgentMode then
     Result := Result + ',svc,sas';   {noi18n}
 end;
@@ -1681,7 +1681,7 @@ begin
         Break;
       case t of
         M_INPUT: HandleInput(p);
-        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_GET, M_FILE_OP: HandleFile(t, p);
+        M_FILE_OFFER, M_FILE_DATA, M_FILE_END, M_FILE_ACK, M_FILE_LIST, M_FILE_GET, M_FILE_OP, M_FILE_TREE: HandleFile(t, p);
         M_CONFIG: HandleConfig(p);
         M_PING: FConn.Send(M_PONG, p);
         M_CLIP:
@@ -1868,6 +1868,11 @@ begin
         FConn.Send(M_FILE_LIST, '{"path":"","items":[],"err":"perm"}')   {noi18n}
       else
         FConn.Send(M_FILE_LIST, DirListJson(JsonPath(P), root));
+    M_FILE_TREE:
+      if not ok then
+        FConn.Send(M_FILE_TREE, '{"path":"","files":[],"err":"perm"}')   {noi18n}
+      else
+        FConn.Send(M_FILE_TREE, TreeListJson(JsonPath(P), root));
     M_FILE_OP:
       begin
         // tạo thư mục / đổi tên / xoá (cửa sổ Tệp); Windows bản thường xoá vào Thùng rác, dịch vụ (LocalSystem) chỉ trong Public

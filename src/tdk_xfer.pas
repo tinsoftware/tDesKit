@@ -30,6 +30,8 @@ type
     Upload: Boolean;        // máy này gửi đi
     State: Integer;         // 0 đang chạy · 1 xong · 2 lỗi / huỷ
     Err: string;
+    Replace: Boolean;       // (đồng bộ) thay tệp cùng tên – bản cũ vào Thùng rác
+    MTime: Int64;           // (đồng bộ) giờ sửa của tệp gốc, giây Unix UTC – đặt lại cho tệp nhận
   end;
   TXferItems = array of TXferItem;
 
@@ -37,6 +39,8 @@ type
   TXferJob = record
     Id: LongWord;
     Path, Rel, Dir: string;
+    Replace: Boolean;   // đồng bộ: thay tệp đã có bên nhận (bản cũ vào Thùng rác bên đó)
+    MTime: Int64;       // đồng bộ: giờ sửa tệp gốc (giây Unix UTC)
   end;
   TXferJobs = array of TXferJob;
 
@@ -106,6 +110,13 @@ function SafeFileNameOf(const S: string): string;
 function UniquePath(const Dir, Name: string): string;
 { JSON danh sách thư mục cho M_FILE_LIST; Root <> '' = chỉ cho duyệt trong Root }
 function DirListJson(const Path, Root: string): string;
+{ JSON mọi tệp dưới Path (đệ quy, tối đa 50 000, bỏ liên kết): {"path","files":[{"r":"a/b.txt","s":cỡ,"m":giờ sửa Unix UTC}],"err"};
+  thư mục chưa có → err "notfound" }
+function TreeListJson(const Path, Root: string): string;
+{ giờ sửa tệp, giây Unix UTC (0 nếu không đọc được) }
+function FileMTimeUtc(const P: string): Int64;
+{ một việc gửi tệp lẻ (đồng bộ): Rel = thư mục con bên nhận, Replace / MTime như TXferJob }
+function XferJobFor(Book: TXferBook; const Path, Rel, Dir: string; Replace: Boolean; MTime: Int64): TXferJob;
 function XferU32(V: LongWord): string;
 function XferGetU32(const S: string; P: Integer): LongWord;
 { thao tác trên thư mục (cửa sổ Tệp): Op = mkdir (Path = thư mục cha, NewName = tên mới) · ren (Path = mục, NewName) · del (Path = tệp /
@@ -118,7 +129,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
+  StrUtils, DateUtils, fpjson, jsonparser, tdk_sys, tdk_i18n, tdk_proto;
 
 function InRoot(const Path, Root: string): Boolean; forward;
 
@@ -539,6 +550,86 @@ begin
   inherited Destroy;
 end;
 
+function FileMTimeUtc(const P: string): Int64;
+var
+  a: LongInt;
+begin
+  a := FileAge(P);
+  if a = -1 then
+    Exit(0);
+  Result := DateTimeToUnix(LocalTimeToUniversal(FileDateToDateTime(a)));
+end;
+
+function XferJobFor(Book: TXferBook; const Path, Rel, Dir: string; Replace: Boolean; MTime: Int64): TXferJob;
+begin
+  Result := Default(TXferJob);
+  Result.Id := Book.NewId;
+  Result.Path := Path;
+  Result.Rel := Rel;
+  Result.Dir := Dir;
+  Result.Replace := Replace;
+  Result.MTime := MTime;
+  Book.AddUpload(Result.Id, IfThen(Rel = '', '', Rel + '/') + ExtractFileName(Path), Path, FileSizeOf(Path));
+end;
+
+function TreeListJson(const Path, Root: string): string;
+var
+  o: TJSONObject;
+  arr: TJSONArray;
+  base: string;
+  n: Integer;
+
+  procedure Walk(const D, Rel: string; Depth: Integer);
+  var
+    sr: TSearchRec;
+    it: TJSONObject;
+    r: string;
+  begin
+    if (Depth > 32) or (n >= 50000) then
+      Exit;
+    if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
+    try
+      repeat
+        if (sr.Name = '.') or (sr.Name = '..') or ((sr.Attr and faSymLink) <> 0) then
+          Continue;
+        if Rel = '' then r := sr.Name else r := Rel + '/' + sr.Name;
+        if (sr.Attr and faDirectory) <> 0 then
+          Walk(IncludeTrailingPathDelimiter(D) + sr.Name, r, Depth + 1)
+        else if not AnsiEndsText('.part', sr.Name) and (n < 50000) then
+        begin
+          it := TJSONObject.Create;
+          it.Add('r', r);
+          it.Add('s', sr.Size);
+          it.Add('m', DateTimeToUnix(LocalTimeToUniversal(FileDateToDateTime(sr.Time))));
+          arr.Add(it);
+          Inc(n);
+        end;
+      until FindNext(sr) <> 0;
+    finally
+      SysUtils.FindClose(sr);
+    end;
+  end;
+
+begin
+  o := TJSONObject.Create;
+  try
+    base := ExcludeTrailingPathDelimiter(Path);
+    o.Add('path', base);
+    arr := TJSONArray.Create;
+    o.Add('files', arr);
+    n := 0;
+    if (base = '') or ((Root <> '') and not InRoot(base, Root)) then
+      o.Add('err', 'denied')   {noi18n}
+    else if not DirectoryExists(base) then
+      o.Add('err', 'notfound')   {noi18n}
+    else
+      Walk(base, '', 0);
+    Result := o.AsJSON;
+  finally
+    o.Free;
+  end;
+end;
+
 procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord; var Jobs: TXferJobs);
 
   procedure Add(const F, Rel: string);
@@ -547,6 +638,7 @@ procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord
   begin
     if Length(Jobs) >= 100000 then
       Exit;
+    j := Default(TXferJob);
     j.Id := Book.NewId or IdMask;
     j.Path := F;
     j.Rel := Rel;
@@ -732,10 +824,13 @@ function TXferBook.OnOffer(const Json: string; out Id: LongWord; out Err: string
 var
   d: TJSONData;
   nm, fn, dir, rel, tgt: string;
-  sz, freeB, total: Int64;
+  sz, freeB, total, mt: Int64;
   fs: TFileStream;
+  repl: Boolean;
 begin
   Result := False;
+  repl := False;
+  mt := 0;
   Err := '';
   Id := 0;
   nm := '';
@@ -750,6 +845,8 @@ begin
         sz := TJSONObject(d).Get('size', Int64(0));
         dir := TJSONObject(d).Get('dir', '');
         rel := TJSONObject(d).Get('rel', '');
+        repl := TJSONObject(d).Get('replace', False);
+        mt := TJSONObject(d).Get('mtime', Int64(0));
       end;
     finally
       d.Free;
@@ -789,7 +886,14 @@ begin
       Err := _('Ổ đĩa máy nhận không đủ chỗ.');
       Exit;
     end;
-    fn := UniquePath(tgt, nm);
+    // đồng bộ (chỉ máy được điều khiển nhận – máy điều khiển StrictDir không cho máy kia ghi đè): giữ đúng tên, thay khi xong
+    if repl and not StrictDir then
+      fn := IncludeTrailingPathDelimiter(tgt) + nm
+    else
+    begin
+      repl := False;
+      fn := UniquePath(tgt, nm);
+    end;
     fs := TFileStream.Create(fn + '.part', fmCreate);
   except
     on E: Exception do
@@ -806,6 +910,8 @@ begin
     FItems[High(FItems)].Name := nm;
     FItems[High(FItems)].Path := fn;
     FItems[High(FItems)].Size := sz;
+    FItems[High(FItems)].Replace := repl;
+    FItems[High(FItems)].MTime := mt;
     FStreams.Add(fs);
   finally
     FLock.Leave;
@@ -885,8 +991,20 @@ begin
     TFileStream(FStreams[i]).Free;
     FStreams[i] := nil;
     ok := FItems[i].Done = FItems[i].Size;
+    // đồng bộ: bản cũ cùng tên vào Thùng rác (khôi phục được); không vào được thì KHÔNG thay
+    if ok and FItems[i].Replace and FileExists(FItems[i].Path) then
+      if not ToRecycleBin(FItems[i].Path) then
+      begin
+        SysUtils.DeleteFile(FItems[i].Path + '.part');
+        FItems[i].State := 2;
+        Err := _('Không cập nhật được: không chuyển được bản cũ vào Thùng rác.');
+        FItems[i].Err := Err;
+        Exit;
+      end;
     if ok then
       ok := RenameFile(FItems[i].Path + '.part', FItems[i].Path);
+    if ok and (FItems[i].MTime > 0) then
+      FileSetDate(FItems[i].Path, DateTimeToFileDate(UniversalTimeToLocal(UnixToDateTime(FItems[i].MTime))));
     if ok then
     begin
       FItems[i].State := 1;
@@ -1004,6 +1122,10 @@ begin
         o.Add('dir', J.Dir);
       if J.Rel <> '' then
         o.Add('rel', J.Rel);
+      if J.Replace then
+        o.Add('replace', True);
+      if J.MTime > 0 then
+        o.Add('mtime', J.MTime);
       if not FSend(M_FILE_OFFER, o.AsJSON) then
       begin
         FBook.Finish(J.Id, False, _('Mất kết nối.'), '');

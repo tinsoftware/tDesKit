@@ -333,6 +333,24 @@ jobs:
           pkill -f 'port 47732' || true; sleep 1
           set +e; TDK_DATA=$PWD/out/bs/c timeout 120 ./bin/tDesKit-cli --send-many CI-1,CI-2 --send out/bs/src/td/con/a.txt | tee out-bs2.txt; rc=${PIPESTATUS[0]}; set -e
           test "$rc" = 1; grep -q '^batch CI-1 ok' out-bs2.txt; grep -q '^batch CI-2 fail' out-bs2.txt
+          # Đồng bộ thư mục một chiều: xem trước không ghi; lần đầu tạo thư mục đích + gửi hết; chạy lại = giống; sửa máy này → cập nhật,
+          # bản cũ vào Thùng rác bên kia; bên kia sửa sau → xung đột, giữ nguyên; tệp chỉ có bên kia giữ nguyên (không xoá từ xa)
+          mkdir -p out/sy/src/sub out/sy/remote out/sy/home; echo v1 > out/sy/src/a.txt; head -c 200000 /dev/urandom > out/sy/src/sub/b.bin; echo c > out/sy/src/sub/c.txt
+          HOME=$PWD/out/sy/home TDK_DATA=$PWD/out/sy/h ./bin/tDesKit-cli --host --port 47751 --fixed-password 'Co-Dinh-SY-1' --name SY-1 --seconds 120 > out-sy.log 2>&1 &
+          sleep 2
+          TDK_DATA=$PWD/out/sy/c ./bin/tDesKit-cli --connect 127.0.0.1:47751 --password 'Co-Dinh-SY-1' --trust --seconds 2 --no-audio > /dev/null 2>&1 || true
+          R=$PWD/out/sy/remote/Data
+          TDK_DATA=$PWD/out/sy/c ./bin/tDesKit-cli --sync out/sy/src --to "$R" --machines SY-1 --dry-run | tee out-sy1.txt
+          grep -q '^dry SY-1 ok new=3 ' out-sy1.txt; test ! -d "$R"
+          TDK_DATA=$PWD/out/sy/c ./bin/tDesKit-cli --sync out/sy/src --to "$R" --machines SY-1 | tee out-sy2.txt
+          grep -q '^sync SY-1 ok new=3 changed=0 same=0 ' out-sy2.txt; cmp out/sy/src/sub/b.bin "$R/sub/b.bin"
+          TDK_DATA=$PWD/out/sy/c ./bin/tDesKit-cli --sync out/sy/src --to "$R" --machines SY-1 | tee out-sy3.txt
+          grep -q '^sync SY-1 ok new=0 changed=0 same=3 ' out-sy3.txt
+          sleep 3; echo v2-longer > out/sy/src/a.txt; echo keep > "$R/only-remote.txt"; sleep 3; echo edited-on-remote-later > "$R/sub/c.txt"
+          TDK_DATA=$PWD/out/sy/c ./bin/tDesKit-cli --sync out/sy/src --to "$R" --machines SY-1 | tee out-sy4.txt
+          grep -q '^sync SY-1 ok new=0 changed=1 same=1 conflict=1 ' out-sy4.txt
+          test "$(cat "$R/a.txt")" = v2-longer; test "$(cat "$R/sub/c.txt")" = edited-on-remote-later; test -f "$R/only-remote.txt"
+          test "$(cat out/sy/home/.local/share/Trash/files/a.txt)" = v1
           # Quay màn hình: vùng → khung 9:16 (vừa khung) và 1:1 (lấp đầy), đúng kích thước, đúng thời lượng
           ./bin/tDesKit-cli --record-screen out/r1.mp4 --region 100,50,640,360 --canvas 1080x1920 --fit fit --seconds 3 --fps 25
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 out/r1.mp4)" = '1080,1920'

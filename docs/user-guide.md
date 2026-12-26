@@ -144,6 +144,16 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    (message the person at the other computer), **Files**,
    **Disconnect**. If the connection drops → **Reconnect**.
 
+- **Folder sync** (button on the tRemote bar): one-way – a folder on this computer → the same folder on trusted computers with a saved fixed
+  password. Pick the local folder, type the folder on the other side (e.g. `D:\Data\Quotes`; its parent must exist, the last folder is
+  created if missing), tick computers, click **Preview** (compare only: how many new / updated / same / conflicting files, nothing sent) then
+  **Sync**.
+  - Only **new** and **changed** files are sent (different size or edited later here); modification times are kept, so they are not resent.
+  - **Nothing is deleted on the other computer** – files that exist only there stay. Updated files: **the old version goes to that computer's
+    Recycle Bin** (recoverable); if the Recycle Bin is unavailable the file is not replaced and an error is shown.
+  - A file **edited later on the other side** with different content = **conflict**: skipped, not overwritten, listed by name.
+  - The app remembers the folders and computers for next time. Command line (schedulable): `tDesKit-cli --sync <folder> --to <remote folder>
+    --machines all [--dry-run]`.
 - **Send files to many computers** (button on the tRemote bar): tick the computers (trusted ones **with a saved fixed password**), add files /
   folders (buttons or drag and drop), type the target folder on the other side (empty = `Downloads\tDesKit` on each), click **Send**. One
   progress row per computer; a computer that is off / unreachable shows its own error while the others still receive. Folders keep their

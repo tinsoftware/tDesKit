@@ -50,6 +50,7 @@ const
   M_AUDIO = 22;        // H→C: trang Ogg / Opus – tiếng đang phát trên máy được điều khiển (khả năng "audio"; máy điều khiển bật bằng M_CONFIG "audio")
   M_VOICE = 23;        // hai chiều: trang Ogg / Opus giọng nói từ micro (đàm thoại – chỉ khi người máy được điều khiển đã bấm Nghe máy)
   M_TALK = 24;         // H→C: on | declined | off – trạng thái đàm thoại (máy điều khiển xin bằng M_CONFIG "talk")
+  M_FILE_TREE = 25;    // C→H JSON {path} · H→C JSON {path, files[{r, s, m}], err} – mọi tệp dưới thư mục (đồng bộ, khả năng "sync")
   M_CHAT = 21;         // hai chiều: tin nhắn chữ UTF-8 ≤ 4 KB (khả năng "chat"); người xem trình chiếu không chat
 
   { sự kiện nhập trong M_INPUT – toạ độ chuẩn hoá 0..65535 trên màn hình đang xem }

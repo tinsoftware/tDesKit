@@ -4451,6 +4451,128 @@ export const ARTICLES = [
         ]
       ]
     }
+  },
+  {
+    "id": "dongbo",
+    "topic": "chia-se",
+    "icon": "folder-sync",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "guinhieumay",
+      "guithumuc",
+      "khongxoatuxa"
+    ],
+    "vi": {
+      "slug": "dong-bo-thu-muc-giua-cac-may-tinh-mot-chieu",
+      "name": "Đồng bộ thư mục giữa các máy tính (một chiều, an toàn)",
+      "title": "Đồng bộ thư mục giữa các máy tính an toàn | tDesKit",
+      "desc": "Giữ thư mục báo giá, mẫu biểu, bộ cài giống nhau trên nhiều máy: chỉ gửi tệp mới / đã đổi, không xoá bên kia, bản cũ vào Thùng rác, phát hiện xung đột.",
+      "h1": "Đồng bộ thư mục giữa các máy tính (một chiều, an toàn)",
+      "lead": "Một thư mục mẫu biểu, bảng giá hay bộ cài cần giống nhau trên nhiều máy. Chép tay dễ sót, công cụ đồng bộ hai chiều lại dễ xoá nhầm. Đồng bộ thư mục của tDesKit chọn cách an toàn: một chiều, không bao giờ xoá bên kia.",
+      "secs": [
+        {
+          "h": "Cách làm",
+          "ol": [
+            "tRemote › Đồng bộ thư mục.",
+            "Chọn thư mục máy này và nhập thư mục trên máy kia (thư mục cha phải có sẵn).",
+            "Tích các máy nhận (máy đã tin có lưu mật khẩu cố định).",
+            "Bấm Xem trước để biết bao nhiêu tệp mới / cập nhật / giống / xung đột – chưa gửi gì.",
+            "Bấm Đồng bộ."
+          ]
+        },
+        {
+          "h": "Vì sao an toàn",
+          "ul": [
+            "Chỉ gửi tệp mới và tệp đã đổi; giờ sửa được giữ nên lần sau không gửi lại.",
+            "Không xoá gì bên máy kia: tệp chỉ có bên đó vẫn giữ nguyên.",
+            "Tệp được thay: bản cũ vào Thùng rác máy kia, khôi phục được; không vào được Thùng rác thì không thay.",
+            "Tệp bên kia được sửa sau máy này = xung đột: bỏ qua, báo tên tệp để bạn tự xem."
+          ]
+        },
+        {
+          "h": "Đặt lịch",
+          "p": [
+            "Dòng lệnh tDesKit-cli --sync D:\\BaoGia --to D:\\BaoGia --machines all chạy được trong Task Scheduler (Windows) hoặc cron (Linux) – in kết quả từng máy, trả mã lỗi khi có máy không đồng bộ được."
+          ]
+        },
+        {
+          "h": "Giới hạn",
+          "ul": [
+            "Một chiều: máy này là bản gốc. Chưa có đồng bộ hai chiều.",
+            "Tối đa 50 000 tệp mỗi thư mục.",
+            "Máy kia cần cho quyền điều khiển và chạy tDesKit bản mới."
+          ]
+        }
+      ],
+      "app": "tDesKit: đồng bộ thư mục một chiều tới nhiều máy – chỉ gửi phần khác, không xoá bên kia, bản cũ vào Thùng rác, phát hiện xung đột.",
+      "faq": [
+        [
+          "Tôi xoá tệp ở máy này thì máy kia có xoá theo không?",
+          "Không – tDesKit không bao giờ xoá tệp trên máy kia."
+        ],
+        [
+          "Có đồng bộ qua Internet được không?",
+          "Được, nếu máy kia bật kết nối qua Internet bằng ID – dữ liệu vẫn mã hóa đầu cuối."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "one-way-folder-sync-between-computers",
+      "name": "One-way folder sync between computers (safe)",
+      "title": "One-way folder sync between computers without losing data | tDesKit",
+      "desc": "Keep quote, template or installer folders identical on many PCs: send only new / changed files, never delete on the other side, old versions to the Recycle Bin.",
+      "h1": "One-way folder sync between computers (safe)",
+      "lead": "A folder of templates, price lists or installers must match on several computers. Copying by hand misses files; two-way sync tools can delete by mistake. tDesKit takes the safe route: one-way, never deleting on the other side.",
+      "secs": [
+        {
+          "h": "How to",
+          "ol": [
+            "tRemote › Folder sync.",
+            "Pick the folder on this computer and type the folder on the other side (its parent must exist).",
+            "Tick the receiving computers (trusted ones with a saved fixed password).",
+            "Click Preview to see how many files are new / updated / same / conflicting – nothing is sent.",
+            "Click Sync."
+          ]
+        },
+        {
+          "h": "Why it is safe",
+          "ul": [
+            "Only new and changed files are sent; modification times are kept so they are not resent.",
+            "Nothing is deleted on the other computer: files that exist only there stay.",
+            "Replaced files: the old version goes to that computer’s Recycle Bin and can be restored; if that fails, the file is not replaced.",
+            "A file edited later on the other side = conflict: skipped and listed by name for you to check."
+          ]
+        },
+        {
+          "h": "Scheduling",
+          "p": [
+            "tDesKit-cli --sync D:\\Quotes --to D:\\Quotes --machines all runs in Task Scheduler (Windows) or cron (Linux) – it prints the result per computer and exits with an error when one could not be synced."
+          ]
+        },
+        {
+          "h": "Limits",
+          "ul": [
+            "One-way: this computer is the source. No two-way sync yet.",
+            "Up to 50,000 files per folder.",
+            "The other computer must allow control and run a recent tDesKit."
+          ]
+        }
+      ],
+      "app": "tDesKit: one-way folder sync to many computers – sends only differences, never deletes on the other side, old versions to the Recycle Bin, conflicts detected.",
+      "faq": [
+        [
+          "If I delete a file here, is it deleted there?",
+          "No – tDesKit never deletes files on the other computer."
+        ],
+        [
+          "Does it work over the Internet?",
+          "Yes, if the other computer allows Internet connections by ID – still end-to-end encrypted."
+        ]
+      ]
+    }
   }
 ];
 
