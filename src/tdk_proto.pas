@@ -178,6 +178,9 @@ procedure TuneSocket(H: TSocket; SndBuf: Integer);
 function SockSetTimeout(H: TSocket; Ms: Integer): Boolean;
 { đặt socket về chế độ chặn (blocking) – xem TcpConnect }
 procedure SockSetBlocking(H: TSocket);
+{ ghi tệp bí mật (host.key, saved_pass.dat, remote.json…) an toàn: ghi .tmp (Unix: quyền 600 ngay từ lúc tạo – không có lúc người
+  khác đọc được) rồi đổi tên đè lên – mất điện / đầy ổ giữa chừng không làm hỏng tệp cũ (mất host.key = đổi ID máy) }
+function SaveFileSecure(const FN, Data: string): Boolean;
 
 implementation
 
@@ -753,27 +756,56 @@ begin
   end;
 end;
 
-function WriteIdFile(const Raw: string; out Err: string): Boolean;
+function SaveFileSecure(const FN, Data: string): Boolean;
 var
-  fs: TFileStream;
+  h: THandle;
+  tmp: string;
+  n: LongInt;
 begin
   Result := False;
+  tmp := FN + '.tmp';   {noi18n}
+  ForceDirectories(ExtractFileDir(FN));
+  SysUtils.DeleteFile(tmp);   // .tmp cũ còn sót có thể mang quyền rộng hơn – tạo mới
+  {$IFDEF UNIX}
+  h := FileCreate(tmp, fmShareExclusive, &600);
+  {$ELSE}
+  h := FileCreate(tmp);
+  {$ENDIF}
+  if h = THandle(-1) then
+    Exit;
+  try
+    n := 0;
+    if Data <> '' then
+      n := FileWrite(h, Data[1], Length(Data));
+  finally
+    FileClose(h);
+  end;
+  if n <> Length(Data) then
+  begin
+    SysUtils.DeleteFile(tmp);
+    Exit;
+  end;
+  // Unix: rename đè nguyên tử; Windows: RenameFile không đè → xoá bản cũ rồi đổi tên (bản mới đã nằm đủ trong .tmp)
+  Result := RenameFile(tmp, FN);
+  if not Result and FileExists(FN) and SysUtils.DeleteFile(FN) then
+    Result := RenameFile(tmp, FN);
+  if not Result then
+    SysUtils.DeleteFile(tmp);
+end;
+
+function WriteIdFile(const Raw: string; out Err: string): Boolean;
+begin
   Err := '';
   try
-    ForceDirectories(DataDir);
-    fs := TFileStream.Create(IdFile, fmCreate);
-    try
-      fs.WriteBuffer(Raw[1], Length(Raw));
-    finally
-      fs.Free;
-    end;
-    {$IFDEF UNIX}
-    FpChmod(IdFile, &600);
-    {$ENDIF}
-    Result := True;
+    Result := SaveFileSecure(IdFile, Raw);
+    if not Result then
+      Err := Format(_('Không ghi được tệp %s.'), [IdFile]);
   except
     on E: Exception do
+    begin
       Err := E.Message;
+      Result := False;
+    end;
   end;
 end;
 
@@ -901,8 +933,7 @@ begin
     else
       L.Add(ln);
     try
-      ForceDirectories(DataDir);
-      L.SaveToFile(KnownFile);
+      SaveFileSecure(KnownFile, L.Text);
     except
     end;
   finally
@@ -923,7 +954,7 @@ begin
     begin
       L.Delete(i);
       try
-        L.SaveToFile(KnownFile);
+        SaveFileSecure(KnownFile, L.Text);
       except
       end;
     end;
@@ -969,11 +1000,7 @@ end;
 procedure StorePassList(L: TStringList);
 begin
   try
-    ForceDirectories(DataDir);
-    L.SaveToFile(PassFile);
-    {$IFDEF UNIX}
-    FpChmod(PassFile, &600);
-    {$ENDIF}
+    SaveFileSecure(PassFile, L.Text);
   except
   end;
 end;

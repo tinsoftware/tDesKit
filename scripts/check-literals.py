@@ -20,6 +20,9 @@ RISKY = re.compile(r"\.Get\(|\.AsString\b|\.AsUnicodeString\b|\bUTF8String\b|\bU
 
 bad = []
 for f in sorted((ROOT / 'src').glob('*.pas')) + sorted(ROOT.glob('*.lpr')):
+    # tkit_*.pas: lõi chung chép Y NGUYÊN từ tFolderAudit (bản gốc) – không sửa ở đây, kiểm / sửa ở bản gốc
+    if f.name.startswith('tkit_'):
+        continue
     for no, line in enumerate(f.read_text(encoding='utf-8').splitlines(), 1):
         code = line.split('//', 1)[0]
         if '{literal-ok}' in line:

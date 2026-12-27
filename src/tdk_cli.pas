@@ -16,10 +16,10 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}{$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, tdk_brand, tdk_sys, tdk_i18n, tdk_tools, tkit_link, tdk_kitlink, tdk_crypto,
-  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio, tdk_wol, tdk_batch, tdk_sync;
+  tdk_x25519, tdk_proto, tdk_capture, tdk_host, tdk_client, tdk_recorder, tdk_input, tdk_winsvc, tdk_winbanner, tdk_xfer, tdk_media, tdk_tvcore, tdk_tvfind, tdk_tvadb, tdk_audio, tdk_wol, tdk_batch, tdk_sync, tkit_browser, tdk_nativehost;
 
 const
-  CMDS: array[0..33] of string = ('--sync', '--send-many', '--wake', '--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
+  CMDS: array[0..36] of string = ('--browser-status', '--browser-install', '--browser-uninstall', '--sync', '--send-many', '--wake', '--audio-check', '--history', '--version', '--help', '-h', '--capabilities', '--find-app', '--host', '--connect',
     '--discover', '--screens', '--record-screen', '--selftest-crypto', '--install-ffmpeg', '--id', '--new-id',
     '--service', '--service-agent', '--service-install', '--service-uninstall', '--service-status',
     '--tv-check', '--tv-update', '--tv-send', '--tv-get', '--tv-scan', '--tv-install', '--tv-apps', '--tv-app-off', '--tv-app-on', '--tv-selftest');
@@ -127,6 +127,7 @@ begin
   WriteLn('            [--talk [--save-voice <tệp.ogg>]] [--save-audio <tệp.ogg>] [--no-audio]');   {noi18n}
   WriteLn('            [--screen <số | all>] [--chat <tin nhắn>]   (' + _('tin nhắn máy kia gửi in dạng "chat …"') + ')');   {noi18n}
   WriteLn('      ', _('kết nối thử tới máy kia (không giao diện): in trạng thái, độ trễ, tốc độ; X,Y là tỉ lệ 0..1 trên màn hình máy kia'));
+  WriteLn('      ', _('Mật khẩu cũng lấy được từ biến TDK_PASSWORD – nên dùng: tham số --password hiện trong danh sách tiến trình của máy.'));
   WriteLn('  --discover [--json]          ', _('tìm máy tDesKit đang nhận kết nối trong mạng nội bộ'));
   WriteLn('  --id                         ', _('in ID 9 số của máy này'));
   WriteLn('  --new-id                     ', _('tạo ID mới cho máy này (khi chép thư mục dữ liệu từ máy khác)'));
@@ -149,6 +150,8 @@ begin
   WriteLn;
   WriteLn(_('Khác:'));
   WriteLn('  --install-ffmpeg   --selftest-crypto   --capabilities   --find-app <khoá>   --version   --help');   {noi18n}
+  WriteLn('  --browser-status   --browser-install [chrome,edge,chromium,brave,cốc cốc,firefox]   --browser-uninstall [ds]');   {noi18n}
+  WriteLn('                     ' + _('kết nối extension trình duyệt tKit tinsoftware (không ghi danh sách = mọi trình duyệt có trên máy)'));   {noi18n}
 end;
 
 function NeedFFmpeg: Boolean;
@@ -341,6 +344,58 @@ begin
 end;
 
 { lịch sử kết nối tới máy này (mới nhất trước) }
+{ extension trình duyệt tKit tinsoftware: --browser-status · --browser-install [chrome,edge,…] · --browser-uninstall [ds] }
+function CmdBrowser(const A: string): Integer;
+var
+  b: TKitBrowser;
+  st: TKitBrowserState;
+  lst, m, nm: string;
+  ok: Boolean;
+begin
+  Result := 0;
+  lst := '';
+  if ArgCount >= 2 then
+    lst := LowerCase(Arg(2));
+  if (lst <> '') and (lst[1] = '-') then
+    lst := '';
+  // không ghi danh sách: đăng ký mọi trình duyệt có trên máy – không có trình duyệt nào thì báo + mã 1
+  if (A = '--browser-install') and (lst = '') then
+  begin
+    if KitBrowserInstallAll('tdk', BrowserCliExe, m) = 0 then   {noi18n}
+      Result := 1;
+    WriteLn(Trim(m));
+    Exit;
+  end;
+  for b := Low(TKitBrowser) to High(TKitBrowser) do
+  begin
+    st := KitBrowserState('tdk', b);   {noi18n}
+    if A = '--browser-status' then
+    begin
+      WriteLn(Format('%-15s %s', [KIT_BROWSER_NAMES[b], IfThen(not st.Present, _('không có'),
+        IfThen(st.Registered, _('đã kết nối'), _('chưa kết nối')))]));   {noi18n}
+      if st.Registered then
+        WriteLn('                ' + st.Detail);   {noi18n}
+      Continue;
+    end;
+    // không ghi danh sách → mọi trình duyệt có trên máy; có danh sách → đúng các trình duyệt đó (kể cả chưa thấy thư mục)
+    nm := LowerCase(StringReplace(StringReplace(KIT_BROWSER_NAMES[b], 'Google ', '', []), 'Microsoft ', '', []));   {noi18n}
+    if lst = '' then
+    begin
+      if not st.Present then
+        Continue;
+    end
+    else if Pos(nm, lst) = 0 then
+      Continue;
+    if A = '--browser-install' then
+      ok := KitBrowserInstall('tdk', BrowserCliExe, b, m)   {noi18n}
+    else
+      ok := KitBrowserUninstall('tdk', b, m);   {noi18n}
+    WriteLn(m);
+    if not ok then
+      Result := 1;
+  end;
+end;
+
 function CmdHistory: Integer;
 var
   h: THistRecs;
@@ -540,6 +595,7 @@ var
   tv: TTvLink;
   o: THostOpts;
   err, pass, s, why: string;
+  genPass: Boolean;
   t0: QWord;
   secs: Integer;
   a: TStringArray;
@@ -589,7 +645,8 @@ begin
     SaveHostOpts(o);
   end;
   pass := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
-  if pass = '' then
+  genPass := pass = '';
+  if genPass then
     pass := NewSessionPassword;
   srv := THostServer.Create;
   try
@@ -636,7 +693,8 @@ begin
       s := s + IfThen(s <> '', ', ', '') + a[i];
     WriteLn('  ', _('Địa chỉ'), ':        ', IfThen(s <> '', s, '?'), '  (', _('cổng'), ' ', o.Port, ')');
     WriteLn('  ', _('Mã xác minh'), ':    ', Fingerprint(srv.Identity.Pk));
-    if Opt('--password', '') = '' then
+    // chỉ in mật khẩu một lần vừa tạo – mật khẩu chủ máy tự đặt (--password / TDK_PASSWORD) không in ra nhật ký
+    if genPass then
       WriteLn('  ', _('Mật khẩu'), ':       ', pass);
     WriteLn(_('Ctrl+C để dừng.'));
     Flush(Output);   // chạy nền / ghi ra tệp: in ngay, không đợi đầy bộ đệm
@@ -1351,6 +1409,7 @@ begin
   else if a = '--new-id' then Result := CmdNewId
   else if a = '--screens' then Result := CmdScreens
   else if a = '--history' then Result := CmdHistory
+  else if (a = '--browser-status') or (a = '--browser-install') or (a = '--browser-uninstall') then Result := CmdBrowser(a)
   else if a = '--wake' then Result := CmdWake
   else if a = '--send-many' then Result := CmdSendMany
   else if a = '--sync' then Result := CmdSync

@@ -174,8 +174,14 @@ C	tDesKit-cli --tv-get profile.zip --tv 192.168.1.20 --pin 123456               
 C	tDesKit-cli --tv-scan                                                          (find TVs on the network)
 C	tDesKit-cli --tv-install 192.168.1.20                                          (install the app on a TV with debugging on)
 C	tDesKit-cli --selftest-crypto
+C	tDesKit-cli --browser-status  ·  --browser-install [chrome,edge,firefox…]  ·  --browser-uninstall   (tKit tinsoftware browser extension)
 /C
 P	`--host` is for unattended machines (build machines, servers): anyone with the password gets in – run it only when you mean to allow access; the password comes from `--password` or the `TDK_PASSWORD` environment variable (otherwise a one-time password is generated and printed).
+H3	tkit-tinsoftware-browser-extension	tKit tinsoftware browser extension
+P	The **tKit tinsoftware** extension (Chrome, Edge, Brave, Cốc Cốc, Firefox) is shared by all tKit apps. Turn it on once: **Settings › Linked apps › Browser – tKit tinsoftware extension › CONNECT BROWSERS** (or `tDesKit-cli --browser-install`), install the extension, then click *Refresh* in the extension. **Disconnect** to stop.
+LI	Select an IP address, computer name or tDesKit ID on a web page › right-click › **Connect with tDesKit**: tDesKit opens tRemote and **only fills in the address** – check it, then click **Connect** yourself; the other computer still asks for the password and the person there clicks Accept as usual.
+LI	In the extension's tDesKit panel: buttons that open **tRemote**, **tRecord**, **tShare** directly; **Find tDesKit computers on the network** (name · IP · ID of computers accepting connections – click to fill in the address); a status line shows whether this computer accepts connections.
+LI	The extension **never** connects on its own, never turns on remote control, never records / presents for you and never receives passwords, join codes or keys. If tDesKit is already open, the extension's command goes to the open window.
 H2	8-faq	8. FAQ
 LI	**Not found / cannot connect?** Both computers must be on the same network; the other one has *Accept connections* ticked and clicked **Open firewall…** (if the app suggests it); the Windows network is set to Private. Try connecting by IP address and `ping` the other computer.
 LI	**Do I need Internet / an account?** No account. On a local network / VPN no Internet is needed; in different places Internet is needed to go through the relay server.

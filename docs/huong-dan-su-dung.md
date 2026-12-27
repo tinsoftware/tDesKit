@@ -342,10 +342,24 @@ tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (l�
 tDesKit-cli --tv-scan                                                       (dò TV trong mạng)
 tDesKit-cli --tv-install 192.168.1.20                                       (cài app lên TV đã bật Gỡ lỗi)
 tDesKit-cli --selftest-crypto
+tDesKit-cli --browser-status  ·  --browser-install [chrome,edge,firefox…]  ·  --browser-uninstall   (extension trình duyệt tKit tinsoftware)
 ```
 
 `--host` dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép;
 mật khẩu lấy từ `--password` hoặc biến môi trường `TDK_PASSWORD` (không có thì app tạo mật khẩu một lần và in ra).
+
+### Extension trình duyệt tKit tinsoftware
+
+Extension **tKit tinsoftware** (Chrome, Edge, Brave, Cốc Cốc, Firefox) dùng chung cho các app tKit. Bật một lần: **Cài đặt › Ứng dụng liên
+kết › Trình duyệt – extension tKit tinsoftware › KẾT NỐI TRÌNH DUYỆT** (hoặc `tDesKit-cli --browser-install`), cài extension rồi bấm
+*Làm mới* trong extension. **Gỡ kết nối** để thôi.
+
+- Bôi đen một địa chỉ IP, tên máy hoặc ID tDesKit trên trang web › chuột phải › **Kết nối bằng tDesKit**: tDesKit mở tRemote và **chỉ điền
+  sẵn địa chỉ** – bạn kiểm tra rồi tự bấm **Kết nối**; máy kia vẫn hỏi mật khẩu và người bên đó bấm Chấp nhận như bình thường.
+- Trong khung tDesKit của extension: nút mở thẳng **tRemote**, **tRecord**, **tShare**; **Tìm máy tDesKit trong mạng** (tên · IP · ID của các
+  máy đang bật nhận kết nối, bấm để điền sẵn địa chỉ); dòng trạng thái cho biết máy này có đang nhận kết nối không.
+- Extension **không** tự kết nối, không bật nhận điều khiển, không quay / trình chiếu thay bạn và không bao giờ nhận mật khẩu, mã tham gia
+  hay khoá. tDesKit đang mở thì lệnh từ extension chuyển sang cửa sổ đang mở.
 
 ## 8. Hỏi đáp
 

@@ -25,7 +25,7 @@ function IsMovedFromValue(Idx: Integer): Boolean;
 implementation
 
 uses
-  Forms, Dialogs, Controls, Process, tkit_link, tdk_brand, tdk_i18n, tdk_update;
+  Forms, Dialogs, Controls, Process, tkit_link, tkit_browser, tdk_nativehost, tdk_brand, tdk_i18n, tdk_update;
 
 function InstallDirNow: string;
 begin
@@ -140,6 +140,7 @@ begin
       Sleep(500);
     end;
   KitFixShortcuts(Result, me);   // ghi danh tKit Link đã tự cập nhật đường dẫn exe mới lúc khởi động (KitLinkInit)
+  KitBrowserRefresh('tdk', BrowserCliExe);   // extension trình duyệt: ghi lại đường dẫn bản dòng lệnh mới   {noi18n}
 end;
 
 end.

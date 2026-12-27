@@ -137,6 +137,7 @@ type
     procedure FormDropFiles(Sender: TObject; const FileNames: array of string);
     procedure OpenDropped(Files: TStrings);
     procedure FormShowFirst(Sender: TObject);
+    procedure ApplyOpenArgs(const A: TStringArray);
     function NeedView(AMode: TMode): TModeView;
     procedure OpenMode(AMode: TMode; const FileName: string);
     function HdrBtn(const Cap, AIcon, AHint: string; Ev: TNotifyEvent): TTdkButton;
@@ -1027,6 +1028,7 @@ end;
 { mở bằng "tDesKit <file>" (Explorer › Mở bằng) → vào đúng chế độ sau khi cửa sổ hiện }
 procedure TMainForm.FormShowFirst(Sender: TObject);
 var
+  oa: TStringArray;
   mv: string;
   L: TStringList;
   i: Integer;
@@ -1046,13 +1048,15 @@ begin
   // kiểm thử / ảnh chụp: TDK_OPEN=tremote|trecord|tshare|ttvkit mở sẵn chế độ đó
   if ModeOfKey(GetEnvironmentVariable('TDK_OPEN'), m) then
     OpenMode(m, '');
-  // tKit Link: "tDesKit --mode tremote|trecord" mở thẳng chế độ (cap "mode")
-  for i := 1 to ArgCount - 1 do
-    if (Arg(i) = '--mode') and ModeOfKey(Arg(i + 1), m) then
-      OpenMode(m, '');
   // máy này đang đặt nhận kết nối: bật lại ngay khi mở app (sau cập nhật, khởi động lại), không đợi ai vào thẻ tRemote
   if (Views[mdRemote] = nil) and LoadHostOpts.Listen then
     NeedView(mdRemote);
+  // tKit Link: "tDesKit --mode tremote|trecord|tshare" mở thẳng chế độ (cap "mode"); "--page <chế độ>" như --mode
+  // (tkit.open của extension); "--connect <địa chỉ>" chỉ điền sẵn vào tRemote
+  SetLength(oa, ArgCount + 1);
+  for i := 0 to ArgCount do
+    oa[i] := Arg(i);
+  ApplyOpenArgs(oa);
   if ArgCount >= 1 then
   begin
     L := TStringList.Create;
@@ -1065,6 +1069,28 @@ begin
     finally
       L.Free;
     end;
+  end;
+end;
+
+{ tham số mở (A[0] bỏ qua): --mode / --page <chế độ> · --connect <IP | tên máy | ID> – chỉ ĐIỀN SẴN địa chỉ vào tRemote,
+  không tự kết nối (extension trình duyệt / app tKit khác gọi; người dùng tự bấm Kết nối, máy kia vẫn hỏi mật khẩu) }
+procedure TMainForm.ApplyOpenArgs(const A: TStringArray);
+var
+  i: Integer;
+  m: TMode;
+  target: string;
+begin
+  target := '';
+  for i := 1 to High(A) - 1 do
+    if ((A[i] = '--mode') or (A[i] = '--page')) and ModeOfKey(A[i + 1], m) then
+      OpenMode(m, '')
+    else if (A[i] = '--connect') and (Trim(A[i + 1]) <> '') and (Length(A[i + 1]) <= 253) then
+      target := Trim(A[i + 1]);
+  if target <> '' then
+  begin
+    OpenMode(mdRemote, '');
+    if Views[mdRemote] is TRemoteView then
+      TRemoteView(Views[mdRemote]).PrefillTarget(target);
   end;
 end;
 
@@ -1125,7 +1151,19 @@ var
   m: TMode;
   live: Boolean;
   t: string;
+  req: TStringArray;
 begin
+  // phiên tDesKit khác (mở từ extension / app tKit khi app đang chạy) gửi tham số mở → đưa cửa sổ lên trước rồi làm theo
+  if TakeOpenRequest(req) then
+  begin
+    if WindowState = wsMinimized then
+      WindowState := wsNormal;
+    Show;
+    BringToFront;
+    Application.BringToFront;
+    Insert('', req, 0);
+    ApplyOpenArgs(req);
+  end;
   if (Body = nil) or not Body.Visible then
     Exit;
   for m := Low(TMode) to High(TMode) do

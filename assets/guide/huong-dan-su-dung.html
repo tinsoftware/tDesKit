@@ -264,8 +264,16 @@ tDesKit-cli --tv-send hoso.zip --tv 192.168.1.20 --pin 123456 [--preview]   (g�
 tDesKit-cli --tv-get hoso.zip --tv 192.168.1.20 --pin 123456                (lấy hồ sơ từ TV)
 tDesKit-cli --tv-scan                                                       (dò TV trong mạng)
 tDesKit-cli --tv-install 192.168.1.20                                       (cài app lên TV đã bật Gỡ lỗi)
-tDesKit-cli --selftest-crypto</code></pre>
+tDesKit-cli --selftest-crypto
+tDesKit-cli --browser-status  ·  --browser-install [chrome,edge,firefox…]  ·  --browser-uninstall   (extension trình duyệt tKit tinsoftware)</code></pre>
 <p><code>--host</code> dành cho máy không có ai ngồi (máy build, máy chủ): ai có mật khẩu là vào – chỉ chạy khi bạn chủ động cho phép; mật khẩu lấy từ <code>--password</code> hoặc biến môi trường <code>TDK_PASSWORD</code> (không có thì app tạo mật khẩu một lần và in ra).</p>
+<h3 id="extension-trình-duyệt-tkit-tinsoftware">Extension trình duyệt tKit tinsoftware</h3>
+<p>Extension <strong>tKit tinsoftware</strong> (Chrome, Edge, Brave, Cốc Cốc, Firefox) dùng chung cho các app tKit. Bật một lần: <strong>Cài đặt › Ứng dụng liên kết › Trình duyệt – extension tKit tinsoftware › KẾT NỐI TRÌNH DUYỆT</strong> (hoặc <code>tDesKit-cli --browser-install</code>), cài extension rồi bấm <em>Làm mới</em> trong extension. <strong>Gỡ kết nối</strong> để thôi.</p>
+<ul>
+<li>Bôi đen một địa chỉ IP, tên máy hoặc ID tDesKit trên trang web › chuột phải › <strong>Kết nối bằng tDesKit</strong>: tDesKit mở tRemote và <strong>chỉ điền sẵn địa chỉ</strong> – bạn kiểm tra rồi tự bấm <strong>Kết nối</strong>; máy kia vẫn hỏi mật khẩu và người bên đó bấm Chấp nhận như bình thường.</li>
+<li>Trong khung tDesKit của extension: nút mở thẳng <strong>tRemote</strong>, <strong>tRecord</strong>, <strong>tShare</strong>; <strong>Tìm máy tDesKit trong mạng</strong> (tên · IP · ID của các máy đang bật nhận kết nối, bấm để điền sẵn địa chỉ); dòng trạng thái cho biết máy này có đang nhận kết nối không.</li>
+<li>Extension <strong>không</strong> tự kết nối, không bật nhận điều khiển, không quay / trình chiếu thay bạn và không bao giờ nhận mật khẩu, mã tham gia hay khoá. tDesKit đang mở thì lệnh từ extension chuyển sang cửa sổ đang mở.</li>
+</ul>
 <h2 id="8-hỏi-đáp">8. Hỏi đáp</h2>
 <ul>
 <li><strong>Không tìm thấy / không kết nối được?</strong> Hai máy phải cùng mạng; máy kia đã tích <em>Nhận kết nối</em> và bấm <strong>Mở tường lửa…</strong> (nếu app báo); mạng Windows đặt là Riêng (Private). Thử kết nối thẳng bằng địa chỉ IP và <code>ping</code> địa chỉ máy kia.</li>

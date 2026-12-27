@@ -38,7 +38,7 @@ implementation
 uses
   IniFiles, Math, StrUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Dialogs, LCLIntf,
   tkit_link, tdk_brand, tdk_ui, tdk_sys, tdk_i18n, tdk_tools, tdk_media, tdk_update, tdk_license, tdk_proform, tdk_move,
-  tdk_kitlink, tdk_guideform;
+  tdk_kitlink, tdk_guideform, tkit_browser, tdk_nativehost;
 
 { ───────── settings.ini ───────── }
 
@@ -286,7 +286,8 @@ type
     XPromo, XUpd: TCheckBox;
     LblTools, LblPro, LblClean, LblTmp: TLabel;
     LblLink: array of TLabel;
-    LnkMove, LnkAbout: array of TTdkButton;   // Di chuyển… chỉ hiện khi app đã có; ẩn thì Giới thiệu dời sang trái
+    LnkMove, LnkAbout: array of TTdkButton;
+    LblBrowser: TLabel;                       // Ứng dụng liên kết › Trình duyệt (extension tKit tinsoftware – tkit_browser)   // Di chuyển… chỉ hiện khi app đã có; ẩn thì Giới thiệu dời sang trái
     FLoading: Boolean;
     procedure NavClick(Sender: TObject);
     procedure ShowPage(I: Integer);
@@ -313,6 +314,9 @@ type
     procedure CleanClick(Sender: TObject);
     procedure RefreshTools;
     procedure RefreshLinks;
+    procedure RefreshBrowser;
+    procedure BrowserConnectClick(Sender: TObject);
+    procedure BrowserRemoveClick(Sender: TObject);
     procedure RefreshClean;
     procedure AskRelaunch;
   public
@@ -424,6 +428,18 @@ begin
     Inc(FY, S(48));
   end;
   RefreshLinks;
+  { extension trình duyệt tKit tinsoftware (Native Messaging – tkit_browser, giống hệt mọi app tKit; skill tkit-link mục 7d) }
+  Sec(_('Trình duyệt – extension tKit tinsoftware'));
+  Note(_('Kết nối để extension tKit tinsoftware (Chrome, Edge, Brave, Cốc Cốc, Firefox) gọi được tDesKit trên máy này.') + ' ' +
+    _('Chuột phải lên IP / tên máy / ID › Kết nối bằng tDesKit (chỉ điền sẵn địa chỉ – bạn tự bấm Kết nối), mở tRemote / tRecord / tShare, tìm máy tDesKit trong mạng.') + ' ' +
+    _('Extension không tự kết nối, không bật nhận điều khiển, không đọc mật khẩu.'),
+    ClrText);
+  LblBrowser := Note(' ', ClrMuted);
+  LblBrowser.Height := S(22);
+  b := Btn(_('Kết nối trình duyệt'), 'link', bkPrimary, S(24), @BrowserConnectClick);
+  Btn(_('Gỡ kết nối'), 'unplug', bkLight, b.Left + b.Width + S(10), @BrowserRemoveClick);
+  Inc(FY, S(48));
+  RefreshBrowser;
   EndPage;
 
   // ── Bản quyền & cập nhật
@@ -684,6 +700,42 @@ begin
     'ffmpeg: ' + St(FFmpegReady, FFmpegExe) + LineEnding +   {noi18n}
     'ffprobe: ' + St(FileExists(FFprobeExe), FFprobeExe) + LineEnding +   {noi18n}
     'ffplay: ' + St(FileExists(FFplayExe), FFplayExe);   {noi18n}
+end;
+
+procedure TSettingsForm.RefreshBrowser;
+begin
+  if LblBrowser <> nil then
+    LblBrowser.Caption := KitBrowserSummary('tdk');   {noi18n}
+end;
+
+procedure TSettingsForm.BrowserConnectClick(Sender: TObject);
+var
+  msg: string;
+  n: Integer;
+begin
+  n := KitBrowserInstallAll('tdk', BrowserCliExe, msg);   {noi18n}
+  RefreshBrowser;
+  if n > 0 then
+    MessageDlg(AppName, Format(_('Đã kết nối %d trình duyệt. Cài extension tKit tinsoftware rồi bấm Làm mới trong extension.'), [n]) +
+      LineEnding + LineEnding + Trim(msg), mtInformation, [mbOK], 0)
+  else
+    MessageDlg(AppName, Trim(msg), mtWarning, [mbOK], 0);
+end;
+
+procedure TSettingsForm.BrowserRemoveClick(Sender: TObject);
+var
+  b: TKitBrowser;
+  m, all: string;
+begin
+  all := '';
+  for b := Low(TKitBrowser) to High(TKitBrowser) do
+    if KitBrowserState('tdk', b).Registered then   {noi18n}
+    begin
+      KitBrowserUninstall('tdk', b, m);   {noi18n}
+      all := all + m + LineEnding;
+    end;
+  RefreshBrowser;
+  MessageDlg(AppName, IfThen(all <> '', Trim(all), _('Chưa kết nối trình duyệt nào.')), mtInformation, [mbOK], 0);
 end;
 
 procedure TSettingsForm.RefreshLinks;
