@@ -148,6 +148,8 @@ procedure ClaimIdentity;
 { máy đã tin (DataDir/known_hosts.txt: mã xác minh<TAB>tên<TAB>địa chỉ cuối<TAB>ID 9 số) }
 function KnownHostName(const Fp: string): string;
 function IsKnownHost(const Fp: string): Boolean;
+{ ID này trước đây là máy có khoá khác → tên máy đó (ID suy ra từ khoá, 9 số nên dò được khoá khác trùng ID); rỗng = không }
+function KnownIdClash(const DevId, Fp: string): string;
 procedure RememberHost(const Fp, Name, Addr: string; const DevId: string = '');
 procedure ForgetHost(const Fp: string);
 { mật khẩu đã lưu của máy đã tin (DataDir/saved_pass.dat: mã xác minh<TAB>hex(nonce 12 + ChaCha20-Poly1305)). Khoá mã hóa =
@@ -913,6 +915,35 @@ begin
   L := LoadKnown;
   try
     Result := KnownIndex(L, Fp) >= 0;
+  finally
+    L.Free;
+  end;
+end;
+
+function KnownIdClash(const DevId, Fp: string): string;
+var
+  L: TStringList;
+  i: Integer;
+  p: TStringArray;
+begin
+  Result := '';
+  if DevId = '' then
+    Exit;
+  L := LoadKnown;
+  try
+    if KnownIndex(L, Fp) >= 0 then
+      Exit;
+    for i := 0 to L.Count - 1 do
+    begin
+      p := L[i].Split([#9]);
+      if (Length(p) > 3) and (p[3] = DevId) then
+      begin
+        Result := p[1];
+        if Result = '' then
+          Result := p[0];
+        Exit;
+      end;
+    end;
   finally
     L.Free;
   end;

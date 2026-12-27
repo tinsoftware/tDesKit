@@ -13,8 +13,8 @@
       "/quay-man-hinh-online", "/tinh-bang-thong-dieu-khien-tu-xa", "/hoi-dap-dieu-khien-tu-xa",
       "/blog", "/blog/*", "/chuyen-muc", "/chuyen-muc/*", "/category", "/category/*"]
   },
-  // máy chủ chuyển tiếp qua Internet (src/relay.js): mỗi ID máy một Durable Object (SQLite – dùng được cả gói Free / Paid)
-  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "RelayHub" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RelayHub"] }],
+  // máy chủ chuyển tiếp qua Internet (src/relay.js): mỗi ID máy một Durable Object; TvHub (src/tvhub.js): Gia đình từ xa, mỗi TV một đối tượng (SQLite – dùng được cả gói Free / Paid)
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "RelayHub" }, { "name": "TVHUB", "class_name": "TvHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RelayHub"] }, { "tag": "v2", "new_sqlite_classes": ["TvHub"] }],
   "observability": { "enabled": true }
 }

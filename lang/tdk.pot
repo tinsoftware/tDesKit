@@ -539,42 +539,46 @@ msgid "Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (c
 msgstr ""
 
 #: src/tdk_client.pas:1465
+msgid "ID %s trước đây là máy \"%s\" nhưng khóa bảo mật đã khác, có thể bị giả mạo. Đã ngắt."
+msgstr ""
+
+#: src/tdk_client.pas:1472
 msgid "Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt."
 msgstr ""
 
-#: src/tdk_client.pas:1475
+#: src/tdk_client.pas:1482
 msgid "Đã huỷ kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1490 src/tdk_client.pas:1495 src/tdk_client.pas:1543 src/tdk_xfer.pas:1207
+#: src/tdk_client.pas:1497 src/tdk_client.pas:1502 src/tdk_client.pas:1550 src/tdk_xfer.pas:1207
 msgid "Mất kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1522
+#: src/tdk_client.pas:1529
 msgid "Nhập sai mật khẩu quá nhiều lần – máy kia tạm khoá %d giây."
 msgstr ""
 
-#: src/tdk_client.pas:1526
+#: src/tdk_client.pas:1533
 msgid "Sai mật khẩu."
 msgstr ""
 
-#: src/tdk_client.pas:1549
+#: src/tdk_client.pas:1556
 msgid "Người dùng máy kia đã từ chối (hoặc không trả lời trong 60 giây)."
 msgstr ""
 
-#: src/tdk_client.pas:1551 src/tdk_client.pas:1643
+#: src/tdk_client.pas:1558 src/tdk_client.pas:1650
 msgid "Máy kia đã ngắt kết nối."
 msgstr ""
 
-#: src/tdk_client.pas:1556
+#: src/tdk_client.pas:1563
 msgid "Máy kia trả lời không đúng."
 msgstr ""
 
-#: src/tdk_client.pas:1578
+#: src/tdk_client.pas:1585
 msgid "Mất kết nối với máy kia."
 msgstr ""
 
-#: src/tdk_client.pas:1641
+#: src/tdk_client.pas:1648
 msgid "Người dùng máy kia đã ngắt phiên."
 msgstr ""
 
@@ -1714,15 +1718,15 @@ msgstr ""
 msgid "Kích hoạt Pro…"
 msgstr ""
 
-#: src/tdk_proto.pas:802
+#: src/tdk_proto.pas:804
 msgid "Không ghi được tệp %s."
 msgstr ""
 
-#: src/tdk_proto.pas:1260
+#: src/tdk_proto.pas:1291
 msgid "Không tìm thấy máy \"%s\"."
 msgstr ""
 
-#: src/tdk_proto.pas:1282
+#: src/tdk_proto.pas:1313
 msgid "Không nối được tới %s:%d."
 msgstr ""
 

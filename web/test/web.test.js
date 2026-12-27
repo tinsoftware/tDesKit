@@ -6,6 +6,8 @@ import { SLUGS, SITE, TOOLS, PAGES } from '../src/page.js';
 import { ARTICLES, TOPICS, artPath, articleById, topicById, topicPath } from '../src/articles.js';
 import { ICONS } from '../src/icons.js';
 import { streamMbps } from '../public/js/bandwidth-core.js';
+import { claimId } from '../src/relay.js';
+import { b64, parseLink, importKey, hello, accept, answer, pack, unpack } from '../public/tv/crypt.js';
 import { readFileSync } from 'node:fs';
 
 const get = (path) => worker.fetch(new Request('https://tdeskit.tinsoftware.net' + path), {});
@@ -178,4 +180,30 @@ test('relay: X25519 (vector RFC 7748), /relay/* không có Durable Object → 50
   assert.equal(hx(x25519(a, x25519Public(b))), '4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742');
   assert.equal((await get('/relay/status?id=12345')).status, 400);
   assert.equal((await get('/relay/status?id=123456789')).status, 503);
+});
+
+test('ID máy chủ chuyển tiếp: khoá đầu tiên giữ ID, khoá khác bị từ chối tới khi bỏ lâu', () => {
+  const day = 86400000, own = { pk: 'aa', at: 0 };
+  assert.equal(claimId(undefined, 'aa', 1), 'new');
+  assert.equal(claimId(own, 'aa', 1000), 'ok');
+  assert.equal(claimId(own, 'aa', 2 * day), 'new');   // gia hạn mỗi ngày một lần
+  assert.equal(claimId(own, 'bb', 100 * day), 'taken');
+  assert.equal(claimId(own, 'bb', 181 * day), 'new');
+});
+
+test('Gia đình từ xa: mã hóa hai chiều, liên kết ghép, chữ đủ hai thứ tiếng', async () => {
+  const key = crypto.getRandomValues(new Uint8Array(32)), dev = new Uint8Array(8).fill(5), k = await importKey(key);
+  const h = hello(dev), a = await answer(k, h.frame), c = await accept(k, dev, h.np, a.frame);
+  for (const x of ['một', 'hai']) assert.equal(unpack(await a.ch.open(await c.seal(pack({ x }))))[0].x, x);
+  assert.deepEqual([...unpack(await c.open(await a.ch.seal(pack({ x: 1 }, Uint8Array.of(9, 8)))))[1]], [9, 8]);
+  const f = await c.seal(pack({})); f[5] ^= 1;
+  await assert.rejects(a.ch.open(f), 'gói bị sửa');
+  const l = parseLink(`https://x/tv/#1.${b64(new Uint8Array(16).fill(1))}.${b64(dev)}.${b64(key)}.TV%20nh%C3%A0`);
+  assert.deepEqual([l.room, l.name], ['01'.repeat(16), 'TV nhà']);
+  assert.equal(parseLink('https://x/tv/#1.abc'), null);
+  const js = readFileSync(new URL('../public/tv/tv.js', import.meta.url), 'utf8'), html = readFileSync(new URL('../public/tv/index.html', import.meta.url), 'utf8');
+  const T = new Function(js.slice(js.indexOf('const T='), js.indexOf('const MAX_PIC')) + 'return T')();
+  assert.deepEqual(Object.keys(T.vi).sort(), Object.keys(T.en).sort());
+  for (const [, x] of html.matchAll(/data-t="(\w+)"/g)) assert.ok(T.vi[x], x);
+  assert.ok(!/ on\w+=|<script(?! type="module" src)/.test(html), 'không có mã chèn trong trang (CSP)');
 });

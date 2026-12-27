@@ -1396,7 +1396,7 @@ procedure TRemoteClient.Execute;
 var
   sock: TSocketStream;
   info: THandshakeInfo;
-  err, p, k1, k2, proof: string;
+  err, p, k1, k2, proof, clash: string;
   t: Byte;
   d: TJSONData;
   ok, wait, fixed, offline: Boolean;
@@ -1456,6 +1456,13 @@ begin
     begin
       SetState(csClosed, Format(_('Máy ở địa chỉ này có ID %s, không phải %s – đã ngắt (có thể bị giả mạo).'),
         [FormatId(FHostId), FormatId(ExpectId)]));
+      Exit;
+    end;
+    // ID quen mà khoá lạ: máy cài lại thì ID cũng đổi theo, nên trường hợp này chỉ có thể là giả mạo
+    clash := KnownIdClash(FHostId, FHostFp);
+    if clash <> '' then
+    begin
+      SetState(csClosed, Format(_('ID %s trước đây là máy "%s" nhưng khóa bảo mật đã khác, có thể bị giả mạo. Đã ngắt.'), [FormatId(FHostId), clash]));
       Exit;
     end;
     // so mã nhận diện

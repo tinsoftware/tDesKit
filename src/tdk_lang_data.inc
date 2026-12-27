@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3155] of string = (
+  EMB_EN: array[0..3157] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '"%s" không phải địa chỉ IP, tên máy hay ID tDesKit (9 số).',
@@ -943,6 +943,8 @@ const
     'Rose',
     'Hủy',
     'Cancel',
+    'ID %s trước đây là máy "%s" nhưng khóa bảo mật đã khác, có thể bị giả mạo. Đã ngắt.',
+    'ID %s used to be the computer "%s", but its security key has changed, so it may be an impostor. Disconnected.',
     'ID 9 số, alias hoặc địa chỉ IP',
     '9-digit ID, alias or IP address',
     'ID máy',

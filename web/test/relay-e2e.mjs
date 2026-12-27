@@ -34,6 +34,10 @@ if (r2.ok || r2.code !== 4403) fail('giả ID không bị chặn: ' + JSON.strin
 const st = await (await fetch(base + '/relay/status?id=' + id)).json();
 if (!st.online) fail('host thật mất sau lần giả');
 r1.w.close();
+// 3b. chính máy đó nối lại vẫn được (ID đã ghi cho khoá này)
+const r3 = await register(id, sk);
+if (!r3.ok) fail('host nối lại bị từ chối');
+r3.w.close();
 // 4. ID chưa online → 404 (không nâng cấp WebSocket)
 const offOpen = await new Promise((res) => { const w = ws('/relay/connect?id=000000007'); w.onopen = () => { w.close(); res(true); }; w.onerror = () => res(false); });
 if (offOpen) fail('máy chưa online mà vẫn mở được kênh');

@@ -255,7 +255,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Sửa tên ở đâu cũng được:** danh sách trên điện thoại và máy tính luôn theo TV, sửa một bên thì bên kia đổi theo sau vài giây (cần app TV từ 0.9.1). Tên khách tự quét mã ghi vào nằm riêng: bấm **Tên khách tự ghi** để xem và xóa.
 - Điện thoại cũng điều khiển được: mở trang tùy chỉnh bằng mã QR trong app trên TV, phần **Sự kiện**.
 
-**Gia đình: nhắn lên TV và giờ xem TV** – bấm **Gia đình** trên thanh công cụ (app TV từ **0.9.0**). Tắt sẵn: TV công ty không bật thì không có gì chạy nền. Điện thoại hoặc PC phải cùng mạng với TV.
+**Gia đình: nhắn lên TV và giờ xem TV** – bấm **Gia đình** trên thanh công cụ (app TV từ **0.9.0**). Tắt sẵn: TV công ty không bật thì không có gì chạy nền. PC phải cùng mạng với TV; điện thoại dùng được cả khi ở xa (xem *Dùng từ xa* bên dưới).
 
 - **Bật lần đầu:** thẻ **Quyền và mã** › **Cấp quyền cho TV** (TV cần bật Gỡ lỗi như lúc cài app). Không có PC thì trên TV mở app tDesKit › **Gia đình** rồi cấp từng quyền; một số TV không có trang cấp quyền, khi đó phải dùng PC.
 - **Nhắn lên TV:** tích **TV nhận tin nhắn khi đang mở app khác**, chọn câu có sẵn hoặc tự nhập, kèm ảnh nếu muốn, rồi **Gửi lên TV**. Tin chiếu kín màn hình, đè lên phim đang xem; con bấm OK thì bên này báo *đã đọc*. Chọn được hiện bao lâu, và sau đó xem tiếp, dừng phim hay tắt màn hình. Có nhiều TV đã ghép thì tích thêm TV để gửi cùng lúc. TV đang tắt thì tin chờ tới lúc mở lại.
@@ -263,6 +263,9 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Mã của bố mẹ** gồm 4 số, khác mã PIN hiện trên TV. **Chưa đặt mã thì TV chỉ nhắc, không khóa.** Ở màn khóa, chọn **Bố mẹ** rồi nhập mã để cho xem thêm, hoặc bật *Bố mẹ xem* 2 giờ không tính.
 - **Xin thêm giờ, việc nhà:** con bấm trên màn khóa, bố mẹ bấm **Đồng ý** ở PC hoặc điện thoại thì mới được thêm. Số lần xin mỗi ngày do bạn đặt.
 - **Thử màn khóa** tự mở sau 2 phút. **Quên mã:** bấm **Quên mã** (qua Gỡ lỗi) rồi đặt mã mới.
+- **Dùng từ xa qua 4G, 5G** (app TV từ **0.10.0**): trên TV mở tDesKit › **Gia đình**, bật **Cho phép dùng từ xa qua Internet**, bấm **Ghép điện thoại từ xa** rồi quét mã QR bằng máy ảnh của điện thoại. Lưu lại dấu trang vừa mở: từ đó nhắn lên TV, khóa TV, cho xem thêm ở bất cứ đâu, không phải mở cổng router. Giờ xem vẫn đòi mã của bố mẹ một lần trên mỗi điện thoại. Mã QR chỉ dùng một lần, trong 10 phút.
+- **Thông báo khi con xin xem thêm:** ở trang trên điện thoại bấm **Bật thông báo khi con xin xem thêm**. iPhone, iPad phải bấm Chia sẻ › **Thêm vào MH chính** trước, mở tDesKit TV từ đó rồi ghép bằng liên kết từ nút **Ghép thêm máy**.
+- **Bỏ một điện thoại:** trên TV, trong **Gia đình**, bấm vào tên máy rồi chọn **Bỏ**. TV tắt hoặc mất mạng thì trang báo và tự nối lại khi TV có mạng. Nội dung mã hóa giữa điện thoại và TV, máy chủ của tinsoftware chỉ chuyển tiếp, không đọc và không lưu.
 - **Muốn gỡ app trên TV:** bấm **Tắt Gia đình trên TV** trước, vì khi đã cấp quyền tắt màn hình thì TV không cho gỡ tDesKit.
 - **Chưa chặn được:** khôi phục cài đặt gốc TV, hoặc chuyển sang đầu thu, máy chơi game cắm cổng HDMI (tùy TV). Một số hãng tự dừng app chạy nền: tìm mục tự khởi chạy trong Cài đặt TV và bật cho tDesKit.
 

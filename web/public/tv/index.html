@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F172A">
+<meta name="referrer" content="no-referrer">
+<title>tDesKit TV</title>
+<link rel="manifest" href="/tv/app.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/fonts/eco.css">
+<style>
+:root{--ink:#0F172A;--text:#334155;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--card:#fff;--pri:#2563EB;--bad:#DC2626;--ok:#15803D;--t:#F87171}
+@media(prefers-color-scheme:dark){:root{--ink:#F1F5F9;--text:#CBD5E1;--muted:#94A3B8;--line:#334155;--soft:#0F172A;--card:#1E293B;--bad:#F87171;--ok:#4ADE80;--t:#FDE047}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--text);font:16px/1.5 "Exo 2",system-ui,sans-serif}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:2;background:#0F172A;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header b{font:600 22px "Chakra Petch",sans-serif;color:#3d9bff}header b i{font-style:normal;color:#FDE047}
+#st{flex:1;font-size:14px;color:#CBD5E1}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font:600 19px "Chakra Petch",sans-serif;color:var(--ink);margin:0 0 12px}
+label.f{display:block;margin:12px 0 4px;font-weight:600;color:var(--ink);font-size:15px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid #94A3B8;border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=color]{padding:4px;height:44px}input[type=range]{padding:0;border:0;background:none}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--pri);flex:none}
+label.c{display:flex;align-items:center;gap:10px;min-height:40px}
+:focus-visible{outline:3px solid #60A5FA;outline-offset:1px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:480px){.g.w{grid-template-columns:1fr}}
+button,.btn{font:600 15px "Exo 2",sans-serif;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}button.x{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+#logoBox{background:#0F172A;border-radius:10px;padding:14px;margin-top:10px;text-align:center}#logoBox img{max-width:100%;max-height:110px}
+.m{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.m div{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.m img,.m video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0F172A}
+.m span{display:block;padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m button{width:100%;border:0;border-radius:0;background:none}
+.n{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.n .g{grid-template-columns:1fr 1fr 1.3fr}@media(max-width:560px){.n .g{grid-template-columns:1fr 1fr}.n .g label:last-child{grid-column:1/-1}}
+.app{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);min-height:46px}.app label{flex:1}.app button{min-height:36px;padding:0 12px}
+progress{width:100%;margin-top:10px}
+#login{max-width:380px;margin:12vh auto 0}
+#pin{font-size:26px;letter-spacing:.3em;text-align:center}
+.err{color:var(--bad)}
+header{padding-top:max(10px,env(safe-area-inset-top))}
+#tv{width:auto;max-width:100%;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#94A3B8;margin-right:8px}.dot.on{background:#22C55E}.dot.off{background:#F59E0B}
+#off{opacity:.55;pointer-events:none}
+</style>
+</head>
+<body>
+<header><b><i>t</i>DesKit TV</b><span id="st" role="status"></span><button id="lang" type="button">EN</button></header>
+<main>
+<section id="none" hidden><h2 data-t="pairT"></h2><p style="margin-top:0" data-t="pairH"></p>
+  <form id="pf"><label class="f" for="pl" data-t="pairL"></label><input id="pl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://tdeskit.tinsoftware.net/tv/#1…"><p class="err" id="pe" role="alert"></p><div class="row"><button class="p" data-t="pairGo"></button><button type="button" id="pBack" data-t="back" hidden></button></div></form>
+  <p class="hint" data-t="pairS"></p></section>
+<div id="app" hidden>
+  <section><div class="row" style="margin:0"><select id="tv" aria-label="TV"></select><span style="flex:1;min-width:140px"><span class="dot" id="dot"></span><span id="con"></span></span></div><p class="hint" id="conH" hidden></p></section>
+  <div id="body">
+  <section id="fam"><h2 data-t="faT"></h2>
+    <label class="c"><input type="checkbox" id="faMsg"><span data-t="faMsg"></span></label><p class="hint" data-t="faMsgH" style="margin-top:0"></p>
+    <p class="hint err" id="faOver" data-t="faOver" hidden></p>
+    <div id="faSend"><label class="f" for="faFrom" data-t="faFrom"></label><input id="faFrom" maxlength="40">
+      <div class="row" id="faQuick"></div>
+      <label class="f" for="faText" data-t="faText"></label><textarea id="faText" rows="3" maxlength="300"></textarea>
+      <div class="row"><button id="faCam" type="button" data-t="faCam"></button><button id="faPick" type="button" data-t="faPick"></button><button id="faNoPic" type="button" class="x" data-t="faNoPic" hidden></button>
+        <input type="file" id="faCamF" accept="image/*" capture="environment" hidden><input type="file" id="faPicF" accept="image/*" hidden></div>
+      <img id="faImg" alt="" hidden style="max-width:100%;max-height:200px;border-radius:10px;margin-top:10px">
+      <div class="g"><div><label class="f" for="faSec" data-t="faSec"></label><select id="faSec"></select></div><div><label class="f" for="faAfter" data-t="faAfter"></label><select id="faAfter"><option value="" data-t="faA0"></option><option value="home" data-t="faA1"></option><option value="off" data-t="faA2"></option></select></div></div>
+      <p class="hint" id="faOffH" data-t="faOffH" hidden></p>
+      <label class="c"><input type="checkbox" id="faImp"><span data-t="faImp"></span></label>
+      <button class="p" id="faGo" type="button" style="width:100%" data-t="faGo"></button>
+      <div id="faList"></div><div class="row"><button class="x" id="faClr" type="button" data-t="faClr"></button></div></div>
+  </section>
+  <section id="fam2"><h2 data-t="ftT"></h2>
+    <div id="ftLock" hidden><p class="hint" data-t="ftLockH" style="margin-top:0"></p><form id="ftForm"><label class="f" for="ftPin" data-t="ftPin"></label><input id="ftPin" type="password" inputmode="numeric" autocomplete="off" maxlength="4"><p class="err" id="ftErr" role="alert"></p><button class="p" data-t="ftIn"></button></form></div>
+    <div id="ftBody"><label class="c"><input type="checkbox" id="ftOn"><span data-t="ftOn"></span></label><p class="hint" data-t="ftOnH" style="margin-top:0"></p>
+      <p class="hint err" id="ftNeed" hidden></p>
+      <div id="ftMain"><p id="ftNow" style="font-weight:600;color:var(--ink);margin:12px 0 0"></p><p class="hint" id="ftApp"></p>
+        <div class="n" id="ftAsk" hidden><p id="ftAskT" style="margin:0;font-weight:600;color:var(--ink)"></p><div class="row"><button class="p" id="ftYes" type="button" data-t="ftYes"></button><button class="x" id="ftNo" type="button" data-t="ftNo"></button></div></div>
+        <div class="row"><button class="p" id="ft15" type="button"></button><button id="ft30" type="button"></button><button id="ftPar" type="button"></button><button class="x" id="ftLk" type="button"></button></div>
+        <div class="g w"><div><label class="f" for="ftWork" data-t="ftWork"></label><select id="ftWork"></select></div><div><label class="f" for="ftRest" data-t="ftRest"></label><select id="ftRest"></select></div></div>
+        <label class="c"><input type="checkbox" id="ftBed"><span data-t="ftBed"></span></label>
+        <div class="g" id="ftBedB"><div><label class="f" for="ftFrom" data-t="from"></label><input type="time" id="ftFrom"></div><div><label class="f" for="ftTo" data-t="to"></label><input type="time" id="ftTo"></div></div>
+        <div class="g w"><div><label class="f" for="ftEvery" data-t="ftEvery"></label><select id="ftEvery"></select></div><div><label class="f" for="ftOff" data-t="ftOff"></label><select id="ftOff"></select></div></div>
+        <p class="hint" id="ftOffH" data-t="faOffH" hidden></p>
+        <label class="f" for="ftText" data-t="ftText"></label><input id="ftText" maxlength="160">
+        <label class="f" for="ftChores" data-t="ftChores"></label><textarea id="ftChores" rows="3" maxlength="1000"></textarea><p class="hint" data-t="ftChoresH"></p>
+        <label class="f" for="ftAsks" data-t="ftAsks"></label><input type="number" id="ftAsks" min="0" max="20">
+        <label class="c"><input type="checkbox" id="ftGuard"><span data-t="ftGuard"></span></label>
+        <details><summary data-t="ftFree"></summary><p class="hint" id="ftFreeH" data-t="ftFreeH"></p><div id="ftApps"></div></details>
+        <div class="row"><button id="ftTest" type="button" data-t="ftTest"></button><button id="ftReset" type="button" data-t="ftReset"></button></div></div>
+      <form id="ftPf"><label class="f" for="ftNew" id="ftNewL"></label><div class="row" style="margin-top:0"><input id="ftNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" style="flex:1;width:auto"><button data-t="ftSet"></button></div><p class="hint" data-t="ftPinH"></p></form></div>
+  </section>
+  </div>
+  <section id="dev"><h2 data-t="devT"></h2>
+    <div id="nfB"><button id="nf" type="button" data-t="nf"></button><p class="hint" id="nfH"></p></div>
+    <div id="devL"></div>
+    <div class="row"><button id="inv" type="button" data-t="inv"></button><button id="more" type="button" data-t="more"></button><button class="x" id="fgt" type="button" data-t="fgt"></button></div>
+    <p class="hint" data-t="invH"></p></section>
+</div>
+</main>
+<script type="module" src="/tv/tv.js"></script>
+</body>
+</html>

@@ -7,12 +7,13 @@
 import { renderPage, renderArticle, renderHub, renderTopic, sitemap, SLUGS, SITE, INTRO_URL, INTRO_URL_EN } from './page.js';
 import { articleBySlug, artPath, topicBySlug, topicPath, LEGACY_ROOT } from './articles.js';
 import { relayFetch, RelayHub } from './relay.js';
+import { TvHub } from './tvhub.js';
 import { getBasic, getZones, zonesWith, cspWith, htmlWith, robotsTxt, sitemapWith } from './basic.js';
 
 const VERSION = '0.1.0';
 
 // Durable Object của máy chủ chuyển tiếp (relay.js) – phải xuất từ tệp chính của Worker
-export { RelayHub };
+export { RelayHub, TvHub };
 
 const CSP = "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; " +
   "script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";

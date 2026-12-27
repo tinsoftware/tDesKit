@@ -175,6 +175,7 @@ jobs:
           nohup npx --yes wrangler@4 dev --port 8787 --ip 127.0.0.1 > ../wrangler.log 2>&1 &
           for i in $(seq 1 60); do curl -sf 'http://127.0.0.1:8787/relay/status?id=123456789' && break; sleep 2; done
           node test/relay-e2e.mjs
+          node test/tvhub-e2e.mjs
       - name: Kiểm thử đầu-cuối (Xvfb)
         run: |
           set -x
@@ -288,6 +289,10 @@ jobs:
           grep -q '^state active.*via=relay' out-rc.txt && grep -q '^sent ok README.md' out-rc.txt
           test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 out/rl.h264)" = 'h264'
           set +e; TDK_DATA=$PWD/out/rc ./bin/tDesKit-cli --connect "$RID" --relay-only --password 'sai' --seconds 2; rc=$?; set -e; test "$rc" = 1
+          # máy quen (cùng ID) mà khoá bỗng khác → ngắt, không gửi mật khẩu
+          mkdir -p out/rq; printf 'AAAA-BBBB-CCCC-DDDD\tMáy cũ\t1.2.3.4:1\t%s\n' "$RID" > out/rq/known_hosts.txt
+          set +e; TDK_DATA=$PWD/out/rq ./bin/tDesKit-cli --connect "$RID" --relay-only --no-p2p --password 'Mat-Khau-3' --seconds 2 > out-rq.txt 2>&1; rc=$?; set -e; cat out-rq.txt
+          test "$rc" = 1 && grep -q 'Máy cũ' out-rq.txt && ! grep -q '^state active' out-rq.txt
           # P2P đục NAT (hẹn gặp qua relay rồi nối thẳng UDP) + 3% mất gói mỗi chiều: hình H.264 và tệp 3 MB phải nguyên vẹn
           rm -f ~/Downloads/tDesKit/big.bin
           TDK_P2P_LOOPBACK=1 TDK_P2P_LOSS=3 TDK_DEBUG=1 TDK_DATA=$PWD/out/rc ./bin/tDesKit-cli --connect "$RID" --relay-only --password 'Mat-Khau-3' --seconds 5 --save out/p2p.h264 --send out/big.bin > out-p2p.txt 2> out-p2p.err || true

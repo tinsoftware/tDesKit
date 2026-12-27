@@ -128,6 +128,12 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
 - Công cụ chạy trên trình duyệt (`public/js`): **Quay màn hình online** (`recorder.js` – getDisplayMedia + micro → MediaRecorder WebM / MP4,
   không gửi đi), **Tính băng thông điều khiển từ xa** (`bandwidth.js` + lõi `bandwidth-core.js` theo trần bitrate thật của `HostVideoArgs` –
   đổi CRF / trần ở `tdk_host` thì sửa cả lõi này). Header `Permissions-Policy: microphone=(self), display-capture=(self)`.
+- **Gia đình từ xa** `src/tvhub.js` (Durable Object `TvHub` – binding `TVHUB`, migration v2; `/relay/tv/host` cho TV, `/relay/tv/phone` cho điện thoại, đúng Origin): chỉ
+  chuyển gói mã hóa đầu cuối, không lưu. Phòng = băm của khoá phòng do TV giữ (TV gửi khoá để chứng minh). Trang của bố mẹ là tệp tĩnh `public/tv/` (`tv.js` giao diện – phần Gia đình
+  giống `web.html` kho tTVKit, sửa thì sửa cả hai; `crypt.js` kênh mã hóa – khớp `Remote.kt` kho tTVKit, có véc-tơ thử hai bên; `sw.js` nhận thông báo). Chính sách bảo mật nội dung của trang nằm ở
+  `public/_headers`: không mã chèn trong HTML. Thông báo do TV mã hóa và gửi thẳng tới dịch vụ của trình duyệt, không qua Worker. Kiểm thử: `node test/tvhub-e2e.mjs` trên `wrangler dev`, TV giả ở `test/faketv.mjs`.
+- **Giữ chỗ ID** (`claimId`): ID 9 số dò được khoá khác trùng, nên khoá đầu tiên chứng minh được thì giữ ID (180 ngày không dùng mới nhả), khoá khác bị đóng 4409; phía PC `KnownIdClash` ngắt
+  khi ID quen mà khoá lạ. Kết nối chưa xác minh hoặc không ai nhận bị dọn sau 20 giây.
 - **Máy chủ chuyển tiếp** `src/relay.js` (Durable Object `RelayHub` – binding `RELAY`, migration `new_sqlite_classes`): `/relay/host`
   (thử thách X25519 + HMAC, kiểm DeviceId(pk) = id – cùng công thức `tdk_proto.DeviceId`), `/relay/connect` (404 chưa online · 429 quá
   30 lần / 10 phút / IP hoặc > 8 phiên), `/relay/accept` (mã một lần), `/relay/status`; WebSocket ngủ (hibernation) + tự trả "ping" → "pong"
