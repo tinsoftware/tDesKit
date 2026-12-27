@@ -99,8 +99,17 @@ begin
 end;
 
 function DefaultRecordFile(const Dir, Ext: string): string;
+var
+  n: Integer;
 begin
   Result := IncludeTrailingPathDelimiter(Dir) + 'tDesKit_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', Now) + Ext;   {noi18n}
+  // hai lần quay trong cùng một giây (ffmpeg chạy với -y) không được đè lên nhau
+  n := 2;
+  while FileExists(Result) do
+  begin
+    Result := IncludeTrailingPathDelimiter(Dir) + 'tDesKit_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', Now) + '_' + IntToStr(n) + Ext;   {noi18n}
+    Inc(n);
+  end;
 end;
 
 function CanvasFilter(const O: TRecordOpts): string;
@@ -331,7 +340,7 @@ begin
       except
       end;
       t := GetTickCount64;
-      while FProc.Running and (GetTickCount64 - t < 8000) do
+      while FProc.Running and (GetTickCount64 - t < 30000) do   // mã hóa nặng (4K60) cần thời gian xả hàng đợi – giết sớm là MKV hỏng chỉ mục
       begin
         if FProc.Output.NumBytesAvailable > 0 then
           FProc.Output.Read(buf, SizeOf(buf));

@@ -481,15 +481,19 @@ begin
     Err := Format('size %d <> %d', [FileSizeOf(ZipFile), U.AssetSize]);
     Exit;
   end;
-  if U.Sha256 <> '' then
+  // không có mã SHA-256 (GitHub ghi "digest", tDesKit-update.json ghi "sha256") → không cài: tệp không kiểm được
+  if U.Sha256 = '' then
   begin
-    got := Sha256File(ZipFile);
-    if got <> U.Sha256 then
-    begin
-      Err := 'SHA-256 ' + got + ' <> ' + U.Sha256;
-      DeleteFile(ZipFile);
-      Exit;
-    end;
+    Err := 'no SHA-256';   {noi18n}
+    DeleteFile(ZipFile);
+    Exit;
+  end;
+  got := Sha256File(ZipFile);
+  if got <> U.Sha256 then
+  begin
+    Err := 'SHA-256 ' + got + ' <> ' + U.Sha256;
+    DeleteFile(ZipFile);
+    Exit;
   end;
   Result := True;
 end;
@@ -534,7 +538,7 @@ end;
 function ApplyWindows(const ZipFile: string; out Err: string): Boolean;
 var
   uz: TUnZipper;
-  stage, dst: string;
+  stage, dst, nm: string;
   sr: TSearchRec;
   done: TStringList;
   i: Integer;
@@ -548,6 +552,17 @@ begin
     uz.FileName := ZipFile;
     uz.OutputPath := stage;
     try
+      // TUnZipper (FPC 3.2.2) không chặn "..": tên mục không được thoát ra ngoài thư mục tạm
+      uz.Examine;
+      for i := 0 to uz.Entries.Count - 1 do
+      begin
+        nm := StringReplace(uz.Entries[i].ArchiveFileName, '\', '/', [rfReplaceAll]);
+        if (nm = '') or (nm[1] = '/') or (Pos(':', nm) > 0) or (Pos('../', nm + '/') > 0) then
+        begin
+          Err := 'zip: ' + nm;   {noi18n}
+          Exit;
+        end;
+      end;
       uz.UnZipAllFiles;
     except
       on E: Exception do
@@ -559,9 +574,9 @@ begin
   finally
     uz.Free;
   end;
-  if not FileExists(stage + ExtractFileName(ParamStr(0))) then
+  if not FileExists(stage + ExtractFileName(SelfExe)) then
   begin
-    Err := ExtractFileName(ParamStr(0)) + '?';
+    Err := ExtractFileName(SelfExe) + '?';
     Exit;
   end;
   done := TStringList.Create;

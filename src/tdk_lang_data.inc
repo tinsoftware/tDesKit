@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3155] of string = (
+  EMB_EN: array[0..3161] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '"%s" không phải địa chỉ IP, tên máy hay ID tDesKit (9 số).',
@@ -1033,6 +1033,8 @@ const
     'Cannot write the file %s.',
     'Không gửi được gói bật máy: ',
     'Could not send the wake packet: ',
+    'Không khoá được quyền thư mục dịch vụ %s (icacls mã %d).',
+    'Could not lock down permissions of the service folder %s (icacls code %d).',
     'Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh.',
     'If not, click No: someone may be impersonating it. Next time type the 9-digit ID to verify automatically.',
     'Không kiểm tra được bản mới: ',
@@ -1433,6 +1435,8 @@ const
     'tDesKit computers on the network',
     'Máy tDesKit trong mạng và máy đã tin – bấm đúp để chọn',
     'tDesKit computers on the network and trusted computers – double-click to choose',
+    'Máy trả lời ID %s không phải máy bạn đã kết nối trước đây (khoá khác) – có thể bị giả mạo. Đã ngắt.',
+    'The computer answering as ID %s is not the one you connected to before (different key) – it may be an impostor. Disconnected.',
     'Máy tính này chưa nối mạng nội bộ nào. Nối cùng mạng với TV rồi bấm Dò lại.',
     'This PC is not connected to a local network. Connect to the same network as the TV, then click Scan again.',
     'Máy đang trình chiếu trong mạng – bấm để chọn, nhập mã tham gia rồi bấm Xem',
@@ -2051,6 +2055,8 @@ const
     'Information',
     'Thông tin bản mới của app TV không đúng dạng.',
     'The latest TV app details are not in the expected format.',
+    'Thư mục %s không an toàn (liên kết / không tạo được) – xoá nó rồi cài lại.',
+    'Folder %s is not safe (a link, or could not be created) – delete it and install again.',
     'Thư mục %s không trống – chọn thư mục trống hoặc chưa có.',
     'Folder %s is not empty – choose an empty or new folder.',
     'Thư mục %s đã có tệp khác (không phải %s).',

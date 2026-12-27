@@ -120,10 +120,18 @@ export class RelayHub {
     const kind = url.pathname.split('/').pop();
     const id = url.searchParams.get('id');
     const ip = req.headers.get('CF-Connecting-IP') || req.headers.get('X-Real-IP') || '?';
-    if (kind === 'status') return json({ ok: true, online: !!this.host() });
+    if (kind === 'status') {
+      if (this.limited('s:' + ip)) return json({ ok: false, code: 'rate' }, 429);
+      return json({ ok: true, online: !!this.host() });
+    }
     if (kind === 'host') {
+      if (this.limited('h:' + ip)) return json({ ok: false, code: 'rate' }, 429);
+      // kết nối chưa xác minh: tối đa 4 (bỏ cái cũ nhất), tự đóng sau 15 giây – không ai giữ chỗ / làm nghẽn ID của người khác
+      const wait = this.sockets('h').filter((w) => !this.att(w).ok);
+      if (wait.length >= 4) try { wait[0].close(4408, 'timeout'); } catch (e) { /* */ }
       const sk = rand(32), n = rand(16);
-      const { client, server } = this.accept(['h'], { role: 'h', id, sk: hex(sk), n: hex(n), ok: false, ip });
+      const { client, server } = this.accept(['h'], { role: 'h', id, sk: hex(sk), n: hex(n), ok: false, ip, at: Date.now() });
+      await this.state.storage.setAlarm(Date.now() + 15000);
       server.send(JSON.stringify({ t: 'chal', pk: hex(x25519Public(sk)), n: hex(n) }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -153,6 +161,19 @@ export class RelayHub {
     return json({ ok: false, code: 'bad' }, 400);
   }
 
+  // đóng kết nối máy chưa xác minh sau 15 giây; dọn bảng đếm lượt (bảng nằm trong bộ nhớ – mất khi đối tượng ngủ, không sao)
+  async alarm() {
+    const now = Date.now();
+    let left = false;
+    for (const w of this.sockets('h')) {
+      const a = this.att(w);
+      if (a.ok) continue;
+      if (now - (a.at || 0) >= 15000) try { w.close(4408, 'timeout'); } catch (e) { /* */ } else left = true;
+    }
+    for (const [k, v] of this.rate) if (!v.some((t) => now - t < RELAY_RATE.windowMs)) this.rate.delete(k);
+    if (left) await this.state.storage.setAlarm(now + 15000);
+  }
+
   async webSocketMessage(ws, msg) {
     const a = this.att(ws);
     if (a.role === 'h') {
@@ -163,13 +184,20 @@ export class RelayHub {
       const pk = unhex(o.pk), mac = unhex(o.mac), sk = unhex(a.sk), n = unhex(a.n);
       let good = !!(pk && mac && pk.length === 32 && mac.length === 32);
       if (good) {
-        const want = await authMac(x25519(sk, pk), n);
-        good = want.every((b, i) => b === mac[i]) && (await deviceId(pk)) === a.id;
+        const shared = x25519(sk, pk);
+        // khoá công khai bậc thấp → bí mật chung toàn 0: không chứng minh được gì
+        good = shared.some((b) => b !== 0);
+        if (good) {
+          const want = await authMac(shared, n);
+          good = want.every((b, i) => b === mac[i]) && (await deviceId(pk)) === a.id;
+        }
       }
       if (!good) { ws.close(4403, 'auth'); return; }
-      // máy vừa nối lại (mạng chập chờn) thay kết nối cũ
+      // ID chỉ 9 số: khoá KHÁC không được chiếm chỗ máy đang online (chỉ chính khoá đó nối lại mới thay kết nối cũ)
+      const old = this.sockets('h').filter((w) => w !== ws && this.att(w).ok);
+      if (old.some((w) => this.att(w).pk !== o.pk.toLowerCase())) { ws.close(4409, 'taken'); return; }
       for (const w of this.sockets('h')) if (w !== ws) try { w.close(4000, 'replaced'); } catch (e) { /* */ }
-      ws.serializeAttachment({ role: 'h', id: a.id, ok: true, ip: a.ip, p2p: o.p2p === true });
+      ws.serializeAttachment({ role: 'h', id: a.id, ok: true, ip: a.ip, p2p: o.p2p === true, pk: o.pk.toLowerCase() });
       ws.send(JSON.stringify({ t: 'ok' }));
       return;
     }

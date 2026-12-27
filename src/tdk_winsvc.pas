@@ -39,11 +39,15 @@ procedure SvcLog(const S: string);
 { giao diện: chạy tDesKit-cli bằng quyền quản trị (UAC) với tham số, chờ xong; Out = nội dung tệp kết quả }
 function RunCliElevated(const Params: string; out Output: string; out Code: Integer): Boolean;
 
+var
+  { giao diện gán (Application.ProcessMessages) để cửa sổ không đơ trong lúc chờ cài / gỡ dịch vụ }
+  ElevatedWaitTick: procedure = nil;
+
 implementation
 
 uses
   {$IFDEF WINDOWS}Windows, Registry, ShellApi,{$ENDIF}
-  Process, IniFiles, tdk_sys, tdk_i18n, tdk_capture, tdk_tools, tdk_host, tdk_proto;
+  Process, IniFiles, StrUtils, tdk_sys, tdk_i18n, tdk_capture, tdk_tools, tdk_host, tdk_proto;
 
 function ServiceDataDir: string;
 var
@@ -234,7 +238,7 @@ var
   ns, exe: string;
 begin
   ns := EnvUtf8('SystemRoot') + '\System32\netsh.exe';   {noi18n}
-  exe := CliExe;
+  exe := ServiceDataDir + 'bin' + PathDelim + ExtractFileName(CliExe);   // đúng tệp dịch vụ chạy (không phải bản người dùng ghi được)
   RunHidden(ns, ['advfirewall', 'firewall', 'delete', 'rule', 'name=' + SVC_FW_RULE]);   {noi18n}
   if not Add then
     Exit;
@@ -276,6 +280,8 @@ begin
 end;
 
 { chép tDesKit-cli.exe + ffmpeg.exe (+ *.dll cạnh ffmpeg) vào Dst (thư mục của dịch vụ, chỉ SYSTEM + Administrators ghi được) }
+procedure RemoveServiceBinaries(const Dst: string); forward;
+
 function CopyServiceBinaries(const Dst, FFDir: string; out Err: string): Boolean;
 var
   sr: TSearchRec;
@@ -284,6 +290,7 @@ begin
   Result := False;
   Err := '';
   d := IncludeTrailingPathDelimiter(Dst);
+  RemoveServiceBinaries(Dst);   // tệp cũ / hard link đặt sẵn: xoá tên, chép bản mới
   ForceDirectories(d);
   if not CopyFileRaw(CliExe, d + ExtractFileName(CliExe)) or
     not CopyFileRaw(IncludeTrailingPathDelimiter(FFDir) + 'ffmpeg.exe', d + 'ffmpeg.exe') then
@@ -294,7 +301,9 @@ begin
   if FindFirst(IncludeTrailingPathDelimiter(FFDir) + '*.dll', faAnyFile, sr) = 0 then
   try
     repeat
-      CopyFileRaw(IncludeTrailingPathDelimiter(FFDir) + sr.Name, d + sr.Name);
+      // chỉ DLL của ffmpeg (bản "shared") – không mang DLL lạ trong thư mục người dùng vào nơi chạy bằng quyền SYSTEM
+      if AnsiStartsText('av', sr.Name) or AnsiStartsText('sw', sr.Name) or AnsiStartsText('postproc', sr.Name) then
+        CopyFileRaw(IncludeTrailingPathDelimiter(FFDir) + sr.Name, d + sr.Name);
     until FindNext(sr) <> 0;
   finally
     SysUtils.FindClose(sr);
@@ -319,6 +328,50 @@ begin
     SysUtils.FindClose(sr);
   end;
   RemoveDir(d);
+end;
+
+{ chiếm lại và khoá thư mục dịch vụ: %ProgramData% cho người dùng thường TẠO thư mục con (và làm chủ nó) – kẻ xấu tạo sẵn
+  %ProgramData%\tDesKit\service\bin rồi đợi quản trị cài dịch vụ là thay được tDesKit-cli / ffmpeg / DLL chạy bằng quyền SYSTEM.
+  Không nhận liên kết / junction; đổi chủ cả cây về Administrators, đặt lại quyền (bỏ mọi quyền riêng), khoá: ProgramData\tDesKit
+  SYSTEM + Administrators toàn quyền, Users chỉ đọc; service chỉ SYSTEM + Administrators. Lệnh nào lỗi → không cài }
+function SecureServiceDirs(const Sd: string; out Err: string): Boolean;
+var
+  top, svc, ic, outp: string;
+  a: DWORD;
+  rc: Integer;
+begin
+  Result := False;
+  svc := ExcludeTrailingPathDelimiter(Sd);
+  top := ExtractFileDir(svc);
+  ForceDirectories(svc);
+  a := GetFileAttributesW(PWideChar(UnicodeString(top)));
+  if (a = DWORD($FFFFFFFF)) or ((a and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+  begin
+    Err := Format(_('Thư mục %s không an toàn (liên kết / không tạo được) – xoá nó rồi cài lại.'), [top]);
+    Exit;
+  end;
+  a := GetFileAttributesW(PWideChar(UnicodeString(svc)));
+  if (a = DWORD($FFFFFFFF)) or ((a and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+  begin
+    Err := Format(_('Thư mục %s không an toàn (liên kết / không tạo được) – xoá nó rồi cài lại.'), [svc]);
+    Exit;
+  end;
+  ic := EnvUtf8('SystemRoot') + '\System32\icacls.exe';   {noi18n}
+  rc := RunCapture(ic, [top, '/setowner', '*S-1-5-32-544', '/T', '/C', '/Q'], outp, 60000);   {noi18n}
+  if rc = 0 then
+    rc := RunCapture(ic, [top, '/reset', '/T', '/C', '/Q'], outp, 60000);   {noi18n}
+  if rc = 0 then
+    rc := RunCapture(ic, [top, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F',
+      '/grant:r', '*S-1-5-32-545:(OI)(CI)RX', '/Q'], outp, 60000);   {noi18n}
+  if rc = 0 then
+    rc := RunCapture(ic, [svc, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '/Q'],
+      outp, 60000);   {noi18n}
+  if rc <> 0 then
+  begin
+    Err := Format(_('Không khoá được quyền thư mục dịch vụ %s (icacls mã %d).'), [svc, rc]) + ' ' + Trim(Copy(outp, 1, 300));
+    Exit;
+  end;
+  Result := True;
 end;
 
 function SvcInstall(const FromData: string; out Err: string): Boolean;
@@ -367,9 +420,11 @@ begin
       Sleep(500);
     end;
     sd := UnicodeString(ServiceDataDir);
-    ForceDirectories(string(sd));
-    RunHidden(EnvUtf8('SystemRoot') + '\System32\icacls.exe', [ExcludeTrailingPathDelimiter(string(sd)), '/inheritance:r', '/grant:r',
-      '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F']);   {noi18n}
+    if not SecureServiceDirs(string(sd), Err) then
+      Exit;
+    // tệp đích có thể là hard link do người khác đặt sẵn – xoá tên trước rồi mới chép (không ghi xuyên vào tệp của họ)
+    SysUtils.DeleteFile(string(sd) + 'host.key');
+    SysUtils.DeleteFile(string(sd) + 'remote.json');
     if not CopyFileRaw(string(from) + 'host.key', string(sd) + 'host.key') or
       not CopyFileRaw(string(from) + 'remote.json', string(sd) + 'remote.json') then
     begin
@@ -668,14 +723,21 @@ function RunCliElevated(const Params: string; out Output: string; out Code: Inte
 var
   sei: TShellExecuteInfoW;
   exe, par: UnicodeString;
-  res: string;
+  res, rd: string;
   ec: DWORD;
   sl: TStringList;
+  g: TGUID;
+  t0: QWord;
 begin
   Result := False;
   Output := '';
   Code := -1;
-  res := IncludeTrailingPathDelimiter(GetTempDir) + 'tdk-svc-' + IntToStr(GetTickCount64) + '.txt';   {noi18n}
+  // tên khó đoán trong thư mục mới tạo: tiến trình khác cùng người dùng không đặt sẵn liên kết để lái chỗ ghi của tiến trình quản trị
+  CreateGUID(g);
+  rd := IncludeTrailingPathDelimiter(GetTempDir) + 'tdk-svc-' + Copy(GUIDToString(g), 2, 36);   {noi18n}
+  if not CreateDir(rd) then
+    Exit;
+  res := rd + PathDelim + 'result.txt';   {noi18n}
   exe := UnicodeString(CliExe);
   par := UnicodeString(Params + ' --result-file "' + res + '"');   {noi18n}
   FillChar(sei, SizeOf(sei), 0);
@@ -689,7 +751,11 @@ begin
     Exit;
   if sei.hProcess <> 0 then
   begin
-    WaitForSingleObject(sei.hProcess, 120000);
+    // chờ nhưng vẫn cho giao diện vẽ lại (cài dịch vụ: dừng bản cũ, icacls, netsh… có thể vài chục giây)
+    t0 := GetTickCount64;
+    while (WaitForSingleObject(sei.hProcess, 100) = WAIT_TIMEOUT) and (GetTickCount64 - t0 < 180000) do
+      if Assigned(ElevatedWaitTick) then
+        ElevatedWaitTick();
     ec := 1;
     GetExitCodeProcess(sei.hProcess, ec);
     Code := ec;
@@ -706,6 +772,7 @@ begin
     end;
     SysUtils.DeleteFile(res);
   end;
+  RemoveDir(rd);
   Result := True;
 end;
 {$ELSE}

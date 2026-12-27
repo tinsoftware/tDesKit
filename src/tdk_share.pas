@@ -467,6 +467,9 @@ end;
 procedure TShareView.StopClick(Sender: TObject);
 begin
   AppHost.StopPresent;
+  // tRemote đã bật Nhận kết nối sau khi trình chiếu (dùng chung máy chủ) → giữ máy chủ, không ngắt phiên điều khiển đang có
+  if FStartedServer and LoadHostOpts.Listen then
+    FStartedServer := False;
   if FStartedServer then
   begin
     AppHost.Stop;

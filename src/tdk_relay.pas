@@ -52,6 +52,13 @@ uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   StrUtils, fpjson, jsonparser, tdk_crypto, tdk_x25519, tdk_proto, tdk_i18n, tdk_sys, tdk_p2p;
 
+var
+  // TRelayHost còn sống – luồng nhận kết nối chạy tách rời (tới ~30 giây) chỉ trao socket cho máy chủ khi chủ của nó chưa bị huỷ
+  // (tắt "kết nối qua Internet" / thoát app giữa chừng → đóng socket, không gọi vào máy chủ đã giải phóng)
+  GLiveLock: SyncObjs.TCriticalSection;
+  GLive: TList;
+
+
 const
   DEFAULT_RELAY = 'wss://tdeskit.tinsoftware.net/relay';   {noi18n}
 
@@ -328,11 +335,17 @@ begin
   FAdopt := AAdopt;
   FLock := SyncObjs.TCriticalSection.Create;
   FreeOnTerminate := False;
+  GLiveLock.Enter;
+  GLive.Add(Self);
+  GLiveLock.Leave;
   inherited Create(False);
 end;
 
 destructor TRelayHost.Destroy;
 begin
+  GLiveLock.Enter;
+  GLive.Remove(Self);
+  GLiveLock.Leave;
   StopRelay;
   WaitFor;
   FLock.Free;
@@ -372,20 +385,34 @@ type
   TRelayIncoming = class(TThread)
   private
     FUrl, FIp: string;
-    FAdopt: TRelayAdopt;
+    FOwner: TRelayHost;
+    procedure Adopt(S: TSocket; const Addr: string);
   protected
     procedure Execute; override;
   public
-    constructor Create(const AUrl, AIp: string; AAdopt: TRelayAdopt);
+    constructor Create(const AUrl, AIp: string; AOwner: TRelayHost);
   end;
 
-constructor TRelayIncoming.Create(const AUrl, AIp: string; AAdopt: TRelayAdopt);
+constructor TRelayIncoming.Create(const AUrl, AIp: string; AOwner: TRelayHost);
 begin
   FUrl := AUrl;
   FIp := AIp;
-  FAdopt := AAdopt;
+  FOwner := AOwner;
   FreeOnTerminate := True;
   inherited Create(False);
+end;
+
+procedure TRelayIncoming.Adopt(S: TSocket; const Addr: string);
+begin
+  GLiveLock.Enter;
+  try
+    if GLive.IndexOf(FOwner) >= 0 then
+      FOwner.FAdopt(S, Addr)
+    else
+      CloseSocket(S);
+  finally
+    GLiveLock.Leave;
+  end;
 end;
 
 procedure TRelayIncoming.Execute;
@@ -440,7 +467,7 @@ begin
       Sleep(200);   // để tin "ready" kịp đi trước khi đóng kênh relay
       dws.Close;
       dws.Free;
-      FAdopt(a, 'P2P ' + FIp);   {noi18n}
+      Adopt(a, 'P2P ' + FIp);   {noi18n}
       Exit;
     end;
     resp.Free;
@@ -462,12 +489,12 @@ begin
     Exit;
   end;
   TRelayPipe.Create(dws, b, d);
-  FAdopt(a, 'Internet ' + FIp);   {noi18n}
+  Adopt(a, 'Internet ' + FIp);   {noi18n}
 end;
 
 procedure TRelayHost.Incoming(const S, K, Ip: string);
 begin
-  TRelayIncoming.Create(RelayBaseUrl + '/accept?id=' + FId + '&s=' + S + '&k=' + K, Ip, FAdopt);
+  TRelayIncoming.Create(RelayBaseUrl + '/accept?id=' + FId + '&s=' + S + '&k=' + K, Ip, Self);
 end;
 
 type
@@ -624,5 +651,13 @@ begin
   end;
   SetState(0);
 end;
+
+initialization
+  GLiveLock := SyncObjs.TCriticalSection.Create;
+  GLive := TList.Create;
+
+finalization
+  GLive.Free;
+  GLiveLock.Free;
 
 end.

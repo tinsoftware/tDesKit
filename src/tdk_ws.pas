@@ -471,6 +471,7 @@ var
   hnd: TSocketHandler;
   ph, pa: string;
   pp: Integer;
+  tv: TTimeVal;
 begin
   Result := False;
   Err := '';
@@ -507,6 +508,10 @@ begin
       Exit;
     end;
   end;
+  // hạn đọc 30 giây: mạng chết giữa một khung / bản ghi TLS thì Recv (đang giữ khoá) không treo mãi kéo theo Close / gửi ping
+  tv.tv_sec := 30;
+  tv.tv_usec := 0;
+  fpsetsockopt(TInetSocket(FSock).Handle, SOL_SOCKET, SO_RCVTIMEO, @tv, SizeOf(tv));
   key := EncodeStringBase64(RandomBytes(16));
   req := 'GET ' + path + ' HTTP/1.1'#13#10'Host: ' + host + IfThen(((not sec) and (port <> 80)) or (sec and (port <> 443)), ':' + IntToStr(port), '') +
     #13#10'Upgrade: websocket'#13#10'Connection: Upgrade'#13#10'Sec-WebSocket-Key: ' + key +
@@ -654,6 +659,11 @@ begin
             if op in [1, 2] then
               IsText := op = 1;
             Data := Data + payload;
+            if Length(Data) > 16 * 1024 * 1024 then
+            begin
+              FClosed := True;   // tin ghép từ nhiều khung quá lớn
+              Exit(-1);
+            end;
             if fin then
               Exit(1);
           end;
@@ -668,6 +678,9 @@ end;
 procedure TWsConn.Close;
 begin
   // không giải phóng socket ở đây – luồng khác có thể đang chờ trong Recv; chỉ ngắt, giải phóng trong destructor
+  // ngắt chiều đọc trước, ngoài khoá: Recv đang giữ khoá chờ dữ liệu sẽ trả lỗi ngay, Close không phải đợi nó
+  if (FSock <> nil) and not FClosed then
+    fpShutdown(TInetSocket(FSock).Handle, 0);
   FLock.Enter;
   try
     if (FSock <> nil) and not FClosed then

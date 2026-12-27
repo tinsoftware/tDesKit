@@ -46,6 +46,8 @@ function RunCapture(const Exe: string; const Args: array of string; out Output: 
 { số kiểu ffmpeg / JSON (dấu chấm thập phân) – không theo ngôn ngữ máy (Windows tiếng Việt dùng dấu phẩy) }
 function DotFmt: TFormatSettings;
 function ExeDir: string;
+{ đường dẫn đầy đủ của chính chương trình (UTF-8; Windows: GetModuleFileNameW – ParamStr(0) là ANSI, thư mục có dấu thành "?") }
+function SelfExe: string;
 { biến môi trường dạng UTF-8 (Windows: đọc bản Unicode – đường dẫn có dấu không hỏng) }
 function EnvUtf8(const Name: string): string;
 { tham số dòng lệnh dạng UTF-8 (Windows: ParamStr là bảng mã ANSI → "Kênh thử" thành "K?nh th?") }
@@ -321,6 +323,21 @@ begin
   Result := DefaultFormatSettings;
   Result.DecimalSeparator := '.';
   Result.ThousandSeparator := ',';
+end;
+
+function SelfExe: string;
+{$IFDEF WINDOWS}
+var
+  buf: array[0..MAX_PATH * 4] of WideChar;
+  n: DWORD;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  n := GetModuleFileNameW(0, @buf[0], Length(buf));
+  if n > 0 then
+    Exit(UTF8Encode(WideString(PWideChar(@buf[0]))));
+  {$ENDIF}
+  Result := ExpandFileName(ParamStr(0));
 end;
 
 function ExeDir: string;
@@ -726,7 +743,7 @@ begin
   ReleaseInstanceLock;
   p := TProcess.Create(nil);
   try
-    p.Executable := ParamStr(0);
+    p.Executable := SelfExe;
     p.Parameters.Add('--relaunch');
     p.InheritHandles := False;
     p.Options := [];

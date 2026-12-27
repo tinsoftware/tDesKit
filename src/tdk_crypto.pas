@@ -123,20 +123,29 @@ end;
 function RandomBytes(N: Integer): string;
 var
   g: TGUID;
-  f: File;
+  {$IFDEF UNIX}
+  h: THandle;
+  k: Integer;
+  {$ENDIF}
   got: Integer;
 begin
   Result := '';
   {$IFDEF UNIX}
   // nguồn ngẫu nhiên của hệ điều hành
-  if FileExists('/dev/urandom') then
+  // FileOpen / FileRead: không đổi biến toàn cục FileMode (Reset dùng nó – nhiều luồng gọi cùng lúc)
+  h := FileOpen('/dev/urandom', fmOpenRead or fmShareDenyNone);
+  if h <> THandle(-1) then
   begin
     SetLength(Result, N);
-    AssignFile(f, '/dev/urandom');
-    FileMode := 0;
-    Reset(f, 1);
-    BlockRead(f, Result[1], N, got);
-    CloseFile(f);
+    got := 0;
+    while got < N do
+    begin
+      k := FileRead(h, Result[got + 1], N - got);
+      if k <= 0 then
+        Break;
+      Inc(got, k);
+    end;
+    FileClose(h);
     if got = N then
       Exit;
     Result := '';

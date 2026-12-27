@@ -75,6 +75,7 @@ type
     FLastErr: Integer;
     FWaitMs: Integer;   // chờ tối đa khi socket báo "chưa sẵn sàng" (non-blocking) – đọc theo hẹn giờ SO_RCVTIMEO
     FBytesIn, FBytesOut: Int64;
+    FMaxIn: LongWord;   // khung nhận lớn nhất (máy được điều khiển: nhỏ cho tới khi xác thực xong)
     function Nonce(Ctr: QWord): string;
   public
     constructor Create(ASock: TSocketStream; const APeer: string);
@@ -93,6 +94,7 @@ type
     { mã lỗi socket lần đọc / ghi hỏng cuối (0 = đóng bình thường) – ghi vào nhật ký để dò }
     property LastErr: Integer read FLastErr;
     property WaitMs: Integer read FWaitMs write FWaitMs;
+    property MaxFrameIn: LongWord read FMaxIn write FMaxIn;
     property Closed: Boolean read FClosed;
     property BytesIn: Int64 read FBytesIn;
     property BytesOut: Int64 read FBytesOut;
@@ -148,6 +150,8 @@ procedure ClaimIdentity;
 { máy đã tin (DataDir/known_hosts.txt: mã xác minh<TAB>tên<TAB>địa chỉ cuối<TAB>ID 9 số) }
 function KnownHostName(const Fp: string): string;
 function IsKnownHost(const Fp: string): Boolean;
+{ mã xác minh của máy đã tin mang ID 9 số này ('' nếu chưa từng vào) – ID chỉ ~30 bit, máy khác có thể tạo khoá ra trùng ID }
+function KnownFpOfId(const DevId: string): string;
 procedure RememberHost(const Fp, Name, Addr: string; const DevId: string = '');
 procedure ForgetHost(const Fp: string);
 { mật khẩu đã lưu của máy đã tin (DataDir/saved_pass.dat: mã xác minh<TAB>hex(nonce 12 + ChaCha20-Poly1305)). Khoá mã hóa =
@@ -157,6 +161,9 @@ procedure SavePassword(const Fp, Pass: string);
 procedure ForgetPassword(const Fp: string);
 { chuỗi người dùng gõ (IP[:cổng] / ID 9 số / tên máy) khớp máy đã tin có mật khẩu đã lưu → mật khẩu; '' nếu không }
 function SavedPasswordFor(const Target: string): string;
+{ như trên + mã xác minh của máy đã lưu mật khẩu – đặt làm ExpectFp: mật khẩu chỉ gửi cho đúng máy đó, không cho máy khác
+  tình cờ / cố ý trả lời cùng địa chỉ, cùng tên hay cùng ID }
+function SavedPasswordFor(const Target: string; out Fp: string): string;
 
 { ghép dữ liệu NHỊ PHÂN theo byte thô. Không dùng "+" cho dữ liệu nhị phân: trên Windows FPC có thể chuyển mã chuỗi giữa
   code page 1252 và UTF-8 khi hai chuỗi mang nhãn code page khác nhau → byte ≥ 0x80 của khoá bị đổi thành 2–3 byte. }
@@ -176,6 +183,7 @@ function TcpConnect(const Host: string; Port: Integer; TimeoutMs: Integer; out E
 procedure SplitHostPort(const S: string; out Host: string; out Port: Integer);
 procedure TuneSocket(H: TSocket; SndBuf: Integer);
 function SockSetTimeout(H: TSocket; Ms: Integer): Boolean;
+function SockSetSendTimeout(H: TSocket; Ms: Integer): Boolean;
 { đặt socket về chế độ chặn (blocking) – xem TcpConnect }
 procedure SockSetBlocking(H: TSocket);
 { ghi tệp bí mật (host.key, saved_pass.dat, remote.json…) an toàn: ghi .tmp (Unix: quyền 600 ngay từ lúc tạo – không có lúc người
@@ -411,6 +419,10 @@ begin
   if FClosed or (FSendKey = '') or not FLock.TryEnter then
     Exit;
   try
+    // chỉ dùng cho tin chào ngay trước khi đóng (Kick / Disconnect, thường từ giao diện): hạn gửi ngắn – bộ đệm đầy thì bỏ,
+    // không để giao diện (đang giữ khoá máy chủ) chờ mạng
+    if FSock <> nil then
+      SockSetSendTimeout(FSock.Handle, 300);
     hdr := U32(Length(Payload) + 1 + 16);
     sealed := AeadSeal(FSendKey, Nonce(FSendCtr), BCat([Chr(T), Payload]), hdr);
     Inc(FSendCtr);
@@ -433,7 +445,7 @@ begin
   if not ReadExact(hdr, 4) then
     Exit;
   n := GetU32(hdr, 1);
-  if (n < 17) or (n > MAX_FRAME) then
+  if (n < 17) or (n > MAX_FRAME) or ((FMaxIn > 0) and (n > FMaxIn)) then
   begin
     Close;
     Exit;
@@ -918,6 +930,28 @@ begin
   end;
 end;
 
+function KnownFpOfId(const DevId: string): string;
+var
+  L: TStringList;
+  i: Integer;
+  p: TStringArray;
+begin
+  Result := '';
+  if DevId = '' then
+    Exit;
+  L := LoadKnown;
+  try
+    for i := 0 to L.Count - 1 do
+    begin
+      p := L[i].Split([#9]);
+      if (Length(p) > 3) and (p[3] = DevId) then
+        Exit(p[0]);
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
 procedure RememberHost(const Fp, Name, Addr: string; const DevId: string);
 var
   L: TStringList;
@@ -1076,12 +1110,20 @@ end;
 
 function SavedPasswordFor(const Target: string): string;
 var
+  fp: string;
+begin
+  Result := SavedPasswordFor(Target, fp);
+end;
+
+function SavedPasswordFor(const Target: string; out Fp: string): string;
+var
   L: TStringList;
   i: Integer;
   p: TStringArray;
   t, id, a: string;
 begin
   Result := '';
+  Fp := '';
   t := LowerCase(Trim(Target));
   if t = '' then
     Exit;
@@ -1100,7 +1142,10 @@ begin
       begin
         Result := SavedPassword(p[0]);
         if Result <> '' then
+        begin
+          Fp := p[0];
           Exit;
+        end;
       end;
     end;
   finally
@@ -1127,6 +1172,7 @@ var
 begin
   v := Ms;
   Result := fpsetsockopt(H, SOL_SOCKET, SO_RCVTIMEO, @v, SizeOf(v)) = 0;
+  SockSetSendTimeout(H, 20000);   // WriteAll bỏ cuộc sau 20 giây – socket chặn cần hạn gửi thì mới tới được chỗ kiểm
 end;
 {$ELSE}
 var
@@ -1135,6 +1181,25 @@ begin
   tv.tv_sec := Ms div 1000;
   tv.tv_usec := (Ms mod 1000) * 1000;
   Result := fpsetsockopt(H, SOL_SOCKET, SO_RCVTIMEO, @tv, SizeOf(tv)) = 0;
+  SockSetSendTimeout(H, 20000);
+end;
+{$ENDIF}
+
+function SockSetSendTimeout(H: TSocket; Ms: Integer): Boolean;
+{$IFDEF WINDOWS}
+var
+  v: LongWord;
+begin
+  v := Ms;
+  Result := fpsetsockopt(H, SOL_SOCKET, SO_SNDTIMEO, @v, SizeOf(v)) = 0;
+end;
+{$ELSE}
+var
+  tv: TTimeVal;
+begin
+  tv.tv_sec := Ms div 1000;
+  tv.tv_usec := (Ms mod 1000) * 1000;
+  Result := fpsetsockopt(H, SOL_SOCKET, SO_SNDTIMEO, @tv, SizeOf(tv)) = 0;
 end;
 {$ENDIF}
 

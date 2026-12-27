@@ -25,11 +25,11 @@ function IsMovedFromValue(Idx: Integer): Boolean;
 implementation
 
 uses
-  Forms, Dialogs, Controls, Process, tkit_link, tkit_browser, tdk_nativehost, tdk_brand, tdk_i18n, tdk_update;
+  Forms, Dialogs, Controls, Process, tdk_sys, tkit_link, tkit_browser, tdk_nativehost, tdk_brand, tdk_i18n, tdk_update;
 
 function InstallDirNow: string;
 begin
-  Result := ExcludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(ParamStr(0))));
+  Result := ExcludeTrailingPathDelimiter(ExtractFilePath(SelfExe));
 end;
 
 function CanMoveInstall: Boolean;
@@ -39,7 +39,7 @@ end;
 
 function IsMovedFromValue(Idx: Integer): Boolean;
 begin
-  Result := (Idx > 1) and (ParamStr(Idx - 1) = '--moved-from');
+  Result := (Idx > 1) and (Arg(Idx - 1) = '--moved-from');
 end;
 
 function MoveInstallDialog: Boolean;
@@ -81,11 +81,26 @@ begin
     _('App sẽ chép cả thư mục cài (cấu hình, ffmpeg) sang chỗ mới, mở lại ở đó rồi xoá chỗ cũ. Lối tắt được sửa theo; phiên điều khiển đang mở sẽ ngắt.'),
     mtConfirmation, [mbOK, mbCancel], 0) <> mrOK then
     Exit;
+  // dấu của lần chuyển này (bản mới chỉ xoá đúng thư mục ghi ở đây – không xoá thư mục bất kỳ ai đó truyền --moved-from).
+  // Ghi trước khi chép: bản mang theo USB thì dấu đi cùng thư mục data\ sang chỗ mới
+  try
+    with TStringList.Create do
+    try
+      Text := old;
+      SaveToFile(DataDir + 'moved-from.txt');   {noi18n}
+    finally
+      Free;
+    end;
+  except
+  end;
+  // bản mang theo USB: tệp khoá một phiên (data\running.lock) đang mở độc quyền – nhả ra để chép được (app sắp thoát)
+  ReleaseInstanceLock;
   Screen.Cursor := crHourGlass;
   try
     if not KitCopyTree(old, dst, nf, nb, err) then
     begin
       KitDeleteTree(dst);
+      AcquireInstanceLock;   // ở lại chỗ cũ – giữ lại khoá một phiên
       Screen.Cursor := crDefault;
       MessageDlg(AppName, Format(_('Không chuyển được %s: %s'), [AppName, err]), mtError, [mbOK], 0);
       Exit;
@@ -93,10 +108,11 @@ begin
   finally
     Screen.Cursor := crDefault;
   end;
-  exe := IncludeTrailingPathDelimiter(dst) + ExtractFileName(ParamStr(0));
+  exe := IncludeTrailingPathDelimiter(dst) + ExtractFileName(SelfExe);
   if not FileExists(exe) then
   begin
     KitDeleteTree(dst);
+    AcquireInstanceLock;
     MessageDlg(AppName, _('Bản chép không đủ tệp – giữ nguyên chỗ cũ.'), mtError, [mbOK], 0);
     Exit;
   end;
@@ -112,7 +128,10 @@ begin
       Result := True;
     except
       on E: Exception do
+      begin
+        AcquireInstanceLock;
         MessageDlg(AppName, Format(_('Đã chép sang %s nhưng không mở được app ở đó: %s'), [dst, E.Message]), mtWarning, [mbOK], 0);
+      end;
     end;
   finally
     p.Free;
@@ -122,14 +141,39 @@ end;
 function HandleMovedFrom: string;
 var
   i, n: Integer;
-  me: string;
+  me, mark: string;
+  rel: Boolean;
 begin
   Result := '';
-  for i := 1 to ParamCount - 1 do
-    if ParamStr(i) = '--moved-from' then
-      Result := ExcludeTrailingPathDelimiter(ParamStr(i + 1));
+  rel := False;
+  for i := 1 to ArgCount do
+    if Arg(i) = '--relaunch' then
+      rel := True;
+  for i := 1 to ArgCount - 1 do
+    if Arg(i) = '--moved-from' then
+      Result := ExcludeTrailingPathDelimiter(Arg(i + 1));
   me := InstallDirNow;
-  if (Result = '') or SameText(Result, me) then
+  if (Result = '') or SameText(Result, me) or not rel then
+    Exit('');
+  // chỉ xoá đúng thư mục bản cũ đã ghi dấu, có exe tDesKit, không phải thư mục cha của chỗ cài mới / gốc ổ đĩa
+  mark := '';
+  try
+    with TStringList.Create do
+    try
+      if FileExists(DataDir + 'moved-from.txt') then   {noi18n}
+      begin
+        LoadFromFile(DataDir + 'moved-from.txt');   {noi18n}
+        mark := ExcludeTrailingPathDelimiter(Trim(Text));
+      end;
+    finally
+      Free;
+    end;
+  except
+  end;
+  SysUtils.DeleteFile(DataDir + 'moved-from.txt');   {noi18n}
+  if not SameText(mark, Result) or not FileExists(IncludeTrailingPathDelimiter(Result) + ExtractFileName(SelfExe)) or
+    (Pos(LowerCase(IncludeTrailingPathDelimiter(Result)), LowerCase(IncludeTrailingPathDelimiter(me))) = 1) or
+    (Length(ExcludeTrailingPathDelimiter(Result)) <= 3) then
     Exit('');
   // bản cũ đang thoát: thử xoá trong ≤ 10 giây
   if DirectoryExists(Result) then

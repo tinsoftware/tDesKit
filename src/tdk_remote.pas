@@ -49,6 +49,8 @@ type
     FFindTick: QWord;
     FFindManual: Boolean;
     FMyId: string;
+    FMyFp: string;
+    FPasteFp, FPasteTarget: string;   // mã xác minh trong lời mời vừa dán (chỉ dùng khi ô địa chỉ vẫn là địa chỉ đã dán)
     FFwOk: Integer;   // -1 chưa kiểm · 0 thiếu luật tường lửa · 1 có (Windows)
     BtnNewPass, BtnCopy, BtnFixed, BtnKick, BtnPerm, BtnSvc, BtnChat, BtnHist: TTdkButton;
     FSvc: Integer;          // trạng thái dịch vụ Windows (SvcState), -2 = chưa đọc
@@ -683,6 +685,7 @@ begin
   if LoadOrCreateIdentity(id, e) then
   begin
     FMyId := DeviceId(id.Pk);
+    FMyFp := Fingerprint(id.Pk);
     LId.Caption := FormatId(FMyId);
     LFp.Caption := _('mã xác minh') + ' ' + Fingerprint(id.Pk);
   end
@@ -880,7 +883,8 @@ begin
   Result := _('Mời điều khiển máy tính qua tDesKit') + LineEnding +
     _('Máy') + ': ' + FOpts.Name + LineEnding +
     'ID: ' + FormatId(FMyId) + LineEnding +   {noi18n}
-    _('Mật khẩu') + ': ' + FPass + LineEnding;
+    _('Mật khẩu') + ': ' + FPass + LineEnding +
+    _('Mã xác minh') + ': ' + FMyFp + LineEnding;   // Dán lời mời → kiểm đúng máy này (ID 9 số tự nó chưa đủ chống giả)
   if FOpts.Alias <> '' then
     Result := Result + 'Alias: ' + FOpts.Alias + LineEnding;   {noi18n}
   if ad <> '' then
@@ -932,7 +936,7 @@ procedure TRemoteView.PasteClick(Sender: TObject);
 var
   L: TStringList;
   i, p: Integer;
-  ln, key, val, id, pass, addr: string;
+  ln, key, val, id, pass, addr, fp: string;
 begin
   L := TStringList.Create;
   try
@@ -940,6 +944,7 @@ begin
     id := '';
     pass := '';
     addr := '';
+    fp := '';
     for i := 0 to L.Count - 1 do
     begin
       ln := Trim(L[i]);
@@ -953,7 +958,9 @@ begin
       else if (key = 'mật khẩu') or (key = 'password') or (key = 'pass') or (key = 'mk') then   {noi18n}
         pass := Copy(val, 1, 64)
       else if (key = 'alias') and (id = '') then   {noi18n}
-        addr := NormAlias(val);
+        addr := NormAlias(val)
+      else if (key = 'mã xác minh') or (key = 'verification code') then   {noi18n}
+        fp := UpperCase(Copy(val, 1, 24));
     end;
     if id <> '' then
       EAddr.Text := FormatId(id)
@@ -961,6 +968,12 @@ begin
       EAddr.Text := addr;
     if pass <> '' then
       EPass.Text := pass;
+    FPasteFp := '';
+    if (fp <> '') and ((id <> '') or (addr <> '')) then
+    begin
+      FPasteFp := fp;
+      FPasteTarget := Trim(EAddr.Text);
+    end;
     if (id = '') and (addr = '') then
       Fail(_('Clipboard không có lời mời tDesKit (cần dòng "ID: …" và "Mật khẩu: …").'))
     else
@@ -1096,6 +1109,29 @@ begin
     StartListen;
 end;
 
+procedure UiPump;
+begin
+  Application.ProcessMessages;
+end;
+
+{ chạy tDesKit-cli bằng quyền quản trị mà cửa sổ vẫn vẽ lại được; khoá cửa sổ chính trong lúc chờ (không bấm lại / đóng giữa chừng) }
+function RunElevatedUi(const Params: string; out Output: string; out Code: Integer): Boolean;
+var
+  mf: TForm;
+begin
+  mf := Application.MainForm;
+  if mf <> nil then
+    mf.Enabled := False;
+  ElevatedWaitTick := @UiPump;
+  try
+    Result := RunCliElevated(Params, Output, Code);
+  finally
+    ElevatedWaitTick := nil;
+    if mf <> nil then
+      mf.Enabled := True;
+  end;
+end;
+
 procedure TRemoteView.SvcSync;
 var
   outp: string;
@@ -1103,7 +1139,7 @@ var
 begin
   Screen.Cursor := crHourGlass;
   try
-    if not RunCliElevated('--service-install --from-data "' + ExcludeTrailingPathDelimiter(DataDir) + '"', outp, code) then   {noi18n}
+    if not RunElevatedUi('--service-install --from-data "' + ExcludeTrailingPathDelimiter(DataDir) + '"', outp, code) then   {noi18n}
     begin
       Fail(_('Chưa cài được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị).'));
       Exit;
@@ -1148,7 +1184,7 @@ begin
     SvcSync
   else if r = mrNo then
   begin
-    if not RunCliElevated('--service-uninstall', outp, code) then   {noi18n}
+    if not RunElevatedUi('--service-uninstall', outp, code) then   {noi18n}
       Fail(_('Chưa gỡ được dịch vụ (cần bấm Có trên hộp thoại quyền quản trị).'))
     else if outp = 'ok' then
       SetStatus(_('Đã gỡ dịch vụ tDesKit.'))
@@ -1210,12 +1246,19 @@ end;
 procedure TRemoteView.ConnectGo(Sender: TObject);
 var
   f: TRemoteForm;
-  pw: string;
+  pw, fp, sfp: string;
 begin
   pw := EPass.Text;
+  fp := '';
+  if (FPasteFp <> '') and (Trim(EAddr.Text) = FPasteTarget) then
+    fp := FPasteFp;   // lời mời có mã xác minh → chỉ vào đúng máy đó
   if pw = '' then
-    pw := SavedPasswordFor(EAddr.Text);   // mật khẩu cố định đã lưu (mã hóa) của máy đã tin
-  f := TRemoteForm.CreateSession(Application, Trim(EAddr.Text), pw, XViewOnly.Checked, CQuality.ItemIndex, XRemember.Checked);
+  begin
+    pw := SavedPasswordFor(EAddr.Text, sfp);   // mật khẩu cố định đã lưu (mã hóa) của máy đã tin – chỉ gửi cho đúng máy đó
+    if sfp <> '' then
+      fp := sfp;
+  end;
+  f := TRemoteForm.CreateSession(Application, Trim(EAddr.Text), pw, XViewOnly.Checked, CQuality.ItemIndex, XRemember.Checked, fp);
   f.Show;
   EPass.Text := '';
   AddrChange(nil);

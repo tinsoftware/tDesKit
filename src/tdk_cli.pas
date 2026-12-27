@@ -64,7 +64,9 @@ end;
 { tham số vị trí thứ N sau lệnh (bỏ qua --tên giá trị) }
 function Pos1(N: Integer): string;
 const
-  FLAGS = ' --trust --view-only --json --mic --no-cursor --unattended --preview ';
+  // mọi cờ không kèm giá trị (thiếu ở đây thì "--relay-only 123456789" nuốt mất địa chỉ)
+  FLAGS = ' --trust --view-only --json --mic --no-cursor --unattended --preview --dry-run --hwenc --no-audio --no-relay --no-p2p' +
+    ' --no-save-pass --relay --relay-only --talk --talk-accept ';
 var
   i, k: Integer;
 begin
@@ -762,7 +764,7 @@ end;
 function CmdConnect: Integer;
 var
   c: TRemoteClient;
-  host, he: string;
+  host, he, savedFp: string;
   port, secs, cx, cy: Integer;
   last: TClientState;
   t0, tAct: QWord;
@@ -797,9 +799,10 @@ begin
     c.Port := port;
     c.Password := Opt('--password', GetEnvironmentVariable('TDK_PASSWORD'));
     // không nhập mật khẩu: dùng mật khẩu cố định đã lưu (mã hóa) của máy đã tin khớp địa chỉ / ID / tên
+    savedFp := '';
     if c.Password = '' then
     begin
-      c.Password := SavedPasswordFor(Pos1(1));
+      c.Password := SavedPasswordFor(Pos1(1), savedFp);
       if c.Password <> '' then
         WriteLn(_('Dùng mật khẩu đã lưu cho máy này.'));
     end;
@@ -809,7 +812,7 @@ begin
     c.NoRelay := Flag('--no-relay');
     c.RelayOnly := Flag('--relay-only');
     c.NoP2P := Flag('--no-p2p');
-    c.ExpectFp := Opt('--fp', '');
+    c.ExpectFp := Opt('--fp', savedFp);   // mật khẩu đã lưu chỉ gửi cho đúng máy đã lưu
     c.SaveFile := Opt('--save', '');
     c.MaxW := StrToIntDef(Opt('--maxw', '1920'), 1920);
     c.Quality := StrToIntDef(Opt('--quality', '1'), 1);
@@ -1137,7 +1140,14 @@ begin
     end;
     rec.StopRec;
     rec.WaitFor;
-    if rec.Ok then
+    if rec.Ok and rec.Early then
+    begin
+      // ffmpeg dừng giữa chừng (hết chỗ đĩa, đổi màn hình…) – tệp có phần đầu nhưng không đủ
+      WriteLn(_('Đã lưu'), ': ', o.OutFile, ' (', HumanBytes(FileSizeOf(o.OutFile)), ')');
+      WriteLn(StdErr, rec.Err);
+      Result := 3;
+    end
+    else if rec.Ok then
     begin
       WriteLn(_('Đã lưu'), ': ', o.OutFile, ' (', HumanBytes(FileSizeOf(o.OutFile)), ')');
       Result := 0;

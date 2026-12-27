@@ -115,6 +115,7 @@ begin
       FProc.Environment.Assign(Env);
     FProc.Options := [poUsePipes, poNoConsole];
     FProc.ShowWindow := swoHIDE;
+    FProc.PipeBufferSize := 1 shl 20;   // như nhánh dịch vụ (CreatePipe 1 MB) – Windows mặc định chỉ 1 KB
     try
       FProc.Execute;
       FStarted := True;
