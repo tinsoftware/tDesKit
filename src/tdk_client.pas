@@ -1500,7 +1500,11 @@ begin
       SetState(csClosed, _('Mã nhận diện máy kia không khớp – có thể bị giả mạo. Đã ngắt.') + ' ' + FHostFp);
       Exit;
     end;
-    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '') or (ExpectId <> '')) then
+    // máy mới phải xác minh (so ID + mã xác minh trên hai màn hình) – kể cả khi gõ ID: ID 9 số chỉ ~30 bit, tạo được khoá trùng ID.
+    // Trừ khi đã biết mật khẩu cố định: mật khẩu một lần luôn 8 ký tự, mật khẩu cố định ≥ 10 ký tự (máy được điều khiển bắt buộc)
+    // → gõ ID + mật khẩu ≥ 10 ký tự = người dùng biết mật khẩu cố định của máy đó, vào thẳng như trước (quyết định chủ dự án 12/2026).
+    // Cờ "fixed" máy kia trả về sau xác thực không dùng được ở đây: máy giả cũng khai được.
+    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '') or ((ExpectId <> '') and (Length(Password) >= FIXED_PASS_MIN))) then
     begin
       SetState(csVerify);
       while (FTrust = 0) and not FUserStop do

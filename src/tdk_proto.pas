@@ -19,6 +19,7 @@ uses
   Classes, SysUtils, SyncObjs, ssockets, sockets;
 
 const
+  FIXED_PASS_MIN = 10;        // mật khẩu cố định tối thiểu (mật khẩu một lần luôn 8 ký tự) – máy điều khiển dựa vào đây để biết người dùng gõ mật khẩu cố định
   TDK_PORT = 47590;           // TCP – kết nối điều khiển
   TDK_DISCOVERY_PORT = 47591; // UDP – tìm máy tDesKit trong mạng nội bộ
   TDK_PROTO_VER = 1;

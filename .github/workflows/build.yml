@@ -202,7 +202,7 @@ jobs:
           ID=$(TDK_DATA=$PWD/out/h ./bin/tDesKit-cli --id | cut -f1 | tr -d ' ')
           echo "$ID" | grep -qE '^[0-9]{9}$'
           ./bin/tDesKit-cli --discover --json | grep -q "\"id\":\"$ID\",\"alias\":\"may-thu\""
-          # gõ ID → tự xác minh (không cần --fp / --trust); ID sai → không tìm thấy; alias → máy mới vẫn phải xác minh
+          # gõ ID + mật khẩu ≥ 10 ký tự (coi là mật khẩu cố định) → vào thẳng; ID sai → không tìm thấy; alias → máy mới vẫn phải xác minh
           TDK_DATA=$PWD/out/i ./bin/tDesKit-cli --connect "$ID" --password 'Mat-Khau-1' --seconds 2 | grep -q '^state active'
           set +e; TDK_DATA=$PWD/out/j ./bin/tDesKit-cli --connect 000000001 --password 'Mat-Khau-1' --seconds 2; rc=$?; set -e; test "$rc" = 1
           set +e; TDK_DATA=$PWD/out/k ./bin/tDesKit-cli --connect may-thu --password 'Mat-Khau-1' --seconds 2 > out-al.txt 2>&1; rc=$?; set -e

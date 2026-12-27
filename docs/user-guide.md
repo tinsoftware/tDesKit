@@ -127,7 +127,8 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    (the invitation's verification code makes the app accept only that computer). If an ID you used before now answers with a different
    key, the app disconnects and warns of a possible impostor.
    Or open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks
-   that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590
+   that the computer answering really owns that ID; a computer you connect to **for the first time** still shows its ID + verification code
+   to compare, unless you type that computer's **fixed password**), or its alias, or its IP address (for a port other than 47590
    write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address – the list also refreshes every
    10 seconds while tRemote is open). IDs and aliases are looked up on the local network (sent on every network adapter: LAN, Wi-Fi, VPN…).
 2. Type the **Password**, choose the **Picture quality** (Fast for weak Wi-Fi · Balanced · Sharp text for wired LAN – easier to read code),
@@ -258,6 +259,9 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
    **Send to TV** – the TV shows the new screen as soon as it is received. The PIN is only needed **the first time for each TV**; leave it empty afterwards.
    The app remembers the last TV and fills it in next time; the arrow next to the address lists the TVs used before.
    If the router gives the TV a new IP, the app finds the paired TV again (TV app 0.6.1 or later, open on the TV).
+   Next to the **Send to TV** title the app always shows the **selected TV** (name · address · paired or not) and checks it every
+   10 seconds: **green** dot = connected, **orange** = TV ready but not paired (PIN needed), **red** = the TV is not answering (tDesKit app
+   not open on the TV / different network). The **Events** and **Family** windows show the TV's name in their title bar.
 4. **Get from TV** brings the profile now on the TV to the PC for editing. **Save profile** writes one `.zip` file with the settings, logo,
    photos and videos – open it here or on the TV; for several identical TVs, send the same profile to each TV in turn.
 
@@ -358,7 +362,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 
 ```
 tDesKit-cli --host [--password <pw>] [--fixed-password <fixed pw>] [--port 47590] [--name <name>] [--alias <alias>]
-tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID – verified automatically)
+tDesKit-cli --connect 432374671 --password <pw> --seconds 10        (9-digit ID; new computer: add --trust after comparing the verification code, or --fp)
 tDesKit-cli --connect 192.168.1.20 --password <pw> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 tDesKit-cli --connect 432374671 --seconds 10           (uses the saved fixed password; --no-save-pass: don't save)
 tDesKit-cli --discover

@@ -619,7 +619,8 @@ begin
               _('ID máy:') + '  ' + FormatId(FClient.HostId) + LineEnding +
               _('Mã xác minh:') + '  ' + FClient.HostFp + LineEnding + LineEnding +
               _('So với ID / mã xác minh hiện trên máy kia (tDesKit › tRemote). Khớp thì bấm Có – lần sau không hỏi lại.') + ' ' +
-              _('Không khớp: bấm Không, có thể có người giả mạo máy kia. Lần sau gõ thẳng ID 9 số để tự xác minh.'),
+              _('Không khớp: bấm Không, có thể có người giả mạo máy kia.') + ' ' +
+              _('Lời mời tDesKit có sẵn mã xác minh – bấm Dán lời mời thì app tự kiểm, không phải so tay.'),
               mtConfirmation, [mbYes, mbNo], 0) = mrYes);
           finally
             FTimer.Enabled := True;

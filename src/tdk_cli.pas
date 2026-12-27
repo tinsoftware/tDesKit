@@ -476,7 +476,7 @@ begin
     from := DataDir;
   if Opt('--fixed-password', '') <> '' then
   begin
-    if Length(Opt('--fixed-password', '')) < 10 then
+    if Length(Opt('--fixed-password', '')) < FIXED_PASS_MIN then
     begin
       WriteLn(StdErr, _('Mật khẩu cố định cần ít nhất 10 ký tự.'));
       WriteResult(_('Mật khẩu cố định cần ít nhất 10 ký tự.'));
@@ -637,7 +637,7 @@ begin
   // --fixed-password: đặt mật khẩu cố định (truy cập không người trực, lưu khoá PBKDF2 mã hóa) – như tích trong tRemote
   if Opt('--fixed-password', '') <> '' then
   begin
-    if Length(Opt('--fixed-password', '')) < 10 then
+    if Length(Opt('--fixed-password', '')) < FIXED_PASS_MIN then
     begin
       WriteLn(StdErr, _('Mật khẩu cố định cần ít nhất 10 ký tự.'));
       Exit(2);

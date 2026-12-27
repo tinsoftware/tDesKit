@@ -245,6 +245,13 @@ type
     BtnLogoDel, BtnMediaDel, BtnNoticeDel, BtnSend, BtnFetch, BtnCast: TTdkButton;
     LProg, LSend, LAddr, LPin: TLabel;
     FProgTimer: TTimer;
+    // TV đang chọn (đang gửi / lấy / chiếu tới): tên · địa chỉ · đã ghép, chấm xanh = TV đang trả lời
+    LCurTv: TLabel;
+    DotTv: TShape;
+    FPing: TThread;
+    FCurSig: string;
+    FLowSend: Boolean;   // khung gửi thu nhỏ (cửa sổ thấp) → dòng TV dạng ngắn
+    procedure CurTvTick;
     function Row(K: TRowKind; H: Integer): TPanel;
     procedure Bind(C: TControl; const Key: string);
     function Cap(B: TWinControl; const T: string; X, Y, W: Integer; Col: TColor): TLabel;
@@ -377,7 +384,107 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, fpjson, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive, tdk_tvfamily;
+  StrUtils, DateUtils, fpjson, LazUTF8, SyncObjs, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive, tdk_tvfamily;
+
+{ ───────── TV đang kết nối ───────── }
+
+type
+  { hỏi TV đang chọn (/api/who) mỗi 10 giây ở luồng nền – giao diện chỉ đọc kết quả, không chờ mạng }
+  TTvPing = class(TThread)
+  private
+    FLock: TCriticalSection;
+    FTarget, FDoneFor, FName, FVer: string;
+    FState: Integer;   // 0 đang kiểm tra · 1 TV đang trả lời · 2 không trả lời
+  protected
+    procedure Execute; override;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure SetTarget(const Ip: string);
+    procedure Get(out Ip, Name, Ver: string; out State: Integer);
+  end;
+
+constructor TTvPing.Create;
+begin
+  FLock := TCriticalSection.Create;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TTvPing.Destroy;
+begin
+  FLock.Free;
+  inherited Destroy;
+end;
+
+procedure TTvPing.SetTarget(const Ip: string);
+begin
+  FLock.Enter;
+  try
+    if Ip <> FTarget then
+    begin
+      FTarget := Ip;
+      FState := 0;
+      FName := '';
+      FVer := '';
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TTvPing.Get(out Ip, Name, Ver: string; out State: Integer);
+begin
+  FLock.Enter;
+  try
+    Ip := FDoneFor;
+    Name := FName;
+    Ver := FVer;
+    State := FState;
+    if FDoneFor <> FTarget then
+      State := 0;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TTvPing.Execute;
+var
+  ip, last: string;
+  f: TTvFound;
+  ok: Boolean;
+  next: QWord;
+begin
+  last := '';
+  next := 0;
+  while not Terminated do
+  begin
+    FLock.Enter;
+    ip := FTarget;
+    FLock.Leave;
+    if (ip <> '') and ((ip <> last) or (GetTickCount64 >= next)) then
+    begin
+      f := Default(TTvFound);
+      ok := TvWho(ip, f);
+      FLock.Enter;
+      try
+        if ip = FTarget then
+        begin
+          FDoneFor := ip;
+          if ok then FState := 1 else FState := 2;
+          FName := f.Name;
+          FVer := f.AppVer;
+        end;
+      finally
+        FLock.Leave;
+      end;
+      last := ip;
+      next := GetTickCount64 + 10000;
+    end;
+    Sleep(200);
+  end;
+end;
+
 
 const
   TAB_LAYOUT = 0;
@@ -2620,6 +2727,12 @@ destructor TTvView.Destroy;
 begin
   if FProgTimer <> nil then
     FProgTimer.Enabled := False;
+  if FPing <> nil then
+  begin
+    FPing.Terminate;
+    FPing.WaitFor;
+    FreeAndNil(FPing);
+  end;
   if FThumbTimer <> nil then
     FThumbTimer.Enabled := False;
   FreeAndNil(FShot);
@@ -3954,6 +4067,16 @@ begin
   LProg := Cap(PSend, _('Mở app tDesKit trên TV: địa chỉ và mã PIN hiện ngay trên màn hình (TV đang chiếu tTVKit thì bấm OK trên remote). PIN chỉ cần nhập lần đầu. Máy tính và TV cần chung mạng.'), S(16), S(100),
     S(600), ClrMuted);
   LProg.Height := S(44);
+  DotTv := TShape.Create(Self);
+  DotTv.Parent := PSend;
+  DotTv.Shape := stCircle;
+  DotTv.Pen.Style := psClear;
+  DotTv.Brush.Color := ClrMuted;
+  DotTv.SetBounds(0, 0, S(10), S(10));
+  LCurTv := Cap(PSend, '', S(16), S(14), S(400), ClrInk);
+  LCurTv.Font.Style := [fsBold];
+  LCurTv.ShowHint := True;
+  FPing := TTvPing.Create;
   PR.OnResize := @SendResize;
   Preview := TTvPreview.Create(nil, P);
   Preview.OnBoxes := @BoxesMoved;
@@ -4005,6 +4128,21 @@ begin
   BtnFetch.SetBounds(x + BtnSend.Width + S(8), y + S(20), BtnFetch.Width, BtnFetch.Height);
   BtnCast.SetBounds(BtnFetch.Left + BtnFetch.Width + S(8), y + S(20), BtnCast.Width, BtnCast.Height);
   LProg.Width := Max(S(200), PSend.ClientWidth - S(32));
+  // dòng "TV đang kết nối": cạnh tiêu đề Gửi sang TV; cửa sổ thấp (không còn tiêu đề) thì phía trên các nút
+  if LCurTv <> nil then
+  begin
+    if FLowSend <> low then
+    begin
+      FLowSend := low;
+      FCurSig := '';
+    end;
+    if low then
+      x := BtnSend.Left
+    else
+      x := LSend.Left + LSend.Canvas.TextWidth(LSend.Caption) + S(24);
+    DotTv.SetBounds(x, IfThen(low, y + S(4), S(18)), S(10), S(10));
+    LCurTv.SetBounds(x + S(16), IfThen(low, y, S(13)), Max(S(80), PSend.ClientWidth - x - S(32)), S(20));
+  end;
 end;
 
 procedure TTvView.TabChange(Sender: TObject);
@@ -5210,8 +5348,80 @@ begin
   Relayout(nil);
 end;
 
+{ cập nhật dòng "TV đang kết nối" (theo bộ đếm giờ 200 ms – chỉ vẽ lại khi đổi) }
+procedure TTvView.CurTvTick;
+var
+  ip, pip, nm, ver, t, sig: string;
+  st: Integer;
+  col: TColor;
+  paired: Boolean;
+begin
+  paired := False;
+  if (LCurTv = nil) or (FPing = nil) then
+    Exit;
+  ip := Trim(EAddr.Text);
+  ip := Copy(ip, 1, Pos(':', ip + ':') - 1);   // bỏ cổng (8765)
+  TTvPing(FPing).SetTarget(ip);
+  TTvPing(FPing).Get(pip, nm, ver, st);
+  if nm = '' then
+    nm := TvNameOf(ip);
+  if ip = '' then
+  begin
+    t := _('Chưa chọn TV');
+    col := ClrMuted;
+  end
+  else
+  begin
+    t := IfThen(nm <> '', nm + ' · ' + ip, ip);   {noi18n}
+    paired := Link.Paired(ip);
+    case st of
+      1:
+        if paired then
+        begin
+          t := Format(_('Đang kết nối: %s'), [t]) + ' · ' + _('đã ghép');
+          col := ClrOk;
+        end
+        else
+        begin
+          t := Format(_('TV sẵn sàng: %s'), [t]) + ' · ' + _('chưa ghép – nhập mã PIN hiện trên TV');
+          col := ClrWarn;
+        end;
+      2:
+        begin
+          t := Format(_('%s – TV không trả lời (chưa mở app tDesKit trên TV / khác mạng?)'), [t]);
+          col := ClrDanger;
+        end;
+    else
+      begin
+        t := Format(_('%s – đang kiểm tra…'), [t]);
+        col := ClrMuted;
+      end;
+    end;
+  end;
+  sig := t + '|' + IntToStr(col);
+  if sig = FCurSig then
+    Exit;
+  FCurSig := sig;
+  LCurTv.Hint := t + IfThen(ver <> '', LineEnding + _('App trên TV:') + ' ' + ver, '');
+  // chật: tên · địa chỉ + một chữ trạng thái (màu chấm nói phần còn lại; câu đầy đủ ở chú thích)
+  if FLowSend and (ip <> '') then
+  begin
+    t := IfThen(nm <> '', nm, ip);   // địa chỉ đã có trong ô nhập ngay dưới
+    case st of
+      1: if not paired then t := t + ' · ' + _('chưa ghép');
+      2: t := t + ' · ' + _('không trả lời');
+    else
+      t := t + ' …';   {noi18n}
+    end;
+  end;
+  LCurTv.Caption := t;
+  LCurTv.Font.Color := IfThen(st = 2, ClrDanger, ClrInk);
+  DotTv.Brush.Color := col;
+end;
+
 procedure TTvView.ProgTick(Sender: TObject);
 begin
+  CurTvTick;
   ShowDropped;
   if FSending and Busy then
     LProg.Caption := Format(_('Đang gửi sang TV: %d%%'), [Link.Percent]);

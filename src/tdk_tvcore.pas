@@ -224,6 +224,10 @@ function FetchTvApp(const Cur, Dir: string; out Ver, Apk, Err: string): Boolean;
 function TvUpdateResult(const OldVer, NewVer: string; Asking: Boolean): string;
 { địa chỉ TV dùng gần nhất – chung cho thẻ tTVKit và tShare }
 function LoadTvAddr: string;
+{ tên đã nhớ của TV ở địa chỉ này ('' nếu chưa biết) – để hiện "TV phòng khách" thay vì chỉ địa chỉ IP }
+function TvNameOf(const Addr: string): string;
+{ "TV phòng khách · 192.168.1.20" (chưa biết tên → chỉ địa chỉ) – tiêu đề cửa sổ làm việc với một TV }
+function TvLabelOf(const Addr: string): string;
 procedure SaveTvAddr(const Addr: string; const Name: string = '');
 { các TV đã dùng, mới nhất trước: mỗi dòng "địa chỉ<Tab>tên TV" }
 procedure LoadTvList(L: TStrings);
@@ -3420,6 +3424,37 @@ begin
   finally
     L.Free;
   end;
+end;
+
+function TvNameOf(const Addr: string): string;
+var
+  L: TStringList;
+  i: Integer;
+begin
+  Result := '';
+  if Trim(Addr) = '' then
+    Exit;
+  L := TStringList.Create;
+  try
+    LoadTvList(L);
+    for i := 0 to L.Count - 1 do
+      if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
+        Exit(Trim(Copy(L[i], Pos(#9, L[i] + #9) + 1, 100)));
+  finally
+    L.Free;
+  end;
+end;
+
+function TvLabelOf(const Addr: string): string;
+var
+  a, n: string;
+begin
+  a := TvOfLine(Addr);
+  n := TvNameOf(a);
+  if n <> '' then
+    Result := n + ' · ' + a   {noi18n}
+  else
+    Result := a;
 end;
 
 { đưa lên đầu danh sách; Name rỗng thì giữ tên đã biết }
