@@ -146,7 +146,9 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
 - **Gia đình từ xa** `src/tvhub.js` (Durable Object `TvHub` – binding `TVHUB`, migration v2; `/relay/tv/host` cho TV, `/relay/tv/phone` cho điện thoại, đúng Origin): chỉ
   chuyển gói mã hóa đầu cuối, không lưu. Phòng = băm của khoá phòng do TV giữ (TV gửi khoá để chứng minh). Trang của bố mẹ là tệp tĩnh `public/tv/` (`tv.js` giao diện – phần Gia đình
   giống `web.html` kho tTVKit, sửa thì sửa cả hai; `crypt.js` kênh mã hóa – khớp `Remote.kt` kho tTVKit, có véc-tơ thử hai bên; `sw.js` nhận thông báo). Chính sách bảo mật nội dung của trang nằm ở
-  `public/_headers`: không mã chèn trong HTML. Thông báo do TV mã hóa và gửi thẳng tới dịch vụ của trình duyệt, không qua Worker. Kiểm thử: `node test/tvhub-e2e.mjs` trên `wrangler dev`, TV giả ở `test/faketv.mjs`.
+  `public/_headers`: không mã chèn trong HTML. Thông báo do TV mã hóa và gửi thẳng tới dịch vụ của trình duyệt, không qua Worker. **Tùy chỉnh TV từ xa** (app TV 0.11.0+): `setup.html` + `setup.js` sinh từ
+  `assets/web.html` kho tTVKit bằng `node web/scripts/tv-setup.mjs <web.html>` – sửa bên đó rồi chạy lại, không sửa tay; chạy trong khung của trang `/tv`, gọi TV qua `window.tvNet` (kênh mã hóa, danh sách việc được phép ở
+  `WebServer.REMOTE` phía TV, tệp chia khúc ≤ 40 MB). Kiểm thử: `node test/tvhub-e2e.mjs` trên `wrangler dev`, TV giả ở `test/faketv.mjs`.
 - **Giữ chỗ ID** (`claimId`): khoá đầu tiên chứng minh được thì giữ ID, ghi trong Durable Object nên máy đang tắt cũng không bị chiếm (180 ngày không dùng mới nhả); khoá khác bị
   đóng 4409. Kết nối không có ai nhận bị dọn sau 15 giây.
 - **Máy chủ chuyển tiếp** `src/relay.js` (Durable Object `RelayHub` – binding `RELAY`, migration `new_sqlite_classes`): `/relay/host`

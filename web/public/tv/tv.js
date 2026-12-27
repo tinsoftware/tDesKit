@@ -11,6 +11,7 @@ ftAskQ:"Con xin xem thêm ",ftAskC:"Con nhận việc: ",ftYes:"Đồng ý",ftNo
 e_type:"Ảnh này không đọc được.",e_big:"Ảnh quá lớn.",err:"Lỗi: ",lost:"Mất kết nối với TV. Đang nối lại…",saved:"Đã lưu",del:"Xóa",from:"Từ",to:"Đến",back:"Quay lại",
 pairT:"Ghép với TV",pairH:"Trên TV mở tDesKit › Gia đình › Ghép điện thoại từ xa, rồi quét mã QR bằng máy ảnh của điện thoại.",pairL:"Hoặc dán liên kết ghép",pairGo:"Ghép",pairS:"Tin nhắn, ảnh và giờ xem được mã hóa giữa điện thoại và TV. Máy chủ chỉ chuyển tiếp, không đọc được.",pairBad:"Liên kết chưa đúng hoặc thiếu ký tự. Chép lại cả liên kết.",pairOld:"Mã ghép này đã dùng hoặc quá 10 phút. Lấy mã mới trên TV.",pairOk:"Đã ghép với TV",pairOldBr:"Trình duyệt này quá cũ hoặc đang ở chế độ ẩn danh nên không ghép được.",
 c_wait:"Đang nối…",c_on:"TV đang nối mạng",c_off:"TV đang tắt hoặc mất mạng",c_net:"Điện thoại chưa vào được mạng",c_gone:"TV không còn nhận điện thoại này",c_offH:"Bật TV lên thì trang này tự nối lại.",c_goneH:"Điện thoại đã bị bỏ khỏi TV, hoặc TV cài lại app. Ghép lại bằng mã QR mới.",
+tabF:"Gia đình",tabS:"Tùy chỉnh TV",setOld:"App tDesKit trên TV là bản cũ, chưa tùy chỉnh từ xa được. Mở tDesKit trên TV và cập nhật lên 0.11.0 trở lên.",setLockH:"Nhập mã của bố mẹ để tùy chỉnh TV này từ xa.",farBig:"Tệp quá 40 MB. Gửi khi cùng Wi-Fi với TV, hoặc dùng YouTube.",e_disk:"TV gần hết bộ nhớ. Xóa bớt ảnh, video rồi thử lại.",
 asks:"xin giờ",isOff:"đang tắt",isGone:"cần ghép lại",needPin:"nhập mã của bố mẹ trước",notYet:"Chưa được: ",faAll:"Gửi tới tất cả TV",sentN:"Đã gửi tới ",lkAll:"Khóa tất cả TV",unAll:"Mở khóa tất cả TV",lkAsk:"Khóa tất cả TV ngay bây giờ?",lkDone:"Đã khóa ",unDone:"Đã mở khóa ",
 devT:"Điện thoại đã ghép",me:"máy này",nf:"Bật thông báo khi con xin xem thêm",nfOn:"Đang bật thông báo trên máy này.",nfNo:"Trình duyệt đang chặn thông báo. Mở phần cài đặt trang web để cho phép.",nfIos:"Trên iPhone, iPad: bấm Chia sẻ › Thêm vào MH chính, mở tDesKit TV từ đó rồi ghép lại bằng liên kết từ nút Ghép thêm máy.",nfErr:"Chưa bật được thông báo: ",
 inv:"Ghép thêm máy",invH:"Nút Ghép thêm máy tạo liên kết dùng một lần trong 10 phút. Chỉ gửi cho người trong nhà.",invOk:"Đã chép liên kết ghép",invT:"Ghép điện thoại với TV",more:"Ghép thêm TV",fgt:"Bỏ TV này",fgtA:"Bỏ TV này khỏi điện thoại?",devA:"Bỏ máy này? Máy đó sẽ không điều khiển TV được nữa.",never:"chưa dùng",lastS:"dùng "},
@@ -23,6 +24,7 @@ ftAskQ:"Your child asks for ",ftAskC:"Your child offers a chore: ",ftYes:"Allow"
 e_type:"This photo cannot be read.",e_big:"The photo is too large.",err:"Error: ",lost:"Lost the TV. Reconnecting…",saved:"Saved",del:"Delete",from:"From",to:"To",back:"Back",
 pairT:"Pair with a TV",pairH:"On the TV open tDesKit › Family › Pair a phone for remote use, then scan the QR code with your phone camera.",pairL:"Or paste the pairing link",pairGo:"Pair",pairS:"Messages, photos and screen time are encrypted between your phone and the TV. The server only passes them on and cannot read them.",pairBad:"The link is wrong or incomplete. Copy the whole link again.",pairOld:"This pairing code was used already or is over 10 minutes old. Get a new one on the TV.",pairOk:"Paired with the TV",pairOldBr:"This browser is too old or in private mode, so it cannot pair.",
 c_wait:"Connecting…",c_on:"TV is online",c_off:"The TV is off or offline",c_net:"Your phone is offline",c_gone:"The TV no longer accepts this phone",c_offH:"Turn the TV on and this page reconnects by itself.",c_goneH:"The phone was removed on the TV, or the app was reinstalled. Pair again with a new QR code.",
+tabF:"Family",tabS:"Customize TV",setOld:"This TV has an older tDesKit that cannot be customized remotely. Open tDesKit on the TV and update to 0.11.0 or later.",setLockH:"Enter the parent code to customize this TV remotely.",farBig:"File over 40 MB. Send it on the TV's Wi-Fi, or use YouTube.",e_disk:"The TV is almost out of storage. Delete some photos or videos and try again.",
 asks:"asking",isOff:"off",isGone:"pair again",needPin:"enter the parent code first",notYet:"Not done: ",faAll:"Send to all TVs",sentN:"Sent to ",lkAll:"Lock all TVs",unAll:"Unlock all TVs",lkAsk:"Lock all TVs now?",lkDone:"Locked ",unDone:"Unlocked ",
 devT:"Paired phones",me:"this phone",nf:"Notify me when my child asks for more time",nfOn:"Notifications are on for this phone.",nfNo:"The browser blocks notifications. Allow them in the site settings.",nfIos:"On iPhone and iPad: tap Share › Add to Home Screen, open tDesKit TV from there, then pair again with the link from Pair another phone.",nfErr:"Could not turn on notifications: ",
 inv:"Pair another phone",invH:"Pair another phone creates a link that works once within 10 minutes. Only share it with family.",invOk:"Pairing link copied",invT:"Pair a phone with the TV",more:"Pair another TV",fgt:"Remove this TV",fgtA:"Remove this TV from your phone?",devA:"Remove this phone? It will no longer control the TV.",never:"not used yet",lastS:"used "}};
@@ -68,7 +70,7 @@ class Conn{
     if(j.e){this.refresh();return}
     const k=this.jobs.get(j.i);if(k){this.jobs.delete(j.i);k.ok([j,b])}}
   // mã hóa và gửi lần lượt: số thứ tự phải đúng thứ tự tới nơi
-  ask(o,blob){return new Promise((ok,no)=>{if(!this.up)return no(new TypeError("lost"));const i=++this.seq,c=this.ch,w=this.ws,z=setTimeout(()=>{this.jobs.delete(i);no(new TypeError("lost"));if(w===this.ws)this.open()},25000);
+  ask(o,blob,ms=25000){return new Promise((ok,no)=>{if(!this.up)return no(new TypeError("lost"));const i=++this.seq,c=this.ch,w=this.ws,z=setTimeout(()=>{this.jobs.delete(i);no(new TypeError("lost"));if(w===this.ws)this.open()},ms);
     this.jobs.set(i,{ok:x=>{clearTimeout(z);ok(x)},no:x=>{clearTimeout(z);no(x)}});
     this.outQ=this.outQ.then(async()=>{const f=await c.seal(pack({...o,i},blob));if(w===this.ws&&c===this.ch)w.send(f)}).catch(()=>{})})}
   /** Gọi phần Gia đình của TV này, nhớ trạng thái mới. */
@@ -78,7 +80,7 @@ class Conn{
     const [j]=await this.ask(o,blob);
     if(j.s!==200)throw Object.assign(new Error(j.b&&j.b.error),{code:j.s});
     if(j.b.key){this.tv.fk=j.b.key;await keep(this.tv)}
-    this.F=j.b;bar();if(this===cur){F=j.b;$("famAll").hidden=false;faShow();devShow()}
+    this.F=j.b;bar();if(this===cur){F=j.b;faShow();devShow();view()}
     return j.b}
   async refresh(){if(this.busy||!this.up)return;this.busy=true;try{await this.call("GET","/api/family")}catch(e){}finally{this.busy=false}}
 }
@@ -101,7 +103,7 @@ async function ready(c){
     const [j]=await c.ask({m:"PAIR",name:devName(),lang:L});if(j.s!==200)throw new Error(j.b&&j.b.error);
     const n={room:c.tv.room,dev:unb64(j.b.dev),key:await importKey(unb64(j.b.key)),name:j.b.name||c.tv.name,fk:"",at:Date.now()};
     await keep(n);c.cut();conns.get(n.room)?.cut();conns.set(n.room,new Conn(n));say(t("pairOk"));await pick(n.room);cur.open();return}
-  await c.refresh();subAgain(c)}
+  await c.refresh();subAgain(c);if(c===cur&&frame&&frame.contentWindow.tvLoaded&&!frame.contentWindow.tvLoaded()){unframe();view()}}
 const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?"iPhone":/iPad/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1)?"iPad":(/Android[^;]*; ([^;)]+)/.exec(u)||[])[1]?.replace(/ Build.*/,"").replace(/^K$/,"Android")||(/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"Web")};
 
 // ── danh sách TV ──
@@ -110,10 +112,40 @@ function unpaired(){cur=null;pick();form(true,t("pairOld"))}
 async function load(){for(const x of (await all()).sort((a,b)=>(a.at||0)-(b.at||0)))if(!conns.has(x.room)){const c=new Conn(x);conns.set(x.room,c);c.open()}}
 async function pick(room){const o=cur;if(o&&o.tv.fresh)o.cut();cur=conns.get(room)||conns.get(store("tvLast"))||conns.values().next().value||null;tv=cur&&cur.tv;
   if(!cur){F=null;form(true);return}
-  store("tvLast",tv.room);form(false);if(cur!==o){F=cur.F;ftKey="";$("ftErr").textContent=$("ftPin").value=$("ftNew").value="";con(cur.k);$("famAll").hidden=!F;if(F)faShow();devShow()}}
+  store("tvLast",tv.room);form(false);if(cur!==o){F=cur.F;ftKey="";$("ftErr").textContent=$("ftPin").value=$("ftNew").value="";con(cur.k);if(F)faShow();devShow();view()}}
 async function pair(link){const p=parseLink(link);if(!p)return form(true,t("pairBad"));
   let key;try{await db;key=await importKey(p.key)}catch(e){return form(true,t("pairOldBr"))}
-  cur=new Conn({room:p.room,dev:p.dev,key,name:p.name,fresh:true});tv=cur.tv;F=null;form(false);$("famAll").hidden=true;cur.open()}
+  cur=new Conn({room:p.room,dev:p.dev,key,name:p.name,fresh:true});tv=cur.tv;F=null;form(false);view();cur.open()}
+
+// ── tùy chỉnh TV: trang của app TV (setup.html) chạy trong khung, mọi lời gọi đi qua kênh mã hóa của đúng TV đó ──
+const FAR=40e6,PART=480e3;
+let tab="fam",frame=null;
+window.tvNet=room=>{const c=conns.get(room);if(!c)return null;
+  const go=async(m,p,x={},blob,ms)=>{const [path,q]=p.split("?");const [j,b]=await c.ask({m,p:path,q:{...Object.fromEntries(new URLSearchParams(q||"")),...x.q},k:c.tv.fk||"",...(x.b?{b:x.b}:{})},blob,ms);
+    if(j.s===403&&j.b&&j.b.error==="family")c.refresh();   // mã của bố mẹ vừa đổi
+    return {ok:j.s===200,status:j.s,json:async()=>j.b,data:b}};
+  const err=r=>new Error(({507:t("e_disk"),415:t("e_type"),413:t("farBig")})[r.status]||"");
+  return {lang:L,say,
+    fetch:async(p,o={})=>go(o.method||"GET",p,{b:o.body?JSON.parse(o.body):null},undefined,/sync/.test(p)?90000:25000),
+    pic:async p=>{const r=await go("GET",p);if(!r.ok)throw err(r);return URL.createObjectURL(new Blob([r.data]))},
+    // tệp gửi từng khúc nhỏ: mạng yếu vẫn qua, và tin nhắn khác vẫn chen vào được
+    put:async(p,f,on)=>{if(f.size>FAR)throw new Error(t("farBig"));const n=f.size;
+      for(let o=0;o<n;o+=PART){const r=await go("PUT",p,{q:{o:""+o,n:""+n}},new Uint8Array(await f.slice(o,o+PART).arrayBuffer()),90000);if(!r.ok)throw err(r);if(on)on(Math.min(1,(o+PART)/n))}}}};
+/** Đóng khung; sửa chưa kịp gửi thì gửi nốt. */
+async function unframe(){const f=frame;if(!f)return;frame=null;f.hidden=true;try{await f.contentWindow.tvFlush?.()}catch(e){console.warn(e)}f.remove()}
+function view(){
+  const set=tab==="set";$("tabF").setAttribute("aria-selected",!set);$("tabS").setAttribute("aria-selected",set);
+  $("tabs").hidden=!F;$("famAll").hidden=!F||set;$("dev").hidden=set;$("setAll").hidden=!F||!set;
+  // chưa nhập mã thì TV không nói gì về phần từ xa
+  const lock=F&&!F.ok,old=F&&F.ok&&!(F.remote&&F.remote.setup);$("setOld").hidden=!old;$("setLock").hidden=!lock;
+  if(!F||!set||old||lock){unframe();return}
+  if(frame&&frame.name===tv.room)return;
+  unframe();const f=frame=el("iframe",{name:tv.room,title:t("tabS"),src:"/tv/setup"});
+  f.onload=()=>{const d=f.contentDocument;if(d)new ResizeObserver(()=>{f.style.height=d.documentElement.offsetHeight+"px"}).observe(d.documentElement)};
+  $("setBox").append(f)}
+$("tabF").onclick=()=>{tab="fam";view()};$("tabS").onclick=()=>{tab="set";view()};
+$("setF").onsubmit=async e=>{e.preventDefault();const p=$("setP").value;$("setP").value=$("setE").textContent="";try{await cur.call("POST","/api/family",JSON.stringify({op:"login",pin:p}))}catch(x){$("setE").textContent=x instanceof TypeError?t("lost"):t(x.code===429?"ftWait":"ftBad")}};
+
 
 // ── thông báo ──
 const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window,ios=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
@@ -196,7 +228,7 @@ FA("ftOn",()=>fop("time",{on:$("ftOn").checked}),"onchange");FA("ft15",()=>fop("
 FA("ftYes",()=>fop("answer",{yes:true}));FA("ftNo",()=>fop("answer",{yes:false}));FA("ftTest",()=>fop("test"));FA("ftReset",()=>fop("reset"));
 [["ftWork","workMin",1],["ftRest","restMin",1],["ftEvery","breakEvery",1],["ftOff","offAfter",1],["ftAsks","asks",1],["ftFrom","bedFrom"],["ftTo","bedTo"],["ftText","lockText"],["ftChores","chores"]].forEach(([i,k,n])=>FA(i,()=>fop("rules",{rules:{[k]:n?+$(i).value||0:$(i).value}}),"onchange"));
 [["ftBed","bed"],["ftGuard","guard"]].forEach(([i,k])=>FA(i,()=>fop("rules",{rules:{[k]:$(i).checked}}),"onchange"));
-function words(){document.documentElement.lang=L;$("lang").textContent=L==="vi"?"EN":"VI";document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t(e.dataset.t)});faWords();if($("con").dataset.k)con($("con").dataset.k);if(F)devShow();$("tvs").dataset.s="";bar()}
+function words(){document.documentElement.lang=L;$("lang").textContent=L==="vi"?"EN":"VI";document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t(e.dataset.t)});faWords();if($("con").dataset.k)con($("con").dataset.k);if(F){devShow();unframe().then(view)}$("tvs").dataset.s="";bar()}
 $("lang").onclick=()=>{L=L==="vi"?"en":"vi";store("tvLang",L);words()};
 document.addEventListener("visibilitychange",()=>{clearTimeout(hid);if(document.hidden)hid=setTimeout(()=>conns.forEach(c=>c.cut()),60000);else conns.forEach(c=>{if(!c.gone){if(!c.ws)c.open();else c.refresh()}})});
 addEventListener("online",()=>conns.forEach(c=>{if(!c.gone){c.wait=2;c.open()}}));

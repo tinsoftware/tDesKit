@@ -48,6 +48,8 @@ progress{width:100%;margin-top:10px}
 #login{max-width:380px;margin:12vh auto 0}
 #pin{font-size:26px;letter-spacing:.3em;text-align:center}
 .err{color:var(--bad)}
+#tabs button{flex:1}#tabs button[aria-selected=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+#setBox iframe{display:block;width:calc(100% + 32px);margin:-16px -16px 0;border:0;min-height:60vh}
 header{padding-top:max(10px,env(safe-area-inset-top))}
 header{flex-wrap:wrap}
 #tvs{width:100%;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
@@ -63,7 +65,7 @@ header{flex-wrap:wrap}
   <form id="pf"><label class="f" for="pl" data-t="pairL"></label><input id="pl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://tdeskit.tinsoftware.net/tv/#1…"><p class="err" id="pe" role="alert"></p><div class="row"><button class="p" data-t="pairGo"></button><button type="button" id="pBack" data-t="back" hidden></button></div></form>
   <p class="hint" data-t="pairS"></p></section>
 <div id="app" hidden>
-  <section><div class="row" style="margin:0"><span><span class="dot" id="dot"></span><span id="con"></span></span></div><p class="hint" id="conH" hidden></p></section>
+  <section><div class="row" style="margin:0"><span><span class="dot" id="dot"></span><span id="con"></span></span></div><p class="hint" id="conH" hidden></p><div class="row" role="tablist" id="tabs"><button type="button" role="tab" id="tabF" data-t="tabF"></button><button type="button" role="tab" id="tabS" data-t="tabS"></button></div></section>
   <div id="body"><div id="famAll">
   <section id="fam"><h2 data-t="faT"></h2>
     <label class="c"><input type="checkbox" id="faMsg"><span data-t="faMsg"></span></label><p class="hint" data-t="faMsgH" style="margin-top:0"></p>
@@ -101,6 +103,11 @@ header{flex-wrap:wrap}
         <div class="row"><button id="ftTest" type="button" data-t="ftTest"></button><button id="ftReset" type="button" data-t="ftReset"></button></div></div>
       <form id="ftPf"><label class="f" for="ftNew" id="ftNewL"></label><div class="row" style="margin-top:0"><input id="ftNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" style="flex:1;width:auto"><button data-t="ftSet"></button></div><p class="hint" data-t="ftPinH"></p></form></div>
   </section>
+  </div>
+  <div id="setAll" hidden>
+    <section id="setOld"><p style="margin:0" data-t="setOld"></p></section>
+    <section id="setLock"><h2 data-t="tabS"></h2><p class="hint" data-t="setLockH" style="margin-top:0"></p><form id="setF"><label class="f" for="setP" data-t="ftPin"></label><input id="setP" type="password" inputmode="numeric" autocomplete="off" maxlength="4"><p class="err" id="setE" role="alert"></p><button class="p" data-t="ftIn"></button></form></section>
+    <div id="setBox"></div>
   </div></div>
   <section id="dev"><h2 data-t="devT"></h2>
     <div id="nfB"><button id="nf" type="button" data-t="nf"></button><p class="hint" id="nfH"></p></div>

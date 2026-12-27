@@ -1,0 +1,310 @@
+// Sinh tự động từ kho tTVKit bằng web/scripts/tv-setup.mjs – không sửa tay.
+if (window === parent) location.replace("/tv/");
+"use strict";
+const T={vi:{faT:"Nhắn lên TV",faMsg:"Nhận tin nhắn khi TV đang mở app khác",faMsgH:"Bật rồi thì TV luôn nhận tin, không cần mở tDesKit. Điện thoại phải cùng Wi-Fi với TV.",faOver:"TV chưa cho tDesKit hiện trên ứng dụng khác nên chưa hiện được tin nhắn. Trên TV: mở tDesKit › Gia đình › Hiện trên ứng dụng khác.",
+faFrom:"Người gửi",faText:"Lời nhắn",faCam:"Chụp ảnh",faPick:"Chọn ảnh",faNoPic:"Bỏ ảnh",faSec:"Hiện trong",faAfter:"Sau đó",faA0:"Xem tiếp",faA1:"Dừng phim, về màn hình chính",faA2:"Dừng phim, tắt màn hình",faImp:"Quan trọng: viền vàng, chuông to, tạm dừng phim",faGo:"Gửi lên TV",faClr:"Xóa tất cả tin đã gửi",faOffH:"TV chưa cho tDesKit tắt màn hình, nên chỉ dừng phim và về màn hình chính. Cấp quyền trên TV: tDesKit › Gia đình.",
+faQ:["Ra ăn cơm","Làm bài tập","Đi ngủ","Bố mẹ sắp về","Tắt TV nhé"],faWho:"Bố mẹ",faEmpty:"Nhập lời nhắn hoặc chọn ảnh.",faSent:"Đã gửi",faClose:"Đóng trên TV",s_wait:"Chờ TV",s_show:"Đang hiện",s_seen:"Đã đọc",s_done:"Đã hiện",s_closed:"Đã đóng",s_old:"TV tắt, chưa hiện",e_overlay:"TV chưa cho tDesKit hiện trên ứng dụng khác.",e_msgoff:"Bật nhận tin nhắn trước đã.",e_nopin:"Đặt mã của bố mẹ trước đã.",e_timeoff:"Bật đếm giờ trước đã.",sec:" giây",min:" phút",hr:" giờ",
+ftT:"Giờ xem TV",ftLockH:"Phần này có mã riêng của bố mẹ, khác với mã PIN đang hiện trên TV.",ftPin:"Mã của bố mẹ (4 số)",ftIn:"Mở",ftBad:"Mã chưa đúng.",ftWait:"Sai nhiều lần. Đợi 5 phút rồi thử lại.",ftOn:"Đếm và giới hạn giờ xem",ftOnH:"Hết giờ thì TV hiện màn khóa, mở bằng mã của bố mẹ hoặc từ đây. Khôi phục cài đặt gốc TV vẫn thoát được.",
+ftNoPin:"Chưa đặt mã nên TV chỉ nhắc, chưa khóa. Đặt mã ở cuối mục này.",ftNoUse:"TV chưa cho tDesKit biết app nào đang mở, nên cứ TV bật là tính giờ và chưa khóa được Cài đặt TV. Cấp quyền trên TV: tDesKit › Gia đình.",ftUsed:"Hôm nay đã xem ",ftLeft:"còn ",ftFreeDay:"không giới hạn",ftLocked:"TV đang khóa",r_time:"hết giờ",r_bed:"giờ ngủ",r_manual:"bố mẹ khóa",ftParOn:"Bố mẹ đang xem, chưa tính giờ: còn ",ftAppNow:"Đang mở: ",ftIdle:"TV đang tắt, hoặc ở màn hình chính.",
+ftAskQ:"Con xin xem thêm ",ftAskC:"Con nhận việc: ",ftYes:"Đồng ý",ftNo:"Chưa được",ftAdd:"Thêm ",ftPar:"Bố mẹ xem 2 giờ",ftParOff:"Thôi bố mẹ xem",ftLk:"Khóa TV ngay",ftUn:"Mở khóa",ftWork:"Thứ Hai – Thứ Sáu, mỗi ngày",ftRest:"Thứ Bảy, Chủ nhật, mỗi ngày",ftBed:"Khóa trong giờ ngủ",ftEvery:"Nhắc nghỉ mắt sau mỗi",ftOff:"Khóa rồi thì tắt màn hình sau",ftNever:"Không",ftText:"Câu trên màn khóa (trống = câu có sẵn)",ftChores:"Việc nhà đổi giờ xem, mỗi dòng một việc",ftChoresH:"VD: Rửa bát | 15. Con chọn việc trên TV, bố mẹ bấm Đồng ý ở đây thì mới được thêm giờ.",ftAsks:"Con được xin thêm mỗi ngày (lần)",ftGuard:"Hỏi mã khi vào Cài đặt của TV",ftFree:"App không tính giờ",ftFreeH:"Chọn app học tập, nghe nhạc… Màn hình chính và tTVKit không bao giờ tính.",ftTest:"Thử màn khóa",ftReset:"Tính lại từ 0 hôm nay",ftSetT:"Đặt mã của bố mẹ (4 số)",ftChgT:"Đổi mã của bố mẹ (4 số)",ftSet:"Lưu mã",ftPinH:"Đổi mã thì điện thoại, máy tính khác phải nhập mã mới.",ftPinE:"Mã phải đủ 4 số.",
+reT:"Dùng từ xa qua 4G",reOn:"Cho phép dùng từ xa qua Internet",reH:"Ra khỏi nhà vẫn nhắn lên TV, chỉnh giờ xem và tùy chỉnh TV được. Nội dung mã hóa giữa điện thoại và TV, máy chủ không đọc được.",reGo:"Ghép điện thoại này",reGoH:"Mở trang dành cho bố mẹ rồi lưu lại dấu trang. Từ đó dùng được ở bất cứ đâu, không cần cùng Wi-Fi.",reOk:"TV đã nối với máy chủ.",reWait:"TV đang nối với máy chủ…",reAsk:"Bỏ máy này? Máy đó sẽ không điều khiển TV được nữa.",e_devs:"Đã ghép 12 máy. Bỏ bớt máy cũ rồi thử lại.",
+login:"Nhập mã PIN trên TV",pin:"Mã PIN (6 số)",enter:"Vào tùy chỉnh",badpin:"Mã PIN chưa đúng. Xem lại mã trên TV.",preview:"Xem thử trên TV",live:"Đang xem thử thì sửa gì ở đây, TV đổi theo ngay.",
+brand:"Thương hiệu",company:"Tên hiển thị",slogan:"Khẩu hiệu",layout:"Bố cục",l_corner:"Logo ở góc",l_center:"Logo ở giữa",l_right:"Logo góc phải, widget bên trái",l_clock:"Đồng hồ lớn",l_float:"Đổi chỗ liên tục (TV OLED)",l_board:"Bảng tin ba cột",presetT:"Bố cục mẫu",presetHint:"Chỉ đổi cách bày và widget. Logo, chữ, màu, ảnh giữ nguyên. Đang xem trên TV thì bấm trái / phải trên remote cũng chuyển được.",widgets:"Widget",widHint:"Hiện theo thứ tự bạn bật. Cột hết chỗ thì widget bật sau không hiện. Bố cục đổi chỗ liên tục không có widget.",w_welcome:"Lời chào khách",w_month:"Lịch tháng",w_week:"Lịch tuần",w_almanac:"Lịch vạn niên",w_countdown:"Đếm ngược",w_upcoming:"Ngày lễ, ngày riêng sắp tới",w_quote:"Trích dẫn",w_world:"Giờ thế giới",w_wifi:"QR kết nối Wi-Fi",welcomeL:"Lời chào (tên khách, đoàn khách)",quotesL:"Trích dẫn, mỗi dòng một câu (thêm — Tác giả ở cuối)",datesL:"Ngày riêng, mỗi dòng một ngày",datesHint:"Có năm: đếm ngược tới ngày đó. Không có năm: lặp hằng năm. Thêm chữ âm sau ngày nếu là âm lịch.",worldL:"Thành phố",none:"Không",ticker:"Chữ chạy",accent:"Màu nhấn",logoPick:"Chọn logo",del:"Xóa",wOrd:"Thứ tự hiện trên TV",wUp:"Lên",logoSize:"Cỡ logo",txtSize:"Cỡ chữ",txtOwn:"Dùng phông, màu riêng",logoRound:"Bo góc logo",logoFade:"Làm mờ logo",logoPlate:"Nền trắng sau logo",logoHint:"PNG hoặc SVG nền trong suốt là đẹp nhất. Nên dùng bản logo cho nền tối.",
+bg:"Nền",bgMode:"Kiểu nền",b_grad:"Chuyển màu",b_media:"Ảnh và video",color1:"Màu 1",color2:"Màu 2",slideSec:"Mỗi ảnh (giây)",dim:"Làm tối",motion:"Phóng ảnh chậm",shuffle:"Trộn thứ tự",mediaPick:"Thêm ảnh, video",mediaHint:"Ảnh tự thu về cỡ 4K. Video nên là MP4 H.264, luôn tắt tiếng. Chỉ dùng nội dung bạn sở hữu hoặc được phép dùng.",free:"TV còn trống",
+info:"Giờ, lịch, thời tiết",clock:"Đồng hồ",clock24:"Kiểu 24 giờ",date:"Ngày dương lịch",lunar:"Ngày âm lịch",weather:"Thời tiết",city:"Địa điểm",other:"Nơi khác…",place:"Tên hiển thị",lat:"Vĩ độ",lon:"Kinh độ",wHint:"Dữ liệu: MET Norway (CC BY 4.0). Chỉ tọa độ trên được gửi đi.",slang:"Ngôn ngữ trên màn hình chờ",
+notices:"Thông báo",nHint:"Các dòng đang trong khung giờ sẽ lần lượt hiện. Bỏ trống giờ là hiện cả ngày. Bố cục đổi chỗ liên tục không hiện thông báo.",nAdd:"Thêm thông báo",nText:"Nội dung",from:"Từ",to:"Đến",days:"Ngày",d_all:"Mọi ngày",d_work:"Thứ Hai – Thứ Sáu",d_weekend:"Cuối tuần",noticeSec:"Mỗi thông báo (giây)",
+qrT:"Mã QR, Wi-Fi",qrMode:"Mã QR ở góc màn hình",q_none:"Không hiện",q_wifi:"Wi-Fi cho khách",q_link:"Liên kết",ssid:"Tên Wi-Fi",wifiPass:"Mật khẩu Wi-Fi",wifiHint:"Ai nhìn thấy màn hình đều vào được Wi-Fi này. Chỉ dùng mạng dành cho khách.",qrLink:"Địa chỉ web",qrLabel:"Chữ dưới mã",
+lookT:"Phông chữ, màu sắc",font:"Phông chữ",textColor:"Màu chữ",clockColor:"Màu đồng hồ",bgStyle:"Họa tiết",clockSec:"Hiện giây",clockStyle:"Kiểu đồng hồ",clockFont:"Phông đồng hồ",dateFont:"Phông ngày dương lịch",lunarFont:"Phông ngày âm lịch",f_:"Theo phông chung",bold:"Chữ đậm",bolder:"Đậm hơn",italic:"Chữ nghiêng",
+f_tech:"Công nghệ (Chakra Petch)",f_modern:"Hiện đại (Be Vietnam Pro)",f_serif:"Sang trọng (Playfair Display)",f_round:"Tròn mềm (Quicksand)",f_hand:"Viết tay (Dancing Script)",f_poster:"Áp phích (Anton)",
+k_digital:"Số",k_analog:"Kim",k_led:"Đèn LED",k_flip:"Thẻ lật",p_plain:"Trơn",p_waves:"Sóng",p_hills:"Đồi núi",p_hex:"Tổ ong",p_dots:"Chấm bi",p_rays:"Tia sáng",p_bokeh:"Đốm sáng",p_stars:"Trời sao",p_geo:"Khối đa giác",p_blossom:"Hoa mai, hoa đào",
+occT:"Mẫu dịp lễ",occHint:"Đổi cả bố cục, màu, họa tiết và lời chúc. Bấm Không dùng là về đúng màn hình trước đó.",occOff:"Không dùng",greeting:"Lời chúc",greetSub:"Dòng phụ",greetHint:"{year} tự đổi thành năm mới sắp tới, {tet} thành tên năm âm lịch.",greetCount:"Đếm ngược tới ngày lễ",effect:"Hiệu ứng",
+x_none:"Không",x_fireworks:"Pháo hoa",x_petals:"Cánh hoa rơi",x_balloons:"Bong bóng bay",x_confetti:"Pháo giấy",x_hearts:"Trái tim",x_snow:"Tuyết rơi",
+l_greet:"Lời chúc cỡ lớn",l_video:"Video khổ lớn",videoSrc:"Nguồn video",v_file:"Tệp video trên TV",v_yt:"YouTube",youtube:"Liên kết YouTube",ytBad:"Không nhận ra liên kết này. Dùng liên kết của một video, không phải kênh hay danh sách phát.",ytHint:"TV cần Internet và có thể hiện quảng cáo. Video bị chủ kênh chặn nhúng thì không phát được. Tùy dòng TV; ổn định nhất vẫn là tệp video.",vfHint:"Thêm video ở mục Nền bên dưới. Một video thì lặp mãi, nhiều video thì phát lần lượt rồi quay lại.",videoSound:"Mở tiếng của video",
+musicT:"Nhạc nền",music:"Phát nhạc khi hiện tTVKit",musicVol:"Âm lượng",musicPick:"Thêm bài nhạc",musicHint:"MP3, M4A, OGG, FLAC, WAV; phát lần lượt rồi lặp lại. Nhạc không phát khi đang mở tiếng video. Chỉ dùng nhạc bạn sở hữu hoặc được phép dùng; phát ở cửa hàng, nơi công cộng có thể phải xin phép tác quyền.",
+l_menu:"Thực đơn, bảng giá",menuTitle:"Tiêu đề thực đơn",menuL:"Các món, mỗi dòng một món",menuHint:"VD: Cà phê sữa | 25.000. Dòng kết thúc bằng dấu : là tên nhóm. Bấm Hết ở danh sách dưới, TV đổi ngay.",soldOut:"Hết",soldIn:"Còn lại",
+w_birthday:"Sinh nhật nhân viên",w_rooms:"Lịch phòng họp",w_bank:"QR chuyển khoản",w_rates:"Tỷ giá, giá vàng",w_timer:"Đếm giờ",w_score:"Bảng tỉ số",w_guest:"QR gửi lời chúc",w_queue:"Số đang gọi",w_video:"Video",wvSrc:"Video của widget",wvHint:"Thêm video ở mục Nền bên dưới. Video lặp lại liên tục.",vFirst:"Video đầu tiên trên TV",boxClr:"Đưa widget về chỗ tự động",
+staffL:"Sinh nhật nhân viên, mỗi dòng một người",roomsL:"Lịch phòng họp, mỗi dòng một cuộc",roomsHint:"Thay ngày bằng T2…CN là lặp hằng tuần; không ghi ngày là ngày nào cũng có.",bankL:"Ngân hàng nhận tiền",bankPick:"Chọn ngân hàng",bankAcc:"Số tài khoản",bankName:"Tên chủ tài khoản",bankNote:"Nội dung (không bắt buộc)",bankSum:"Số tiền (không bắt buộc)",bankHint:"Quét thử bằng app ngân hàng của bạn trước khi treo lên TV.",
+ratesL:"Tỷ giá, giá vàng, mỗi dòng một loại, tối đa 6",ratesHint:"USD, EUR, JPY… hoặc XAU (vàng thế giới) tự cập nhật mỗi ngày, chỉ để tham khảo. Giá tự nhập: Vàng SJC | giá mua | giá bán.",liveHint:"Đếm giờ, tỉ số, số đang gọi và mã gửi lời chúc chỉ hiện khi bạn bật ở mục Sự kiện.",
+schT:"Lịch phát",autoOcc:"Tới dịp lễ thì tự đổi mẫu",schHint:"Lịch riêng: dòng trên được ưu tiên. Để trống giờ hoặc ngày là không giới hạn. Ngày ghi dạng 24/12 hoặc 24/12/2026.",sAdd:"Thêm lịch",show1:"Hiện",d1:"Từ ngày",d2:"Đến ngày",
+evT:"Sự kiện",evHint:"Chọn một mục để chiếu kín màn hình TV. Bấm Màn hình tTVKit là về như cũ.",m_:"Màn hình tTVKit",m_wheel:"Vòng quay",m_wall:"Khách gửi",m_queue:"Gọi số",m_timer:"Đếm giờ",m_score:"Tỉ số",lvOff:"Tắt",
+wTitle:"Tiêu đề",wPrize:"Giải đang quay",wKind:"Kiểu quay",wNames:"Tên người, phần thưởng",wNums:"Quay số",wItems:"Danh sách, mỗi dòng một tên",wFrom:"Từ số",wTo:"Đến số",wRemove:"Ai trúng rồi thì bỏ ra",wSound:"Âm thanh",wJoin:"Khách quét mã để tự ghi tên",wSpin:"Quay",wClear:"Xóa danh sách trúng",wLeft:"Còn trong vòng quay: ",wJoined:"khách tự ghi: ",wGuests:"Tên khách tự ghi",wGuestX:"Xóa hết tên khách tự ghi",wGuestAsk:"Bỏ hết tên khách tự ghi khỏi vòng quay?",
+gTitle:"Tiêu đề trên TV",gOpen:"Nhận lời chúc",gAuto:"Hiện ngay, không cần duyệt",gHint:"Khách vào cùng Wi-Fi, quét mã trên TV. Lời chúc chờ duyệt ở đây; bấm Cho hiện thì lên TV.",gOk:"Cho hiện",gHide:"Ẩn",gKey:"Đổi mã QR",gNone:"Chưa có lời chúc nào.",
+qPre:"Chữ trước số",qCnt:"Quầy",qNum:"Số",qDig:"Số chữ số",qVoice:"Đọc bằng giọng nói",qNoVoice:"TV này không có giọng đọc cho ngôn ngữ đang dùng nên chỉ có tiếng chuông. Có thể cài giọng trong phần Chuyển văn bản thành giọng nói của TV.",qNext:"Gọi số tiếp",qAgain:"Gọi lại",qCall:"Gọi số đã nhập",qNow:"Đang gọi: ",
+tMin:"Số phút",tName:"Tên (không bắt buộc)",tGo:"Đếm ngược",tUp:"Bấm giờ từ 0",tUpNow:"Đã qua ",tHold:"Tạm dừng",tRun:"Chạy tiếp",tAdd:"Thêm 1 phút",tNow:"Còn ",sA:"Đội A",sB:"Đội B",sZero:"Về 0 – 0",
+home:"App trên TV",homeHint:"Chọn app mở nhanh: đang xem tTVKit thì bấm mũi tên xuống trên remote. Màn hình chính tTVKit cũng hiện các app này. Không chọn app nào thì hiện tất cả.",up:"Lên",
+multi:"Nhiều TV",multiHint:"Hồ sơ gồm toàn bộ tùy chỉnh, logo, ảnh, video và cả mật khẩu Wi-Fi khách.",exp:"Tải hồ sơ về",imp:"Nhập hồ sơ",impAsk:"Thay toàn bộ tùy chỉnh trên TV này bằng hồ sơ vừa chọn?",sync:"Tự đồng bộ từ địa chỉ",syncHint:"Đặt tệp hồ sơ .zip lên một địa chỉ https. TV kiểm tra mỗi 30 phút khi màn hình chờ đang chạy. Bản tải về sẽ thay các tùy chỉnh sửa tại đây.",syncNow:"Đồng bộ ngay",
+saved:"Đã lưu trên TV",saving:"Đang lưu…",up1:"Đang gửi",err:"Có lỗi: ",lost:"Không thấy TV. Mở lại tDesKit trên TV.",synced:"Đã nhập bản mới",e_disk:"TV hết chỗ trống",e_type:"Không hỗ trợ loại tệp này",e_big:"Tệp quá lớn",e_zip:"Hồ sơ hỏng hoặc không phải của tTVKit. Tùy chỉnh trên TV vẫn giữ nguyên."},
+en:{faT:"Message the TV",faMsg:"Show messages while the TV is on another app",faMsgH:"Once on, the TV always accepts messages without opening tDesKit. The phone must be on the same Wi-Fi.",faOver:"The TV has not allowed tDesKit to display over other apps, so messages cannot appear yet. On the TV: tDesKit › Family › Display over other apps.",
+faFrom:"From",faText:"Message",faCam:"Take a photo",faPick:"Choose a photo",faNoPic:"Remove photo",faSec:"Show for",faAfter:"Then",faA0:"Keep watching",faA1:"Stop and go to the home screen",faA2:"Stop and turn the screen off",faImp:"Important: gold border, louder chime, pauses the video",faGo:"Send to TV",faClr:"Delete all sent messages",faOffH:"The TV has not allowed tDesKit to turn the screen off, so it will only stop and go to the home screen. Allow it on the TV: tDesKit › Family.",
+faQ:["Dinner is ready","Homework time","Time for bed","We are almost home","Please turn the TV off"],faWho:"Parents",faEmpty:"Type a message or choose a photo.",faSent:"Sent",faClose:"Close on TV",s_wait:"Waiting for TV",s_show:"On screen",s_seen:"Read",s_done:"Shown",s_closed:"Closed",s_old:"TV was off, not shown",e_overlay:"The TV has not allowed tDesKit to display over other apps.",e_msgoff:"Turn messages on first.",e_nopin:"Set the parent code first.",e_timeoff:"Turn screen time on first.",sec:" sec",min:" min",hr:" h",
+ftT:"Screen time",ftLockH:"This part has its own parent code, not the PIN shown on the TV.",ftPin:"Parent code (4 digits)",ftIn:"Open",ftBad:"Wrong code.",ftWait:"Too many tries. Wait 5 minutes.",ftOn:"Count and limit screen time",ftOnH:"When time is up the TV shows a lock screen, opened with the parent code or from here. A factory reset of the TV still gets around it.",
+ftNoPin:"No code yet, so the TV only reminds and does not lock. Set a code at the end of this section.",ftNoUse:"The TV has not let tDesKit see which app is open, so all time with the TV on counts and TV settings cannot be locked. Allow it on the TV: tDesKit › Family.",ftUsed:"Watched today: ",ftLeft:"left: ",ftFreeDay:"no limit",ftLocked:"The TV is locked",r_time:"time is up",r_bed:"bedtime",r_manual:"locked by a parent",ftParOn:"Parents watching, not counted. Left: ",ftAppNow:"Open now: ",ftIdle:"The TV is off or on its home screen.",
+ftAskQ:"Your child asks for ",ftAskC:"Your child offers a chore: ",ftYes:"Allow",ftNo:"Not now",ftAdd:"Add ",ftPar:"Parents watch, 2 hours",ftParOff:"End parents watching",ftLk:"Lock TV now",ftUn:"Unlock",ftWork:"Monday – Friday, per day",ftRest:"Saturday, Sunday, per day",ftBed:"Lock at bedtime",ftEvery:"Eye break reminder every",ftOff:"Once locked, turn the screen off after",ftNever:"Never",ftText:"Lock screen text (empty = default)",ftChores:"Chores for extra time, one per line",ftChoresH:"E.g. Wash the dishes | 15. Your child picks one on the TV; time is added once you press Allow here.",ftAsks:"Requests allowed per day",ftGuard:"Ask for the code in TV settings",ftFree:"Apps that do not count",ftFreeH:"Pick learning or music apps. The home screen and tTVKit never count.",ftTest:"Test lock screen",ftReset:"Restart today from 0",ftSetT:"Set a parent code (4 digits)",ftChgT:"Change the parent code (4 digits)",ftSet:"Save code",ftPinH:"After a change, other phones and PCs must enter the new code.",ftPinE:"The code needs 4 digits.",
+reT:"Away from home (4G, 5G)",reOn:"Allow remote use over the internet",reH:"Message the TV, manage screen time and customize the TV from anywhere. Everything is encrypted between your phone and the TV; the server cannot read it.",reGo:"Pair this phone",reGoH:"Opens the parents page. Bookmark it and use it anywhere, no shared Wi-Fi needed.",reOk:"The TV is connected to the server.",reWait:"The TV is connecting to the server…",reAsk:"Remove this phone? It will no longer control the TV.",e_devs:"12 phones are paired. Remove an old one and try again.",
+login:"Enter the PIN shown on the TV",pin:"PIN (6 digits)",enter:"Customize",badpin:"That PIN is not right. Check the TV.",preview:"Preview on TV",live:"While previewing, the TV updates as you edit here.",
+brand:"Brand",company:"Display name",slogan:"Slogan",layout:"Layout",l_corner:"Logo in the corner",l_center:"Logo in the center",l_right:"Logo on the right, widgets on the left",l_clock:"Large clock",l_float:"Moving (OLED TVs)",l_board:"Three-column board",presetT:"Ready-made layouts",presetHint:"Only the arrangement and widgets change. Your logo, text, colors and photos stay. While previewing on the TV, left / right on the remote also switches.",widgets:"Widgets",widHint:"Shown in the order you turn them on. When the column is full, later ones are left out. The moving layout has no widgets.",w_welcome:"Guest welcome",w_month:"Month calendar",w_week:"Week calendar",w_almanac:"Lunar almanac",w_countdown:"Countdown",w_upcoming:"Holidays and own dates",w_quote:"Quotes",w_world:"World clock",w_wifi:"Wi-Fi QR code",welcomeL:"Welcome text (guest or group name)",quotesL:"Quotes, one per line (add — Author at the end)",datesL:"Own dates, one per line (day/month)",datesHint:"With a year: counts down to that day. Without: repeats every year. Add âm after the date for a lunar date.",worldL:"Cities",none:"None",ticker:"Scrolling text",accent:"Accent color",logoPick:"Choose logo",del:"Remove",wOrd:"Order on the TV",wUp:"Up",logoSize:"Logo size",txtSize:"Text size",txtOwn:"Use its own font and color",logoRound:"Round logo corners",logoFade:"Fade logo",logoPlate:"White plate behind the logo",logoHint:"A transparent PNG or SVG looks best. Use the version made for dark backgrounds.",
+bg:"Background",bgMode:"Type",b_grad:"Gradient",b_media:"Photos and videos",color1:"Color 1",color2:"Color 2",slideSec:"Seconds per photo",dim:"Darken",motion:"Slow zoom",shuffle:"Shuffle",mediaPick:"Add photos, videos",mediaHint:"Photos are resized to 4K. Videos should be H.264 MP4 and always play muted. Only use content you own or may use.",free:"Free on TV:",
+info:"Time, date, weather",clock:"Clock",clock24:"24-hour clock",date:"Date",lunar:"Vietnamese lunar date",weather:"Weather",city:"Location",other:"Other…",place:"Display name",lat:"Latitude",lon:"Longitude",wHint:"Data: MET Norway (CC BY 4.0). Only these coordinates are sent.",slang:"Screensaver language",
+notices:"Notices",nHint:"Notices inside their time window take turns. Leave times empty to show all day. The moving layout does not show notices.",nAdd:"Add notice",nText:"Text",from:"From",to:"To",days:"Days",d_all:"Every day",d_work:"Monday – Friday",d_weekend:"Weekend",noticeSec:"Seconds per notice",
+qrT:"QR code, Wi-Fi",qrMode:"QR code in the corner",q_none:"None",q_wifi:"Guest Wi-Fi",q_link:"Link",ssid:"Wi-Fi name",wifiPass:"Wi-Fi password",wifiHint:"Anyone who sees the screen can join this Wi-Fi. Use a guest network only.",qrLink:"Web address",qrLabel:"Text below the code",
+lookT:"Fonts and colors",font:"Font",textColor:"Text color",clockColor:"Clock color",bgStyle:"Pattern",clockSec:"Show seconds",clockStyle:"Clock style",clockFont:"Clock font",dateFont:"Date font",lunarFont:"Lunar date font",f_:"Same as the main font",bold:"Bold",bolder:"Bolder",italic:"Italic",
+f_tech:"Tech (Chakra Petch)",f_modern:"Modern (Be Vietnam Pro)",f_serif:"Elegant (Playfair Display)",f_round:"Rounded (Quicksand)",f_hand:"Handwritten (Dancing Script)",f_poster:"Poster (Anton)",
+k_digital:"Digital",k_analog:"Analog",k_led:"LED",k_flip:"Flip cards",p_plain:"Plain",p_waves:"Waves",p_hills:"Hills",p_hex:"Honeycomb",p_dots:"Dots",p_rays:"Rays",p_bokeh:"Bokeh",p_stars:"Starry sky",p_geo:"Polygons",p_blossom:"Blossoms",
+occT:"Occasions",occHint:"Changes the layout, colors, pattern and greeting. None brings back the screen you had before.",occOff:"None",greeting:"Greeting",greetSub:"Second line",greetHint:"{year} becomes the coming year, {tet} the lunar year name.",greetCount:"Count down to the day",effect:"Effect",
+x_none:"None",x_fireworks:"Fireworks",x_petals:"Falling petals",x_balloons:"Balloons",x_confetti:"Confetti",x_hearts:"Hearts",x_snow:"Snow",
+l_greet:"Large greeting",l_video:"Large video",videoSrc:"Video source",v_file:"Video files on the TV",v_yt:"YouTube",youtube:"YouTube link",ytBad:"This link was not recognized. Use the link of one video, not a channel or playlist.",ytHint:"The TV needs Internet and ads may appear. Videos whose owner blocks embedding will not play. Depends on the TV model; a video file is the most reliable.",vfHint:"Add videos under Background below. One video repeats forever; several play in turn, then start over.",videoSound:"Play the video's sound",
+musicT:"Background music",music:"Play music while tTVKit is showing",musicVol:"Volume",musicPick:"Add music",musicHint:"MP3, M4A, OGG, FLAC, WAV; played in turn, then repeated. Music stops while the video's sound is on. Only use music you own or may use; playing it in shops or public places may need a license.",
+l_menu:"Menu, price list",menuTitle:"Menu title",menuL:"Items, one per line",menuHint:"E.g. Milk coffee | 25,000. A line ending with : is a group name. Press Sold out below and the TV changes at once.",soldOut:"Sold out",soldIn:"Available",
+w_birthday:"Staff birthdays",w_rooms:"Meeting rooms",w_bank:"Payment QR",w_rates:"Rates, gold price",w_timer:"Timer",w_score:"Scoreboard",w_guest:"Wishes QR",w_queue:"Now serving",w_video:"Video",wvSrc:"Widget video",wvHint:"Add videos under Background below. The video repeats.",vFirst:"First video on the TV",boxClr:"Return widgets to automatic places",
+staffL:"Staff birthdays, one person per line (day/month)",roomsL:"Room bookings, one per line",roomsHint:"Use Mon…Sun instead of a date to repeat weekly; no date means every day.",bankL:"Receiving bank (Vietnam)",bankPick:"Choose a bank",bankAcc:"Account number",bankName:"Account holder",bankNote:"Note (optional)",bankSum:"Amount (optional)",bankHint:"Test the code with your own banking app before showing it on the TV.",
+ratesL:"Rates, one per line, up to 6",ratesHint:"USD, EUR, JPY… or XAU (world gold) update daily, for reference only. Your own prices: SJC gold | buy | sell.",liveHint:"The timer, score, queue number and wishes code only appear once you turn them on under Live event.",
+schT:"Schedule",autoOcc:"Switch templates on holidays",schHint:"Your schedule: the top line wins. Empty times or dates mean no limit. Dates are day/month, 24/12 or 24/12/2026.",sAdd:"Add",show1:"Show",d1:"From date",d2:"To date",
+evT:"Live event",evHint:"Pick one to fill the TV screen. tTVKit screen brings back the usual one.",m_:"tTVKit screen",m_wheel:"Lucky draw",m_wall:"Guest wishes",m_queue:"Queue",m_timer:"Timer",m_score:"Score",lvOff:"Turn off",
+wTitle:"Title",wPrize:"Current prize",wKind:"Type",wNames:"Names or prizes",wNums:"Numbers",wItems:"List, one name per line",wFrom:"From",wTo:"To",wRemove:"Take winners out of the draw",wSound:"Sound",wJoin:"Guests scan a code to add their name",wSpin:"Spin",wClear:"Clear winners",wLeft:"Still in the draw: ",wJoined:"added by guests: ",wGuests:"Names added by guests",wGuestX:"Remove all guest names",wGuestAsk:"Take all guest names out of the draw?",
+gTitle:"Title on the TV",gOpen:"Accept wishes",gAuto:"Show at once, no approval",gHint:"Guests join the same Wi-Fi and scan the code on the TV. Wishes wait here; press Show to put one on the TV.",gOk:"Show",gHide:"Hide",gKey:"New QR code",gNone:"No wishes yet.",
+qPre:"Letters before the number",qCnt:"Counter",qNum:"Number",qDig:"Digits",qVoice:"Read aloud",qNoVoice:"This TV has no voice for the current language, so only the chime plays. A voice can be added in the TV's text-to-speech settings.",qNext:"Call next",qAgain:"Call again",qCall:"Call this number",qNow:"Now serving: ",
+tMin:"Minutes",tName:"Name (optional)",tGo:"Count down",tUp:"Stopwatch from 0",tUpNow:"Elapsed: ",tHold:"Pause",tRun:"Resume",tAdd:"Add 1 minute",tNow:"Left: ",sA:"Team A",sB:"Team B",sZero:"Reset to 0 – 0",
+home:"Apps on the TV",homeHint:"Choose the quick-launch apps: while tTVKit is showing, press down on the remote. The tTVKit home screen shows them too. With none chosen, all apps are shown.",up:"Up",
+multi:"Multiple TVs",multiHint:"A profile holds every setting, the logo, photos, videos and the guest Wi-Fi password.",exp:"Download profile",imp:"Import profile",impAsk:"Replace everything on this TV with the chosen profile?",sync:"Sync from address",syncHint:"Host the profile .zip at an https address. The TV checks every 30 minutes while the screensaver runs. A downloaded profile replaces the settings made here.",syncNow:"Sync now",
+saved:"Saved on TV",saving:"Saving…",up1:"Uploading",err:"Error: ",lost:"TV not found. Reopen tDesKit on the TV.",synced:"New version imported",e_disk:"The TV is out of space",e_type:"File type not supported",e_big:"File too large",e_zip:"This profile is damaged or not from tTVKit. The TV keeps its current settings."}};
+const CITIES=[["Hà Nội",21.03,105.85],["TP. Hồ Chí Minh",10.78,106.7],["Đà Nẵng",16.05,108.2],["Hải Phòng",20.86,106.68],["Cần Thơ",10.03,105.78],["Huế",16.46,107.59],["Nha Trang",12.24,109.19],["Đà Lạt",11.94,108.44],["Vũng Tàu",10.35,107.08],["Biên Hòa",10.95,106.82],["Thủ Dầu Một",10.98,106.65],["Quy Nhơn",13.77,109.22],["Buôn Ma Thuột",12.67,108.04],["Vinh",18.68,105.68],["Thanh Hóa",19.81,105.78],["Hạ Long",20.95,107.08],["Bắc Ninh",21.19,106.07],["Thái Nguyên",21.59,105.85],["Phú Quốc",10.22,103.96],["Cà Mau",9.18,105.15]];
+const $=i=>document.getElementById(i);
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||sessionStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let L=(navigator.language||"vi").startsWith("vi")?"vi":"en",tok=store("t"),S=null,timer=0;
+// Trang này còn chạy trong khung của trang từ xa (tdeskit.tinsoftware.net/tv, web/scripts/tv-setup.mjs kho tDesKit): R chuyển lời gọi qua kênh mã hóa tới TV.
+const R=window!==parent&&parent.tvNet?parent.tvNet(window.name):null;if(R){tok="r";L=R.lang}
+const net=(p,o)=>R?R.fetch(p,o):fetch(p,o);
+/** Ảnh trên TV: trong nhà lấy thẳng, từ xa lấy bản thu nhỏ. */
+const pic=(e,u)=>{if(R)R.pic(u).then(x=>e.src=x,()=>{});else e.src=u+(u.includes("?")?"&":"?")+"t="+tok+"&v="+Date.now();return e};
+const t=k=>T[L][k];
+const TEXT=["company","slogan","ssid","wifiPass","qrLink","qrLabel","place","syncUrl","welcome","quotes","dates","greeting","greetSub","youtube","wvLink","menuTitle","menu","staff","rooms","rates","bankAcc","bankName","bankNote","bankSum"],SEL=["bank","effect","videoSrc","wvSrc","font","nameFont","nameColor","sloganFont","sloganColor","clockFont","dateFont","lunarFont","clockStyle","bgStyle","textColor","clockColor","world1","world2","world3","world4","layout","bgMode","qr","accent","color1","color2"],NUM=["nameSize","sloganSize","clockSize","dateSize","lunarSize","logoSize","logoRound","logoFade","musicVol","slideSec","dim","noticeSec","lat","lon"],CHK=["nameOwn","sloganOwn","nameBold","nameItalic","sloganBold","sloganItalic","clockBold","clockItalic","dateBold","dateItalic","lunarBold","lunarItalic","logoPlate","autoOcc","greetCount","music","videoSound","wvSound","clockSec","ticker","motion","shuffle","clock","clock24","date","lunar","weather"];
+function words(){document.documentElement.lang=L;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("lang").textContent=L==="vi"?"EN":"VI";faWords()}
+function say(m,bad){if(R)return R.say(m,bad);$("st").textContent=m;$("st").style.color=bad?"#FCA5A5":""}
+function el(tag,p,...c){const e=Object.assign(document.createElement(tag),p);e.append(...c);return e}
+async function api(m,p,body){
+  let r;try{r=await net(p,{method:m,headers:{"X-Token":tok||""},body})}catch(e){say(t("lost"),1);throw e}
+  if(r.status===401){login();throw new Error("auth")}
+  const j=await r.json();
+  if(!r.ok){const e={507:"e_disk",415:"e_type",413:"e_big"}[r.status];say(t("err")+(e?t(e):j.error),1);throw new Error(j.error)}
+  return j}
+function login(){$("app").hidden=true;$("login").hidden=false;$("pin").focus()}
+async function enter(pin){
+  let r;try{r=await fetch("/api/login",{method:"POST",body:JSON.stringify({pin})})}catch(e){say(t("lost"),1);return}
+  if(!r.ok){login();$("le").textContent=t("badpin");return}
+  tok=(await r.json()).token;store("t",tok);$("le").textContent="";load()}
+async function load(){S=await api("GET","/api/state");$("login").hidden=true;$("app").hidden=false;fill();lvPoll();if(!R)faPoll()}
+function fill(){
+  const c=S.config,nm=x=>L==="vi"?x.vi:x.en;
+  document.querySelectorAll(".wc").forEach(e=>e.replaceChildren(el("option",{value:"",textContent:t("none")}),...S.cities.map(x=>el("option",{value:x.id,textContent:nm(x)}))));
+  $("presets").replaceChildren(...S.presets.map(p=>el("button",{type:"button",textContent:nm(p),onclick:()=>{Object.assign(c,p.set);fill();say(t("saving"));clearTimeout(timer);flush().catch(()=>{})}})));
+  $("themes").replaceChildren(...S.themes.map(p=>el("button",{type:"button",textContent:nm(p),style:`background:linear-gradient(135deg,${p.set.color1},${p.set.color2});color:${p.set.clockColor}`,onclick:()=>{Object.assign(c,p.set);fill();say(t("saving"));clearTimeout(timer);flush().catch(()=>{})}})));
+  [["font",S.fonts,"f_"],["nameFont",S.fonts,"f_"],["sloganFont",S.fonts,"f_"],...["clock","date","lunar"].map(k=>[k+"Font",["",...S.fonts],"f_"]),["clockStyle",S.clocks,"k_"],["bgStyle",S.backs,"p_"],["effect",S.effects,"x_"]].forEach(([id,l,x])=>$(id).replaceChildren(...l.map(v=>el("option",{value:v,textContent:t(x+v)}))));
+  const occ=id=>guard(async()=>{
+    clearTimeout(timer);$("app").inert=true;say(t("saving"));   // khóa trang: sửa trong lúc này sẽ bị mẫu mới đè mất
+    try{await flush();say(t("saving"));await api("POST","/api/occasion",JSON.stringify({id}));await load();say(t("saved"))}finally{$("app").inert=false}
+    api("POST","/api/preview").catch(()=>{})});
+  $("occ").replaceChildren(...[{id:"",vi:T.vi.occOff,en:T.en.occOff},...S.occasions].map(o=>el("button",{type:"button",className:o.id===c.occasion?"p":"",textContent:nm(o),onclick:()=>occ(o.id)})));
+  $("bank").replaceChildren(el("option",{value:"",textContent:t("bankPick")}),...S.banks.map(b=>el("option",{value:b.bin,textContent:b.name})));
+  marks();
+  $("wids").replaceChildren(...S.widgets.map(k=>el("label",{className:"c"},el("input",{type:"checkbox",checked:c.widgets.includes(k),onchange:e=>{
+    c.widgets=c.widgets.filter(x=>x!==k);if(!e.target.checked)c.boxes=c.boxes.filter(x=>x.id!==k);if(e.target.checked)c.widgets.push(k);order();show();save()}}),t("w_"+k))));order();
+  [...TEXT,...SEL,...NUM].forEach(k=>$(k).value=c[k]);CHK.forEach(k=>$(k).checked=c[k]);$("slang").value=c.lang;
+  const i=CITIES.findIndex(x=>x[1]===c.lat&&x[2]===c.lon);
+  $("city").replaceChildren(...CITIES.map((x,n)=>el("option",{value:n,textContent:x[0]})),el("option",{value:"x",textContent:t("other")}));
+  $("city").value=i<0?"x":i;notices();sched();sold();apps();files();songs();show()}
+function marks(){[...$("presets").children].forEach((b,i)=>b.classList.toggle("p",Object.entries(S.presets[i].set).every(([k,v])=>JSON.stringify(v)===JSON.stringify(S.config[k]))))}
+function show(){
+  document.querySelectorAll("[data-w]").forEach(e=>e.hidden=!e.dataset.w.split(" ").some(k=>S.config.widgets.includes(k)));
+  document.querySelectorAll("[data-k]").forEach(e=>e.hidden=!$("clock").checked);$("gradBox").hidden=$("bgMode").value==="media";
+  $("menuSec").hidden=$("layout").value!=="menu";const L2=$("layout").value,yt=$("videoSrc").value==="youtube";
+  $("greetBox").hidden=L2!=="greet";$("cntBox").hidden=!["newyear","tet","noel"].includes(S.config.occasion);
+  $("vidBox").hidden=L2!=="video";$("ytBox").hidden=!yt;$("vfHint").hidden=yt;$("ytE").hidden=!$("youtube").value.trim()||YT.test($("youtube").value.trim());
+  const wy=$("wvSrc").value==="youtube";$("wvFileBox").hidden=wy;$("wvLinkBox").hidden=!wy;$("wvE").hidden=!$("wvLink").value.trim()||YT.test($("wvLink").value.trim());
+  $("musBox").hidden=!$("music").checked;$("volV").textContent=$("musicVol").value+"%";
+  $("mediaBox").hidden=$("bgMode").value!=="media"&&!(L2==="video"&&!yt)&&!(S.config.widgets.includes("video")&&!wy);$("wBox").hidden=!$("weather").checked;$("cBox").hidden=$("city").value!=="x";
+  $("qWifi").hidden=$("qr").value!=="wifi"&&!S.config.widgets.includes("wifi");$("qLink").hidden=$("qr").value!=="link";$("qLab").hidden=$("qr").value==="none";for(const k of["name","slogan"])$(k+"OwnBox").hidden=!$(k+"Own").checked;for(const k of["clock","date","lunar"])document.querySelector(`[data-s=${k}]`).hidden=!$(k).checked;for(const k of["dim","nameSize","sloganSize","clockSize","dateSize","lunarSize","logoSize","logoRound","logoFade"])$(k+"V").textContent=$(k).value+"%"}
+$("wvFile").onchange=e=>{S.config.wvFile=e.target.value;save()};
+$("boxClr").onclick=()=>{S.config.boxes=[];order();save()};
+function order(){const a=S.config.widgets;$("wOrdBox").hidden=a.length<2;$("boxRow").hidden=!S.config.boxes.length;$("wOrd").replaceChildren(...a.map((k,i)=>el("div",{className:"app"},el("label",{textContent:(i+1)+". "+t("w_"+k)}),el("button",{textContent:t("wUp"),disabled:!i,onclick:()=>{a.splice(i-1,0,a.splice(i,1)[0]);order();save()}}))))}
+const YT=/^[A-Za-z0-9_-]{11}$|youtu.*(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)[A-Za-z0-9_-]{11}(?![A-Za-z0-9_-])|^(?:https?:\/\/)?youtu\.be\/[A-Za-z0-9_-]{11}(?![A-Za-z0-9_-])/;
+function songs(){$("songs").replaceChildren(...S.songs.map(m=>el("div",{className:"app"},el("label",{textContent:m.name}),el("button",{className:"x",textContent:t("del"),onclick:()=>guard(async()=>{await api("DELETE","/api/music?name="+encodeURIComponent(m.name));await refresh()})}))))}
+function files(){
+  $("logoBox").hidden=$("lgOpt").hidden=$("lgDel").hidden=!S.logo;if(S.logo)pic($("logo"),"/api/logo");
+  $("exp").href="/api/profile?t="+tok;
+  $("free").textContent=t("free")+" "+(S.free/1e9).toFixed(1)+" GB.";
+  const wv=S.media.filter(m=>/\.(mp4|webm|mkv|mov|m4v)$/i.test(m.name)),wn=S.config.wvFile;$("wvFile").replaceChildren(el("option",{value:"",textContent:t("vFirst")}),...wv.map(m=>el("option",{value:m.name,textContent:m.name})));$("wvFile").value=wv.some(m=>m.name===wn)?wn:"";
+  $("media").replaceChildren(...S.media.map(m=>{
+    const u="/api/media?name="+encodeURIComponent(m.name);
+    return el("div",{},m.kind==="image"?pic(el("img",{alt:"",loading:"lazy"}),u):el("div",{style:"aspect-ratio:16/9;background:#0F172A;color:#fff;display:grid;place-items:center;border:0;border-radius:0",textContent:"Video"}),
+      el("span",{textContent:m.name,title:m.name}),el("button",{className:"x",textContent:t("del"),onclick:async()=>{await api("DELETE","/api/media?name="+encodeURIComponent(m.name));await refresh()}}))}))}
+async function refresh(){const n=await api("GET","/api/state");S.media=n.media;S.logo=n.logo;S.free=n.free;S.songs=n.songs;files();songs()}
+function notices(){
+  $("notices").replaceChildren(...S.config.notices.map((n,i)=>{
+    const f=(k,type)=>el("input",{type,value:n[k],oninput:e=>{n[k]=e.target.value;save()}});
+    const days=el("select",{onchange:e=>{n.days=e.target.value;save()}},...["all","work","weekend"].map(d=>el("option",{value:d,textContent:t("d_"+d)})));days.value=n.days;
+    const w=(k,e)=>el("label",{className:"f"},t(k),e);
+    const x=f("text","text");x.maxLength=300;
+    return el("div",{className:"n"},w("nText",x),el("div",{className:"g"},w("from",f("from","time")),w("to",f("to","time")),w("days",days)),
+      el("div",{className:"row"},el("button",{className:"x",textContent:t("del"),onclick:()=>{S.config.notices.splice(i,1);notices();save()}})))}))}
+function sched(){
+  const nm=x=>L==="vi"?x.vi:x.en,O=[["lay:menu",t("l_menu")],["lay:video",t("l_video")],...S.presets.map(p=>["pre:"+p.id,t("layout")+": "+nm(p)]),...S.occasions.map(o=>["occ:"+o.id,t("occT")+": "+nm(o)])];
+  $("sch").replaceChildren(...S.config.schedule.map((n,i)=>{
+    const f=(k,type,ph)=>el("input",{type,value:n[k],placeholder:ph||"",maxLength:10,onchange:e=>{n[k]=e.target.value.trim();save()}});
+    const sel=(k,l)=>{const e=el("select",{onchange:v=>{n[k]=v.target.value;save()}},...l.map(([v,x])=>el("option",{value:v,textContent:x})));e.value=n[k];return e};
+    const w=(k,e)=>el("label",{className:"f"},t(k),e);
+    return el("div",{className:"n"},w("show1",sel("show",O)),el("div",{className:"g"},w("from",f("from","time")),w("to",f("to","time")),w("days",sel("days",["all","work","weekend"].map(d=>[d,t("d_"+d)]))),w("d1",f("d1","text","24/12")),w("d2",f("d2","text","26/12"))),
+      el("div",{className:"row"},...(i?[el("button",{textContent:t("up"),onclick:()=>{const s=S.config.schedule;s.splice(i-1,0,s.splice(i,1)[0]);sched();save()}})]:[]),el("button",{className:"x",textContent:t("del"),onclick:()=>{S.config.schedule.splice(i,1);sched();save()}})))}))}
+// Danh sách món với nút Hết / Còn lại: thêm, bỏ "x " ở đầu dòng
+function sold(){
+  const l=$("menu").value.split("\n");
+  $("sold").replaceChildren(...l.map((x,i)=>{const v=x.trim();if(!v||v[0]==="#"||v.endsWith(":"))return "";
+    const out=/^x\s/i.test(v),name=v.replace(/^x\s+/i,"");
+    return el("div",{className:"app"},el("label",{textContent:name.split(/[|\t]/)[0].trim(),style:out?"text-decoration:line-through;color:var(--muted)":""}),
+      el("button",{type:"button",className:out?"":"x",textContent:t(out?"soldIn":"soldOut"),onclick:()=>{l[i]=out?name:"x "+name;$("menu").value=l.join("\n");sold();say(t("saving"));clearTimeout(timer);flush().catch(()=>{})}}))}).filter(Boolean))}
+function apps(){
+  const sel=S.config.homeApps,on=sel.map(p=>S.apps.find(a=>a.pkg===p)).filter(Boolean),off=S.apps.filter(a=>!sel.includes(a.pkg));
+  $("apps").replaceChildren(...[...on,...off].map(a=>{
+    const i=sel.indexOf(a.pkg);
+    const row=el("div",{className:"app"},el("label",{className:"c"},el("input",{type:"checkbox",checked:i>=0,onchange:e=>{e.target.checked?sel.push(a.pkg):sel.splice(sel.indexOf(a.pkg),1);apps();save()}}),a.label));
+    if(i>0)row.append(el("button",{textContent:t("up"),onclick:()=>{sel.splice(i,1);sel.splice(i-1,0,a.pkg);apps();save()}}));
+    return row}))}
+function save(){say(t("saving"));clearTimeout(timer);timer=setTimeout(()=>flush().catch(()=>{}),600)}
+async function flush(){
+  timer=0;
+  const c=S.config;TEXT.forEach(k=>c[k]=$(k).value);SEL.forEach(k=>c[k]=$(k).value);
+  NUM.forEach(k=>{const v=parseFloat($(k).value);if(!isNaN(v))c[k]=v});CHK.forEach(k=>c[k]=$(k).checked);c.lang=$("slang").value;
+  await api("PUT","/api/config",JSON.stringify(c));marks();say(t("saved"))}
+function put(url,blob,on){if(R)return R.put(url,blob,on);return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open("PUT",url);x.setRequestHeader("X-Token",tok);
+  x.upload.onprogress=e=>e.lengthComputable&&on&&on(e.loaded/e.total);x.onload=()=>x.status===200?ok():no(new Error(({507:t("e_disk"),415:t("e_type"),413:t("e_big"),422:t("e_zip")})[x.status]||x.responseText));x.onerror=()=>no(new Error(t("lost")));x.send(blob)})}
+// Thu ảnh ngay trên điện thoại (cả HEIC, SVG mà trình duyệt mở được) rồi mới gửi
+async function shrink(f,w,h,type){
+  const img=new Image(),u=URL.createObjectURL(f);
+  try{img.src=u;await img.decode();let iw=img.naturalWidth||1024,ih=img.naturalHeight||1024;
+    const svg=/svg/.test(f.type)||/\.svg$/i.test(f.name);const k=svg?Math.min(w/iw,h/ih):Math.min(1,w/iw,h/ih);
+    const c=el("canvas",{width:Math.round(iw*k),height:Math.round(ih*k)});c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error(t("e_type"))),type,.9))
+  }catch(e){throw new Error(t("e_type")+": "+f.name)}finally{URL.revokeObjectURL(u)}}
+async function guard(f){try{await f()}catch(e){if(e.message!=="auth")say(t("err")+e.message,1)}}
+$("lf").onsubmit=e=>{e.preventDefault();enter($("pin").value.replace(/\D/g,""))};
+$("lang").onclick=()=>{L=L==="vi"?"en":"vi";words();say("");if(S)fill();lvShow()};
+$("app").addEventListener("input",e=>{if(!e.target.id||e.target.type==="file"||e.target.closest("#live"))return;
+  if(e.target.id==="city"&&e.target.value!=="x"){const x=CITIES[e.target.value];$("place").value=x[0];$("lat").value=x[1];$("lon").value=x[2]}
+  show();save()});
+$("nAdd").onclick=()=>{S.config.notices.push({text:"",from:"",to:"",days:"all"});notices();$("notices").lastChild.querySelector("input").focus()};
+$("menu").addEventListener("input",sold);
+$("sAdd").onclick=()=>{S.config.schedule.push({show:"lay:menu",from:"",to:"",days:"all",d1:"",d2:""});sched();save()};
+$("pv").onclick=()=>api("POST","/api/preview").catch(()=>{});
+$("lgPick").onclick=()=>$("lgFile").click();$("mdPick").onclick=()=>$("mdFile").click();$("muPick").onclick=()=>$("muFile").click();$("impB").onclick=()=>$("impF").click();
+$("lgDel").onclick=async()=>{await api("DELETE","/api/logo");refresh()};
+$("lgFile").onchange=e=>guard(async()=>{const f=e.target.files[0];e.target.value="";if(!f)return;say(t("up1")+"…");await put("/api/logo",await shrink(f,1600,900,"image/png"));await refresh();say(t("saved"))});
+$("mdFile").onchange=e=>guard(async()=>{const l=[...e.target.files];e.target.value="";$("pg").hidden=false;
+  try{for(let i=0;i<l.length;i++){let f=l[i],b=f,n=f.name;say(t("up1")+" "+(i+1)+"/"+l.length+"…");$("pg").value=0;
+    if(!/^video\//.test(f.type)&&!/\.(mp4|mkv|mov|webm|m4v)$/i.test(n)){b=await shrink(f,R?1920:3840,R?1080:2160,"image/jpeg");n=n.replace(/\.[^.]+$/,"")+".jpg"}
+    await put("/api/media?name="+encodeURIComponent(n),b,p=>$("pg").value=p)}
+    say(t("saved"))}finally{$("pg").hidden=true;await refresh()}});
+$("muFile").onchange=e=>guard(async()=>{const l=[...e.target.files];e.target.value="";$("pm").hidden=false;
+  try{for(let i=0;i<l.length;i++){say(t("up1")+" "+(i+1)+"/"+l.length+"…");$("pm").value=0;await put("/api/music?name="+encodeURIComponent(l[i].name),l[i],p=>$("pm").value=p)}
+    say(t("saved"))}finally{$("pm").hidden=true;await refresh()}});
+$("impF").onchange=e=>guard(async()=>{const f=e.target.files[0];e.target.value="";if(!f||!confirm(t("impAsk")))return;say(t("up1")+"…");await put("/api/profile",f);await load();say(t("saved"))});
+$("syncB").onclick=()=>guard(async()=>{clearTimeout(timer);await flush();say(t("up1")+"…");await api("POST","/api/sync");await load();say(t("synced"))});
+// ---- Sự kiện ----
+let V=null,lvTab=null,busyW=0;
+const isOn=i=>document.activeElement===$(i),val=(i,v)=>{if(!isOn(i)&&!busyW)$(i).value=v},chk=(i,v)=>$(i).checked=v;
+async function lv(o){V=await api("POST","/api/live",JSON.stringify(o));lvShow()}
+const LV=(i,f,ev)=>$(i)[ev||"onclick"]=()=>guard(f);
+const clk=s=>(s<0?"+":"")+[Math.floor(Math.abs(s)/60),Math.abs(s)%60].map(x=>String(x).padStart(2,"0")).join(":");
+function lvShow(){if(!V)return;const tab=lvTab??V.mode;
+  $("lvM").replaceChildren(...["","wheel","wall","queue","timer","score"].map(m=>el("button",{type:"button",className:m===V.mode?"p":"",textContent:t("m_"+m),onclick:()=>{lvTab=m;guard(()=>lv({op:"show",mode:m}))}})));
+  for(const m of ["wheel","wall","queue","timer","score"])$("lv_"+m).hidden=m!==tab;
+  val("wTitle",V.title);val("wPrize",V.prize);val("wKind",V.numbers?"1":"");val("wFrom",V.from);val("wTo",V.to);chk("wRemove",V.remove);chk("wSound",V.sound);chk("wJoin",V.join);
+  $("wItemsB").hidden=$("wKind").value==="1";$("wNumB").hidden=!$("wItemsB").hidden;$("wSpin").disabled=V.spinning||!V.left;
+  $("wLeft").textContent=t("wLeft")+V.left+(V.joined.length?" ("+t("wJoined")+V.joined.length+")":"");
+  $("wGuests").hidden=!V.joined.length||V.numbers;$("wGuestsT").textContent=t("wGuests")+" ("+V.joined.length+")";
+  $("wGuestL").replaceChildren(...V.joined.slice(0,300).map(n=>el("div",{className:"app"},el("label",{textContent:n}),el("button",{className:"x",textContent:t("del"),onclick:()=>guard(()=>lv({op:"joinDel",name:n}))}))),...(V.joined.length>300?[el("p",{className:"hint",textContent:"…"})]:[]));
+  $("wWins").replaceChildren(...V.winners.map((w,i)=>el("div",{className:"app"},el("label",{textContent:(V.winners.length-i)+". "+w.name+(w.prize?" – "+w.prize:"")}),el("button",{className:"x",textContent:t("del"),onclick:()=>guard(()=>lv({op:"unwin",i}))}))));
+  val("gTitle",V.wallTitle);chk("gOpen",V.open);chk("gAuto",V.auto);
+  $("gList").replaceChildren(...(V.msgs.length?V.msgs:[]).map(m=>el("div",{className:"n"},...(m.photo?[pic(el("img",{alt:"",loading:"lazy",style:"max-width:100%;max-height:180px;border-radius:8px"}),"/api/live/photo?id="+m.id)]:[]),
+    el("p",{textContent:m.text,style:"margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere"}),el("p",{className:"hint",textContent:m.name}),
+    el("div",{className:"row"},el("button",{className:m.ok?"":"p",textContent:t(m.ok?"gHide":"gOk"),onclick:()=>guard(()=>lv({op:"guestOk",id:m.id,ok:!m.ok}))}),el("button",{className:"x",textContent:t("del"),onclick:()=>guard(()=>lv({op:"guestDel",id:m.id}))})))),...(V.msgs.length?[]:[el("p",{className:"hint",textContent:t("gNone")})]));
+  val("qPre",V.prefix);val("qCnt",V.counter);val("qNum",V.number);val("qDig",V.digits);chk("qVoice",V.voice);$("qNoVoice").hidden=!V.voice||!["nolang","none"].includes(V.voiceState);
+  $("qNow").textContent=V.queueOn?t("qNow")+V.label+(V.counter?" · "+t("qCnt")+" "+V.counter:""):"";
+  $("tHold").textContent=t(V.timerRun?"tHold":"tRun");$("tHold").disabled=!V.timerOn;$("tAdd").disabled=!V.timerOn||V.timerUp;$("tNow").textContent=V.timerOn?t(V.timerUp?"tUpNow":"tNow")+clk(V.timerUp?-V.timerLeft:V.timerLeft):"";
+  val("sA",V.teamA);val("sB",V.teamB);$("sAv").textContent=V.a;$("sBv").textContent=V.b}
+async function lvPoll(){if(!tok||$("app").hidden||document.hidden)return;try{const r=await net("/api/live",{headers:{"X-Token":tok}});if(!r.ok)return;const n=await r.json(),first=!V;
+  if(n.itemsRev!==wRev&&!wDirty){const x=await(await net("/api/live/items",{headers:{"X-Token":tok}})).json();if(!wDirty){$("wItems").value=x.items.join("\n");wRev=x.itemsRev}}
+  if(first||JSON.stringify(n)!==JSON.stringify(V)){V=n;lvShow()}}catch(e){}}
+setInterval(lvPoll,2000);
+// chỉ gửi danh sách tên khi vừa sửa ở đây, nếu không sẽ đè danh sách nhập từ PC; TV báo danh sách đổi (itemsRev) thì tải lại
+let wRev=null,wDirty=false,wTimer=0;
+const wheel=async()=>{clearTimeout(wTimer);const full=wDirty;wDirty=false;try{await wheelSend(full);if(full&&!wDirty)wRev=V.itemsRev}catch(e){wDirty=wDirty||full;throw e}};
+$("wItems").oninput=()=>{wDirty=true;clearTimeout(wTimer);wTimer=setTimeout(()=>guard(wheel),900)};
+const wheelSend=full=>lv({op:"wheel",title:$("wTitle").value,prize:$("wPrize").value,numbers:$("wKind").value==="1",...(full?{items:$("wItems").value.split("\n")}:{}),from:+$("wFrom").value||0,to:+$("wTo").value||0,remove:$("wRemove").checked,sound:$("wSound").checked,join:$("wJoin").checked});
+["wTitle","wPrize","wKind","wItems","wFrom","wTo","wRemove","wSound","wJoin"].forEach(i=>LV(i,async()=>{busyW++;try{await wheel()}finally{busyW--}lvShow()},"onchange"));
+LV("wSpin",async()=>{await wheel();await lv({op:"spin"})});LV("wClear",()=>lv({op:"winsClear"}));LV("wGuestX",async()=>{if(confirm(t("wGuestAsk")))await lv({op:"joinClear"})});
+LV("gTitle",()=>lv({op:"guest",title:$("gTitle").value}),"onchange");LV("gOpen",()=>lv({op:"guest",open:$("gOpen").checked}),"onchange");LV("gAuto",()=>lv({op:"guest",auto:$("gAuto").checked}),"onchange");LV("gKey",()=>lv({op:"guestKey"}));
+const call=x=>lv({op:"call",prefix:$("qPre").value,counter:$("qCnt").value,digits:+$("qDig").value||0,voice:$("qVoice").checked,...x});
+LV("qNext",()=>call({step:1}));LV("qAgain",()=>call({}));LV("qCall",()=>call({number:+$("qNum").value||0}));LV("qOff",()=>lv({op:"queueOff"}));
+LV("tGo",()=>lv({op:"timer",sec:Math.round((+$("tMin").value||0)*60),name:$("tName").value}));LV("tUp",()=>lv({op:"timer",up:true,name:$("tName").value}));LV("tHold",()=>lv({op:"timer",run:!V.timerRun}));LV("tAdd",()=>lv({op:"timer",add:60}));LV("tOff",()=>lv({op:"timer",off:true}));
+const sc=x=>lv({op:"score",teamA:$("sA").value,teamB:$("sB").value,...x});
+LV("sAp",()=>sc({addA:1}));LV("sAm",()=>sc({addA:-1}));LV("sBp",()=>sc({addB:1}));LV("sBm",()=>sc({addB:-1}));LV("sZero",()=>sc({a:0,b:0}));LV("sOff",()=>lv({op:"score",on:false}));LV("sA",()=>sc({}),"onchange");LV("sB",()=>sc({}),"onchange");
+// ── Gia đình ──
+let F=null,fk=store("fk")||"",faPic=null,faT0=0,ftKey="",faPlaced=false;
+async function fa(m,p,body,quiet){
+  let r;try{r=await fetch(p,{method:m,headers:{"X-Token":tok||"","X-Family":fk},body})}catch(e){if(!quiet)say(t("lost"),1);throw e}
+  if(r.status===401){login();throw new Error("auth")}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=Object.assign(new Error(j.error),{code:r.status});if(!quiet)say(t({415:"e_type",413:"e_big",507:"e_disk"}[r.status]||"e_"+j.error)||t("err")+j.error,1);throw e}
+  if(j.key){fk=j.key;store("fk",fk)}
+  F=j;faShow();return j}
+const famGo=async f=>{try{await f()}catch(e){if(!e.code&&!(e instanceof TypeError)&&e.message!=="auth")console.error(e)}};   // lỗi đã báo trong fa()
+const fop=(op,x)=>fa("POST","/api/family",JSON.stringify({op,...x}));
+const FA=(i,f,ev)=>$(i)[ev||"onclick"]=e=>{if(e&&e.type==="submit")e.preventDefault();famGo(f)};
+const dur=s=>{const m=Math.floor(s/60),h=Math.floor(m/60);return h?h+t("hr")+(m%60?" "+m%60+t("min"):""):m+t("min")};
+async function faPoll(){clearTimeout(faT0);try{if(!document.hidden)await fa("GET","/api/family",undefined,true)}catch(e){if(e.code===404){$("fam").hidden=$("fam2").hidden=$("fam3").hidden=true;return}}faT0=setTimeout(faPoll,3000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tok)faPoll()});
+function fsel(id,l,v){const e=$(id);if(document.activeElement===e)return;if(!l.some(x=>x[0]===v))l=[...l,[v,dur(v*60)]].sort((a,b)=>a[0]-b[0]);const s=JSON.stringify(l);if(e.dataset.l!==s){e.dataset.l=s;e.replaceChildren(...l.map(x=>el("option",{value:x[0],textContent:x[1]})))}e.value=v}
+function faWords(){const q=t("faQ");$("faQuick").replaceChildren(...q.map(x=>el("button",{type:"button",textContent:x,onclick:()=>{$("faText").value=x}})));
+  if(!$("faFrom").value)$("faFrom").value=store("faFrom")||t("faWho");
+  const s=$("faSec").value||30;$("faSec").replaceChildren(...[15,30,60,180,300].map(x=>el("option",{value:x,textContent:x<60?x+t("sec"):x/60+t("min")})));$("faSec").value=s;ftKey="";if(F)faShow()}
+function faShow(){
+  if(!faPlaced){faPlaced=true;if(!F.msgOn&&!F.timeOn)$("fam").parentNode.append($("fam"),$("fam2"),$("fam3"))}   // chưa dùng: nằm cuối trang
+  chk("faMsg",F.msgOn);$("faSend").hidden=!F.msgOn;$("faOver").hidden=!F.msgOn||F.overlay;$("faOffH").hidden=$("faAfter").value!=="off"||F.admin;$("faClr").hidden=!F.msgs.length;
+  const s=JSON.stringify(F.msgs)+L;if($("faList").dataset.s!==s){$("faList").dataset.s=s;$("faList").replaceChildren(...F.msgs.map(m=>el("div",{className:"n"},
+    el("p",{className:"hint",style:"margin:0",textContent:[m.from,new Date(m.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),t("s_"+m.state)].join(" · ")}),
+    el("p",{textContent:m.text,style:"margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere"}),...(m.photo?[el("img",{src:"/api/family/photo?id="+m.id+"&t="+tok,alt:"",loading:"lazy",style:"max-width:100%;max-height:140px;border-radius:8px"})]:[]),
+    el("div",{className:"row",style:"margin-top:6px"},...(m.state==="show"||m.state==="wait"?[el("button",{type:"button",textContent:t("faClose"),onclick:()=>famGo(()=>fop("close",{id:m.id}))})]:[]),el("button",{type:"button",className:"x",textContent:t("del"),onclick:()=>famGo(()=>fop("del",{id:m.id}))})))))}
+  const R=F.ok&&F.remote;$("fam3").hidden=!R;if(R){chk("reOn",R.on);$("reB").hidden=!R.on;$("reGo").disabled=!R.online;$("reS").textContent=t(R.online?"reOk":"reWait");
+    const d=JSON.stringify(R.devs)+L;if($("reL").dataset.s!==d){$("reL").dataset.s=d;$("reL").replaceChildren(...R.devs.map(x=>el("div",{className:"app"},el("label",{textContent:x.name+" · "+new Date(x.at).toLocaleDateString()}),el("button",{type:"button",className:"x",textContent:t("del"),onclick:()=>{if(confirm(t("reAsk")))famGo(()=>fop("devDel",{id:x.id}))}}))))}}
+  $("ftLock").hidden=F.ok;$("ftBody").hidden=!F.ok;if(!F.ok)return;
+  const r=F.rules;chk("ftOn",F.timeOn);$("ftMain").hidden=!F.timeOn;
+  const need=!F.overlay?"faOver":!F.pinSet?"ftNoPin":!F.usage?"ftNoUse":"";$("ftNeed").hidden=!F.timeOn||!need;$("ftNeed").textContent=need&&t(need);
+  $("ftNewL").textContent=t(F.pinSet?"ftChgT":"ftSetT");
+  $("ftNow").textContent=F.reason?t("ftLocked")+": "+t("r_"+F.reason):F.parent?t("ftParOn")+dur(F.parent+59):t("ftUsed")+dur(F.used)+" · "+(F.left<0?t("ftFreeDay"):t("ftLeft")+dur(F.left+59));
+  $("ftApp").textContent=(F.reason?t("ftUsed")+dur(F.used):F.app?t("ftAppNow")+F.app:F.usage?t("ftIdle"):"");
+  const a=F.ask;$("ftAsk").hidden=!a||a.state!=="wait";if(a)$("ftAskT").textContent=a.text?t("ftAskC")+a.text+" (+"+dur(a.min*60)+")":t("ftAskQ")+dur(a.min*60);
+  $("ft15").textContent=t("ftAdd")+15+t("min");$("ft30").textContent=t("ftAdd")+30+t("min");$("ftPar").textContent=t(F.parent?"ftParOff":"ftPar");$("ftLk").textContent=t(F.reason?"ftUn":"ftLk");$("ftLk").className=F.reason?"":"x";
+  const lim=[[0,t("ftFreeDay")],...[15,30,45,60,90,120,150,180,240,300].map(x=>[x,dur(x*60)])];fsel("ftWork",lim,r.workMin);fsel("ftRest",lim,r.restMin);
+  fsel("ftEvery",[[0,t("ftNever")],...[15,20,30,45,60].map(x=>[x,dur(x*60)])],r.breakEvery);fsel("ftOff",[[0,t("ftNever")],...[1,3,5,10,20].map(x=>[x,dur(x*60)])],r.offAfter);$("ftOffH").hidden=!r.offAfter||F.admin;
+  chk("ftBed",r.bed);$("ftBedB").hidden=!r.bed;val("ftFrom",r.bedFrom);val("ftTo",r.bedTo);val("ftText",r.lockText);val("ftChores",r.chores);val("ftAsks",r.asks);chk("ftGuard",r.guard);
+  const k=JSON.stringify([F.apps.length,r.free,L]);if(k!==ftKey){ftKey=k;$("ftApps").replaceChildren(...F.apps.map(p=>el("label",{className:"c"},el("input",{type:"checkbox",checked:r.free.includes(p.pkg),onchange:e=>{const f=F.rules.free.filter(x=>x!==p.pkg);if(e.target.checked)f.push(p.pkg);famGo(()=>fop("rules",{rules:{free:f}}))}}),p.label)))}}
+FA("faMsg",()=>fop("msg",{on:$("faMsg").checked}),"onchange");FA("faAfter",async()=>faShow(),"onchange");FA("faClr",()=>fop("clear"));
+$("faFrom").onchange=()=>store("faFrom",$("faFrom").value);$("faCam").onclick=()=>$("faCamF").click();$("faPick").onclick=()=>$("faPicF").click();
+const faSet=b=>{faPic=b;if($("faImg").src)URL.revokeObjectURL($("faImg").src);$("faImg").hidden=$("faNoPic").hidden=!b;if(b)$("faImg").src=URL.createObjectURL(b);else $("faImg").removeAttribute("src")};
+$("faNoPic").onclick=()=>faSet(null);
+// thu nhỏ ngay trên điện thoại: gửi nhanh, và ảnh HEIC đổi sang JPEG cho TV đọc được
+["faCamF","faPicF"].forEach(i=>$(i).onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f);
+  try{const m=new Image();await new Promise((a,b)=>{m.onload=a;m.onerror=b;m.src=u});const k=Math.min(1,1920/Math.max(m.naturalWidth,m.naturalHeight)),c=el("canvas",{width:Math.round(m.naturalWidth*k),height:Math.round(m.naturalHeight*k)});const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);
+    faSet(await new Promise(a=>c.toBlob(a,"image/jpeg",.88)))}catch(_){say(t("e_type"),1)}finally{URL.revokeObjectURL(u)}});
+FA("faGo",async()=>{const x=$("faText").value.trim();if(!x&&!faPic)return say(t("faEmpty"),1);$("faGo").disabled=true;
+  try{await fa("POST","/api/family/msg?"+new URLSearchParams({from:$("faFrom").value,text:x,sec:$("faSec").value,after:$("faAfter").value,important:$("faImp").checked?1:""}),faPic||undefined);$("faText").value="";faSet(null);say(t("faSent"))}finally{$("faGo").disabled=false}});
+FA("ftForm",async()=>{$("ftErr").textContent="";const p=$("ftPin").value;$("ftPin").value="";try{await fa("POST","/api/family",JSON.stringify({op:"login",pin:p}),true)}catch(e){$("ftErr").textContent=t(e.code===429?"ftWait":"ftBad")}},"onsubmit");
+FA("ftPf",async()=>{const p=$("ftNew").value;if(!/^\d{4}$/.test(p))return say(t("ftPinE"),1);$("ftNew").value="";await fop("pin",{pin:p});say(t("saved"))},"onsubmit");
+FA("ftOn",()=>fop("time",{on:$("ftOn").checked}),"onchange");FA("ft15",()=>fop("grant",{min:15}));FA("ft30",()=>fop("grant",{min:30}));FA("ftPar",()=>fop("parent",{min:F.parent?0:120}));FA("ftLk",()=>fop(F.reason?"unlock":"lock"));
+FA("reOn",()=>fop("remote",{on:$("reOn").checked}),"onchange");FA("reGo",async()=>{location.href=(await fop("invite")).link});
+FA("ftYes",()=>fop("answer",{yes:true}));FA("ftNo",()=>fop("answer",{yes:false}));FA("ftTest",()=>fop("test"));FA("ftReset",()=>fop("reset"));
+[["ftWork","workMin",1],["ftRest","restMin",1],["ftEvery","breakEvery",1],["ftOff","offAfter",1],["ftAsks","asks",1],["ftFrom","bedFrom"],["ftTo","bedTo"],["ftText","lockText"],["ftChores","chores"]].forEach(([i,k,n])=>FA(i,()=>fop("rules",{rules:{[k]:n?+$(i).value||0:$(i).value}}),"onchange"));
+[["ftBed","bed"],["ftGuard","guard"]].forEach(([i,k])=>FA(i,()=>fop("rules",{rules:{[k]:$(i).checked}}),"onchange"));
+words();
+if(R){document.querySelectorAll("header,#fam,#fam2,#fam3").forEach(e=>e.hidden=true);$("exp").parentNode.hidden=true;window.tvLoaded=()=>!!S;window.tvFlush=async()=>{if(timer){clearTimeout(timer);await flush()}}}
+const h=location.hash.slice(1);if(h)history.replaceState(null,"","/");
+if(/^\d{6}$/.test(h))enter(h);else if(tok)load().catch(()=>{});else login();

@@ -23,6 +23,7 @@ chính xác từng pixel** (vùng X, Y, W, H, khung xuất 16:9 / 9:16 / 1:1 kh�
 | 0.1.13 | Cửa sổ Tệp: **Thư mục mới · Đổi tên · Xoá** (Thùng rác trên Windows) cả hai cột, menu chuột phải, phím tắt; tin `M_FILE_OP`, khả năng `fops` | ✔ |
 | 0.1.12 | Cửa sổ **Tệp hai cột** (Máy này / Máy kia), gửi / lấy **cả thư mục** vào thư mục chọn (`dir` / `rel` trong OFFER, khả năng `fdir`); phiên RDP thu nhỏ: báo rõ + nút **Giữ hình RDP** (`RemoteDesktop_SuppressWhenMinimized`) | ✔ |
 | 0.1.31 | **Gia đình từ xa** (app TV 0.10.0): điện thoại bố mẹ nhắn lên TV, khóa, cho xem thêm qua 4G; mã hóa đầu cuối qua Durable Object `TvHub`; thông báo khi con xin giờ. Máy chủ chuyển tiếp: khóa đầu tiên giữ ID kể cả khi máy đang tắt | ✔ |
+| web | **Tùy chỉnh TV từ xa** (app TV 0.11.0): thẻ Tùy chỉnh TV ở `/tv`, dùng chung trang tùy chỉnh trong app TV | xong |
 | 0.2 | tRemote trên **macOS** (máy Mac được điều khiển: avfoundation / ScreenCaptureKit + VideoToolbox, CGEvent + quyền Trợ năng; gói `.app`), mã hóa phần cứng (NVENC / QSV / AMF / VideoToolbox), DXGI Desktop Duplication (`ddagrab`) thay gdigrab, âm thanh máy được điều khiển, truyền file trong phiên | kế hoạch |
 | 0.3 | tRecord đầy đủ: tạm dừng / tiếp tục, âm thanh hệ thống (WASAPI loopback / PulseAudio monitor), webcam PiP, vẽ chú thích, phím tắt toàn hệ thống, theo cửa sổ; **Chụp màn hình** (dùng chung `tdk_region`) + sửa ảnh, OCR | kế hoạch |
 | 0.4 | Ghi âm độc lập, Thư viện bản ghi, Truyền file độc lập, Đồng bộ clipboard nâng cao | ý tưởng |

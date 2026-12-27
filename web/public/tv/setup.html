@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tTVKit</title>
+<link rel="stylesheet" href="/fonts/eco.css">
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#0F172A;--text:#334155;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--card:#fff;--pri:#2563EB;--bad:#DC2626;--ok:#15803D;--t:#F87171}
+@media(prefers-color-scheme:dark){:root{--ink:#F1F5F9;--text:#CBD5E1;--muted:#94A3B8;--line:#334155;--soft:#0F172A;--card:#1E293B;--bad:#F87171;--ok:#4ADE80;--t:#FDE047}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--text);font:16px/1.5 "Exo 2",system-ui,sans-serif}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:2;background:#0F172A;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px}
+header b{font:600 22px "Chakra Petch",sans-serif;color:#3d9bff}header b i{font-style:normal;color:#FDE047}
+#st{flex:1;font-size:14px;color:#CBD5E1}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font:600 19px "Chakra Petch",sans-serif;color:var(--ink);margin:0 0 12px}
+label.f{display:block;margin:12px 0 4px;font-weight:600;color:var(--ink);font-size:15px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid #94A3B8;border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=color]{padding:4px;height:44px}input[type=range]{padding:0;border:0;background:none}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--pri);flex:none}
+label.c{display:flex;align-items:center;gap:10px;min-height:40px}
+:focus-visible{outline:3px solid #60A5FA;outline-offset:1px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:480px){.g.w{grid-template-columns:1fr}}
+button,.btn{font:600 15px "Exo 2",sans-serif;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}button.x{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+#logoBox{background:#0F172A;border-radius:10px;padding:14px;margin-top:10px;text-align:center}#logoBox img{max-width:100%;max-height:110px}
+.m{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.m div{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.m img,.m video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0F172A}
+.m span{display:block;padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m button{width:100%;border:0;border-radius:0;background:none}
+.n{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.n .g{grid-template-columns:1fr 1fr 1.3fr}@media(max-width:560px){.n .g{grid-template-columns:1fr 1fr}.n .g label:last-child{grid-column:1/-1}}
+.app{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);min-height:46px}.app label{flex:1}.app button{min-height:36px;padding:0 12px}
+progress{width:100%;margin-top:10px}
+#login{max-width:380px;margin:12vh auto 0}
+#pin{font-size:26px;letter-spacing:.3em;text-align:center}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<header><b><i>t</i>TVKit</b><span id="st" role="status"></span><button id="lang" type="button">EN</button></header>
+<main>
+<section id="login" hidden>
+  <h2 data-t="login"></h2>
+  <form id="lf"><label class="f" for="pin" data-t="pin"></label><input id="pin" inputmode="numeric" autocomplete="off" maxlength="7">
+  <p class="err" id="le" role="alert"></p><button class="p" data-t="enter"></button></form>
+</section>
+<div id="app" hidden>
+  <section>
+    <button class="p" id="pv" style="width:100%" data-t="preview"></button>
+    <p class="hint" data-t="live"></p>
+  </section>
+  <section id="fam"><h2 data-t="faT"></h2>
+    <label class="c"><input type="checkbox" id="faMsg"><span data-t="faMsg"></span></label><p class="hint" data-t="faMsgH" style="margin-top:0"></p>
+    <p class="hint err" id="faOver" data-t="faOver" hidden></p>
+    <div id="faSend"><label class="f" for="faFrom" data-t="faFrom"></label><input id="faFrom" maxlength="40">
+      <div class="row" id="faQuick"></div>
+      <label class="f" for="faText" data-t="faText"></label><textarea id="faText" rows="3" maxlength="300"></textarea>
+      <div class="row"><button id="faCam" type="button" data-t="faCam"></button><button id="faPick" type="button" data-t="faPick"></button><button id="faNoPic" type="button" class="x" data-t="faNoPic" hidden></button>
+        <input type="file" id="faCamF" accept="image/*" capture="environment" hidden><input type="file" id="faPicF" accept="image/*" hidden></div>
+      <img id="faImg" alt="" hidden style="max-width:100%;max-height:200px;border-radius:10px;margin-top:10px">
+      <div class="g"><div><label class="f" for="faSec" data-t="faSec"></label><select id="faSec"></select></div><div><label class="f" for="faAfter" data-t="faAfter"></label><select id="faAfter"><option value="" data-t="faA0"></option><option value="home" data-t="faA1"></option><option value="off" data-t="faA2"></option></select></div></div>
+      <p class="hint" id="faOffH" data-t="faOffH" hidden></p>
+      <label class="c"><input type="checkbox" id="faImp"><span data-t="faImp"></span></label>
+      <button class="p" id="faGo" type="button" style="width:100%" data-t="faGo"></button>
+      <div id="faList"></div><div class="row"><button class="x" id="faClr" type="button" data-t="faClr"></button></div></div>
+  </section>
+  <section id="fam2"><h2 data-t="ftT"></h2>
+    <div id="ftLock" hidden><p class="hint" data-t="ftLockH" style="margin-top:0"></p><form id="ftForm"><label class="f" for="ftPin" data-t="ftPin"></label><input id="ftPin" type="password" inputmode="numeric" autocomplete="off" maxlength="4"><p class="err" id="ftErr" role="alert"></p><button class="p" data-t="ftIn"></button></form></div>
+    <div id="ftBody"><label class="c"><input type="checkbox" id="ftOn"><span data-t="ftOn"></span></label><p class="hint" data-t="ftOnH" style="margin-top:0"></p>
+      <p class="hint err" id="ftNeed" hidden></p>
+      <div id="ftMain"><p id="ftNow" style="font-weight:600;color:var(--ink);margin:12px 0 0"></p><p class="hint" id="ftApp"></p>
+        <div class="n" id="ftAsk" hidden><p id="ftAskT" style="margin:0;font-weight:600;color:var(--ink)"></p><div class="row"><button class="p" id="ftYes" type="button" data-t="ftYes"></button><button class="x" id="ftNo" type="button" data-t="ftNo"></button></div></div>
+        <div class="row"><button class="p" id="ft15" type="button"></button><button id="ft30" type="button"></button><button id="ftPar" type="button"></button><button class="x" id="ftLk" type="button"></button></div>
+        <div class="g w"><div><label class="f" for="ftWork" data-t="ftWork"></label><select id="ftWork"></select></div><div><label class="f" for="ftRest" data-t="ftRest"></label><select id="ftRest"></select></div></div>
+        <label class="c"><input type="checkbox" id="ftBed"><span data-t="ftBed"></span></label>
+        <div class="g" id="ftBedB"><div><label class="f" for="ftFrom" data-t="from"></label><input type="time" id="ftFrom"></div><div><label class="f" for="ftTo" data-t="to"></label><input type="time" id="ftTo"></div></div>
+        <div class="g w"><div><label class="f" for="ftEvery" data-t="ftEvery"></label><select id="ftEvery"></select></div><div><label class="f" for="ftOff" data-t="ftOff"></label><select id="ftOff"></select></div></div>
+        <p class="hint" id="ftOffH" data-t="faOffH" hidden></p>
+        <label class="f" for="ftText" data-t="ftText"></label><input id="ftText" maxlength="160">
+        <label class="f" for="ftChores" data-t="ftChores"></label><textarea id="ftChores" rows="3" maxlength="1000"></textarea><p class="hint" data-t="ftChoresH"></p>
+        <label class="f" for="ftAsks" data-t="ftAsks"></label><input type="number" id="ftAsks" min="0" max="20">
+        <label class="c"><input type="checkbox" id="ftGuard"><span data-t="ftGuard"></span></label>
+        <details><summary data-t="ftFree"></summary><p class="hint" id="ftFreeH" data-t="ftFreeH"></p><div id="ftApps"></div></details>
+        <div class="row"><button id="ftTest" type="button" data-t="ftTest"></button><button id="ftReset" type="button" data-t="ftReset"></button></div></div>
+      <form id="ftPf"><label class="f" for="ftNew" id="ftNewL"></label><div class="row" style="margin-top:0"><input id="ftNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" style="flex:1;width:auto"><button data-t="ftSet"></button></div><p class="hint" data-t="ftPinH"></p></form></div>
+  </section>
+  <section id="fam3" hidden><h2 data-t="reT"></h2>
+    <label class="c"><input type="checkbox" id="reOn"><span data-t="reOn"></span></label><p class="hint" data-t="reH" style="margin-top:0"></p>
+    <div id="reB"><p class="hint" id="reS"></p><div class="row"><button class="p" id="reGo" type="button" data-t="reGo"></button></div><p class="hint" data-t="reGoH"></p><div id="reL"></div></div>
+  </section>
+  <section id="live"><h2 data-t="evT"></h2><p class="hint" data-t="evHint" style="margin-top:0"></p>
+    <div class="row" id="lvM"></div>
+    <div id="lv_wheel" hidden>
+      <div class="g w"><div><label class="f" for="wTitle" data-t="wTitle"></label><input id="wTitle" maxlength="80"></div><div><label class="f" for="wPrize" data-t="wPrize"></label><input id="wPrize" maxlength="80"></div></div>
+      <label class="f" for="wKind" data-t="wKind"></label><select id="wKind"><option value="" data-t="wNames"></option><option value="1" data-t="wNums"></option></select>
+      <div id="wItemsB"><label class="f" for="wItems" data-t="wItems"></label><textarea id="wItems" rows="6"></textarea></div>
+      <div id="wNumB" class="g"><div><label class="f" for="wFrom" data-t="wFrom"></label><input type="number" id="wFrom" min="0"></div><div><label class="f" for="wTo" data-t="wTo"></label><input type="number" id="wTo" min="0"></div></div>
+      <label class="c"><input type="checkbox" id="wRemove"><span data-t="wRemove"></span></label><label class="c"><input type="checkbox" id="wSound"><span data-t="wSound"></span></label><label class="c"><input type="checkbox" id="wJoin"><span data-t="wJoin"></span></label>
+      <div class="row"><button class="p" id="wSpin" data-t="wSpin"></button><button class="x" id="wClear" data-t="wClear"></button></div><p class="hint" id="wLeft"></p><details id="wGuests" hidden><summary id="wGuestsT"></summary><div id="wGuestL"></div><div class="row" style="margin-top:6px"><button class="x" id="wGuestX" data-t="wGuestX"></button></div></details><div id="wWins"></div></div>
+    <div id="lv_wall" hidden><label class="f" for="gTitle" data-t="gTitle"></label><input id="gTitle" maxlength="80">
+      <label class="c"><input type="checkbox" id="gOpen"><span data-t="gOpen"></span></label><label class="c"><input type="checkbox" id="gAuto"><span data-t="gAuto"></span></label>
+      <p class="hint" data-t="gHint"></p><div id="gList"></div><div class="row"><button class="x" id="gKey" data-t="gKey"></button></div></div>
+    <div id="lv_queue" hidden><div class="g"><div><label class="f" for="qPre" data-t="qPre"></label><input id="qPre" maxlength="3"></div><div><label class="f" for="qCnt" data-t="qCnt"></label><input id="qCnt" maxlength="12"></div>
+      <div><label class="f" for="qNum" data-t="qNum"></label><input type="number" id="qNum" min="0"></div><div><label class="f" for="qDig" data-t="qDig"></label><input type="number" id="qDig" min="0" max="5"></div></div>
+      <label class="c"><input type="checkbox" id="qVoice"><span data-t="qVoice"></span></label><p class="hint err" id="qNoVoice" data-t="qNoVoice" hidden></p>
+      <div class="row"><button class="p" id="qNext" data-t="qNext"></button><button id="qAgain" data-t="qAgain"></button><button id="qCall" data-t="qCall"></button><button class="x" id="qOff" data-t="lvOff"></button></div><p class="hint" id="qNow"></p></div>
+    <div id="lv_timer" hidden><div class="g"><div><label class="f" for="tMin" data-t="tMin"></label><input type="number" id="tMin" min="1" max="1440" value="15"></div><div><label class="f" for="tName" data-t="tName"></label><input id="tName" maxlength="60"></div></div>
+      <div class="row"><button class="p" id="tGo" data-t="tGo"></button><button id="tUp" data-t="tUp"></button><button id="tHold"></button><button id="tAdd" data-t="tAdd"></button><button class="x" id="tOff" data-t="lvOff"></button></div><p class="hint" id="tNow"></p></div>
+    <div id="lv_score" hidden><div class="g"><div><label class="f" for="sA" data-t="sA"></label><input id="sA" maxlength="24"><div class="row"><button id="sAm">−</button><b id="sAv" style="font-size:26px"></b><button class="p" id="sAp">+</button></div></div>
+      <div><label class="f" for="sB" data-t="sB"></label><input id="sB" maxlength="24"><div class="row"><button id="sBm">−</button><b id="sBv" style="font-size:26px"></b><button class="p" id="sBp">+</button></div></div></div>
+      <div class="row"><button id="sZero" data-t="sZero"></button><button class="x" id="sOff" data-t="lvOff"></button></div></div>
+  </section>
+  <section><h2 data-t="occT"></h2><div class="row" id="occ" style="margin-top:0"></div><p class="hint" data-t="occHint"></p>
+    <div id="greetBox"><label class="f" for="greeting" data-t="greeting"></label><input id="greeting" maxlength="120">
+      <label class="f" for="greetSub" data-t="greetSub"></label><input id="greetSub" maxlength="160"><p class="hint" data-t="greetHint"></p>
+      <label class="c" id="cntBox"><input type="checkbox" id="greetCount"><span data-t="greetCount"></span></label></div>
+    <label class="f" for="effect" data-t="effect"></label><select id="effect"></select>
+  </section>
+  <section><h2 data-t="presetT"></h2><div class="row" id="presets" style="margin-top:0"></div><p class="hint" data-t="presetHint"></p></section>
+  <section><h2 data-t="brand"></h2>
+    <label class="f" for="company" data-t="company"></label><input id="company" maxlength="80">
+    <label class="f" for="nameSize"><span data-t="txtSize"></span> <span id="nameSizeV"></span></label><input type="range" id="nameSize" min="50" max="200" step="10">
+    <div class="g w"><label class="c"><input type="checkbox" id="nameBold"><span data-t="bolder"></span></label><label class="c"><input type="checkbox" id="nameItalic"><span data-t="italic"></span></label></div>
+    <label class="c"><input type="checkbox" id="nameOwn"><span data-t="txtOwn"></span></label>
+    <div class="g" id="nameOwnBox"><div><label class="f" for="nameFont" data-t="font"></label><select id="nameFont"></select></div><div><label class="f" for="nameColor" data-t="textColor"></label><input type="color" id="nameColor"></div></div>
+    <label class="f" for="slogan" data-t="slogan"></label><input id="slogan" maxlength="160">
+    <label class="f" for="sloganSize"><span data-t="txtSize"></span> <span id="sloganSizeV"></span></label><input type="range" id="sloganSize" min="50" max="200" step="10">
+    <div class="g w"><label class="c"><input type="checkbox" id="sloganBold"><span data-t="bold"></span></label><label class="c"><input type="checkbox" id="sloganItalic"><span data-t="italic"></span></label></div>
+    <label class="c"><input type="checkbox" id="sloganOwn"><span data-t="txtOwn"></span></label>
+    <div class="g" id="sloganOwnBox"><div><label class="f" for="sloganFont" data-t="font"></label><select id="sloganFont"></select></div><div><label class="f" for="sloganColor" data-t="textColor"></label><input type="color" id="sloganColor"></div></div>
+    <div class="g"><div><label class="f" for="layout" data-t="layout"></label><select id="layout"><option value="corner" data-t="l_corner"></option><option value="center" data-t="l_center"></option><option value="board" data-t="l_board"></option><option value="float" data-t="l_float"></option><option value="greet" data-t="l_greet"></option><option value="video" data-t="l_video"></option><option value="menu" data-t="l_menu"></option><option value="right" data-t="l_right"></option><option value="clock" data-t="l_clock"></option></select></div></div>
+    <div id="vidBox"><label class="f" for="videoSrc" data-t="videoSrc"></label><select id="videoSrc"><option value="file" data-t="v_file"></option><option value="youtube" data-t="v_yt"></option></select>
+      <div id="ytBox"><label class="f" for="youtube" data-t="youtube"></label><input id="youtube" maxlength="300" inputmode="url" placeholder="https://youtu.be/…"><p class="err" id="ytE" data-t="ytBad" role="alert"></p><p class="hint" data-t="ytHint"></p></div>
+      <p class="hint" id="vfHint" data-t="vfHint"></p>
+      <label class="c"><input type="checkbox" id="videoSound"><span data-t="videoSound"></span></label></div>
+    <div id="logoBox"><img id="logo" alt="Logo"></div>
+    <div class="row"><button id="lgPick" data-t="logoPick"></button><button id="lgDel" class="x" data-t="del"></button><input type="file" id="lgFile" accept="image/*,.svg" hidden></div>
+    <p class="hint" data-t="logoHint"></p>
+    <div id="lgOpt"><label class="f" for="logoSize"><span data-t="logoSize"></span> <span id="logoSizeV"></span></label><input type="range" id="logoSize" min="50" max="200" step="10"><div class="g"><div><label class="f" for="logoRound"><span data-t="logoRound"></span> <span id="logoRoundV"></span></label><input type="range" id="logoRound" min="0" max="50" step="5"></div>
+      <div><label class="f" for="logoFade"><span data-t="logoFade"></span> <span id="logoFadeV"></span></label><input type="range" id="logoFade" min="0" max="90" step="5"></div></div>
+      <label class="c"><input type="checkbox" id="logoPlate"><span data-t="logoPlate"></span></label></div>
+  </section>
+  <section><h2 data-t="lookT"></h2>
+    <div class="row" id="themes" style="margin-top:0"></div>
+    <label class="f" for="font" data-t="font"></label><select id="font"></select>
+    <div class="g"><div><label class="f" for="textColor" data-t="textColor"></label><input type="color" id="textColor"></div><div><label class="f" for="clockColor" data-t="clockColor"></label><input type="color" id="clockColor"></div><div><label class="f" for="accent" data-t="accent"></label><input type="color" id="accent"></div></div>
+  </section>
+  <section><h2 data-t="bg"></h2>
+    <label class="f" for="bgMode" data-t="bgMode"></label><select id="bgMode"><option value="gradient" data-t="b_grad"></option><option value="media" data-t="b_media"></option></select>
+    <div class="g"><div><label class="f" for="color1" data-t="color1"></label><input type="color" id="color1"></div><div><label class="f" for="color2" data-t="color2"></label><input type="color" id="color2"></div></div>
+    <div id="gradBox"><label class="f" for="bgStyle" data-t="bgStyle"></label><select id="bgStyle"></select></div>
+    <div id="mediaBox">
+      <div class="g"><div><label class="f" for="slideSec" data-t="slideSec"></label><input type="number" id="slideSec" min="5" max="600"></div>
+      <div><label class="f" for="dim"><span data-t="dim"></span> <span id="dimV"></span></label><input type="range" id="dim" min="0" max="80" step="5"></div></div>
+      <label class="c"><input type="checkbox" id="motion"><span data-t="motion"></span></label>
+      <label class="c"><input type="checkbox" id="shuffle"><span data-t="shuffle"></span></label>
+      <div class="row"><button id="mdPick" class="p" data-t="mediaPick"></button><input type="file" id="mdFile" accept="image/*,video/*" multiple hidden></div>
+      <progress id="pg" max="1" hidden></progress>
+      <p class="hint"><span data-t="mediaHint"></span> <span id="free"></span></p>
+      <div class="m" id="media"></div>
+    </div>
+  </section>
+  <section><h2 data-t="musicT"></h2>
+    <label class="c"><input type="checkbox" id="music"><span data-t="music"></span></label>
+    <div id="musBox"><label class="f" for="musicVol"><span data-t="musicVol"></span> <span id="volV"></span></label><input type="range" id="musicVol" min="0" max="100" step="5">
+      <div id="songs"></div>
+      <div class="row"><button id="muPick" class="p" data-t="musicPick"></button><input type="file" id="muFile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wav" multiple hidden></div>
+      <progress id="pm" max="1" hidden></progress></div>
+    <p class="hint" data-t="musicHint"></p>
+  </section>
+  <section><h2 data-t="info"></h2>
+    <div class="g w"><label class="c"><input type="checkbox" id="clock"><span data-t="clock"></span></label>
+    <label class="c"><input type="checkbox" id="clock24"><span data-t="clock24"></span></label>
+    <label class="c"><input type="checkbox" id="date"><span data-t="date"></span></label>
+    <label class="c"><input type="checkbox" id="lunar"><span data-t="lunar"></span></label>
+    <label class="c"><input type="checkbox" id="weather"><span data-t="weather"></span></label>
+    <label class="c" data-k><input type="checkbox" id="clockSec"><span data-t="clockSec"></span></label></div>
+    <div data-k><label class="f" for="clockStyle" data-t="clockStyle"></label><select id="clockStyle"></select></div>
+    <div data-s="clock"><div class="g"><div><label class="f" for="clockFont" data-t="clockFont"></label><select id="clockFont"></select></div>
+      <div><label class="f" for="clockSize"><span data-t="txtSize"></span> <span id="clockSizeV"></span></label><input type="range" id="clockSize" min="50" max="200" step="10"></div></div>
+      <div class="g w"><label class="c"><input type="checkbox" id="clockBold"><span data-t="bolder"></span></label><label class="c"><input type="checkbox" id="clockItalic"><span data-t="italic"></span></label></div></div>
+    <div data-s="date"><div class="g"><div><label class="f" for="dateFont" data-t="dateFont"></label><select id="dateFont"></select></div>
+      <div><label class="f" for="dateSize"><span data-t="txtSize"></span> <span id="dateSizeV"></span></label><input type="range" id="dateSize" min="50" max="200" step="10"></div></div>
+      <div class="g w"><label class="c"><input type="checkbox" id="dateBold"><span data-t="bold"></span></label><label class="c"><input type="checkbox" id="dateItalic"><span data-t="italic"></span></label></div></div>
+    <div data-s="lunar"><div class="g"><div><label class="f" for="lunarFont" data-t="lunarFont"></label><select id="lunarFont"></select></div>
+      <div><label class="f" for="lunarSize"><span data-t="txtSize"></span> <span id="lunarSizeV"></span></label><input type="range" id="lunarSize" min="50" max="200" step="10"></div></div>
+      <div class="g w"><label class="c"><input type="checkbox" id="lunarBold"><span data-t="bold"></span></label><label class="c"><input type="checkbox" id="lunarItalic"><span data-t="italic"></span></label></div></div>
+    <div id="wBox"><label class="f" for="city" data-t="city"></label><select id="city"></select>
+      <div id="cBox"><label class="f" for="place" data-t="place"></label><input id="place" maxlength="60">
+      <div class="g"><div><label class="f" for="lat" data-t="lat"></label><input type="number" step="0.01" id="lat"></div><div><label class="f" for="lon" data-t="lon"></label><input type="number" step="0.01" id="lon"></div></div></div>
+      <p class="hint" data-t="wHint"></p></div>
+    <label class="f" for="slang" data-t="slang"></label><select id="slang"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+  </section>
+  <section id="menuSec"><h2 data-t="l_menu"></h2>
+    <label class="f" for="menuTitle" data-t="menuTitle"></label><input id="menuTitle" maxlength="80">
+    <label class="f" for="menu" data-t="menuL"></label><textarea id="menu" rows="9" maxlength="8000"></textarea><p class="hint" data-t="menuHint"></p>
+    <div id="sold"></div></section>
+  <section id="wSec"><h2 data-t="widgets"></h2><p class="hint" data-t="widHint"></p><div class="g w" id="wids"></div><div id="wOrdBox"><label class="f" data-t="wOrd"></label><div id="wOrd"></div></div><div class="row" id="boxRow"><button id="boxClr" data-t="boxClr"></button></div>
+    <div data-w="welcome"><label class="f" for="welcome" data-t="welcomeL"></label><input id="welcome" maxlength="120"></div>
+    <div data-w="quote"><label class="f" for="quotes" data-t="quotesL"></label><textarea id="quotes" rows="4" maxlength="3000"></textarea></div>
+    <div data-w="month week countdown upcoming"><label class="f" for="dates" data-t="datesL"></label><textarea id="dates" rows="4" maxlength="3000" placeholder="24/12/2026 Khai trương&#10;15/8 âm Giỗ ông"></textarea><p class="hint" data-t="datesHint"></p></div>
+    <div data-w="world"><label class="f" for="world1" data-t="worldL"></label><div class="g"><select id="world1" class="wc" style="margin-bottom:8px"></select><select id="world2" class="wc" style="margin-bottom:8px"></select><select id="world3" class="wc" style="margin-bottom:8px"></select><select id="world4" class="wc" style="margin-bottom:8px"></select></div></div>
+    <div data-w="birthday"><label class="f" for="staff" data-t="staffL"></label><textarea id="staff" rows="5" maxlength="20000" placeholder="Nguyễn Văn An 15/08/1990"></textarea></div>
+    <div data-w="rooms"><label class="f" for="rooms" data-t="roomsL"></label><textarea id="rooms" rows="5" maxlength="5000" placeholder="24/12 09:00-10:30 Phòng A | Họp giao ban&#10;T2 08:00-09:00 Phòng B | Đào tạo"></textarea><p class="hint" data-t="roomsHint"></p></div>
+    <div data-w="bank"><label class="f" for="bank" data-t="bankL"></label><select id="bank"></select>
+      <div class="g w"><div><label class="f" for="bankAcc" data-t="bankAcc"></label><input id="bankAcc" maxlength="19"></div><div><label class="f" for="bankName" data-t="bankName"></label><input id="bankName" maxlength="60"></div>
+      <div><label class="f" for="bankNote" data-t="bankNote"></label><input id="bankNote" maxlength="50"></div><div><label class="f" for="bankSum" data-t="bankSum"></label><input id="bankSum" maxlength="12" inputmode="numeric"></div></div><p class="hint" data-t="bankHint"></p></div>
+    <div data-w="rates"><label class="f" for="rates" data-t="ratesL"></label><textarea id="rates" rows="4" maxlength="1000"></textarea><p class="hint" data-t="ratesHint"></p></div>
+    <div data-w="video"><label class="f" for="wvSrc" data-t="wvSrc"></label><select id="wvSrc"><option value="file" data-t="v_file"></option><option value="youtube" data-t="v_yt"></option></select>
+      <div id="wvFileBox"><select id="wvFile" style="margin-top:8px"></select><p class="hint" data-t="wvHint"></p></div>
+      <div id="wvLinkBox"><label class="f" for="wvLink" data-t="youtube"></label><input id="wvLink" maxlength="300" inputmode="url" placeholder="https://youtu.be/…"><p class="err" id="wvE" data-t="ytBad" role="alert"></p><p class="hint" data-t="ytHint"></p></div>
+      <label class="c"><input type="checkbox" id="wvSound"><span data-t="videoSound"></span></label></div>
+    <p class="hint" data-w="timer score queue guest" data-t="liveHint"></p>
+  </section>
+  <section><h2 data-t="schT"></h2><label class="c"><input type="checkbox" id="autoOcc"><span data-t="autoOcc"></span></label>
+    <p class="hint" data-t="schHint"></p><div id="sch"></div><div class="row"><button id="sAdd" data-t="sAdd"></button></div></section>
+  <section><h2 data-t="qrT"></h2>
+    <label class="f" for="qr" data-t="qrMode"></label><select id="qr"><option value="none" data-t="q_none"></option><option value="wifi" data-t="q_wifi"></option><option value="link" data-t="q_link"></option></select>
+    <div id="qWifi"><label class="f" for="ssid" data-t="ssid"></label><input id="ssid" maxlength="64" autocomplete="off"><label class="f" for="wifiPass" data-t="wifiPass"></label><input id="wifiPass" maxlength="64" autocomplete="off"><p class="hint" data-t="wifiHint"></p></div>
+    <div id="qLink"><label class="f" for="qrLink" data-t="qrLink"></label><input id="qrLink" maxlength="500" inputmode="url"></div>
+    <div id="qLab"><label class="f" for="qrLabel" data-t="qrLabel"></label><input id="qrLabel" maxlength="60"></div>
+  </section>
+  <section><h2 data-t="notices"></h2><p class="hint" data-t="nHint"></p>
+    <div id="notices"></div>
+    <div class="row"><button id="nAdd" data-t="nAdd"></button></div>
+    <label class="c"><input type="checkbox" id="ticker"><span data-t="ticker"></span></label>
+    <label class="f" for="noticeSec" data-t="noticeSec"></label><input type="number" id="noticeSec" min="4" max="120">
+  </section>
+  <section><h2 data-t="home"></h2><p class="hint" data-t="homeHint"></p><div id="apps"></div></section>
+  <section><h2 data-t="multi"></h2><p class="hint" data-t="multiHint"></p>
+    <div class="row"><a class="btn" id="exp" download data-t="exp"></a><button id="impB" data-t="imp"></button><input type="file" id="impF" accept=".zip" hidden></div>
+    <label class="f" for="syncUrl" data-t="sync"></label><input id="syncUrl" inputmode="url" placeholder="https://" maxlength="500">
+    <p class="hint" data-t="syncHint"></p><div class="row"><button id="syncB" data-t="syncNow"></button></div>
+  </section>
+</div>
+</main>
+<script src="/tv/setup.js" defer></script>
+</body>
+</html>
