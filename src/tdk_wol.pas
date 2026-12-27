@@ -23,7 +23,7 @@ function NormMac(const S: string): string;
 implementation
 
 uses
-  Classes, SysUtils, sockets, tdk_sys, tdk_netif;
+  Classes, SysUtils, sockets, tdk_sys, tdk_netif, tdk_proto;
 
 function WakeFile: string;
 begin
@@ -138,28 +138,33 @@ var
   i: Integer;
   sp: string;
 begin
-  sp := CleanSpec(Spec);
-  if (Fp = '') or (sp = '') or (Pos(#9, Fp + DevId) > 0) then
-    Exit;
-  L := TStringList.Create;
+  KnownFilesLock;   // nhiều phiên cùng ghi wake.txt
   try
+    sp := CleanSpec(Spec);
+    if (Fp = '') or (sp = '') or (Pos(#9, Fp + DevId) > 0) then
+      Exit;
+    L := TStringList.Create;
     try
-      if FileExists(WakeFile) then
-        L.LoadFromFile(WakeFile);
-    except
-      L.Clear;
-    end;
-    for i := L.Count - 1 downto 0 do
-      if Copy(L[i], 1, Length(Fp) + 1) = Fp + #9 then
-        L.Delete(i);
-    L.Add(Fp + #9 + DevId + #9 + Copy(StringReplace(StringReplace(StringReplace(Name, #9, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]), #13, ' ', [rfReplaceAll]), 1, 100) + #9 + sp);
-    try
-      ForceDirectories(DataDir);
-      L.SaveToFile(WakeFile);
-    except
+      try
+        if FileExists(WakeFile) then
+          L.LoadFromFile(WakeFile);
+      except
+        L.Clear;
+      end;
+      for i := L.Count - 1 downto 0 do
+        if Copy(L[i], 1, Length(Fp) + 1) = Fp + #9 then
+          L.Delete(i);
+      L.Add(Fp + #9 + DevId + #9 + Copy(StringReplace(StringReplace(StringReplace(Name, #9, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]), #13, ' ', [rfReplaceAll]), 1, 100) + #9 + sp);
+      try
+        ForceDirectories(DataDir);
+        L.SaveToFile(WakeFile);
+      except
+      end;
+    finally
+      L.Free;
     end;
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
 end;
 

@@ -150,6 +150,10 @@ procedure ClaimIdentity;
 { máy đã tin (DataDir/known_hosts.txt: mã xác minh<TAB>tên<TAB>địa chỉ cuối<TAB>ID 9 số) }
 function KnownHostName(const Fp: string): string;
 function IsKnownHost(const Fp: string): Boolean;
+{ khoá chung cho mọi lần đọc-sửa-ghi known_hosts.txt / saved_pass.dat / wake.txt – nhiều phiên (gửi nhiều máy, bảng nhiều máy,
+  đồng bộ) ghi cùng lúc thì không mất mục / không ghi dở tệp }
+procedure KnownFilesLock;
+procedure KnownFilesUnlock;
 { mã xác minh của máy đã tin mang ID 9 số này ('' nếu chưa từng vào) – ID chỉ ~30 bit, máy khác có thể tạo khoá ra trùng ID }
 function KnownFpOfId(const DevId: string): string;
 procedure RememberHost(const Fp, Name, Addr: string; const DevId: string = '');
@@ -768,6 +772,19 @@ begin
   end;
 end;
 
+var
+  GKnownLock: TCriticalSection;
+
+procedure KnownFilesLock;
+begin
+  GKnownLock.Enter;
+end;
+
+procedure KnownFilesUnlock;
+begin
+  GKnownLock.Leave;
+end;
+
 function SaveFileSecure(const FN, Data: string): Boolean;
 var
   h: THandle;
@@ -775,7 +792,8 @@ var
   n: LongInt;
 begin
   Result := False;
-  tmp := FN + '.tmp';   {noi18n}
+  // tệp tạm riêng mỗi lần ghi (hai luồng cùng ghi một tệp không dùng chung ".tmp" rồi đổi tên một tệp đang viết dở)
+  tmp := FN + '.' + LowerCase(BinToHexStr(RandomBytes(4))) + '.tmp';   {noi18n}
   ForceDirectories(ExtractFileDir(FN));
   SysUtils.DeleteFile(tmp);   // .tmp cũ còn sót có thể mang quyền rộng hơn – tạo mới
   {$IFDEF UNIX}
@@ -958,20 +976,25 @@ var
   i: Integer;
   ln: string;
 begin
-  L := LoadKnown;
+  KnownFilesLock;
   try
-    ln := Fp + #9 + StringReplace(Name, #9, ' ', [rfReplaceAll]) + #9 + Addr + #9 + DevId;
-    i := KnownIndex(L, Fp);
-    if i >= 0 then
-      L[i] := ln
-    else
-      L.Add(ln);
+    L := LoadKnown;
     try
-      SaveFileSecure(KnownFile, L.Text);
-    except
+      ln := Fp + #9 + StringReplace(Name, #9, ' ', [rfReplaceAll]) + #9 + Addr + #9 + DevId;
+      i := KnownIndex(L, Fp);
+      if i >= 0 then
+        L[i] := ln
+      else
+        L.Add(ln);
+      try
+        SaveFileSecure(KnownFile, L.Text);
+      except
+      end;
+    finally
+      L.Free;
     end;
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
 end;
 
@@ -980,20 +1003,25 @@ var
   L: TStringList;
   i: Integer;
 begin
-  ForgetPassword(Fp);
-  L := LoadKnown;
+  KnownFilesLock;
   try
-    i := KnownIndex(L, Fp);
-    if i >= 0 then
-    begin
-      L.Delete(i);
-      try
-        SaveFileSecure(KnownFile, L.Text);
-      except
+    ForgetPassword(Fp);
+    L := LoadKnown;
+    try
+      i := KnownIndex(L, Fp);
+      if i >= 0 then
+      begin
+        L.Delete(i);
+        try
+          SaveFileSecure(KnownFile, L.Text);
+        except
+        end;
       end;
+    finally
+      L.Free;
     end;
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
 end;
 
@@ -1070,23 +1098,28 @@ var
   i: Integer;
   k, n, ln: string;
 begin
-  if (Fp = '') or (Pass = '') then
-    Exit;
-  k := PassStoreKey;
-  if k = '' then
-    Exit;
-  n := RandomBytes(12);
-  ln := Fp + #9 + BinToHexStr(BCat([n, AeadSeal(k, n, Pass, Fp)]));
-  L := LoadPassList;
+  KnownFilesLock;
   try
-    i := KnownIndex(L, Fp);
-    if i >= 0 then
-      L[i] := ln
-    else
-      L.Add(ln);
-    StorePassList(L);
+    if (Fp = '') or (Pass = '') then
+      Exit;
+    k := PassStoreKey;
+    if k = '' then
+      Exit;
+    n := RandomBytes(12);
+    ln := Fp + #9 + BinToHexStr(BCat([n, AeadSeal(k, n, Pass, Fp)]));
+    L := LoadPassList;
+    try
+      i := KnownIndex(L, Fp);
+      if i >= 0 then
+        L[i] := ln
+      else
+        L.Add(ln);
+      StorePassList(L);
+    finally
+      L.Free;
+    end;
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
 end;
 
@@ -1095,16 +1128,21 @@ var
   L: TStringList;
   i: Integer;
 begin
-  L := LoadPassList;
+  KnownFilesLock;
   try
-    i := KnownIndex(L, Fp);
-    if i >= 0 then
-    begin
-      L.Delete(i);
-      StorePassList(L);
+    L := LoadPassList;
+    try
+      i := KnownIndex(L, Fp);
+      if i >= 0 then
+      begin
+        L.Delete(i);
+        StorePassList(L);
+      end;
+    finally
+      L.Free;
     end;
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
 end;
 
@@ -1351,5 +1389,11 @@ begin
   TuneSocket(h, 0);
   Result := TSocketStream.Create(h);
 end;
+
+initialization
+  GKnownLock := TCriticalSection.Create;
+
+finalization
+  GKnownLock.Free;
 
 end.

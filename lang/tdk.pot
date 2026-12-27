@@ -1718,15 +1718,15 @@ msgstr ""
 msgid "Kích hoạt Pro…"
 msgstr ""
 
-#: src/tdk_proto.pas:814
+#: src/tdk_proto.pas:832
 msgid "Không ghi được tệp %s."
 msgstr ""
 
-#: src/tdk_proto.pas:1325
+#: src/tdk_proto.pas:1363
 msgid "Không tìm thấy máy \"%s\"."
 msgstr ""
 
-#: src/tdk_proto.pas:1347
+#: src/tdk_proto.pas:1385
 msgid "Không nối được tới %s:%d."
 msgstr ""
 

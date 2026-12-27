@@ -1717,15 +1717,15 @@ msgstr "%s is a PRO feature."
 msgid "Kích hoạt Pro…"
 msgstr "Activate Pro…"
 
-#: src/tdk_proto.pas:814
+#: src/tdk_proto.pas:832
 msgid "Không ghi được tệp %s."
 msgstr "Cannot write the file %s."
 
-#: src/tdk_proto.pas:1325
+#: src/tdk_proto.pas:1363
 msgid "Không tìm thấy máy \"%s\"."
 msgstr "Computer \"%s\" not found."
 
-#: src/tdk_proto.pas:1347
+#: src/tdk_proto.pas:1385
 msgid "Không nối được tới %s:%d."
 msgstr "Could not connect to %s:%d."
 
