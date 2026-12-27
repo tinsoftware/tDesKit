@@ -107,6 +107,7 @@ LI	**Gọi số:** **Gọi số tiếp** (F9), **Gọi lại** (F10). TV có chu
 LI	**Đếm giờ:** đếm ngược số phút đã đặt, hoặc bấm giờ từ 0; tạm dừng, thêm phút. Hết giờ thì có chuông và đếm phần quá giờ.
 LI	**Tỉ số:** tên hai đội, thêm, bớt điểm.
 LI	**Hết món:** bấm đúp vào món trong thực đơn đang có trên TV để báo hết hoặc còn.
+LI	**Sửa tên ở đâu cũng được:** danh sách trên điện thoại và máy tính luôn theo TV, sửa một bên thì bên kia đổi theo sau vài giây (cần app TV từ 0.9.1). Tên khách tự quét mã ghi vào nằm riêng: bấm **Tên khách tự ghi** để xem và xóa.
 LI	Điện thoại cũng điều khiển được: mở trang tùy chỉnh bằng mã QR trong app trên TV, phần **Sự kiện**.
 P	**Gia đình: nhắn lên TV và giờ xem TV** – bấm **Gia đình** trên thanh công cụ (app TV từ **0.9.0**). Tắt sẵn: TV công ty không bật thì không có gì chạy nền. Điện thoại hoặc PC phải cùng mạng với TV.
 LI	**Bật lần đầu:** thẻ **Quyền và mã** › **Cấp quyền cho TV** (TV cần bật Gỡ lỗi như lúc cài app). Không có PC thì trên TV mở app tDesKit › **Gia đình** rồi cấp từng quyền; một số TV không có trang cấp quyền, khi đó phải dùng PC.

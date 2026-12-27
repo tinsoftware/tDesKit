@@ -252,6 +252,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Đếm giờ:** đếm ngược số phút đã đặt, hoặc bấm giờ từ 0; tạm dừng, thêm phút. Hết giờ thì có chuông và đếm phần quá giờ.
 - **Tỉ số:** tên hai đội, thêm, bớt điểm.
 - **Hết món:** bấm đúp vào món trong thực đơn đang có trên TV để báo hết hoặc còn.
+- **Sửa tên ở đâu cũng được:** danh sách trên điện thoại và máy tính luôn theo TV, sửa một bên thì bên kia đổi theo sau vài giây (cần app TV từ 0.9.1). Tên khách tự quét mã ghi vào nằm riêng: bấm **Tên khách tự ghi** để xem và xóa.
 - Điện thoại cũng điều khiển được: mở trang tùy chỉnh bằng mã QR trong app trên TV, phần **Sự kiện**.
 
 **Gia đình: nhắn lên TV và giờ xem TV** – bấm **Gia đình** trên thanh công cụ (app TV từ **0.9.0**). Tắt sẵn: TV công ty không bật thì không có gì chạy nền. Điện thoại hoặc PC phải cùng mạng với TV.

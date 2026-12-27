@@ -1877,7 +1877,7 @@ msgstr "The talk has ended."
 msgid "Vừa cửa sổ"
 msgstr "Fit window"
 
-#: src/tdk_rdform.pas:819 src/tdk_tvlive.pas:477
+#: src/tdk_rdform.pas:819 src/tdk_tvlive.pas:503
 msgid "Âm thanh"
 msgstr "Sound"
 
@@ -3489,7 +3489,7 @@ msgstr "Menu title"
 msgid "Các món – mỗi dòng một món"
 msgstr "Items – one per line"
 
-#: src/tdk_tv.pas:3522 src/tdk_tvlive.pas:618
+#: src/tdk_tv.pas:3522 src/tdk_tvlive.pas:646
 msgid "Hết món / còn món"
 msgstr "Sold out / available"
 
@@ -3521,7 +3521,7 @@ msgstr "Main greeting"
 msgid "Dòng dưới lời chúc"
 msgstr "Line below the greeting"
 
-#: src/tdk_tv.pas:3537 src/tdk_tvlive.pas:559 src/tdk_tvwidget.pas:1564
+#: src/tdk_tv.pas:3537 src/tdk_tvlive.pas:587 src/tdk_tvwidget.pas:1564
 msgid "Đếm ngược"
 msgstr "Countdown"
 
@@ -3777,23 +3777,23 @@ msgstr "The current layout does not show widgets. Choose another layout on the L
 msgid "Gọi số, đếm giờ, tỉ số, vòng quay"
 msgstr "Queue, timer, score, lucky wheel"
 
-#: src/tdk_tv.pas:3692 src/tdk_tvlive.pas:654
+#: src/tdk_tv.pas:3692 src/tdk_tvlive.pas:682
 msgid "Vòng quay"
 msgstr "Wheel"
 
-#: src/tdk_tv.pas:3693 src/tdk_tvlive.pas:656
+#: src/tdk_tv.pas:3693 src/tdk_tvlive.pas:684
 msgid "Gọi số"
 msgstr "Queue"
 
-#: src/tdk_tv.pas:3694 src/tdk_tvlive.pas:657 src/tdk_tvlive.pas:664 src/tdk_tvwidget.pas:1573
+#: src/tdk_tv.pas:3694 src/tdk_tvlive.pas:685 src/tdk_tvlive.pas:692 src/tdk_tvwidget.pas:1573
 msgid "Đếm giờ"
 msgstr "Timer"
 
-#: src/tdk_tv.pas:3695 src/tdk_tvlive.pas:658
+#: src/tdk_tv.pas:3695 src/tdk_tvlive.pas:686
 msgid "Tỉ số"
 msgstr "Score"
 
-#: src/tdk_tv.pas:3696 src/tdk_tvlive.pas:655
+#: src/tdk_tv.pas:3696 src/tdk_tvlive.pas:683
 msgid "Khách gửi"
 msgstr "Guests"
 
@@ -3917,7 +3917,7 @@ msgstr "Your schedule – the top line wins"
 msgid "Thêm"
 msgstr "Add"
 
-#: src/tdk_tv.pas:3794 src/tdk_tvfamily.pas:574 src/tdk_tvlive.pas:518
+#: src/tdk_tv.pas:3794 src/tdk_tvfamily.pas:574 src/tdk_tvlive.pas:546
 msgid "Xóa"
 msgstr "Delete"
 
@@ -4785,7 +4785,7 @@ msgstr "Sent messages"
 msgid "Đóng trên TV"
 msgstr "Close on TV"
 
-#: src/tdk_tvfamily.pas:577 src/tdk_tvlive.pas:492
+#: src/tdk_tvfamily.pas:577 src/tdk_tvlive.pas:520
 msgid "Xóa hết"
 msgstr "Clear all"
 
@@ -4925,7 +4925,7 @@ msgstr "Restart today from 0"
 msgid "Tắt Gia đình trên TV"
 msgstr "Turn Family off on the TV"
 
-#: src/tdk_tvfamily.pas:720 src/tdk_tvfamily.pas:838 src/tdk_tvlive.pas:649 src/tdk_tvlive.pas:832
+#: src/tdk_tvfamily.pas:720 src/tdk_tvfamily.pas:838 src/tdk_tvlive.pas:677 src/tdk_tvlive.pas:890
 msgid "Đang nối với TV…"
 msgstr "Connecting to the TV…"
 
@@ -4973,7 +4973,7 @@ msgstr "closed"
 msgid "TV tắt, chưa hiện"
 msgstr "TV was off, not shown"
 
-#: src/tdk_tvfamily.pas:925 src/tdk_tvlive.pas:959
+#: src/tdk_tvfamily.pas:925 src/tdk_tvlive.pas:1022
 msgid "ảnh"
 msgstr "photo"
 
@@ -5381,279 +5381,291 @@ msgstr "Still looking for TVs – wait until it finishes, then click Install."
 msgid "Đang dừng…"
 msgstr "Stopping…"
 
-#: src/tdk_tvlive.pas:254
+#: src/tdk_tvlive.pas:267
 msgid "App trên TV là bản cũ, chưa có phần sự kiện. Đóng cửa sổ này rồi bấm Cập nhật app TV."
 msgstr "The TV app is an older version without events. Close this window and click Update TV app."
 
-#: src/tdk_tvlive.pas:256
+#: src/tdk_tvlive.pas:269
 msgid "Trong vòng quay không còn ai. Thêm tên hoặc bỏ bớt người đã trúng."
 msgstr "No one is left on the wheel. Add names or remove some winners."
 
-#: src/tdk_tvlive.pas:449
+#: src/tdk_tvlive.pas:475
 msgid "Chiếu kín màn hình TV"
 msgstr "Show full screen on TV"
 
-#: src/tdk_tvlive.pas:460
+#: src/tdk_tvlive.pas:486
 msgid "Tiêu đề"
 msgstr "Title"
 
-#: src/tdk_tvlive.pas:461
+#: src/tdk_tvlive.pas:487
 msgid "Giải đang quay"
 msgstr "Current prize"
 
-#: src/tdk_tvlive.pas:462
+#: src/tdk_tvlive.pas:488
 msgid "Quay số thay cho tên"
 msgstr "Draw numbers instead of names"
 
-#: src/tdk_tvlive.pas:463
+#: src/tdk_tvlive.pas:489
 msgid "Danh sách, mỗi dòng một tên (dán từ Excel được)"
 msgstr "List, one per line (paste from Excel)"
 
-#: src/tdk_tvlive.pas:470
+#: src/tdk_tvlive.pas:496
 msgid "Từ số"
 msgstr "From"
 
-#: src/tdk_tvlive.pas:471
+#: src/tdk_tvlive.pas:497
 msgid "Đến số"
 msgstr "To"
 
-#: src/tdk_tvlive.pas:476
+#: src/tdk_tvlive.pas:502
 msgid "Ai trúng rồi thì bỏ ra khỏi vòng quay"
 msgstr "Take winners off the wheel"
 
-#: src/tdk_tvlive.pas:478
+#: src/tdk_tvlive.pas:504
 msgid "Khách quét mã trên TV để tự ghi tên"
 msgstr "Guests scan the code on TV to join"
 
-#: src/tdk_tvlive.pas:479
+#: src/tdk_tvlive.pas:505
 msgid "Quay"
 msgstr "Spin"
 
-#: src/tdk_tvlive.pas:488
+#: src/tdk_tvlive.pas:508
+msgid "Tên khách tự ghi"
+msgstr "Names added by guests"
+
+#: src/tdk_tvlive.pas:516
 msgid "Bỏ người này"
 msgstr "Remove"
 
-#: src/tdk_tvlive.pas:490
+#: src/tdk_tvlive.pas:518
 msgid "Chép"
 msgstr "Copy"
 
-#: src/tdk_tvlive.pas:501
+#: src/tdk_tvlive.pas:529
 msgid "Tiêu đề trên TV"
 msgstr "Title on TV"
 
-#: src/tdk_tvlive.pas:502
+#: src/tdk_tvlive.pas:530
 msgid "Nhận lời chúc"
 msgstr "Accept messages"
 
-#: src/tdk_tvlive.pas:503
+#: src/tdk_tvlive.pas:531
 msgid "Hiện ngay, không cần duyệt"
 msgstr "Show without approval"
 
-#: src/tdk_tvlive.pas:517 src/tdk_tvlive.pas:1023
+#: src/tdk_tvlive.pas:545 src/tdk_tvlive.pas:1086
 msgid "Cho hiện"
 msgstr "Approve"
 
-#: src/tdk_tvlive.pas:519
+#: src/tdk_tvlive.pas:547
 msgid "Đổi mã QR"
 msgstr "New QR code"
 
-#: src/tdk_tvlive.pas:527
+#: src/tdk_tvlive.pas:555
 msgid "Số cần gọi"
 msgstr "Number"
 
-#: src/tdk_tvlive.pas:528
+#: src/tdk_tvlive.pas:556
 msgid "Quầy"
 msgstr "Counter"
 
-#: src/tdk_tvlive.pas:529
+#: src/tdk_tvlive.pas:557
 msgid "Chữ trước số"
 msgstr "Prefix"
 
-#: src/tdk_tvlive.pas:530
+#: src/tdk_tvlive.pas:558
 msgid "Số chữ số"
 msgstr "Digits"
 
-#: src/tdk_tvlive.pas:531
+#: src/tdk_tvlive.pas:559
 msgid "Đọc số bằng giọng nói"
 msgstr "Read the number aloud"
 
-#: src/tdk_tvlive.pas:538
+#: src/tdk_tvlive.pas:566
 msgid "Gọi số tiếp"
 msgstr "Call next"
 
-#: src/tdk_tvlive.pas:540
+#: src/tdk_tvlive.pas:568
 msgid "Gọi lại"
 msgstr "Call again"
 
-#: src/tdk_tvlive.pas:542
+#: src/tdk_tvlive.pas:570
 msgid "Gọi số đã nhập"
 msgstr "Call entered number"
 
-#: src/tdk_tvlive.pas:544 src/tdk_tvlive.pas:567 src/tdk_tvlive.pas:607
+#: src/tdk_tvlive.pas:572 src/tdk_tvlive.pas:595 src/tdk_tvlive.pas:635
 msgid "Tắt"
 msgstr "Turn off"
 
-#: src/tdk_tvlive.pas:545
+#: src/tdk_tvlive.pas:573
 msgid "Không chiếu kín thì số hiện lớn giữa màn hình khoảng 10 giây. Muốn số luôn nằm trên màn hình tTVKit: bật widget Số đang gọi. Phím tắt: F9 gọi số tiếp, F10 gọi lại."
 msgstr "When not full screen, the number pops up in the middle of the TV for about 10 seconds. To keep it on the tTVKit screen, turn on the Now serving widget. Shortcuts: F9 call next, F10 call again."
 
-#: src/tdk_tvlive.pas:553
+#: src/tdk_tvlive.pas:581
 msgid "Số phút"
 msgstr "Minutes"
 
-#: src/tdk_tvlive.pas:555
+#: src/tdk_tvlive.pas:583
 msgid "Tên (không bắt buộc)"
 msgstr "Name (optional)"
 
-#: src/tdk_tvlive.pas:561
+#: src/tdk_tvlive.pas:589
 msgid "Bấm giờ từ 0"
 msgstr "Stopwatch from 0"
 
-#: src/tdk_tvlive.pas:563 src/tdk_tvlive.pas:916
+#: src/tdk_tvlive.pas:591 src/tdk_tvlive.pas:979
 msgid "Tạm dừng"
 msgstr "Pause"
 
-#: src/tdk_tvlive.pas:565
+#: src/tdk_tvlive.pas:593
 msgid "Thêm 1 phút"
 msgstr "Add 1 minute"
 
-#: src/tdk_tvlive.pas:568
+#: src/tdk_tvlive.pas:596
 msgid "Còn một phút thì chữ đổi màu, hết giờ thì TV báo chuông và đếm phần quá giờ. Muốn xem cùng màn hình tTVKit: bật widget Đếm giờ."
 msgstr "The digits change color in the last minute. At zero the TV chimes and counts the overtime. To see it on the tTVKit screen, turn on the Timer widget."
 
-#: src/tdk_tvlive.pas:582
+#: src/tdk_tvlive.pas:610
 msgid "Đội A"
 msgstr "Team A"
 
-#: src/tdk_tvlive.pas:582
+#: src/tdk_tvlive.pas:610
 msgid "Đội B"
 msgstr "Team B"
 
-#: src/tdk_tvlive.pas:586
+#: src/tdk_tvlive.pas:614
 msgid "Bớt 1"
 msgstr "Minus 1"
 
-#: src/tdk_tvlive.pas:588
+#: src/tdk_tvlive.pas:616
 msgid "Thêm 1"
 msgstr "Plus 1"
 
-#: src/tdk_tvlive.pas:605
+#: src/tdk_tvlive.pas:633
 msgid "Về 0 – 0"
 msgstr "Reset to 0 – 0"
 
-#: src/tdk_tvlive.pas:612
+#: src/tdk_tvlive.pas:640
 msgid "Chọn món rồi bấm nút, hoặc bấm đúp vào món: TV đổi ngay, không phải gửi lại cả màn hình."
 msgstr "Select an item and click the button, or double-click the item: the TV changes at once, no need to send the whole screen again."
 
-#: src/tdk_tvlive.pas:626
+#: src/tdk_tvlive.pas:654
 msgid "Sự kiện trên TV"
 msgstr "TV events"
 
-#: src/tdk_tvlive.pas:647
+#: src/tdk_tvlive.pas:675
 msgid "Về màn hình tTVKit"
 msgstr "Back to tTVKit screen"
 
-#: src/tdk_tvlive.pas:659
+#: src/tdk_tvlive.pas:687
 msgid "Hết món"
 msgstr "Sold out"
 
-#: src/tdk_tvlive.pas:661
+#: src/tdk_tvlive.pas:689
 msgid "Vòng quay may mắn"
 msgstr "Lucky wheel"
 
-#: src/tdk_tvlive.pas:662
+#: src/tdk_tvlive.pas:690
 msgid "Lời chúc của khách"
 msgstr "Guest messages"
 
-#: src/tdk_tvlive.pas:663
+#: src/tdk_tvlive.pas:691
 msgid "Gọi số thứ tự"
 msgstr "Queue calling"
 
-#: src/tdk_tvlive.pas:665 src/tdk_tvwidget.pas:1574
+#: src/tdk_tvlive.pas:693 src/tdk_tvwidget.pas:1574
 msgid "Bảng tỉ số"
 msgstr "Scoreboard"
 
-#: src/tdk_tvlive.pas:666
+#: src/tdk_tvlive.pas:694
 msgid "Báo hết món"
 msgstr "Mark items sold out"
 
-#: src/tdk_tvlive.pas:834
+#: src/tdk_tvlive.pas:892
 msgid "TV đang ở màn hình tTVKit."
 msgstr "The TV is on the tTVKit screen."
 
-#: src/tdk_tvlive.pas:836
+#: src/tdk_tvlive.pas:894
 msgid "TV đang chiếu kín: %s."
 msgstr "Full screen on TV: %s."
 
-#: src/tdk_tvlive.pas:861
+#: src/tdk_tvlive.pas:919
 msgid "Còn trong vòng quay: %d"
 msgstr "Left on the wheel: %d"
 
-#: src/tdk_tvlive.pas:864
+#: src/tdk_tvlive.pas:922
 msgid "khách tự ghi: %d"
 msgstr "joined by guests: %d"
 
-#: src/tdk_tvlive.pas:866
+#: src/tdk_tvlive.pas:931
 msgid "Người trúng (%d)"
 msgstr "Winners (%d)"
 
-#: src/tdk_tvlive.pas:885
+#: src/tdk_tvlive.pas:948
 msgid "Bật Nhận lời chúc thì TV hiện mã QR. Khách vào cùng Wi-Fi với TV, quét mã rồi gửi chữ và ảnh, không cần cài app."
 msgstr "Turn on Accept messages and the TV shows a QR code. Guests on the same Wi-Fi scan it and send text and photos, no app needed."
 
-#: src/tdk_tvlive.pas:887
+#: src/tdk_tvlive.pas:950
 msgid "Mã QR hiện khi chiếu kín màn hình, hoặc bật widget QR gửi lời chúc. Địa chỉ: %s"
 msgstr "The QR code appears in full screen, or with the Wishes QR widget. Address: %s"
 
-#: src/tdk_tvlive.pas:890
+#: src/tdk_tvlive.pas:953
 msgid "Quầy %s"
 msgstr "Counter %s"
 
-#: src/tdk_tvlive.pas:906
+#: src/tdk_tvlive.pas:969
 msgid "TV có giọng đọc cho ngôn ngữ đang dùng."
 msgstr "The TV has a voice for the current language."
 
-#: src/tdk_tvlive.pas:908
+#: src/tdk_tvlive.pas:971
 msgid "TV này chưa có giọng đọc cho ngôn ngữ đang dùng nên chỉ có tiếng chuông. Có thể thêm giọng trong phần Chuyển văn bản thành giọng nói của TV."
 msgstr "This TV has no voice for the current language, so only the chime plays. You may be able to add one in the TV's Text-to-speech settings."
 
-#: src/tdk_tvlive.pas:910
+#: src/tdk_tvlive.pas:973
 msgid "Không phải TV nào cũng có giọng đọc. Gọi thử một số để biết."
 msgstr "Not every TV has a voice. Call a test number to find out."
 
-#: src/tdk_tvlive.pas:916
+#: src/tdk_tvlive.pas:979
 msgid "Chạy tiếp"
 msgstr "Resume"
 
-#: src/tdk_tvlive.pas:957
+#: src/tdk_tvlive.pas:1020
 msgid "Đang hiện"
 msgstr "Shown"
 
-#: src/tdk_tvlive.pas:958
+#: src/tdk_tvlive.pas:1021
 msgid "Chờ duyệt"
 msgstr "Waiting"
 
-#: src/tdk_tvlive.pas:1005
+#: src/tdk_tvlive.pas:1068
 msgid "Chưa có lời chúc nào."
 msgstr "No messages yet."
 
-#: src/tdk_tvlive.pas:1023
+#: src/tdk_tvlive.pas:1086
 msgid "Ẩn khỏi TV"
 msgstr "Hide from TV"
 
-#: src/tdk_tvlive.pas:1047
+#: src/tdk_tvlive.pas:1110
 msgid "Hết"
 msgstr "Sold out"
 
-#: src/tdk_tvlive.pas:1053
+#: src/tdk_tvlive.pas:1116
 msgid "TV chưa có thực đơn. Soạn ở thẻ Bố cục, cách bày Thực đơn, rồi gửi sang TV."
 msgstr "The TV has no menu yet. Write one under Layout, Menu arrangement, then send it to the TV."
 
-#: src/tdk_tvlive.pas:1176
+#: src/tdk_tvlive.pas:1262
+msgid "Khách tự ghi (%d): %s"
+msgstr "Added by guests (%d): %s"
+
+#: src/tdk_tvlive.pas:1263
+msgid "Bỏ hết các tên này khỏi vòng quay?"
+msgstr "Take all these names out of the draw?"
+
+#: src/tdk_tvlive.pas:1269
 msgid "Xóa danh sách người trúng? Mọi người sẽ có mặt lại trong vòng quay."
 msgstr "Clear the winners list? Everyone returns to the wheel."
 
-#: src/tdk_tvlive.pas:1210
+#: src/tdk_tvlive.pas:1303
 msgid "Đổi mã QR? Ai còn giữ mã cũ sẽ không gửi được nữa, phải quét lại mã mới trên TV."
 msgstr "Change the QR code? The old code stops working; guests must scan the new one on the TV."
 

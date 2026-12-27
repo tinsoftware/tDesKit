@@ -271,6 +271,7 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 - **Timer:** count down a number of minutes, or run a stopwatch from 0; pause or add minutes. At zero it chimes and counts the overtime.
 - **Score:** two team names, plus and minus points.
 - **Sold out:** double-click an item of the menu now on the TV to mark it sold out or available.
+- **Edit names anywhere:** the lists on the phone and the PC follow the TV, so a change on one shows on the other within seconds (TV app 0.9.1 or later). Names guests add with the QR code are kept separately: click **Names added by guests** to see and remove them.
 - A phone works too: open the customization page from the QR code in the TV app and find the events section.
 
 **Family: messages and screen time** – click **Family** in the toolbar (TV app **0.9.0** or later). Off by default: on a company TV that does not use it, nothing runs in the background. The phone or PC must be on the same network as the TV.

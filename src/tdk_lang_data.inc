@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3149] of string = (
+  EMB_EN: array[0..3155] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '"%s" không phải địa chỉ IP, tên máy hay ID tDesKit (9 số).',
@@ -260,6 +260,8 @@ const
     'Declined',
     'Bỏ bài đang chọn',
     'Remove selected track',
+    'Bỏ hết các tên này khỏi vòng quay?',
+    'Take all these names out of the draw?',
     'Bỏ khỏi danh sách',
     'Remove from list',
     'Bỏ logo',
@@ -977,6 +979,8 @@ const
     'Guests scan the code on TV to join',
     'Khách sạn',
     'Hotel',
+    'Khách tự ghi (%d): %s',
+    'Added by guests (%d): %s',
     'Khóa TV ngay',
     'Lock TV now',
     'Khóa rồi tắt màn (phút)',
@@ -2203,6 +2207,8 @@ const
     'Display name (shown to others when they search or ask to connect)',
     'Tên hiển thị của địa điểm',
     'Location display name',
+    'Tên khách tự ghi',
+    'Names added by guests',
     'Tên không hợp lệ (không dùng \ / : * ? " < > |).',
     'Invalid name (do not use \ / : * ? " < > |).',
     'Tên máy',

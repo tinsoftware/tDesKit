@@ -24,13 +24,14 @@ type
     FLock: TCriticalSection;
     FWake: TEvent;
     FCmds: TStringList;        // "đường dẫn<Tab>nội dung"
-    FState, FItems, FMenu, FErr, FDir: string;
+    FState, FItems, FMenu, FErr, FDir, FRev: string;
     FVer: Integer;
     FGot, FNetErr, FBusy: Boolean;
     Link: TTvLink;
     procedure Put(var V: string; const New: string);
     procedure Failed(Code: Integer; const E, Cmd: string);
     procedure Photos(O: TJSONObject);
+    procedure GetNames;
   protected
     procedure Execute; override;
   public
@@ -40,6 +41,8 @@ type
     { bản chép mới nhất; Ver tăng mỗi khi có thay đổi }
     procedure Snap(out Ver: Integer; out State, Items, Menu, Err: string);
     function PhotoFile(Id: Integer): string;
+    { còn lệnh chưa gửi xong: trạng thái đang có là cũ }
+    function Busy: Boolean;
     { chờ gửi nốt các lệnh còn lại, tối đa Ms }
     procedure Drain(Ms: Integer);
     procedure Halt;
@@ -52,6 +55,8 @@ type
     St: TJSONObject;           // trạng thái mới nhất, nil = chưa nối được
     Ver: Integer;
     Fill, GotTv, MenuLoaded: Boolean;
+    NamesDirty: Boolean;       // sửa danh sách tên ở đây, chưa gửi
+    ItSeen: string;            // danh sách tên đã đưa vào ô
     WheelAt: QWord;            // lúc sửa danh sách gần nhất, 0 = đã gửi
     Tabs: TSideTabs;
     Pages: array[0..5] of TScrollBox;
@@ -66,7 +71,7 @@ type
     NFrom, NTo: TTdkSpin;
     CNum, CRemove, CSound, CJoin: TCheckBox;
     LstWin: TListBox;
-    BtnSpin: TTdkButton;
+    BtnSpin, BtnJoined: TTdkButton;
     // khách
     EWall: TEdit;
     COpen, CAuto: TCheckBox;
@@ -121,6 +126,9 @@ type
     procedure CloseClick(Sender: TObject);
     procedure WheelEdit(Sender: TObject);
     procedure SendWheel;
+    function NamesJson: TJSONArray;
+    procedure LoadWheel(const It: string);
+    procedure GuestNamesClick(Sender: TObject);
     procedure SpinClick(Sender: TObject);
     procedure UnwinClick(Sender: TObject);
     procedure WinCopyClick(Sender: TObject);
@@ -177,6 +185,13 @@ begin
   TvRemoveDir(FDir);
 end;
 
+function TTvLive.Busy: Boolean;
+begin
+  FLock.Enter;
+  Result := (FCmds.Count > 0) or FBusy;
+  FLock.Leave;
+end;
+
 procedure TTvLive.Drain(Ms: Integer);
 var
   t: QWord;
@@ -184,9 +199,7 @@ var
 begin
   t := GetTickCount64;
   repeat
-    FLock.Enter;
-    left := (FCmds.Count > 0) or FBusy;
-    FLock.Leave;
+    left := Busy;
     if left then
       Sleep(20);
   until not left or (GetTickCount64 - t > Ms);
@@ -294,6 +307,25 @@ begin
   end;
 end;
 
+{ danh sách tên trên TV; tải lại khi điện thoại hoặc PC khác vừa sửa (itemsRev đổi) }
+procedure TTvLive.GetNames;
+var
+  o: TJSONObject;
+  code: Integer;
+  e: string;
+begin
+  if Link.AskJson('GET', '/api/live/items', '', o, code, e) then
+  try
+    FRev := o.Get('itemsRev', '');
+    Put(FItems, #1 + o.Get('items', TJSONArray(nil)).AsJSON);
+    FGot := True;
+  finally
+    o.Free;
+  end
+  else
+    Failed(code, e, '');
+end;
+
 procedure TTvLive.Execute;
 var
   cmd, path, e: string;
@@ -324,15 +356,7 @@ begin
       finally
         o.Free;
       end;
-      if Link.AskJson('GET', '/api/live/items', '', o, code, e) then
-      try
-        Put(FItems, #1 + o.Get('items', TJSONArray(nil)).AsJSON);
-        FGot := True;
-      finally
-        o.Free;
-      end
-      else
-        Failed(code, e, '');
+      GetNames;
     end;
     if cmd <> '' then
     begin
@@ -359,6 +383,8 @@ begin
           if (FErr <> '') and (code = 200) and FNetErr then
             Put(FErr, '');
           FNetErr := False;
+          if o.Get('itemsRev', '') <> FRev then
+            GetNames;
           Photos(o);
         finally
           o.Free;
@@ -479,6 +505,8 @@ begin
   BtnSpin := Btn(B, _('Quay'), 'refresh-cw', bkPrimary, @SpinClick, x2, S(124));
   BtnSpin.SetBounds(x2, S(120), w2, S(50));
   LLeft := Lab(B, '', x2, S(178), w2, S(20), ClrMuted);
+  BtnJoined := Btn(B, _('Tên khách tự ghi'), 'users', bkLight, @GuestNamesClick, x2, S(202));
+  BtnJoined.Visible := False;
   LWins := Lab(B, '', x2, S(206), w2, S(20), ClrText, True);
   LstWin := TListBox.Create(Self);
   LstWin.Parent := B;
@@ -759,6 +787,52 @@ end;
 
 { ── nhận trạng thái ── }
 
+{ Phần vòng quay luôn theo TV: điện thoại hoặc PC khác sửa thì ở đây đổi theo, không gửi đè bản cũ lên. Ô đang gõ thì để yên. }
+procedure TTvLiveForm.LoadWheel(const It: string);
+
+  procedure Txt(E: TEdit; const V: string);
+  begin
+    if not E.Focused and (E.Text <> V) then
+      E.Text := V;
+  end;
+
+var
+  a: TJSONArray;
+  d: TJSONData;
+  i: Integer;
+begin
+  Txt(ETitle, St.Get('title', ''));
+  Txt(EPrize, St.Get('prize', ''));
+  CNum.Checked := St.Get('numbers', False);
+  if NFrom.Value <> St.Get('from', 1) then
+    NFrom.Value := St.Get('from', 1);
+  if NTo.Value <> St.Get('to', 100) then
+    NTo.Value := St.Get('to', 100);
+  CRemove.Checked := St.Get('remove', True);
+  CSound.Checked := St.Get('sound', True);
+  CJoin.Checked := St.Get('join', False);
+  if It <> ItSeen then
+  begin
+    ItSeen := It;
+    a := NamesJson;
+    d := GetJSON(Copy(It, 2, MaxInt));
+    try
+      if a.AsJSON <> d.AsJSON then
+      begin
+        MNames.Lines.BeginUpdate;
+        MNames.Lines.Clear;
+        for i := 0 to d.Count - 1 do
+          MNames.Lines.Add(d.Items[i].AsString);
+        MNames.Lines.EndUpdate;
+      end;
+    finally
+      a.Free;
+      d.Free;
+    end;
+  end;
+  WheelEdit(nil);
+end;
+
 procedure TTvLiveForm.Tick(Sender: TObject);
 var
   v, i: Integer;
@@ -788,23 +862,6 @@ begin
       if not GotTv then
       begin
         GotTv := True;
-        d := GetJSON(Copy(it, 2, MaxInt));
-        try
-          MNames.Lines.BeginUpdate;
-          for i := 0 to d.Count - 1 do
-            MNames.Lines.Add(d.Items[i].AsString);
-          MNames.Lines.EndUpdate;
-        finally
-          d.Free;
-        end;
-        ETitle.Text := St.Get('title', '');
-        EPrize.Text := St.Get('prize', '');
-        CNum.Checked := St.Get('numbers', False);
-        NFrom.Value := St.Get('from', 1);
-        NTo.Value := St.Get('to', 100);
-        CRemove.Checked := St.Get('remove', True);
-        CSound.Checked := St.Get('sound', True);
-        CJoin.Checked := St.Get('join', False);
         EWall.Text := St.Get('wallTitle', '');
         LastNum := St.Get('number', 0);
         NNum.Value := LastNum;
@@ -818,8 +875,9 @@ begin
         for i := 0 to 4 do
           if MODES[i] = St.Get('mode', '') then
             Tabs.Index := i;
-        WheelEdit(nil);
       end;
+      if (WheelAt = 0) and not L.Busy then
+        LoadWheel(it);
       Refresh_;
     finally
       Fill := False;
@@ -862,6 +920,13 @@ begin
   n := St.Get('joined', TJSONArray(nil)).Count;
   if n > 0 then
     LLeft.Caption := LLeft.Caption + ' · ' + Format(_('khách tự ghi: %d'), [n]);
+  if BtnJoined.Visible <> (n > 0) then
+  begin
+    BtnJoined.Visible := n > 0;
+    i := IfThen(n > 0, S(36), -S(36));
+    LWins.Top := LWins.Top + i;
+    LstWin.Parent.SetBounds(LstWin.Parent.Left, LstWin.Parent.Top + i, LstWin.Parent.Width, LstWin.Parent.Height - i);
+  end;
   a := St.Get('winners', TJSONArray(nil));
   LWins.Caption := Format(_('Người trúng (%d)'), [a.Count]);
   n := LstWin.ItemIndex;
@@ -879,8 +944,6 @@ begin
   // khách
   COpen.Checked := St.Get('open', False);
   CAuto.Checked := St.Get('auto', False);
-  if CJoin.Checked and not COpen.Checked and (WheelAt = 0) then
-    CJoin.Checked := False;
   if not COpen.Checked then
     LUrl.Caption := _('Bật Nhận lời chúc thì TV hiện mã QR. Khách vào cùng Wi-Fi với TV, quét mã rồi gửi chữ và ảnh, không cần cài app.')
   else
@@ -1116,22 +1179,34 @@ begin
   LTo.Visible := num;
   CJoin.Enabled := not num;
   if not Fill and GotTv then
+  begin
     WheelAt := GetTickCount64;
+    if Sender = MNames then
+      NamesDirty := True;
+  end;
+end;
+
+function TTvLiveForm.NamesJson: TJSONArray;
+var
+  i: Integer;
+begin
+  Result := TJSONArray.Create;
+  for i := 0 to Min(MNames.Lines.Count, 5000) - 1 do
+    if Trim(MNames.Lines[i]) <> '' then
+      Result.Add(Trim(StringReplace(MNames.Lines[i], #9, ' ', [rfReplaceAll])));
 end;
 
 procedure TTvLiveForm.SendWheel;
 var
   o: TJSONObject;
-  a: TJSONArray;
-  i: Integer;
 begin
   WheelAt := 0;
-  a := TJSONArray.Create;
-  for i := 0 to Min(MNames.Lines.Count, 5000) - 1 do
-    if Trim(MNames.Lines[i]) <> '' then
-      a.Add(Trim(StringReplace(MNames.Lines[i], #9, ' ', [rfReplaceAll])));
-  o := TJSONObject.Create(['op', 'wheel', 'title', ETitle.Text, 'prize', EPrize.Text, 'numbers', CNum.Checked, 'items', a, 'from', NFrom.Value, 'to', NTo.Value,
+  o := TJSONObject.Create(['op', 'wheel', 'title', ETitle.Text, 'prize', EPrize.Text, 'numbers', CNum.Checked, 'from', NFrom.Value, 'to', NTo.Value,
     'remove', CRemove.Checked, 'sound', CSound.Checked, 'join', CJoin.Checked and CJoin.Enabled]);
+  // danh sách chỉ gửi khi sửa ở đây, nếu không sẽ đè danh sách vừa sửa trên điện thoại
+  if NamesDirty then
+    o.Add('items', NamesJson);
+  NamesDirty := False;
   try
     L.Post('/api/live', o.AsJSON);
   finally
@@ -1143,7 +1218,8 @@ procedure TTvLiveForm.SpinClick(Sender: TObject);
 begin
   if not GotTv then
     Exit;
-  SendWheel;
+  if WheelAt <> 0 then
+    SendWheel;
   BtnSpin.Enabled := False;
   Op('spin', []);
 end;
@@ -1169,6 +1245,23 @@ begin
     t := t + a.Objects[i].Get('name', '') + #9 + a.Objects[i].Get('prize', '') + LineEnding;
   if t <> '' then
     Clipboard.AsText := t;
+end;
+
+procedure TTvLiveForm.GuestNamesClick(Sender: TObject);
+var
+  a: TJSONArray;
+  i: Integer;
+  names: string;
+begin
+  a := St.Get('joined', TJSONArray(nil));
+  names := '';
+  for i := 0 to Min(a.Count, 40) - 1 do
+    names := names + IfThen(i > 0, ', ') + a.Items[i].AsString;
+  if a.Count > 40 then
+    names := names + '…';
+  if MessageDlg(AppName, Format(_('Khách tự ghi (%d): %s'), [a.Count, names]) + LineEnding + LineEnding +
+    _('Bỏ hết các tên này khỏi vòng quay?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+    Op('joinClear', []);
 end;
 
 procedure TTvLiveForm.WinClearClick(Sender: TObject);

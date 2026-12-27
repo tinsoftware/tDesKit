@@ -107,6 +107,7 @@ LI	**Queue:** **Call next** (F9), **Call again** (F10). The TV chimes, and reads
 LI	**Timer:** count down a number of minutes, or run a stopwatch from 0; pause or add minutes. At zero it chimes and counts the overtime.
 LI	**Score:** two team names, plus and minus points.
 LI	**Sold out:** double-click an item of the menu now on the TV to mark it sold out or available.
+LI	**Edit names anywhere:** the lists on the phone and the PC follow the TV, so a change on one shows on the other within seconds (TV app 0.9.1 or later). Names guests add with the QR code are kept separately: click **Names added by guests** to see and remove them.
 LI	A phone works too: open the customization page from the QR code in the TV app and find the events section.
 P	**Family: messages and screen time** – click **Family** in the toolbar (TV app **0.9.0** or later). Off by default: on a company TV that does not use it, nothing runs in the background. The phone or PC must be on the same network as the TV.
 LI	**First time:** **Access** tab › **Grant TV permissions** (the TV needs debugging on, as when installing the app). Without a PC, open tDesKit on the TV › **Family** and grant each permission there; some TVs have no page for this, so a PC is needed.
