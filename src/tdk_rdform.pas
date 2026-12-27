@@ -58,6 +58,8 @@ type
     FPrevBounds: TRect;
     FPrevState: TWindowState;
     procedure StartClient;
+  private
+    FExpectFp: string;
     procedure Tick(Sender: TObject);
     procedure UpdateBar;
     procedure FillScreens;
@@ -91,8 +93,9 @@ type
     function HasControl: Boolean;
   public
     RememberPass: Boolean;
+    { AExpectFp: mật khẩu đã lưu của máy này → chỉ gửi cho đúng máy đó }
     constructor CreateSession(AOwner: TComponent; const Addr, Pass: string; ViewOnly: Boolean; Quality: Integer;
-      Remember: Boolean = True);
+      Remember: Boolean = True; const AExpectFp: string = '');
     destructor Destroy; override;
   end;
 
@@ -217,9 +220,10 @@ end;
 { ---------------- TRemoteForm ---------------- }
 
 constructor TRemoteForm.CreateSession(AOwner: TComponent; const Addr, Pass: string; ViewOnly: Boolean; Quality: Integer;
-  Remember: Boolean);
+  Remember: Boolean; const AExpectFp: string);
 begin
   inherited CreateNew(AOwner);
+  FExpectFp := AExpectFp;
   RememberPass := Remember;
   FAddr := Addr;
   FPass := Pass;
@@ -404,8 +408,7 @@ begin
   end;
   if FClient <> nil then
   begin
-    FClient.Disconnect;
-    FreeAndNil(FClient);
+    FreeClientLater(FClient);   // không chờ máy đang nối (TcpConnect / relay) trên giao diện
   end;
   FBmp.Free;
   inherited Destroy;
@@ -423,14 +426,14 @@ begin
   end;
   if FClient <> nil then
   begin
-    FClient.Disconnect;
-    FreeAndNil(FClient);
+    FreeClientLater(FClient);   // không chờ máy đang nối (TcpConnect / relay) trên giao diện
   end;
   SplitHostPort(FAddr, h, p);
   FClient := TRemoteClient.Create;
   FClient.Host := h;
   FClient.Port := p;
   FClient.Password := FPass;
+  FClient.ExpectFp := FExpectFp;
   FClient.ViewOnly := FViewOnly;
   FClient.RememberPass := RememberPass;
   FClient.Quality := CQuality.ItemIndex;

@@ -111,6 +111,7 @@ type
     procedure SetState(S: TClientState; const E: string = '');
     procedure Push(T: Byte; const P: string);
     function PopOut(out M: TOutMsg): Boolean;
+    function OutPending: Boolean;
     procedure ParseAccept(const P: string);
     procedure ParsePerms(const P: string);
     procedure StartVideo(const P: string);
@@ -261,7 +262,8 @@ end;
 
 function DecoderArgs(W, H: Integer): TStringArray;
 begin
-  Result := ['-hide_banner', '-nostdin', '-loglevel', 'error', '-fflags', 'nobuffer', '-flags', 'low_delay',
+  // -loglevel quiet: không ai đọc stderr – lỗi giải mã ghi đầy ống thì ffmpeg đứng, kéo theo luồng nhận
+  Result := ['-hide_banner', '-nostdin', '-nostats', '-loglevel', 'quiet', '-fflags', 'nobuffer', '-flags', 'low_delay',
     '-probesize', '32', '-analyzeduration', '0', '-threads', '1', '-f', 'h264', '-i', 'pipe:0',
     '-vf', 'scale=' + IntToStr(W) + ':' + IntToStr(H), '-pix_fmt', 'bgra', '-f', 'rawvideo', 'pipe:1'];   {noi18n}
 end;
@@ -352,8 +354,11 @@ begin
     Err := _('Chưa có ffmpeg trên máy này.');
     Exit;
   end;
+  FLock.Enter;
   FW := W;
   FH := H;
+  FFrame := nil;   // khung cỡ cũ không được vẽ với cỡ mới
+  FLock.Leave;
   a := DecoderArgs(W, H);
   FProc := TProcess.Create(nil);
   FProc.Executable := FFmpegExe;
@@ -361,6 +366,7 @@ begin
     FProc.Parameters.Add(a[i]);
   FProc.Options := [poUsePipes, poNoConsole];
   FProc.ShowWindow := swoHIDE;
+  FProc.PipeBufferSize := 1 shl 20;   // Windows mặc định 1 KB – khung BGRA vài MB phải đọc hàng nghìn lần
   try
     FProc.Execute;
   except
@@ -846,6 +852,13 @@ begin
   FWake.SetEvent;
 end;
 
+function TRemoteClient.OutPending: Boolean;
+begin
+  FLock.Enter;
+  Result := (FMove <> '') or (Length(FQueue) > 0);
+  FLock.Leave;
+end;
+
 function TRemoteClient.PopOut(out M: TOutMsg): Boolean;
 begin
   FLock.Enter;
@@ -951,7 +964,7 @@ begin
   for i := 0 to Paths.Count - 1 do
     XferCollect(FXfer, Paths[i], d, 0, jobs);
   if Length(jobs) > 0 then
-    FSenders.Add(TXferSender.CreateJobs(FXfer, @SendMsg, jobs));
+    FSenders.Add(TXferSender.CreateJobs(FXfer, @SendMsg, jobs, @OutPending));
 end;
 
 procedure TRemoteClient.RequestItems(Paths: TStrings; const LocalDir: string);
@@ -1041,7 +1054,7 @@ begin
   if not HasCap('file') or not CanControl or (Length(Jobs) = 0) then
     Exit;
   XferBook;
-  FSenders.Add(TXferSender.CreateJobs(FXfer, @SendMsg, Jobs));
+  FSenders.Add(TXferSender.CreateJobs(FXfer, @SendMsg, Jobs, @OutPending));
 end;
 
 procedure TRemoteClient.RequestList(const Path: string);
@@ -1396,7 +1409,7 @@ procedure TRemoteClient.Execute;
 var
   sock: TSocketStream;
   info: THandshakeInfo;
-  err, p, k1, k2, proof, clash: string;
+  err, p, k1, k2, proof, kf: string;
   t: Byte;
   d: TJSONData;
   ok, wait, fixed, offline: Boolean;
@@ -1411,12 +1424,18 @@ begin
       SetState(csClosed, err);
       Exit;
     end;
+    // người dùng đã đóng cửa sổ / bấm Ngắt trong lúc tìm máy → dừng, không đi tiếp tới máy kia
+    if FUserStop then
+    begin
+      SetState(csClosed, _('Đã huỷ kết nối.'));
+      Exit;
+    end;
     if FViaRelay then
       sock := nil
     else
       sock := TcpConnect(Host, Port, 6000, err);
     // gõ ID: không nối thẳng được (khác mạng, tường lửa) → qua máy chủ chuyển tiếp
-    if (sock = nil) and (ExpectId <> '') and not NoRelay then
+    if (sock = nil) and (ExpectId <> '') and not NoRelay and not FUserStop then
     begin
       FViaRelay := True;
       Dbg('client: relay ' + ExpectId);   {noi18n}
@@ -1443,6 +1462,11 @@ begin
     end;
     SockSetTimeout(sock.Handle, 15000);
     FConn := TSecConn.Create(sock, Host);
+    if FUserStop then
+    begin
+      SetState(csClosed, _('Đã huỷ kết nối.'));
+      Exit;
+    end;
     if not ClientHandshake(FConn, MyName, info, err) then
     begin
       SetState(csClosed, Friendly(err) + Format(' (%s / %d)', [err, FConn.LastErr]));   {noi18n}
@@ -1458,12 +1482,16 @@ begin
         [FormatId(FHostId), FormatId(ExpectId)]));
       Exit;
     end;
-    // ID quen mà khoá lạ: máy cài lại thì ID cũng đổi theo, nên trường hợp này chỉ có thể là giả mạo
-    clash := KnownIdClash(FHostId, FHostFp);
-    if clash <> '' then
+    // ID này đã từng vào được với một khoá KHÁC → không tin (ID chỉ ~30 bit: kẻ gian tạo được khoá trùng ID để giả máy)
+    if ExpectId <> '' then
     begin
-      SetState(csClosed, Format(_('ID %s trước đây là máy "%s" nhưng khóa bảo mật đã khác, có thể bị giả mạo. Đã ngắt.'), [FormatId(FHostId), clash]));
-      Exit;
+      kf := KnownFpOfId(ExpectId);
+      if (kf <> '') and not SameText(kf, FHostFp) then
+      begin
+        SetState(csClosed, Format(_('Máy trả lời ID %s không phải máy bạn đã kết nối trước đây (khoá khác) – có thể bị giả mạo. Đã ngắt.'),
+          [FormatId(ExpectId)]));   // máy cài lại / tạo ID mới thì ID cũng đổi theo khoá – trùng ID mà khác khoá gần như chỉ là giả mạo
+        Exit;
+      end;
     end;
     // so mã nhận diện
     if (ExpectFp <> '') and not SameText(StringReplace(ExpectFp, '-', '', [rfReplaceAll]),
@@ -1482,6 +1510,12 @@ begin
         SetState(csClosed, _('Đã huỷ kết nối.'));
         Exit;
       end;
+    end;
+    // đã huỷ trong lúc bắt tay → không gửi mật khẩu (máy kia không hiện hộp Chấp nhận cho cửa sổ đã đóng)
+    if FUserStop then
+    begin
+      SetState(csClosed, _('Đã huỷ kết nối.'));
+      Exit;
     end;
     // mật khẩu: mật khẩu một lần không phân biệt hoa thường, mật khẩu cố định giữ nguyên
     SetState(csAuth);

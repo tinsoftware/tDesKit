@@ -87,9 +87,14 @@ begin
   png := TPortableNetworkGraphic.Create;
   bmp := TBitmap.Create;
   try
-    png.LoadFromFile(fn);
-    bmp.SetSize(png.Width, png.Height);
-    bmp.Canvas.Draw(0, 0, png);
+    try
+      png.LoadFromFile(fn);
+      bmp.SetSize(png.Width, png.Height);
+      bmp.Canvas.Draw(0, 0, png);
+    except
+      FreeAndNil(bmp);   // ảnh chụp hỏng – không rò bitmap
+      raise;
+    end;
   finally
     png.Free;
     DeleteFile(fn);
@@ -196,6 +201,14 @@ var
 begin
   if (FAspW <= 0) or (FAspH <= 0) then
     Exit;
+  // kéo cạnh trên / dưới: chiều cao do người dùng chọn → chiều rộng theo tỉ lệ (không thì cạnh dưới kéo không nhúc nhích)
+  if Moving in [dgT, dgB] then
+  begin
+    h := FSel.Bottom - FSel.Top;
+    w := Round(Abs(h) * FAspW / FAspH);
+    FSel.Right := FSel.Left + w;
+    Exit;
+  end;
   w := FSel.Right - FSel.Left;
   h := Round(Abs(w) * FAspH / FAspW);
   if Moving in [dgT, dgLT, dgRT] then
@@ -360,7 +373,7 @@ begin
     dgLB: begin FSel.Left := FOrig.Left + dx; FSel.Bottom := FOrig.Bottom + dy; end;
     dgRB: begin FSel.Right := FOrig.Right + dx; FSel.Bottom := FOrig.Bottom + dy; end;
   end;
-  if FDrag in [dgL, dgR, dgLT, dgRT, dgLB, dgRB, dgB] then
+  if FDrag in [dgL, dgR, dgT, dgB, dgLT, dgRT, dgLB, dgRB] then
     ApplyAspect(FDrag);
   if FDrag <> dgNew then
     Norm;

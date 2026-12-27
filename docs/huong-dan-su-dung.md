@@ -62,7 +62,7 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
    quyền quản trị – bấm Có): app thêm luật cho phép tDesKit nhận kết nối (TCP 47590) và trả lời tìm máy (UDP 47591) trong mạng
    **Riêng / Tên miền**. Mạng đang đặt là **Công cộng** thì đổi sang Riêng (Cài đặt Windows › Mạng › thuộc tính mạng).
 2. Bấm **Sao chép lời mời** rồi dán vào Zalo / email gửi người cần điều khiển – tin nhắn gồm tên máy, **ID máy** (9 chữ số,
-   VD `432 374 671`), **Mật khẩu một lần** (8 ký tự, tự đổi mỗi lần mở app, đổi ngay bằng nút **Đổi**), địa chỉ trong mạng nội bộ và link tải tDesKit.
+   VD `432 374 671`), **Mật khẩu một lần** (8 ký tự, tự đổi mỗi lần mở app, đổi ngay bằng nút **Đổi**), **mã xác minh**, địa chỉ trong mạng nội bộ và link tải tDesKit.
    - **ID máy** tính từ khoá mã hóa riêng của máy, sinh ngẫu nhiên lần đầu chạy – **không** lấy từ địa chỉ MAC, số sê-ri hay tên máy,
      không tra ngược ra thông tin máy được. Bên cạnh là **mã xác minh** đầy đủ (`ABCD-EFGH-JKLM-NPQR`) để kiểm kỹ khi cần.
    - **Tên · alias** (nút bút chì): tên hiển thị (VD "Mac mini phòng IT") và **alias** để gõ kết nối (VD `mac-mini-it` – chữ a-z,
@@ -111,7 +111,8 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 
 ### Trên máy điều khiển
 
-1. Nhận được tin nhắn lời mời: sao chép cả tin nhắn, bấm **Dán lời mời** – app tự điền ID và mật khẩu, bấm **Kết nối**.
+1. Nhận được tin nhắn lời mời: sao chép cả tin nhắn, bấm **Dán lời mời** – app tự điền ID và mật khẩu, bấm **Kết nối** (lời mời có
+   mã xác minh → app chỉ vào đúng máy đó). Máy đã từng vào bằng ID mà nay ID đó trả lời bằng khoá khác → app ngắt và báo có thể bị giả mạo.
    Hoặc mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là
    máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm
    **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ – app cũng tự tìm lại mỗi 10 giây khi đang mở

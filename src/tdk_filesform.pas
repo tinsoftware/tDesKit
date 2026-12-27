@@ -446,6 +446,7 @@ var
   js, dir, prog, e: string;
   xs: TXferItems;
   i, w, h, half, y0, ph: Integer;
+  jd: TJSONData;
   it: TListItem;
 begin
   // bố cục theo kích thước cửa sổ: hai cột trên (≈ 60%), hàng nút, danh sách lượt truyền
@@ -483,7 +484,13 @@ begin
   // kết quả thao tác trên máy kia → báo lỗi nếu có, rồi nạp lại thư mục
   while FClient.PopOp(js) do
     try
-      with TJSONObject(GetJSON(AsUtf8(js))) do
+      jd := GetJSON(AsUtf8(js));
+      if not (jd is TJSONObject) then
+      begin
+        jd.Free;   // máy kia trả dữ liệu không đúng dạng – bỏ qua
+        Continue;
+      end;
+      with TJSONObject(jd) do
       try
         if not Get('ok', False) then
         begin

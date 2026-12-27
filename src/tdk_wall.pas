@@ -19,7 +19,7 @@ type
     FBmp: TBitmap;
     FBuf: TBytes;
     FSeq: Integer;
-    FName, FTarget, FPass: string;
+    FName, FTarget, FPass, FFp: string;
     FRetryAt: QWord;
     FHasFrame: Boolean;
     procedure Connect;
@@ -27,7 +27,7 @@ type
   protected
     procedure Paint; override;
   public
-    constructor CreateTile(AOwner: TComponent; const AName, ATarget, APass: string);
+    constructor CreateTile(AOwner: TComponent; const AName, ATarget, APass, AFp: string);
     destructor Destroy; override;
     procedure Tick;
     property OnDblClick;
@@ -79,8 +79,9 @@ end;
 
 { ---------------- ô ---------------- }
 
-constructor TWallTile.CreateTile(AOwner: TComponent; const AName, ATarget, APass: string);
+constructor TWallTile.CreateTile(AOwner: TComponent; const AName, ATarget, APass, AFp: string);
 begin
+  FFp := AFp;
   inherited Create(AOwner);
   FName := AName;
   FTarget := ATarget;
@@ -111,6 +112,7 @@ begin
   FClient.Host := h;
   FClient.Port := p;
   FClient.Password := FPass;
+  FClient.ExpectFp := FFp;   // mật khẩu đã lưu chỉ gửi cho đúng máy đã lưu
   FClient.ViewOnly := True;        // bảng chỉ xem – điều khiển thì mở phiên riêng
   FClient.RememberPass := False;
   FClient.Quality := 0;
@@ -294,7 +296,7 @@ begin
         Continue;
       end;
       if (Length(p) > 3) and (p[3] <> '') then tgt := p[3] else tgt := p[2];
-      t := TWallTile.CreateTile(Self, p[1], tgt, pw);
+      t := TWallTile.CreateTile(Self, p[1], tgt, pw, p[0]);
       t.Parent := FGrid;
       t.OnDblClick := @TileDbl;
       FTiles.Add(t);
@@ -350,7 +352,7 @@ var
   f: TRemoteForm;
 begin
   t := TWallTile(Sender);
-  f := TRemoteForm.CreateSession(Application, t.FTarget, t.FPass, False, 1, True);
+  f := TRemoteForm.CreateSession(Application, t.FTarget, t.FPass, False, 1, True, t.FFp);
   f.Show;
 end;
 

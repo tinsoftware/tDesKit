@@ -28,7 +28,7 @@ function InstallAdb(out Err: string): Boolean;
 implementation
 
 uses
-  StrUtils, zipper, tdk_sys, tdk_i18n;
+  StrUtils, zipper, tdk_sys, tdk_i18n, tkit_link;
 
 function ToolPath(const Base: string): string;
 var
@@ -77,29 +77,26 @@ begin
   Err := '';
   if Assigned(Log) then
     Log(Format(_('Đang tải %s …'), [Url]));
-  Result := (RunCapture(CurlExe, ['-L', '--fail', '--retry', '3', '-sS', '-o', Dest, Url], o, 0) = 0) and
+  // không để tải treo mãi: nối ≤ 20 giây, dưới 1 KB/giây trong 60 giây là bỏ
+  Result := (RunCapture(CurlExe, ['-L', '--fail', '--retry', '3', '-sS', '--connect-timeout', '20', '--speed-time', '60',
+    '--speed-limit', '1024', '-o', Dest, Url], o, 0) = 0) and
     (FileSizeOf(Dest) > 0);
   if not Result then
     Err := _('Lỗi tải: ') + Trim(o);
 end;
 
 procedure RemoveDir(const Dir: string);
-var
-  o: string;
 begin
-  {$IFDEF WINDOWS}
-  RunCapture('cmd', ['/c', 'rmdir', '/s', '/q', Dir], o, 30000);
-  {$ELSE}
-  RunCapture('rm', ['-rf', Dir], o, 30000);
-  {$ENDIF}
+  // xoá bằng Pascal (không qua cmd: đường dẫn có "&", "%" bị cmd hiểu thành lệnh khác); không đi theo junction / symlink
+  KitDeleteTree(Dir);
 end;
 
 { giải nén Zip rồi chuyển các file tên Wanted (ở thư mục con bất kỳ) vào Dest; trả về số file lấy được }
 function UnzipPick(const Zip, Dest: string; const Wanted: array of string): Integer;
 var
   uz: TUnZipper;
-  tmp: string;
-  found: Integer;
+  tmp, nm: string;
+  found, i: Integer;
 
   procedure Scan(const Dir: string);
   var
@@ -137,6 +134,13 @@ begin
     uz.FileName := Zip;
     uz.OutputPath := tmp;
     uz.Examine;
+    // TUnZipper không chặn "..": tên mục không được thoát ra ngoài thư mục tạm
+    for i := 0 to uz.Entries.Count - 1 do
+    begin
+      nm := StringReplace(uz.Entries[i].ArchiveFileName, '\', '/', [rfReplaceAll]);
+      if (nm = '') or (nm[1] = '/') or (Pos(':', nm) > 0) or (Pos('../', nm + '/') > 0) then
+        Exit(0);
+    end;
     uz.UnZipAllFiles;
   finally
     uz.Free;

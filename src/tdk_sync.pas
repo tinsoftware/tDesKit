@@ -193,6 +193,7 @@ begin
   FClient.Host := h;
   FClient.Port := pt;
   FClient.Password := T.Pass;
+  FClient.ExpectFp := T.Fp;   // mật khẩu đã lưu chỉ gửi cho đúng máy đã lưu
   FClient.ViewOnly := False;
   FClient.RememberPass := False;
   FClient.NoDecode := True;

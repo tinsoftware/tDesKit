@@ -246,6 +246,8 @@ type
     FShare: TSharePump;
     FRelay: TRelayHost;
     FFails: array of TFailRec;
+    FFailTicks: array[0..63] of QWord;   // lần sai mật khẩu gần đây (mọi địa chỉ)
+    FFailPos: Integer;
     FLog, FClipIn: TStringList;
     FChat: array of TChatMsg;
     FChatBase: Integer;   // số thứ tự tuyệt đối của FChat[0] (tin cũ bị bỏ bớt)
@@ -255,6 +257,7 @@ type
     procedure AddLog(const S: string);
     function IsBlocked(const Addr: string; out RetrySec: Integer): Boolean;
     procedure RecordFail(const Addr: string);
+    function RecentFails: Integer;
     procedure ClearFail(const Addr: string);
     procedure CompactFails;
     procedure Reap;
@@ -262,6 +265,7 @@ type
     function PreAuthCount(const Addr: string): Integer;
     { cắt phiên kẹt ở bước bắt tay quá 60 giây (kẻ xấu nhỏ giọt từng byte để chiếm chỗ; người thật trả lời hộp xác minh máy kịp) – luồng tìm máy gọi mỗi ~0,5 giây }
     procedure ReapStale;
+    procedure EvictPreAuth;
   public
     constructor Create;
     destructor Destroy; override;
@@ -337,6 +341,8 @@ uses
   {$IFDEF UNIX}Unix, BaseUnix,{$ENDIF}
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   Math, StrUtils, fpjson, jsonparser, tdk_netif, tdk_sys, tdk_tools, tdk_crypto, tdk_input, tdk_i18n, tdk_brand;
+
+function FailKey(const Addr: string): string; forward;
 
 function DefaultHostOpts: THostOpts;
 begin
@@ -1284,6 +1290,7 @@ end;
 procedure TSessionThread.StartPump;
 var
   r: TCapRect;
+  np: TVideoPump;
 begin
   StopPumpWait;
   if Length(FScreens) = 0 then
@@ -1305,18 +1312,28 @@ begin
   FInfo.Screen := FCfgScreen;
   FServer.FLock.Leave;
   if FAllScr then
-    FPump := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, Max(FCfgMaxW, 2560), -1)
+    np := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, Max(FCfgMaxW, 2560), -1)
   else
-    FPump := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen);
+    np := TVideoPump.Create(FConn, r, FCfgFps, FCfgQuality, FCfgMaxW, FCfgScreen);
+  FServer.FLock.Enter;
+  FPump := np;
+  FServer.FLock.Leave;
 end;
 
 procedure TSessionThread.StopPumpWait;
+var
+  p: TVideoPump;
 begin
   if FPump = nil then
     Exit;
-  FPump.StopPump;
-  FPump.WaitFor;
-  FreeAndNil(FPump);
+  // gỡ khỏi phiên dưới khoá máy chủ trước (BroadcastClip đọc FPump dưới khoá đó), rồi mới dừng / giải phóng ngoài khoá
+  FServer.FLock.Enter;
+  p := FPump;
+  FPump := nil;
+  FServer.FLock.Leave;
+  p.StopPump;
+  p.WaitFor;
+  p.Free;
 end;
 
 function TSessionThread.CurMon: TMonitorInfo;
@@ -1579,9 +1596,10 @@ begin
     FServer.FLock.Enter;
     FInfo.Name := PeerLabel(info.PeerName);
     FServer.FLock.Leave;
+    FConn.MaxFrameIn := 4096;   // trước khi xác thực: M_AUTH chỉ vài trăm byte – không cấp 8 MB cho người lạ
     if not FConn.Recv(t, p) or (t <> M_AUTH) or (Length(p) < 33) then
       Exit;
-    if FServer.IsBlocked(FInfo.Addr, retry) then
+    if FServer.IsBlocked(FailKey(FInfo.Addr), retry) then
     begin
       FResult := 'blocked';   {noi18n}
       FConn.Send(M_AUTH_RESULT, Format('{"ok":false,"err":"blocked","retry":%d}', [retry]));   {noi18n}
@@ -1619,10 +1637,15 @@ begin
     end;
     if not (okSess or okFixed or FViewer) then
     begin
-      FServer.RecordFail(FInfo.Addr);
+      // hai bằng chứng (như gõ + chữ thường) = hai lần đoán → tính hai lần sai
+      FServer.RecordFail(FailKey(FInfo.Addr));
+      if proof2 <> '' then
+        FServer.RecordFail(FailKey(FInfo.Addr));
       FResult := 'password';   {noi18n}
       FServer.AddLog(Format(_('%s (%s): sai mật khẩu'), [FInfo.Addr, FInfo.Name]));
       Sleep(800);   // làm chậm dò mật khẩu
+      if FServer.RecentFails >= 10 then
+        Sleep(4000);   // nhiều địa chỉ cùng dò (đổi IP liên tục) – chậm hẳn lại, vẫn giữ chỗ nên không mở thêm được
       FConn.Send(M_AUTH_RESULT, '{"ok":false,"err":"password"}');   {noi18n}
       Sleep(200);
       Exit;
@@ -1670,6 +1693,7 @@ begin
     if not FViewer then capAu := capAu + ',talk';   {noi18n}
     FServer.FLock.Enter;
     FInfo.State := ssActive;
+    FConn.MaxFrameIn := 0;
     FInfo.Started := Now;
     acc := Format('{"name":%s,"os":"%s","ver":"%s","screens":[%s],"control":%s,"clipboard":%s,"caps":"%s","wol":"%s"}',
       [JsonStr(FServer.FOpts.Name), OSName, AppVersion, scr, BoolToStr(FInfo.Control and not FInfo.ViewOnly, 'true', 'false'),
@@ -1706,6 +1730,7 @@ begin
           if FInfo.Clipboard and (Length(p) <= 1024 * 1024) then
           begin
             FServer.FLock.Enter;
+            FServer.FClipIn.Clear;   // chỉ giữ bản mới nhất (PopClip dùng bản cuối) – CLI / dịch vụ không ai lấy thì không phình mãi
             FServer.FClipIn.Add(p);
             FServer.FLock.Leave;
           end;
@@ -2304,6 +2329,10 @@ begin
     try
       try
         FServer.Reap;
+        FServer.ReapStale;   // ở đây nữa – luồng tìm máy (UDP) có thể không chạy nếu cổng 47591 bận
+        // chưa xác thực: ≤ 3 mỗi địa chỉ; tổng đầy thì cắt kết nối chưa xác thực CŨ NHẤT (không từ chối người mới – vài IP
+        // giữ chỗ cũng không chặn được người có mật khẩu)
+        FServer.EvictPreAuth;
         if (FServer.FSessions.Count >= IfThen(FServer.FShare <> nil, 60, 8)) or (FServer.PreAuthCount(ip) >= 3) then
         begin
           CloseSocket(c);   // quá nhiều kết nối cùng lúc / một địa chỉ mở nhiều kết nối chưa xác thực
@@ -2344,8 +2373,54 @@ begin
   end;
 end;
 
+function Ip4Num(const S: string; out V: LongWord): Boolean;
+var
+  p: TStringArray;
+  i, b: Integer;
+begin
+  V := 0;
+  p := Trim(S).Split(['.']);
+  if Length(p) <> 4 then
+    Exit(False);
+  for i := 0 to 3 do
+  begin
+    b := StrToIntDef(p[i], -1);
+    if (b < 0) or (b > 255) then
+      Exit(False);
+    V := (V shl 8) or LongWord(b);
+  end;
+  Result := True;
+end;
+
+{ chỉ trả lời gói tìm máy từ mạng nội bộ: dải riêng, link-local, CGNAT / VPN 100.64/10, loopback, hoặc cùng mạng con một card
+  máy này – máy lỡ có IP công khai không thành "loa" khuếch đại / lộ tên, ID cho cả Internet }
+function LocalSource(Src: LongWord; const Nets: TNetIfs): Boolean;
+var
+  i, t: Integer;
+  a, b, mask: LongWord;
+begin
+  Result := ((Src shr 24) = 10) or ((Src shr 24) = 127) or ((Src shr 20) = $AC1) or ((Src shr 16) = $C0A8) or
+    ((Src shr 16) = $A9FE) or ((Src shr 22) = (100 shl 2) or 1);
+  if Result then
+    Exit;
+  for i := 0 to High(Nets) do
+    if Ip4Num(Nets[i].Addr, a) and Ip4Num(Nets[i].Bcast, b) then
+    begin
+      t := 0;
+      while (t < 32) and (((b shr t) and 1) = 1) do
+        Inc(t);
+      if (t = 0) or (t >= 32) then
+        Continue;
+      mask := not ((LongWord(1) shl t) - 1);
+      if (Src and mask) = (a and mask) then
+        Exit(True);
+    end;
+end;
+
 procedure TDiscoveryThread.Execute;
 var
+  nets: TNetIfs;
+  netsAt: QWord;
   addr, from: TInetSockAddr;
   len: TSockLen;
   buf: array[0..511] of Char;
@@ -2367,6 +2442,7 @@ begin
   if fpbind(FSock, @addr, SizeOf(addr)) <> 0 then
     Exit;   // cổng bận (một phiên khác) – bỏ qua, vẫn nhập IP được
   SockSetTimeout(FSock, 500);
+  netsAt := 0;
   while not Terminated do
   begin
     FServer.ReapStale;
@@ -2376,6 +2452,13 @@ begin
       Break;
     if (n >= 5) and (Copy(string(buf), 1, 5) = 'TDK?1') then
     begin
+      if (netsAt = 0) or (GetTickCount64 - netsAt > 60000) then
+      begin
+        nets := LocalNets;
+        netsAt := GetTickCount64;
+      end;
+      if not LocalSource(ntohl(from.sin_addr.s_addr), nets) then
+        Continue;
       FServer.FLock.Enter;
       try
         reply := Format('{"app":"tDesKit","name":%s,"id":"%s","alias":"%s","fp":"%s","port":%d,"os":"%s","ver":"%s","present":%s}',
@@ -2553,6 +2636,35 @@ begin
   end;
 end;
 
+{ khoá dò mật khẩu theo IP: "Internet 1.2.3.4", "P2P 1.2.3.4" và "1.2.3.4" là một người }
+function FailKey(const Addr: string): string;
+var
+  i: Integer;
+begin
+  Result := Trim(Addr);
+  i := LastDelimiter(' ', Result);
+  if i > 0 then
+    Result := Copy(Result, i + 1, MaxInt);
+end;
+
+{ số lần sai mật khẩu (mọi địa chỉ) trong 60 giây gần nhất – nhiều nơi cùng dò thì mỗi lần sai chờ lâu hơn }
+function THostServer.RecentFails: Integer;
+var
+  i: Integer;
+  t: QWord;
+begin
+  Result := 0;
+  t := GetTickCount64;
+  FLock.Enter;
+  try
+    for i := 0 to High(FFailTicks) do
+      if (FFailTicks[i] <> 0) and (t - FFailTicks[i] < 60000) then
+        Inc(Result);
+  finally
+    FLock.Leave;
+  end;
+end;
+
 function THostServer.IsBlocked(const Addr: string; out RetrySec: Integer): Boolean;
 var
   i: Integer;
@@ -2581,8 +2693,33 @@ begin
   Result := 0;
   for i := 0 to FSessions.Count - 1 do
     with TSessionThread(FSessions[i]) do
-      if not Finished and (FInfo.State = ssHandshake) and (FInfo.Addr = Addr) then
+      if not Finished and (FInfo.State = ssHandshake) and ((Addr = '') or (FInfo.Addr = Addr)) then
         Inc(Result);
+end;
+
+{ quá nhiều kết nối chưa xác thực (≥ 6; trình chiếu ≥ 20) → cắt cái cũ nhất. Gọi khi giữ FLock }
+procedure THostServer.EvictPreAuth;
+var
+  i, k: Integer;
+  t: TDateTime;
+begin
+  if PreAuthCount('') < IfThen(FShare <> nil, 20, 6) then
+    Exit;
+  k := -1;
+  t := 0;
+  for i := 0 to FSessions.Count - 1 do
+    with TSessionThread(FSessions[i]) do
+      if not Finished and (FInfo.State = ssHandshake) and not FStaleCut and ((k < 0) or (FInfo.Started < t)) then
+      begin
+        k := i;
+        t := FInfo.Started;
+      end;
+  if k >= 0 then
+    with TSessionThread(FSessions[k]) do
+    begin
+      FStaleCut := True;
+      fpshutdown(FSock, 2);
+    end;
 end;
 
 procedure THostServer.ReapStale;
@@ -2609,6 +2746,8 @@ var
 begin
   FLock.Enter;
   try
+    FFailTicks[FFailPos] := GetTickCount64;
+    FFailPos := (FFailPos + 1) mod Length(FFailTicks);
     k := -1;
     for i := 0 to High(FFails) do
       if FFails[i].Addr = Addr then
@@ -2760,6 +2899,7 @@ begin
   FLock.Enter;
   try
     Reap;
+    EvictPreAuth;
     if not FRunning or (FSessions.Count >= IfThen(FShare <> nil, 60, 8)) or (PreAuthCount(Addr) >= 3) then
     begin
       CloseSocket(S);

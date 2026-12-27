@@ -22,6 +22,8 @@ const
 
 type
   TXferSendFn = function(T: Byte; const P: string): Boolean of object;
+  { True = đang có tin quan trọng hơn chờ gửi (chuột / phím / ping) – bên gửi tệp nhường }
+  TXferBusyFn = function: Boolean of object;
 
   TXferItem = record
     Id: LongWord;
@@ -49,12 +51,14 @@ type
   private
     FLock: TCriticalSection;
     FItems: TXferItems;
+    FHint: Integer;
     FStreams: TList;        // song song FItems: TFileStream nhận (nil nếu gửi)
     FRecvDir: string;
     FNextId: LongWord;
     FAnyDir: Boolean;       // máy được điều khiển: nhận vào thư mục máy kia chọn (có thật, trong FRoot nếu có)
     FRoot: string;
-    FAllowed: TStringList;  // máy điều khiển: chỉ các thư mục chính mình đã yêu cầu lấy về
+    FAllowed: TStringList;  // máy điều khiển: chỉ các thư mục chính mình đã yêu cầu lấy về (Objects = lúc yêu cầu)
+    FLastIn: QWord;         // lần cuối nhận dữ liệu tệp – quyền nhận vào thư mục đã yêu cầu hết hạn sau 2 phút yên
     function IndexOf(Id: LongWord): Integer;
     function TargetDir(const Dir, Rel: string; out Err: string): string;
   public
@@ -79,6 +83,7 @@ type
     { thư mục đích theo "dir" của OFFER: AnyDir (máy được điều khiển, giới hạn Root) hoặc AllowDir (máy điều khiển tự đăng ký) }
     procedure SetAnyDir(const ARoot: string);
     procedure AllowDir(const Dir: string);
+    function AllowedNow(const D: string): Boolean;
   end;
 
   { luồng gửi một tệp: OFFER → DATA… → END; Backlog > 0 thì chờ (máy điều khiển có hàng đợi tin riêng) }
@@ -88,13 +93,14 @@ type
     FSend: TXferSendFn;
     FJobs: TXferJobs;
     FCancel: Boolean;
+    FBusy: TXferBusyFn;
     function SendOne(const J: TXferJob): Boolean;
   protected
     procedure Execute; override;
   public
     constructor Create(ABook: TXferBook; ASend: TXferSendFn; const APath: string; AId: LongWord);
     { gửi lần lượt nhiều tệp (cả thư mục) trong một luồng }
-    constructor CreateJobs(ABook: TXferBook; ASend: TXferSendFn; const AJobs: TXferJobs);
+    constructor CreateJobs(ABook: TXferBook; ASend: TXferSendFn; const AJobs: TXferJobs; ABusy: TXferBusyFn = nil);
     procedure Cancel;
   end;
 
@@ -249,11 +255,90 @@ end;
 {$ENDIF}
 
 {$IFDEF WINDOWS}
+function GetVolumeNameForVolumeMountPointW(lpszVolumeMountPoint: PWideChar; lpszVolumeName: PWideChar; cchBufferLength: DWORD): BOOL;
+  stdcall; external 'kernel32.dll';
+
+{ tổng cỡ (byte) – dừng sớm khi vượt Limit }
+function TreeSize(const P: string; Limit: Int64): Int64;
+var
+  sr: TSearchRec;
+begin
+  Result := 0;
+  if FindFirst(IncludeTrailingPathDelimiter(P) + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name = '.') or (sr.Name = '..') then
+        Continue;
+      if ((sr.Attr and faDirectory) <> 0) and ((sr.Attr and faSymLink) = 0) then
+        Inc(Result, TreeSize(IncludeTrailingPathDelimiter(P) + sr.Name, Limit - Result))
+      else
+        Inc(Result, sr.Size);
+      if Result > Limit then
+        Exit;
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+end;
+
+{ Windows tự XOÁ HẲN (không hỏi, vì FOF_NOCONFIRMATION) khi mục không vào được Thùng rác: ổ mạng / USB, ổ đã tắt Thùng rác
+  (NukeOnDelete), mục lớn hơn sức chứa Thùng rác của ổ. Kiểm trước – không chắc vào được thì không xoá }
+function RecycleAllowed(const P: string): Boolean;
+var
+  root, vol: UnicodeString;
+  buf: array[0..MAX_PATH] of WideChar;
+  key: HKEY;
+  v, sz: DWORD;
+  capMb: Int64;
+  total: Int64;
+begin
+  Result := False;
+  root := UnicodeString(ExtractFileDrive(ExpandFileName(P)));
+  if (Length(root) <> 2) or (root[2] <> ':') then
+    Exit;   // đường mạng \\máy\chia sẻ
+  root := root + '\';
+  if GetDriveTypeW(PWideChar(root)) <> DRIVE_FIXED then
+    Exit;
+  capMb := -1;
+  if GetVolumeNameForVolumeMountPointW(PWideChar(root), @buf[0], Length(buf)) then
+  begin
+    vol := buf;   // \\?\Volume{GUID}\
+    if (Pos('{', vol) > 0) and (Pos('}', vol) > Pos('{', vol)) then
+    begin
+      vol := Copy(vol, Pos('{', vol), Pos('}', vol) - Pos('{', vol) + 1);
+      if RegOpenKeyExW(HKEY_CURRENT_USER, PWideChar(UnicodeString('Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\') + vol),
+        0, KEY_READ, key) = ERROR_SUCCESS then
+      try
+        sz := SizeOf(v);
+        if (RegQueryValueExW(key, 'NukeOnDelete', nil, nil, @v, @sz) = ERROR_SUCCESS) and (v <> 0) then
+          Exit;   // ổ này đặt "xoá ngay, không vào Thùng rác"
+        sz := SizeOf(v);
+        if RegQueryValueExW(key, 'MaxCapacity', nil, nil, @v, @sz) = ERROR_SUCCESS then
+          capMb := v;
+      finally
+        RegCloseKey(key);
+      end;
+    end;
+  end;
+  if capMb > 0 then
+  begin
+    if DirectoryExists(P) then
+      total := TreeSize(P, capMb * 1024 * 1024)
+    else
+      total := FileSizeOf(P);
+    if total > capMb * 1024 * 1024 then
+      Exit;
+  end;
+  Result := True;
+end;
+
 function ToRecycleBin(const P: string): Boolean;
 var
   op: TSHFileOpStructW;
   w: UnicodeString;
 begin
+  if not RecycleAllowed(P) then
+    Exit(False);
   w := UnicodeString(P) + #0#0;
   FillChar(op, SizeOf(op), 0);
   op.wFunc := FO_DELETE;
@@ -392,6 +477,9 @@ end;
 function SafeFileNameOf(const S: string): string;
 var
   i: Integer;
+  {$IFDEF WINDOWS}
+  b: string;
+  {$ENDIF}
 begin
   Result := S;
   for i := Length(Result) downto 1 do
@@ -408,6 +496,17 @@ begin
     Delete(Result, Length(Result), 1);
   if (Result = '') or (Result = '.') or (Result = '..') then
     Result := 'file';   {noi18n}
+  // tên thiết bị Windows (CON, NUL, COM1, LPT1… kể cả có đuôi) – ghi vào là ghi ra thiết bị. Chỉ máy nhận là Windows
+  // ("con" là chữ tiếng Việt bình thường trên Linux)
+  {$IFDEF WINDOWS}
+  b := UpperCase(Result);
+  if Pos('.', b) > 0 then
+    b := Copy(b, 1, Pos('.', b) - 1);
+  b := TrimRight(b);
+  if (b = 'CON') or (b = 'PRN') or (b = 'AUX') or (b = 'NUL') or (b = 'CONIN$') or (b = 'CONOUT$') or   {noi18n}
+    ((Length(b) = 4) and ((Copy(b, 1, 3) = 'COM') or (Copy(b, 1, 3) = 'LPT')) and (b[4] in ['0'..'9'])) then   {noi18n}
+    Result := '_' + Result;
+  {$ENDIF}
 end;
 
 function UniquePath(const Dir, Name: string): string;
@@ -425,6 +524,9 @@ begin
     Result := IncludeTrailingPathDelimiter(Dir) + base + ' (' + IntToStr(n) + ')' + ext;
     Inc(n);
   until (not FileExists(Result) and not FileExists(Result + '.part')) or (n > 9999);
+  // hết số: thêm đuôi ngẫu nhiên – không bao giờ trả tên đã có (đổi tên .part sẽ đè tệp cũ trên Linux)
+  while FileExists(Result) or FileExists(Result + '.part') do
+    Result := IncludeTrailingPathDelimiter(Dir) + base + ' (' + IntToHex(Random($7FFFFFFF), 8) + ')' + ext;
 end;
 
 { Path nằm trong Root (so theo chữ) VÀ không cấp nào từ Root trở xuống là junction / symlink: chế độ dịch vụ chạy LocalSystem, một junction
@@ -663,21 +765,25 @@ begin
 end;
 
 procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord; var Jobs: TXferJobs);
+var
+  cnt: Integer;   // số việc thật (mảng tăng gấp đôi – không SetLength(+1) từng tệp)
 
-  procedure Add(const F, Rel: string);
+  procedure Add(const F, Rel: string; Size: Int64);
   var
     j: TXferJob;
   begin
-    if Length(Jobs) >= 100000 then
+    if cnt >= 100000 then
       Exit;
     j := Default(TXferJob);
     j.Id := Book.NewId or IdMask;
     j.Path := F;
     j.Rel := Rel;
     j.Dir := Dir;
-    Book.AddUpload(j.Id, IfThen(Rel = '', '', Rel + '/') + ExtractFileName(F), F, FileSizeOf(F));
-    SetLength(Jobs, Length(Jobs) + 1);
-    Jobs[High(Jobs)] := j;
+    Book.AddUpload(j.Id, IfThen(Rel = '', '', Rel + '/') + ExtractFileName(F), F, Size);
+    if cnt > High(Jobs) then
+      SetLength(Jobs, Length(Jobs) * 2 + 64);
+    Jobs[cnt] := j;
+    Inc(cnt);
   end;
 
   procedure Walk(const D, Rel: string; Depth: Integer);
@@ -698,7 +804,7 @@ procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord
           if (sr.Attr and faDirectory) <> 0 then
             subs.Add(sr.Name)
           else
-            Add(IncludeTrailingPathDelimiter(D) + sr.Name, Rel);
+            Add(IncludeTrailingPathDelimiter(D) + sr.Name, Rel, sr.Size);
         until FindNext(sr) <> 0;
       finally
         SysUtils.FindClose(sr);
@@ -713,11 +819,13 @@ procedure XferCollect(Book: TXferBook; const Path, Dir: string; IdMask: LongWord
 var
   p: string;
 begin
+  cnt := Length(Jobs);
   p := ExcludeTrailingPathDelimiter(Path);
   if DirectoryExists(p) and not FileExists(p) then
     Walk(p, ExtractFileName(p), 0)
   else if FileExists(p) then
-    Add(p, '');
+    Add(p, '', FileSizeOf(p));
+  SetLength(Jobs, cnt);
 end;
 
 procedure TXferBook.AddPlainBudget(N: Integer);
@@ -734,14 +842,32 @@ begin
 end;
 
 procedure TXferBook.AllowDir(const Dir: string);
+var
+  i: Integer;
 begin
   FLock.Enter;
   try
-    if FAllowed.IndexOf(ExcludeTrailingPathDelimiter(Dir)) < 0 then
-      FAllowed.Add(ExcludeTrailingPathDelimiter(Dir));
+    i := FAllowed.IndexOf(ExcludeTrailingPathDelimiter(Dir));
+    if i < 0 then
+      i := FAllowed.Add(ExcludeTrailingPathDelimiter(Dir));
+    FAllowed.Objects[i] := TObject(PtrUInt(GetTickCount64 div 1000));
   finally
     FLock.Leave;
   end;
+end;
+
+{ thư mục đã yêu cầu lấy về còn nhận không: trong 2 phút sau khi yêu cầu, hoặc khi dữ liệu tệp vẫn đang đến (lấy cả thư mục lớn).
+  Yên quá 2 phút → máy kia không tự đẩy thêm tệp vào được nữa (phải yêu cầu lại). Gọi khi giữ FLock }
+function TXferBook.AllowedNow(const D: string): Boolean;
+var
+  i: Integer;
+  now: QWord;
+begin
+  i := FAllowed.IndexOf(D);
+  if i < 0 then
+    Exit(False);
+  now := GetTickCount64;
+  Result := (now div 1000 - QWord(PtrUInt(FAllowed.Objects[i])) < 120) or ((FLastIn <> 0) and (now - FLastIn < 120000));
 end;
 
 { thư mục lưu một tệp nhận: Dir (nếu được phép) ‖ các cấp của Rel đã làm sạch (không '..', không ổ đĩa / gốc) }
@@ -759,7 +885,7 @@ begin
   begin
     FLock.Enter;
     try
-      ok := (FAnyDir and DirectoryExists(d) and ((FRoot = '') or InRoot(d, FRoot))) or (FAllowed.IndexOf(d) >= 0);
+      ok := (FAnyDir and DirectoryExists(d) and ((FRoot = '') or InRoot(d, FRoot))) or AllowedNow(d);
     finally
       FLock.Leave;
     end;
@@ -803,9 +929,19 @@ function TXferBook.IndexOf(Id: LongWord): Integer;
 var
   i: Integer;
 begin
+  // gợi ý: lượt đang chạy thường là lượt vừa tra hoặc ngay sau (gửi thư mục 100 000 tệp, mỗi khung 32 KB tra một lần)
+  for i := FHint to FHint + 1 do
+    if (i >= 0) and (i <= High(FItems)) and (FItems[i].Id = Id) then
+    begin
+      FHint := i;
+      Exit(i);
+    end;
   for i := 0 to High(FItems) do
     if FItems[i].Id = Id then
+    begin
+      FHint := i;
       Exit(i);
+    end;
   Result := -1;
 end;
 
@@ -994,6 +1130,7 @@ begin
     fs := TFileStream(FStreams[i]);
     if FItems[i].Done + Length(P) - 4 > FItems[i].Size then
       Exit;   // nhiều hơn kích thước đã báo
+    FLastIn := GetTickCount64;
     try
       fs.WriteBuffer(P[5], Length(P) - 4);
     except
@@ -1130,10 +1267,11 @@ begin
   CreateJobs(ABook, ASend, j);
 end;
 
-constructor TXferSender.CreateJobs(ABook: TXferBook; ASend: TXferSendFn; const AJobs: TXferJobs);
+constructor TXferSender.CreateJobs(ABook: TXferBook; ASend: TXferSendFn; const AJobs: TXferJobs; ABusy: TXferBusyFn);
 begin
   FBook := ABook;
   FSend := ASend;
+  FBusy := ABusy;
   FJobs := AJobs;
   FreeOnTerminate := False;
   inherited Create(False);
@@ -1177,6 +1315,7 @@ var
   n: Integer;
   done: Int64;
   o: TJSONObject;
+  k: Integer;
 begin
   Result := False;
   try
@@ -1226,6 +1365,13 @@ begin
       end;
       Inc(done, n);
       FBook.Progress(J.Id, done);
+      // nhường đường cho chuột / phím / ping (mỗi khung tệp giữ kết nối tới khi gửi xong – mạng chậm thì thao tác trễ theo)
+      k := 0;
+      while Assigned(FBusy) and FBusy() and not FCancel and (k < 25) do
+      begin
+        Sleep(2);
+        Inc(k);
+      end;
       Sleep(0);
     end;
     if FCancel then

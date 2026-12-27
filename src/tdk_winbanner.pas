@@ -100,11 +100,12 @@ var
   m: TMsg;
   cur, want: string;
   shown: string;
-  hd: THandle;
+  hd, hdPrev: THandle;
   btnCap: UnicodeString;
   x: Integer;
 begin
   GBanner := Self;
+  hdPrev := 0;
   GBrush := CreateSolidBrush($00261A16);   // nền tối (BGR) như dải báo bản giao diện
   GFont := CreateFontW(-15, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, 5 {CLEARTYPE_QUALITY}, 0, 'Segoe UI');
   FillChar(wc, SizeOf(wc), 0);
@@ -134,7 +135,12 @@ begin
         end;
         hd := OpenInputDesktop_(0, False, $01FF);
         if (hd <> 0) and SetThreadDesktop_(hd) then
-          cur := InputDesktopName
+        begin
+          cur := InputDesktopName;
+          if hdPrev <> 0 then
+            CloseDesktop_(hdPrev);   // desktop cũ luồng không còn gắn – đóng (không rò mỗi lần khoá / UAC)
+          hdPrev := hd;
+        end
         else if hd <> 0 then
           CloseDesktop_(hd);
       end;

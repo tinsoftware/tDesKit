@@ -67,8 +67,8 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
    (Windows asks for administrator rights – click Yes): the app adds a rule allowing tDesKit to accept connections (TCP 47590) and answer
    discovery (UDP 47591) on **Private / Domain** networks. If the network is set to **Public**, switch it to Private in Windows Settings.
 2. Click **Copy invitation** and paste it into a chat / email to the person who will connect – the message contains the computer name,
-   **Computer ID** (9 digits, e.g. `432 374 671`), the **One-time password** (8 characters, renewed each time the app starts, **Change** makes a new one now), the local address
-   and the tDesKit download link.
+   **Computer ID** (9 digits, e.g. `432 374 671`), the **One-time password** (8 characters, renewed each time the app starts, **Change** makes a new one now), the
+   **verification code**, the local address and the tDesKit download link.
    - The **Computer ID** is derived from this computer's own encryption key, generated randomly on first run – it is **not** based on the
      MAC address, serial number or computer name and cannot be traced back to the machine. Next to it is the full **verification code**
      (`ABCD-EFGH-JKLM-NPQR`) for a careful check when needed.
@@ -123,7 +123,9 @@ over the Internet* (see below). Everything (screen, mouse, keys, clipboard, file
 
 ### On the controlling computer
 
-1. Got an invitation message? Copy the whole message, click **Paste invitation** – the ID and password are filled in, click **Connect**.
+1. Got an invitation message? Copy the whole message, click **Paste invitation** – the ID and password are filled in, click **Connect**
+   (the invitation's verification code makes the app accept only that computer). If an ID you used before now answers with a different
+   key, the app disconnects and warns of a possible impostor.
    Or open tDesKit › **tRemote**, in **IP address, 9-digit ID or alias** type the other computer's **Computer ID** (recommended – the app checks
    that the computer answering really owns that ID, no verification question), or its alias, or its IP address (for a port other than 47590
    write `address:port`). Or click **Find computers on the network** and pick one (name, ID, alias, address – the list also refreshes every

@@ -156,9 +156,10 @@ function GetMonitorInfoW_(hMon: THandle; lpmi: PMonitorInfoExW): BOOL; stdcall; 
 function EnumDisplayMonitors_(hdc: HDC; lprcClip: PRect; lpfnEnum: Pointer; dwData: LPARAM): BOOL; stdcall;
   external 'user32.dll' name 'EnumDisplayMonitors';
 
-var
-  GMons: TMonitorList;
+type
+  PMonitorList = ^TMonitorList;
 
+{ danh sách riêng mỗi lần gọi (qua dwData) – nhiều luồng (phiên, tShare, tRecord) gọi cùng lúc không lẫn nhau }
 function MonEnumProc(hMon: THandle; hdcMon: HDC; lprc: PRect; dwData: LPARAM): BOOL; stdcall;
 var
   mi: TMonitorInfoExW;
@@ -174,8 +175,8 @@ begin
     m.H := mi.rcMonitor.Bottom - mi.rcMonitor.Top;
     m.Primary := (mi.dwFlags and 1) <> 0;
     m.Name := UTF8Encode(WideString(PWideChar(@mi.szDevice[0])));
-    SetLength(GMons, Length(GMons) + 1);
-    GMons[High(GMons)] := m;
+    SetLength(PMonitorList(dwData)^, Length(PMonitorList(dwData)^) + 1);
+    PMonitorList(dwData)^[High(PMonitorList(dwData)^)] := m;
   end;
   Result := True;
 end;
@@ -183,10 +184,8 @@ end;
 function ListMonitors: TMonitorList;
 begin
   EnableDpiAwareness;
-  GMons := nil;
-  EnumDisplayMonitors_(0, nil, @MonEnumProc, 0);
-  Result := GMons;
-  GMons := nil;
+  Result := nil;
+  EnumDisplayMonitors_(0, nil, @MonEnumProc, LPARAM(@Result));
   PrimaryFirst(Result);
 end;
 
@@ -467,6 +466,7 @@ end;
 threadvar
   TvDesk: string;
   TvTick: QWord;
+  TvHandle: THandle;   // desktop luồng đang gắn – đóng khi chuyển sang desktop khác (không rò mỗi lần khoá / mở khoá)
 
 procedure AttachInputDesktop;
 var
@@ -481,7 +481,12 @@ begin
     Exit;
   nm := DeskName(h);
   if (nm <> TvDesk) and SetThreadDesktop_(h) then
-    TvDesk := nm   // giữ handle mở trong lúc luồng còn gắn vào
+  begin
+    TvDesk := nm;   // giữ handle mở trong lúc luồng còn gắn vào
+    if TvHandle <> 0 then
+      CloseDesktop_(TvHandle);
+    TvHandle := h;
+  end
   else
     CloseDesktop_(h);
 end;

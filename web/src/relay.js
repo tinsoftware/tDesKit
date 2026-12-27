@@ -13,14 +13,10 @@
 // P2P (tdk_p2p): máy được điều khiển báo "p2p" lúc xác minh → máy chủ gửi máy điều khiển {t:'peer', p2p}; hai bên trao ứng viên địa chỉ UDP
 // bằng tin chữ trên kênh này rồi tự đục NAT nối thẳng – thành công thì đóng kênh relay (máy chủ không còn chuyển dữ liệu phiên đó).
 // Giới hạn: 8 phiên / ID, 30 lần kết nối / 10 phút / địa chỉ IP / ID, tin ≤ 1 MB.
-// GIỮ CHỖ ID: ID chỉ có 9 số nên dò được một khoá khác ra trùng ID. Khoá đầu tiên chứng minh được ID thì giữ ID đó (lưu trong Durable
-// Object); khoá khác tới sau bị đóng 4409, trừ khi chủ cũ vắng quá RELAY_KEEP_MS. Kết nối chưa xác minh / không ai nhận bị dọn sau 20 giây.
 
 export const RELAY_MAX_SESSIONS = 8;
 export const RELAY_RATE = { max: 30, windowMs: 10 * 60 * 1000 };
-export const RELAY_HOST_RATE = { max: 60, windowMs: 10 * 60 * 1000 };
 export const RELAY_KEEP_MS = 180 * 86400 * 1000;
-const STALE_MS = 20 * 1000;
 
 import { tvFetch } from './tvhub.js';
 
@@ -79,7 +75,7 @@ export async function deviceId(pk) {
 /** bằng chứng máy giữ khoá riêng của ID: HMAC(X25519(sk, serverPk), "tdk relay auth" ‖ nonce) */
 export async function authMac(shared, nonce) { return hmac(shared, cat(enc.encode('tdk relay auth'), nonce)); }
 
-/** ID đang thuộc khoá nào: 'ok' nhận, 'new' nhận và ghi lại, 'taken' từ chối */
+/** ID đang thuộc khoá nào: 'ok' nhận, 'new' nhận và ghi lại, 'taken' từ chối. Ghi trong Durable Object nên máy đang tắt vẫn giữ được ID. */
 export function claimId(own, pk, now) {
   if (own && own.pk !== pk && now - own.at < RELAY_KEEP_MS) return 'taken';
   return own && own.pk === pk && now - own.at < 86400 * 1000 ? 'ok' : 'new';
@@ -113,27 +109,13 @@ export class RelayHub {
   att(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
   host() { return this.sockets('h').find((w) => this.att(w).ok) || null; }
 
-  limited(ip, lim = RELAY_RATE) {
-    const now = Date.now(), k = lim === RELAY_RATE ? ip : 'h ' + ip;
-    if (this.rate.size > 5000) this.rate.clear();
-    const a = (this.rate.get(k) || []).filter((t) => now - t < lim.windowMs).slice(-lim.max);
-    a.push(now);
-    this.rate.set(k, a);
-    return a.length > lim.max;
-  }
-
-  /** dọn kết nối treo: chưa xác minh được ID, hoặc chờ mãi máy kia không mở kênh dữ liệu */
-  async alarm() {
+  limited(ip) {
     const now = Date.now();
-    let wait = false;
-    for (const w of [...this.sockets('h'), ...this.sockets('c')]) {
-      const a = this.att(w);
-      if (a.role === 'h' ? a.ok : this.sockets('d:' + a.s).length) continue;
-      if (now - (a.at || 0) >= STALE_MS) { try { w.close(4408, 'timeout'); } catch (e) { /* */ } if (a.s) this.pending.delete(a.s); } else wait = true;
-    }
-    if (wait) await this.state.storage.setAlarm(now + STALE_MS);
+    const a = (this.rate.get(ip) || []).filter((t) => now - t < RELAY_RATE.windowMs);
+    a.push(now);
+    this.rate.set(ip, a);
+    return a.length > RELAY_RATE.max;
   }
-  async watch() { if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + STALE_MS + 1000); }
 
   accept(tags, att) {
     const pair = new WebSocketPair();
@@ -148,12 +130,18 @@ export class RelayHub {
     const kind = url.pathname.split('/').pop();
     const id = url.searchParams.get('id');
     const ip = req.headers.get('CF-Connecting-IP') || req.headers.get('X-Real-IP') || '?';
-    if (kind === 'status') return json({ ok: true, online: !!this.host() });
+    if (kind === 'status') {
+      if (this.limited('s:' + ip)) return json({ ok: false, code: 'rate' }, 429);
+      return json({ ok: true, online: !!this.host() });
+    }
     if (kind === 'host') {
-      if (this.limited(ip, RELAY_HOST_RATE)) return json({ ok: false, code: 'rate' }, 429);
+      if (this.limited('h:' + ip)) return json({ ok: false, code: 'rate' }, 429);
+      // kết nối chưa xác minh: tối đa 4 (bỏ cái cũ nhất), tự đóng sau 15 giây – không ai giữ chỗ / làm nghẽn ID của người khác
+      const wait = this.sockets('h').filter((w) => !this.att(w).ok);
+      if (wait.length >= 4) try { wait[0].close(4408, 'timeout'); } catch (e) { /* */ }
       const sk = rand(32), n = rand(16);
       const { client, server } = this.accept(['h'], { role: 'h', id, sk: hex(sk), n: hex(n), ok: false, ip, at: Date.now() });
-      await this.watch();
+      await this.state.storage.setAlarm(Date.now() + 15000);
       server.send(JSON.stringify({ t: 'chal', pk: hex(x25519Public(sk)), n: hex(n) }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -164,7 +152,7 @@ export class RelayHub {
       if (this.sockets('c').length >= RELAY_MAX_SESSIONS) return json({ ok: false, code: 'busy' }, 429);
       const s = hex(rand(8)), k = hex(rand(16));
       const { client, server } = this.accept(['c', 'c:' + s], { role: 'c', s, k, ip, at: Date.now() });
-      await this.watch();
+      if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 15000);
       this.pending.set(s, { q: [], n: 0 });
       // báo máy điều khiển: máy kia có hẹn gặp P2P được không (bản cũ chỉ nhận dữ liệu tDK1 – tin chữ bị bỏ qua)
       server.send(JSON.stringify({ t: 'peer', p2p: !!this.att(h).p2p }));
@@ -184,6 +172,24 @@ export class RelayHub {
     return json({ ok: false, code: 'bad' }, 400);
   }
 
+  // đóng kết nối máy chưa xác minh sau 15 giây; dọn bảng đếm lượt (bảng nằm trong bộ nhớ – mất khi đối tượng ngủ, không sao)
+  async alarm() {
+    const now = Date.now();
+    let left = false;
+    for (const w of this.sockets('h')) {
+      const a = this.att(w);
+      if (a.ok) continue;
+      if (now - (a.at || 0) >= 15000) try { w.close(4408, 'timeout'); } catch (e) { /* */ } else left = true;
+    }
+    for (const w of this.sockets('c')) {   // máy kia không mở kênh dữ liệu: trả chỗ
+      const a = this.att(w);
+      if (this.sockets('d:' + a.s).length) continue;
+      if (now - (a.at || 0) >= 15000) { this.pending.delete(a.s); try { w.close(4408, 'timeout'); } catch (e) { /* */ } } else left = true;
+    }
+    for (const [k, v] of this.rate) if (!v.some((t) => now - t < RELAY_RATE.windowMs)) this.rate.delete(k);
+    if (left) await this.state.storage.setAlarm(now + 15000);
+  }
+
   async webSocketMessage(ws, msg) {
     const a = this.att(ws);
     if (a.role === 'h') {
@@ -194,16 +200,23 @@ export class RelayHub {
       const pk = unhex(o.pk), mac = unhex(o.mac), sk = unhex(a.sk), n = unhex(a.n);
       let good = !!(pk && mac && pk.length === 32 && mac.length === 32);
       if (good) {
-        const want = await authMac(x25519(sk, pk), n);
-        good = want.every((b, i) => b === mac[i]) && (await deviceId(pk)) === a.id;
+        const shared = x25519(sk, pk);
+        // khoá công khai bậc thấp → bí mật chung toàn 0: không chứng minh được gì
+        good = shared.some((b) => b !== 0);
+        if (good) {
+          const want = await authMac(shared, n);
+          good = want.every((b, i) => b === mac[i]) && (await deviceId(pk)) === a.id;
+        }
       }
       if (!good) { ws.close(4403, 'auth'); return; }
-      const now = Date.now(), claim = claimId(await this.state.storage.get('own'), hex(pk), now);
+      // ID chỉ 9 số: khoá KHÁC không được chiếm chỗ máy đang online (chỉ chính khoá đó nối lại mới thay kết nối cũ)
+      const old = this.sockets('h').filter((w) => w !== ws && this.att(w).ok);
+      if (old.some((w) => this.att(w).pk !== o.pk.toLowerCase())) { ws.close(4409, 'taken'); return; }
+      const pkh = o.pk.toLowerCase(), now = Date.now(), claim = claimId(await this.state.storage.get('own'), pkh, now);
       if (claim === 'taken') { ws.close(4409, 'taken'); return; }
-      if (claim === 'new') await this.state.storage.put('own', { pk: hex(pk), at: now });
-      // máy vừa nối lại (mạng chập chờn) thay kết nối cũ
+      if (claim === 'new') await this.state.storage.put('own', { pk: pkh, at: now });
       for (const w of this.sockets('h')) if (w !== ws) try { w.close(4000, 'replaced'); } catch (e) { /* */ }
-      ws.serializeAttachment({ role: 'h', id: a.id, ok: true, ip: a.ip, p2p: o.p2p === true });
+      ws.serializeAttachment({ role: 'h', id: a.id, ok: true, ip: a.ip, p2p: o.p2p === true, pk: o.pk.toLowerCase() });
       ws.send(JSON.stringify({ t: 'ok' }));
       return;
     }
