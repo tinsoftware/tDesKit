@@ -67,7 +67,7 @@ end;
 function LoopPair(out A, B: TSocket): Boolean;
 var
   l: TSocket;
-  addr: TInetSockAddr;
+  addr, mine: TInetSockAddr;
   len: TSockLen;
 begin
   Result := False;
@@ -91,8 +91,17 @@ begin
     A := fpSocket(AF_INET, SOCK_STREAM, 0);
     if (A < 0) or (fpConnect(A, @addr, SizeOf(addr)) <> 0) then
       Exit;
+    // nhận đúng đầu A của mình: cổng nghe lộ trên 127.0.0.1, tiến trình khác trên máy có thể nối chen vào trước
+    len := SizeOf(mine);
+    if fpGetSockName(A, @mine, @len) <> 0 then
+      Exit;
     len := SizeOf(addr);
     B := fpAccept(l, @addr, @len);
+    if (B >= 0) and (addr.sin_port <> mine.sin_port) then
+    begin
+      CloseSocket(B);
+      B := -1;
+    end;
     Result := B >= 0;
   finally
     CloseSocket(l);
