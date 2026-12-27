@@ -11,6 +11,7 @@ ftAskQ:"Con xin xem thêm ",ftAskC:"Con nhận việc: ",ftYes:"Đồng ý",ftNo
 e_type:"Ảnh này không đọc được.",e_big:"Ảnh quá lớn.",err:"Lỗi: ",lost:"Mất kết nối với TV. Đang nối lại…",saved:"Đã lưu",del:"Xóa",from:"Từ",to:"Đến",back:"Quay lại",
 pairT:"Ghép với TV",pairH:"Trên TV mở tDesKit › Gia đình › Ghép điện thoại từ xa, rồi quét mã QR bằng máy ảnh của điện thoại.",pairL:"Hoặc dán liên kết ghép",pairGo:"Ghép",pairS:"Tin nhắn, ảnh và giờ xem được mã hóa giữa điện thoại và TV. Máy chủ chỉ chuyển tiếp, không đọc được.",pairBad:"Liên kết chưa đúng hoặc thiếu ký tự. Chép lại cả liên kết.",pairOld:"Mã ghép này đã dùng hoặc quá 10 phút. Lấy mã mới trên TV.",pairOk:"Đã ghép với TV",pairOldBr:"Trình duyệt này quá cũ hoặc đang ở chế độ ẩn danh nên không ghép được.",
 c_wait:"Đang nối…",c_on:"TV đang nối mạng",c_off:"TV đang tắt hoặc mất mạng",c_net:"Điện thoại chưa vào được mạng",c_gone:"TV không còn nhận điện thoại này",c_offH:"Bật TV lên thì trang này tự nối lại.",c_goneH:"Điện thoại đã bị bỏ khỏi TV, hoặc TV cài lại app. Ghép lại bằng mã QR mới.",
+asks:"xin giờ",isOff:"đang tắt",isGone:"cần ghép lại",needPin:"nhập mã của bố mẹ trước",notYet:"Chưa được: ",faAll:"Gửi tới tất cả TV",sentN:"Đã gửi tới ",lkAll:"Khóa tất cả TV",unAll:"Mở khóa tất cả TV",lkAsk:"Khóa tất cả TV ngay bây giờ?",lkDone:"Đã khóa ",unDone:"Đã mở khóa ",
 devT:"Điện thoại đã ghép",me:"máy này",nf:"Bật thông báo khi con xin xem thêm",nfOn:"Đang bật thông báo trên máy này.",nfNo:"Trình duyệt đang chặn thông báo. Mở phần cài đặt trang web để cho phép.",nfIos:"Trên iPhone, iPad: bấm Chia sẻ › Thêm vào MH chính, mở tDesKit TV từ đó rồi ghép lại bằng liên kết từ nút Ghép thêm máy.",nfErr:"Chưa bật được thông báo: ",
 inv:"Ghép thêm máy",invH:"Nút Ghép thêm máy tạo liên kết dùng một lần trong 10 phút. Chỉ gửi cho người trong nhà.",invOk:"Đã chép liên kết ghép",invT:"Ghép điện thoại với TV",more:"Ghép thêm TV",fgt:"Bỏ TV này",fgtA:"Bỏ TV này khỏi điện thoại?",devA:"Bỏ máy này? Máy đó sẽ không điều khiển TV được nữa.",never:"chưa dùng",lastS:"dùng "},
 en:{faT:"Message the TV",faMsg:"Show messages while the TV is on another app",faMsgH:"Once on, the TV always accepts messages without opening tDesKit. Send from anywhere with internet.",faOver:"The TV has not allowed tDesKit to display over other apps, so messages cannot appear yet. On the TV: tDesKit › Family › Display over other apps.",
@@ -22,6 +23,7 @@ ftAskQ:"Your child asks for ",ftAskC:"Your child offers a chore: ",ftYes:"Allow"
 e_type:"This photo cannot be read.",e_big:"The photo is too large.",err:"Error: ",lost:"Lost the TV. Reconnecting…",saved:"Saved",del:"Delete",from:"From",to:"To",back:"Back",
 pairT:"Pair with a TV",pairH:"On the TV open tDesKit › Family › Pair a phone for remote use, then scan the QR code with your phone camera.",pairL:"Or paste the pairing link",pairGo:"Pair",pairS:"Messages, photos and screen time are encrypted between your phone and the TV. The server only passes them on and cannot read them.",pairBad:"The link is wrong or incomplete. Copy the whole link again.",pairOld:"This pairing code was used already or is over 10 minutes old. Get a new one on the TV.",pairOk:"Paired with the TV",pairOldBr:"This browser is too old or in private mode, so it cannot pair.",
 c_wait:"Connecting…",c_on:"TV is online",c_off:"The TV is off or offline",c_net:"Your phone is offline",c_gone:"The TV no longer accepts this phone",c_offH:"Turn the TV on and this page reconnects by itself.",c_goneH:"The phone was removed on the TV, or the app was reinstalled. Pair again with a new QR code.",
+asks:"asking",isOff:"off",isGone:"pair again",needPin:"enter the parent code first",notYet:"Not done: ",faAll:"Send to all TVs",sentN:"Sent to ",lkAll:"Lock all TVs",unAll:"Unlock all TVs",lkAsk:"Lock all TVs now?",lkDone:"Locked ",unDone:"Unlocked ",
 devT:"Paired phones",me:"this phone",nf:"Notify me when my child asks for more time",nfOn:"Notifications are on for this phone.",nfNo:"The browser blocks notifications. Allow them in the site settings.",nfIos:"On iPhone and iPad: tap Share › Add to Home Screen, open tDesKit TV from there, then pair again with the link from Pair another phone.",nfErr:"Could not turn on notifications: ",
 inv:"Pair another phone",invH:"Pair another phone creates a link that works once within 10 minutes. Only share it with family.",invOk:"Pairing link copied",invT:"Pair a phone with the TV",more:"Pair another TV",fgt:"Remove this TV",fgtA:"Remove this TV from your phone?",devA:"Remove this phone? It will no longer control the TV.",never:"not used yet",lastS:"used "}};
 const MAX_PIC=900000;
@@ -39,88 +41,117 @@ db.catch(()=>{});
 const tx=async(mode,f)=>{const d=await db;return new Promise((ok,no)=>{const x=d.transaction("tv",mode),q=f(x.objectStore("tv"));x.oncomplete=()=>ok(q&&q.result);x.onerror=x.onabort=()=>no(x.error)})};
 const all=()=>tx("readonly",s=>s.getAll()),keep=v=>tx("readwrite",s=>s.put(v)),drop=r=>tx("readwrite",s=>s.delete(r));
 
-// ── đường nối ──
-let tv=null,ws=null,ch=null,np=null,up=false,wait=2,again=0,ping=0,seq=0,gone=false,outQ=Promise.resolve(),inQ=Promise.resolve(),hid=0;
-const jobs=new Map();
-function con(k){$("dot").className="dot"+(k==="on"?" on":k==="wait"?"":" off");$("con").textContent=t("c_"+k);$("con").dataset.k=k;const h=t("c_"+k+"H");$("conH").hidden=!h;$("conH").textContent=h||"";$("body").id="body";$("body").inert=k!=="on";$("body").style.opacity=k==="on"?"":.55}
-function fail(e){for(const j of jobs.values())j.no(e);jobs.clear()}
-function cut(){clearTimeout(again);clearInterval(ping);up=false;ch=null;fail(new TypeError("lost"));if(ws){const w=ws;ws=null;w.onclose=w.onmessage=null;w.close()}}
-function open(){
-  cut();if(!tv)return;gone=false;con(navigator.onLine===false?"net":"wait");
-  const w=ws=new WebSocket(location.origin.replace(/^http/,"ws")+"/relay/tv/phone?room="+tv.room),me=tv;w.binaryType="arraybuffer";
-  ping=setInterval(()=>{if(w.readyState===1)w.send("ping")},25000);
-  w.onmessage=e=>{inQ=inQ.then(()=>w===ws&&got(w,me,e.data)).catch(x=>{if(w===ws){console.warn(x);open()}})};
-  w.onclose=e=>{if(w!==ws)return;cut();if(e.code===4403){gone=true;con("gone");if(me.fresh)unpaired(me);return}con(navigator.onLine===false?"net":"off");again=setTimeout(open,wait*1000);wait=Math.min(30,wait*2)}}
-async function got(w,me,d){
-  if(typeof d==="string"){if(d==="pong")return;const o=JSON.parse(d);if(o.t!=="tv")return;
-    if(!o.on){up=false;ch=null;fail(new TypeError("lost"));con("off");return}
-    const h=hello(me.dev);np=h.np;up=false;ch=null;w.send(h.frame);return}
-  const f=new Uint8Array(d);
-  if(!ch){ch=await accept(me.key,me.dev,np,f);if(!ch)throw new Error("tv");wait=2;up=true;con("on");ready(me).catch(()=>{});return}
-  const [j,b]=unpack(await ch.open(f));
-  if(j.e){refresh();return}
-  const k=jobs.get(j.i);if(k){jobs.delete(j.i);k.ok([j,b])}}
-// mã hóa và gửi lần lượt: số thứ tự phải đúng thứ tự tới nơi
-function ask(o,blob){return new Promise((ok,no)=>{if(!up)return no(new TypeError("lost"));const i=++seq,c=ch,w=ws,z=setTimeout(()=>{jobs.delete(i);no(new TypeError("lost"));if(w===ws)open()},25000);
-  jobs.set(i,{ok:x=>{clearTimeout(z);ok(x)},no:x=>{clearTimeout(z);no(x)}});
-  outQ=outQ.then(async()=>{const f=await c.seal(pack({...o,i},blob));if(w===ws&&c===ch)w.send(f)}).catch(()=>{})})}
+// ── đường nối: mỗi TV đã ghép một kênh riêng, mở cùng lúc để biết TV nào có mạng, con ở TV nào đang xin giờ ──
+let cur=null,tv=null,F=null,hid=0;   // cur: TV đang chọn; tv, F: bản ghi và trạng thái của nó
+const conns=new Map();
+class Conn{
+  constructor(rec){this.tv=rec;this.k="wait";this.F=null;this.jobs=new Map();this.seq=0;this.wait=2;this.gone=false;this.outQ=this.inQ=Promise.resolve();this.clear()}
+  clear(){this.ws=this.ch=this.np=null;this.up=false}
+  con(k){this.k=k;bar();if(this===cur)con(k)}
+  fail(e){for(const j of this.jobs.values())j.no(e);this.jobs.clear()}
+  cut(){clearTimeout(this.again);clearInterval(this.ping);const w=this.ws;this.clear();this.fail(new TypeError("lost"));if(w){w.onclose=w.onmessage=null;w.close()}}
+  open(){
+    this.cut();this.gone=false;this.con(navigator.onLine===false?"net":"wait");
+    const w=this.ws=new WebSocket(location.origin.replace(/^http/,"ws")+"/relay/tv/phone?room="+this.tv.room);w.binaryType="arraybuffer";
+    this.ping=setInterval(()=>{if(w.readyState===1)w.send("ping")},25000);
+    w.onmessage=e=>{this.inQ=this.inQ.then(()=>w===this.ws&&this.got(w,e.data)).catch(x=>{if(w===this.ws){console.warn(x);this.retry("off")}})};
+    w.onclose=e=>{if(w!==this.ws)return;this.cut();if(e.code===4403){this.gone=true;this.F=null;this.con("gone");if(this.tv.fresh)unpaired();return}this.retry(navigator.onLine===false?"net":"off")}}
+  retry(k){this.cut();this.con(k);this.again=setTimeout(()=>this.open(),this.wait*1000);this.wait=Math.min(30,this.wait*2)}
+  async got(w,d){
+    if(typeof d==="string"){if(d==="pong")return;const o=JSON.parse(d);if(o.t!=="tv")return;
+      this.up=false;this.ch=null;
+      if(!o.on){this.fail(new TypeError("lost"));this.con("off");return}
+      const h=hello(this.tv.dev);this.np=h.np;w.send(h.frame);return}
+    const f=new Uint8Array(d);
+    if(!this.ch){const c=await accept(this.tv.key,this.tv.dev,this.np,f);if(!c)throw new Error("tv");this.ch=c;this.wait=2;this.up=true;this.con("on");ready(this).catch(()=>{});return}
+    const [j,b]=unpack(await this.ch.open(f));
+    if(j.e){this.refresh();return}
+    const k=this.jobs.get(j.i);if(k){this.jobs.delete(j.i);k.ok([j,b])}}
+  // mã hóa và gửi lần lượt: số thứ tự phải đúng thứ tự tới nơi
+  ask(o,blob){return new Promise((ok,no)=>{if(!this.up)return no(new TypeError("lost"));const i=++this.seq,c=this.ch,w=this.ws,z=setTimeout(()=>{this.jobs.delete(i);no(new TypeError("lost"));if(w===this.ws)this.open()},25000);
+    this.jobs.set(i,{ok:x=>{clearTimeout(z);ok(x)},no:x=>{clearTimeout(z);no(x)}});
+    this.outQ=this.outQ.then(async()=>{const f=await c.seal(pack({...o,i},blob));if(w===this.ws&&c===this.ch)w.send(f)}).catch(()=>{})})}
+  /** Gọi phần Gia đình của TV này, nhớ trạng thái mới. */
+  async call(m,p,body){
+    const [path,q]=p.split("?"),o={m,p:path,q:Object.fromEntries(new URLSearchParams(q||"")),k:this.tv.fk||""};let blob;
+    if(body instanceof Blob)blob=new Uint8Array(await body.arrayBuffer());else if(body)o.b=JSON.parse(body);
+    const [j]=await this.ask(o,blob);
+    if(j.s!==200)throw Object.assign(new Error(j.b&&j.b.error),{code:j.s});
+    if(j.b.key){this.tv.fk=j.b.key;await keep(this.tv)}
+    this.F=j.b;bar();if(this===cur){F=j.b;$("famAll").hidden=false;faShow();devShow()}
+    return j.b}
+  async refresh(){if(this.busy||!this.up)return;this.busy=true;try{await this.call("GET","/api/family")}catch(e){}finally{this.busy=false}}
+}
+function con(k){$("dot").className="dot"+(k==="on"?" on":k==="wait"?"":" off");$("con").textContent=t("c_"+k);$("con").dataset.k=k;const h=t("c_"+k+"H");$("conH").hidden=!h;$("conH").textContent=h||"";$("body").inert=k!=="on";$("body").style.opacity=k==="on"?"":.55}
+const asking=c=>c.up&&c.F&&c.F.ask&&c.F.ask.state==="wait";
+/** Hàng nút chọn TV, luôn hiện ở đầu trang. */
+function bar(){
+  const l=[...conns.values()],s=JSON.stringify([l.map(c=>[c.tv.room,c.tv.name,c.k,!!asking(c)]),cur&&cur.tv.room,L]);
+  many();$("tvs").hidden=!l.length||$("app").hidden;if($("tvs").dataset.s===s)return;$("tvs").dataset.s=s;
+  const had=$("tvs").contains(document.activeElement);
+  $("tvs").replaceChildren(...l.map(c=>{const b=el("button",{type:"button",title:t("c_"+c.k),onclick:()=>pick(c.tv.room)},el("span",{className:"dot"+(asking(c)?" ask":c.k==="on"?" on":"")}),el("span",{className:"nm",textContent:c.tv.name||"TV"}),...(asking(c)?[el("small",{textContent:t("asks")})]:c.k==="off"||c.k==="gone"?[el("small",{textContent:t(c.k==="off"?"isOff":"isGone")})]:[]));
+    b.setAttribute("aria-pressed",c===cur);return b}));
+  if(had)$("tvs").querySelector("[aria-pressed=true]")?.focus();
+  $("tvs").querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"})}
+/** Phần chỉ có nghĩa khi ghép từ hai TV trở lên. */
+function many(){const l=[...conns.values()];$("allB").hidden=$("lkAll").hidden=l.length<2;const on=l.filter(c=>c.up&&c.F&&c.F.ok&&c.F.timeOn);$("lkAll").dataset.un=on.length&&on.every(c=>c.F.reason)?1:"";$("lkAll").className=$("lkAll").dataset.un?"":"x";$("lkAll").textContent=t($("lkAll").dataset.un?"unAll":"lkAll")}
 
-async function ready(me){
-  if(me.fresh){ // vừa quét mã: xin khoá riêng thay cho khoá trong mã QR
-    const [j]=await ask({m:"PAIR",name:devName(),lang:L});if(j.s!==200)throw new Error(j.b&&j.b.error);
-    const n={room:me.room,dev:unb64(j.b.dev),key:await importKey(unb64(j.b.key)),name:j.b.name||me.name,fk:j.b.fk||"",at:Date.now()};
-    await keep(n);tv=n;say(t("pairOk"));await list();open();return}
-  await refresh();subAgain()}
+async function ready(c){
+  if(c.tv.fresh){ // vừa quét mã: xin khoá riêng thay cho khoá trong mã QR
+    const [j]=await c.ask({m:"PAIR",name:devName(),lang:L});if(j.s!==200)throw new Error(j.b&&j.b.error);
+    const n={room:c.tv.room,dev:unb64(j.b.dev),key:await importKey(unb64(j.b.key)),name:j.b.name||c.tv.name,fk:"",at:Date.now()};
+    await keep(n);c.cut();conns.get(n.room)?.cut();conns.set(n.room,new Conn(n));say(t("pairOk"));await pick(n.room);cur.open();return}
+  await c.refresh();subAgain(c)}
 const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?"iPhone":/iPad/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1)?"iPad":(/Android[^;]*; ([^;)]+)/.exec(u)||[])[1]?.replace(/ Build.*/,"").replace(/^K$/,"Android")||(/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"Web")};
-async function unpaired(me){tv=null;const l=await all();if(l.length)await pick(l[0].room);await list();$("pe").textContent=t("pairOld");$("none").hidden=false;$("pBack").hidden=!l.length;$("app").hidden=true}
 
 // ── danh sách TV ──
-async function list(){const l=await all();$("tv").replaceChildren(...l.map(x=>el("option",{value:x.room,textContent:x.name||"TV"})));if(tv)$("tv").value=tv.room;$("tv").hidden=l.length<1;
-  $("none").hidden=!!tv;$("app").hidden=!tv;$("pBack").hidden=!l.length}
-async function pick(room){const l=await all();tv=l.find(x=>x.room===room)||l[0]||null;F=null;ftKey="";if(tv){store("tvLast",tv.room);await list();open()}else{cut();await list()}}
-async function pair(link){const p=parseLink(link);if(!p){$("pe").textContent=t("pairBad");return}
-  $("pe").textContent="";try{await db;tv={room:p.room,dev:p.dev,key:await importKey(p.key),name:p.name,fresh:true}}catch(e){$("pe").textContent=t("pairOldBr");return}
-  F=null;$("none").hidden=true;$("app").hidden=false;$("tv").replaceChildren(el("option",{textContent:p.name||"TV"}));open()}
+function form(show,msg){$("none").hidden=!show;$("app").hidden=show;$("pBack").hidden=!conns.size;$("pe").textContent=msg||"";bar()}
+function unpaired(){cur=null;pick();form(true,t("pairOld"))}
+async function load(){for(const x of (await all()).sort((a,b)=>(a.at||0)-(b.at||0)))if(!conns.has(x.room)){const c=new Conn(x);conns.set(x.room,c);c.open()}}
+async function pick(room){const o=cur;if(o&&o.tv.fresh)o.cut();cur=conns.get(room)||conns.get(store("tvLast"))||conns.values().next().value||null;tv=cur&&cur.tv;
+  if(!cur){F=null;form(true);return}
+  store("tvLast",tv.room);form(false);if(cur!==o){F=cur.F;ftKey="";$("ftErr").textContent=$("ftPin").value=$("ftNew").value="";con(cur.k);$("famAll").hidden=!F;if(F)faShow();devShow()}}
+async function pair(link){const p=parseLink(link);if(!p)return form(true,t("pairBad"));
+  let key;try{await db;key=await importKey(p.key)}catch(e){return form(true,t("pairOldBr"))}
+  cur=new Conn({room:p.room,dev:p.dev,key,name:p.name,fresh:true});tv=cur.tv;F=null;form(false);$("famAll").hidden=true;cur.open()}
 
 // ── thông báo ──
 const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window,ios=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 // mỗi TV một khoá gửi thông báo riêng nên cần một đăng ký riêng
-const sw=async()=>{const r=await navigator.serviceWorker.register("/tv/sw.js",{scope:"/tv/n/"+tv.room.slice(0,16)+"/"});for(let i=0;i<50&&!r.active;i++)await new Promise(a=>setTimeout(a,100));return r};
-async function sub(){const r=await sw(),k=unb64(F.remote.vapid);let s=await r.pushManager.getSubscription();
+const sw=async tv=>{const r=await navigator.serviceWorker.register("/tv/sw.js",{scope:"/tv/n/"+tv.room.slice(0,16)+"/"});for(let i=0;i<50&&!r.active;i++)await new Promise(a=>setTimeout(a,100));return r};
+async function sub(c){const r=await sw(c.tv),k=unb64(c.F.remote.vapid);let s=await r.pushManager.getSubscription();
   if(s&&b64(new Uint8Array(s.options.applicationServerKey||[]))!==b64(k)){await s.unsubscribe();s=null}
   s=s||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});const j=s.toJSON();
-  await fop("push",{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,lang:L});tv.push=true;await keep(tv);nfShow()}
-async function subAgain(){if(canPush&&tv&&tv.push&&F&&F.remote&&Notification.permission==="granted")try{await sub()}catch(e){console.warn(e)}else nfShow()}
+  await c.call("POST","/api/family",JSON.stringify({op:"push",endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,lang:L}));c.tv.push=true;await keep(c.tv);nfShow()}
+async function subAgain(c){if(canPush&&c.tv.push&&c.F&&c.F.remote&&Notification.permission==="granted")try{await sub(c)}catch(e){console.warn(e)}else nfShow()}
 function nfShow(){const on=canPush&&tv&&tv.push&&Notification.permission==="granted";$("nf").hidden=on||!canPush;$("nfH").textContent=on?t("nfOn"):canPush?Notification.permission==="denied"?t("nfNo"):"":ios?t("nfIos"):"";$("nfB").hidden=!F||!F.ok||!F.remote}
-$("nf").onclick=async()=>{try{if(await Notification.requestPermission()!=="granted")return nfShow();await sub()}catch(e){say(t("nfErr")+e.message,1)}};
+$("nf").onclick=async()=>{try{if(await Notification.requestPermission()!=="granted")return nfShow();await sub(cur)}catch(e){say(t("nfErr")+e.message,1)}};
 
 // ── Gia đình ──
-let F=null,faPic=null,ftKey="";
-async function fa(m,p,body,quiet){
-  let j,o={m,p:p.split("?")[0],q:Object.fromEntries(new URLSearchParams(p.split("?")[1]||"")),k:tv.fk||""},blob;
-  if(body instanceof Blob)blob=new Uint8Array(await body.arrayBuffer());else if(body)o.b=JSON.parse(body);
-  try{[j]=await ask(o,blob)}catch(e){if(!quiet)say(t("lost"),1);throw e}
-  if(j.s!==200){const e=Object.assign(new Error(j.b&&j.b.error),{code:j.s});if(!quiet)say(t({415:"e_type",413:"e_big"}[j.s]||"e_"+e.message)||t("err")+e.message,1);throw e}
-  if(j.b.key){tv.fk=j.b.key;await keep(tv)}
-  F=j.b;faShow();devShow();return F}
+let faPic=null,ftKey="";
+const why=e=>e instanceof TypeError?t("isOff"):t({415:"e_type",413:"e_big"}[e.code]||"e_"+e.message)||e.message;
+async function fa(m,p,body,quiet){try{return await cur.call(m,p,body)}catch(e){if(!quiet)say(e instanceof TypeError?t("lost"):e.message==="family"?t("needPin"):t({415:"e_type",413:"e_big"}[e.code]||"e_"+e.message)||t("err")+e.message,1);throw e}}
+/** Làm một việc trên nhiều TV cùng lúc; báo TV nào chưa được và vì sao. */
+async function each(l,f,done){const bad=[];await Promise.all(l.map(c=>f(c).catch(e=>bad.push((c.tv.name||"TV")+" ("+(e.message==="family"?t("needPin"):why(e)).replace(/\.$/,"")+")"))));
+  if(bad.length)say((bad.length<l.length?done(l.length-bad.length)+". ":"")+t("notYet")+bad.join(", "),1);else say(done(l.length));return bad.length<l.length}
 const pics=new Map();
 function photo(id){const i=el("img",{alt:"",style:"max-width:100%;max-height:140px;border-radius:8px"}),k=tv.room+id;
-  if(!pics.has(k))pics.set(k,ask({m:"GET",p:"/api/family/photo",q:{id:""+id}}).then(([j,b])=>j.s===200?URL.createObjectURL(new Blob([b],{type:"image/jpeg"})):""));
+  if(!pics.has(k))pics.set(k,cur.ask({m:"GET",p:"/api/family/photo",q:{id:""+id}}).then(([j,b])=>j.s===200?URL.createObjectURL(new Blob([b],{type:"image/jpeg"})):""));
   pics.get(k).then(u=>{if(u)i.src=u}).catch(()=>pics.delete(k));return i}
-let busyR=false;
-async function refresh(){if(busyR||!up)return;busyR=true;try{await fa("GET","/api/family",undefined,true)}catch(e){}finally{busyR=false}}
-setInterval(()=>{if(!document.hidden&&up)refresh()},20000);
+setInterval(()=>{if(!document.hidden)conns.forEach(c=>c.refresh())},20000);
 const ago=x=>new Date(x).toLocaleString([],{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function devShow(){const r=F&&F.ok&&F.remote;$("devL").replaceChildren(...(r?r.devs.map(d=>el("div",{className:"app"},el("label",{},d.name+(d.me?" ("+t("me")+")":""),el("span",{className:"hint",style:"margin-left:8px",textContent:d.at?t("lastS")+ago(d.at):t("never")})),...(d.me?[]:[el("button",{type:"button",className:"x",textContent:t("del"),onclick:()=>{if(confirm(t("devA")))famGo(()=>fop("devDel",{id:d.id}))}})]))):[]));
   $("inv").hidden=!r;nfShow()}
 $("inv").onclick=()=>famGo(async()=>{const l=(await fop("invite")).link;if(!l)return;if(navigator.share)try{return await navigator.share({title:t("invT"),url:l})}catch(e){if(e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(l);say(t("invOk"))}catch(e){prompt(t("invT"),l)}});
-$("more").onclick=()=>{$("app").hidden=true;$("none").hidden=false;$("pBack").hidden=false;$("pe").textContent=""};
-$("pBack").onclick=()=>pick(tv&&!tv.fresh?tv.room:store("tvLast"));
-$("fgt").onclick=async()=>{if(!confirm(t("fgtA")))return;const r=tv.room;try{if(up)await Promise.race([ask({m:"BYE"}),new Promise(a=>setTimeout(a,2000))])}catch(e){}
-  try{const g=await navigator.serviceWorker?.getRegistration("/tv/n/"+r.slice(0,16)+"/");await g?.unregister()}catch(e){}await drop(r);pick()};
+$("more").onclick=()=>{form(true);scrollTo(0,0)};
+$("pBack").onclick=()=>{form(false);pick(cur&&!tv.fresh?tv.room:undefined)};
+$("fgt").onclick=async()=>{if(!confirm(t("fgtA")))return;const c=cur,x=c.tv.room;try{if(c.up)await Promise.race([c.ask({m:"BYE"}),new Promise(a=>setTimeout(a,2000))])}catch(e){}
+  try{const g=await navigator.serviceWorker?.getRegistration("/tv/n/"+x.slice(0,16)+"/");await g?.unregister()}catch(e){}c.cut();conns.delete(x);await drop(x);pick()};
+$("lkAll").onclick=()=>famGo(async()=>{const un=$("lkAll").dataset.un;if(!un&&!confirm(t("lkAsk")))return;
+  // chưa bật đếm giờ thì TV đó không khóa được: vẫn gọi để báo rõ lý do
+  const l=[...conns.values()].filter(c=>un?c.up&&c.F&&c.F.reason:!(c.F&&c.F.reason));await each(l,c=>c.call("POST","/api/family",JSON.stringify({op:un?"unlock":"lock"})),n=>t(un?"unDone":"lkDone")+n+" TV")});
 $("pf").onsubmit=e=>{e.preventDefault();pair($("pl").value);$("pl").value=""};
-$("tv").onchange=()=>pick($("tv").value);
 const famGo=async f=>{try{await f()}catch(e){if(!e.code&&!(e instanceof TypeError))console.error(e)}};   // lỗi đã báo trong fa()
 const fop=(op,x)=>fa("POST","/api/family",JSON.stringify({op,...x}));
 const FA=(i,f,ev)=>$(i)[ev||"onclick"]=e=>{if(e&&e.type==="submit")e.preventDefault();famGo(f)};
@@ -156,21 +187,24 @@ $("faNoPic").onclick=()=>faSet(null);
   try{const m=new Image();await new Promise((a,b)=>{m.onload=a;m.onerror=b;m.src=u});const k=Math.min(1,1600/Math.max(m.naturalWidth,m.naturalHeight)),c=el("canvas",{width:Math.round(m.naturalWidth*k),height:Math.round(m.naturalHeight*k)});const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);
     let q=.85,b;do{b=await new Promise(a=>c.toBlob(a,"image/jpeg",q));q-=.12}while(b.size>MAX_PIC&&q>.2);if(b.size>MAX_PIC)return say(t("e_big"),1);faSet(b)}catch(_){say(t("e_type"),1)}finally{URL.revokeObjectURL(u)}});
 FA("faGo",async()=>{const x=$("faText").value.trim();if(!x&&!faPic)return say(t("faEmpty"),1);$("faGo").disabled=true;
-  try{await fa("POST","/api/family/msg?"+new URLSearchParams({from:$("faFrom").value,text:x,sec:$("faSec").value,after:$("faAfter").value,important:$("faImp").checked?1:""}),faPic||undefined);$("faText").value="";faSet(null);say(t("faSent"))}finally{$("faGo").disabled=false}});
+  try{const u="/api/family/msg?"+new URLSearchParams({from:$("faFrom").value,text:x,sec:$("faSec").value,after:$("faAfter").value,important:$("faImp").checked?1:""});
+    if($("faAll").checked&&conns.size>1){if(!await each([...conns.values()],c=>c.call("POST",u,faPic||undefined),n=>t("sentN")+n+" TV"))return}else{await fa("POST",u,faPic||undefined);say(t("faSent"))}
+    $("faText").value="";faSet(null)}finally{$("faGo").disabled=false}});
 FA("ftForm",async()=>{$("ftErr").textContent="";const p=$("ftPin").value;$("ftPin").value="";try{await fa("POST","/api/family",JSON.stringify({op:"login",pin:p}),true)}catch(e){$("ftErr").textContent=t(e.code===429?"ftWait":"ftBad")}},"onsubmit");
 FA("ftPf",async()=>{const p=$("ftNew").value;if(!/^\d{4}$/.test(p))return say(t("ftPinE"),1);$("ftNew").value="";await fop("pin",{pin:p});say(t("saved"))},"onsubmit");
 FA("ftOn",()=>fop("time",{on:$("ftOn").checked}),"onchange");FA("ft15",()=>fop("grant",{min:15}));FA("ft30",()=>fop("grant",{min:30}));FA("ftPar",()=>fop("parent",{min:F.parent?0:120}));FA("ftLk",()=>fop(F.reason?"unlock":"lock"));
 FA("ftYes",()=>fop("answer",{yes:true}));FA("ftNo",()=>fop("answer",{yes:false}));FA("ftTest",()=>fop("test"));FA("ftReset",()=>fop("reset"));
 [["ftWork","workMin",1],["ftRest","restMin",1],["ftEvery","breakEvery",1],["ftOff","offAfter",1],["ftAsks","asks",1],["ftFrom","bedFrom"],["ftTo","bedTo"],["ftText","lockText"],["ftChores","chores"]].forEach(([i,k,n])=>FA(i,()=>fop("rules",{rules:{[k]:n?+$(i).value||0:$(i).value}}),"onchange"));
 [["ftBed","bed"],["ftGuard","guard"]].forEach(([i,k])=>FA(i,()=>fop("rules",{rules:{[k]:$(i).checked}}),"onchange"));
-function words(){document.documentElement.lang=L;$("lang").textContent=L==="vi"?"EN":"VI";document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t(e.dataset.t)});faWords();if($("con").dataset.k)con($("con").dataset.k);if(F)devShow()}
+function words(){document.documentElement.lang=L;$("lang").textContent=L==="vi"?"EN":"VI";document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t(e.dataset.t)});faWords();if($("con").dataset.k)con($("con").dataset.k);if(F)devShow();$("tvs").dataset.s="";bar()}
 $("lang").onclick=()=>{L=L==="vi"?"en":"vi";store("tvLang",L);words()};
-document.addEventListener("visibilitychange",()=>{clearTimeout(hid);if(document.hidden)hid=setTimeout(cut,60000);else if(tv&&!gone){if(!ws)open();else refresh()}});
-addEventListener("online",()=>{if(tv&&!gone){wait=2;open()}});
+document.addEventListener("visibilitychange",()=>{clearTimeout(hid);if(document.hidden)hid=setTimeout(()=>conns.forEach(c=>c.cut()),60000);else conns.forEach(c=>{if(!c.gone){if(!c.ws)c.open();else c.refresh()}})});
+addEventListener("online",()=>conns.forEach(c=>{if(!c.gone){c.wait=2;c.open()}}));
 addEventListener("hashchange",()=>start());
-navigator.serviceWorker?.addEventListener("message",e=>{if(e.data&&e.data.tv&&(!tv||tv.room!==e.data.tv))pick(e.data.tv)});
+navigator.serviceWorker?.addEventListener("message",e=>{if(e.data&&conns.has(e.data.tv))pick(e.data.tv)});
 async function start(){const h=location.hash,q=new URLSearchParams(location.search).get("tv");
   if(h||q)history.replaceState(null,"","/tv/");   // khoá không nằm lại trong thanh địa chỉ, lịch sử
+  try{await load()}catch(e){return form(true,t("pairOldBr"))}
   if(h.length>1)return pair(h);
-  try{await pick(q||store("tvLast"))}catch(e){$("none").hidden=false;$("pe").textContent=t("pairOldBr")}}
+  pick(q||undefined)}
 words();start();

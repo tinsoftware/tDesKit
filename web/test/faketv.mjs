@@ -32,6 +32,7 @@ export async function fakeTv(base, state = {}) {
       st = 200;
       if (o.b?.op === 'grant') tv.fam.left += o.b.min * 60;
       if (o.b?.op === 'lock') tv.fam.reason = 'manual';
+      if (o.b?.op === 'unlock') tv.fam.reason = '';
       if (o.b?.op === 'answer') tv.fam.ask = null;
       if (o.b?.op === 'push') tv.push = o.b;
       if (o.b?.op === 'invite') { const link = await tv.invite(); b = { ...tv.fam, link }; } else b = tv.fam;

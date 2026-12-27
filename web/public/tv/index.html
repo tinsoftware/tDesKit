@@ -49,20 +49,22 @@ progress{width:100%;margin-top:10px}
 #pin{font-size:26px;letter-spacing:.3em;text-align:center}
 .err{color:var(--bad)}
 header{padding-top:max(10px,env(safe-area-inset-top))}
-#tv{width:auto;max-width:100%;font-weight:600}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#94A3B8;margin-right:8px}.dot.on{background:#22C55E}.dot.off{background:#F59E0B}
-#off{opacity:.55;pointer-events:none}
+header{flex-wrap:wrap}
+#tvs{width:100%;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+#tvs button{flex:none;max-width:240px;background:#1E293B;border-color:#334155;color:#E2E8F0;padding:0 14px}#tvs button[aria-pressed=true]{background:#2563EB;border-color:#93C5FD;color:#fff}
+#tvs .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tvs small{margin-left:8px;font-size:13px;font-weight:400;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#94A3B8;margin-right:8px}.dot.on{background:#22C55E}.dot.off{background:#F59E0B}.dot.ask{background:#F87171;box-shadow:0 0 0 2px #fff}#tvs .dot{flex:none}
 </style>
 </head>
 <body>
-<header><b><i>t</i>DesKit TV</b><span id="st" role="status"></span><button id="lang" type="button">EN</button></header>
+<header><b><i>t</i>DesKit TV</b><span id="st" role="status"></span><button id="lang" type="button">EN</button><nav id="tvs" aria-label="TV" hidden></nav></header>
 <main>
 <section id="none" hidden><h2 data-t="pairT"></h2><p style="margin-top:0" data-t="pairH"></p>
   <form id="pf"><label class="f" for="pl" data-t="pairL"></label><input id="pl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://tdeskit.tinsoftware.net/tv/#1…"><p class="err" id="pe" role="alert"></p><div class="row"><button class="p" data-t="pairGo"></button><button type="button" id="pBack" data-t="back" hidden></button></div></form>
   <p class="hint" data-t="pairS"></p></section>
 <div id="app" hidden>
-  <section><div class="row" style="margin:0"><select id="tv" aria-label="TV"></select><span style="flex:1;min-width:140px"><span class="dot" id="dot"></span><span id="con"></span></span></div><p class="hint" id="conH" hidden></p></section>
-  <div id="body">
+  <section><div class="row" style="margin:0"><span><span class="dot" id="dot"></span><span id="con"></span></span></div><p class="hint" id="conH" hidden></p></section>
+  <div id="body"><div id="famAll">
   <section id="fam"><h2 data-t="faT"></h2>
     <label class="c"><input type="checkbox" id="faMsg"><span data-t="faMsg"></span></label><p class="hint" data-t="faMsgH" style="margin-top:0"></p>
     <p class="hint err" id="faOver" data-t="faOver" hidden></p>
@@ -75,6 +77,7 @@ header{padding-top:max(10px,env(safe-area-inset-top))}
       <div class="g"><div><label class="f" for="faSec" data-t="faSec"></label><select id="faSec"></select></div><div><label class="f" for="faAfter" data-t="faAfter"></label><select id="faAfter"><option value="" data-t="faA0"></option><option value="home" data-t="faA1"></option><option value="off" data-t="faA2"></option></select></div></div>
       <p class="hint" id="faOffH" data-t="faOffH" hidden></p>
       <label class="c"><input type="checkbox" id="faImp"><span data-t="faImp"></span></label>
+      <label class="c" id="allB" hidden><input type="checkbox" id="faAll"><span data-t="faAll"></span></label>
       <button class="p" id="faGo" type="button" style="width:100%" data-t="faGo"></button>
       <div id="faList"></div><div class="row"><button class="x" id="faClr" type="button" data-t="faClr"></button></div></div>
   </section>
@@ -84,7 +87,7 @@ header{padding-top:max(10px,env(safe-area-inset-top))}
       <p class="hint err" id="ftNeed" hidden></p>
       <div id="ftMain"><p id="ftNow" style="font-weight:600;color:var(--ink);margin:12px 0 0"></p><p class="hint" id="ftApp"></p>
         <div class="n" id="ftAsk" hidden><p id="ftAskT" style="margin:0;font-weight:600;color:var(--ink)"></p><div class="row"><button class="p" id="ftYes" type="button" data-t="ftYes"></button><button class="x" id="ftNo" type="button" data-t="ftNo"></button></div></div>
-        <div class="row"><button class="p" id="ft15" type="button"></button><button id="ft30" type="button"></button><button id="ftPar" type="button"></button><button class="x" id="ftLk" type="button"></button></div>
+        <div class="row"><button class="p" id="ft15" type="button"></button><button id="ft30" type="button"></button><button id="ftPar" type="button"></button><button class="x" id="ftLk" type="button"></button><button class="x" id="lkAll" type="button" hidden></button></div>
         <div class="g w"><div><label class="f" for="ftWork" data-t="ftWork"></label><select id="ftWork"></select></div><div><label class="f" for="ftRest" data-t="ftRest"></label><select id="ftRest"></select></div></div>
         <label class="c"><input type="checkbox" id="ftBed"><span data-t="ftBed"></span></label>
         <div class="g" id="ftBedB"><div><label class="f" for="ftFrom" data-t="from"></label><input type="time" id="ftFrom"></div><div><label class="f" for="ftTo" data-t="to"></label><input type="time" id="ftTo"></div></div>
@@ -98,7 +101,7 @@ header{padding-top:max(10px,env(safe-area-inset-top))}
         <div class="row"><button id="ftTest" type="button" data-t="ftTest"></button><button id="ftReset" type="button" data-t="ftReset"></button></div></div>
       <form id="ftPf"><label class="f" for="ftNew" id="ftNewL"></label><div class="row" style="margin-top:0"><input id="ftNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" style="flex:1;width:auto"><button data-t="ftSet"></button></div><p class="hint" data-t="ftPinH"></p></form></div>
   </section>
-  </div>
+  </div></div>
   <section id="dev"><h2 data-t="devT"></h2>
     <div id="nfB"><button id="nf" type="button" data-t="nf"></button><p class="hint" id="nfH"></p></div>
     <div id="devL"></div>

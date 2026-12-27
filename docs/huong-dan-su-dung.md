@@ -265,6 +265,8 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Xin thêm giờ, việc nhà:** con bấm trên màn khóa, bố mẹ bấm **Đồng ý** ở PC hoặc điện thoại thì mới được thêm. Số lần xin mỗi ngày do bạn đặt.
 - **Thử màn khóa** tự mở sau 2 phút. **Quên mã:** bấm **Quên mã** (qua Gỡ lỗi) rồi đặt mã mới.
 - **Dùng từ xa qua 4G, 5G** (app TV từ **0.10.0**): trên TV mở tDesKit › **Gia đình**, bật **Cho phép dùng từ xa qua Internet**, bấm **Ghép điện thoại từ xa** rồi quét mã QR bằng máy ảnh của điện thoại. Lưu lại dấu trang vừa mở: từ đó nhắn lên TV, khóa TV, cho xem thêm ở bất cứ đâu, không phải mở cổng router. Giờ xem vẫn đòi mã của bố mẹ một lần trên mỗi điện thoại. Mã QR chỉ dùng một lần, trong 10 phút.
+- **Nhiều TV trên một điện thoại:** quét mã QR của từng TV. Các TV thành hàng nút ở đầu trang: chấm xanh là đang nối mạng, chấm đỏ là con đang xin giờ. Tích **Gửi tới tất cả TV** để nhắn một lần, bấm **Khóa tất cả TV** để khóa cùng lúc; TV nào chưa được thì trang nói rõ. Giờ xem và mã của mỗi TV vẫn riêng.
+- **Trang từ xa chỉ có phần Gia đình.** Đổi logo, bố cục, ảnh, sự kiện thì dùng tDesKit trên PC hoặc trang trong mạng nội bộ của TV.
 - **Thông báo khi con xin xem thêm:** ở trang trên điện thoại bấm **Bật thông báo khi con xin xem thêm**. iPhone, iPad phải bấm Chia sẻ › **Thêm vào MH chính** trước, mở tDesKit TV từ đó rồi ghép bằng liên kết từ nút **Ghép thêm máy**.
 - **Bỏ một điện thoại:** trên TV, trong **Gia đình**, bấm vào tên máy rồi chọn **Bỏ**. TV tắt hoặc mất mạng thì trang báo và tự nối lại khi TV có mạng. Nội dung mã hóa giữa điện thoại và TV, máy chủ của tinsoftware chỉ chuyển tiếp, không đọc và không lưu.
 - **Muốn gỡ app trên TV:** bấm **Tắt Gia đình trên TV** trước, vì khi đã cấp quyền tắt màn hình thì TV không cho gỡ tDesKit.
