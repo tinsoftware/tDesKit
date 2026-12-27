@@ -254,6 +254,17 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 - **Hết món:** bấm đúp vào món trong thực đơn đang có trên TV để báo hết hoặc còn.
 - Điện thoại cũng điều khiển được: mở trang tùy chỉnh bằng mã QR trong app trên TV, phần **Sự kiện**.
 
+**Gia đình: nhắn lên TV và giờ xem TV** – bấm **Gia đình** trên thanh công cụ (app TV từ **0.9.0**). Tắt sẵn: TV công ty không bật thì không có gì chạy nền. Điện thoại hoặc PC phải cùng mạng với TV.
+
+- **Bật lần đầu:** thẻ **Quyền và mã** › **Cấp quyền cho TV** (TV cần bật Gỡ lỗi như lúc cài app). Không có PC thì trên TV mở app tDesKit › **Gia đình** rồi cấp từng quyền; một số TV không có trang cấp quyền, khi đó phải dùng PC.
+- **Nhắn lên TV:** tích **TV nhận tin nhắn khi đang mở app khác**, chọn câu có sẵn hoặc tự nhập, kèm ảnh nếu muốn, rồi **Gửi lên TV**. Tin chiếu kín màn hình, đè lên phim đang xem; con bấm OK thì bên này báo *đã đọc*. Chọn được hiện bao lâu, và sau đó xem tiếp, dừng phim hay tắt màn hình. Có nhiều TV đã ghép thì tích thêm TV để gửi cùng lúc. TV đang tắt thì tin chờ tới lúc mở lại.
+- **Giờ xem TV:** số phút mỗi ngày trong tuần và cuối tuần, giờ ngủ, nhắc nghỉ mắt. TV báo trước 10 phút và 2 phút, hết giờ thì hiện màn khóa. Màn hình chính, tTVKit và app bạn chọn không bị tính giờ.
+- **Mã của bố mẹ** gồm 4 số, khác mã PIN hiện trên TV. **Chưa đặt mã thì TV chỉ nhắc, không khóa.** Ở màn khóa, chọn **Bố mẹ** rồi nhập mã để cho xem thêm, hoặc bật *Bố mẹ xem* 2 giờ không tính.
+- **Xin thêm giờ, việc nhà:** con bấm trên màn khóa, bố mẹ bấm **Đồng ý** ở PC hoặc điện thoại thì mới được thêm. Số lần xin mỗi ngày do bạn đặt.
+- **Thử màn khóa** tự mở sau 2 phút. **Quên mã:** bấm **Quên mã** (qua Gỡ lỗi) rồi đặt mã mới.
+- **Muốn gỡ app trên TV:** bấm **Tắt Gia đình trên TV** trước, vì khi đã cấp quyền tắt màn hình thì TV không cho gỡ tDesKit.
+- **Chưa chặn được:** khôi phục cài đặt gốc TV, hoặc chuyển sang đầu thu, máy chơi game cắm cổng HDMI (tùy TV). Một số hãng tự dừng app chạy nền: tìm mục tự khởi chạy trong Cài đặt TV và bật cho tDesKit.
+
 **Cần biết thêm:**
 
 - Gửi sang TV **thay toàn bộ** cài đặt, logo và ảnh đang có trên TV đó. Muốn giữ bản cũ thì bấm **Lấy từ TV** rồi **Lưu hồ sơ** trước.

@@ -68,6 +68,13 @@ type
     procedure Change;
   end;
 
+  { quyền cho phần Gia đình (hiện đè, biết app đang mở, tắt màn hình), và xóa mã của bố mẹ khi quên }
+  TTvFamilyAdb = class(TTvApps)
+  public
+    procedure Allow;
+    procedure Forget;
+  end;
+
 function AdbReady: Boolean;
 { app hệ thống mà tắt đi thì TV có thể không dùng được, hoặc mất đường bật lại }
 function TvAppLocked(const Id: string): Boolean;
@@ -271,6 +278,7 @@ begin
   Skipped := '';
   One('pm grant ' + PKG + ' android.permission.WRITE_SECURE_SETTINGS', _('đặt màn hình chờ'));   {noi18n}
   One('appops set ' + PKG + ' SYSTEM_ALERT_WINDOW allow', _('tự hiện khi mở TV'));   {noi18n}
+  One('appops set ' + PKG + ' GET_USAGE_STATS allow', _('đếm giờ xem TV'));   {noi18n}
   One('appops set ' + PKG + ' REQUEST_INSTALL_PACKAGES allow', _('tự cập nhật'));   {noi18n}
   OldApp := Shell('pm list packages net.tinsoftware.ttvkit', o) and (Pos('ttvkit', o) > 0);
 end;
@@ -530,6 +538,31 @@ begin
   for i := 0 to High(List) do
     if List[i].Id = Pick then
       List[i].Off := PickOff;
+end;
+
+procedure TTvFamilyAdb.Allow;
+var
+  o: string;
+begin
+  if not OpenTv then
+    Exit;
+  FSerial := Ip + ':' + IntToStr(Port);
+  Grant;
+  // đang là quản trị thiết bị rồi thì lệnh báo lỗi: xem danh sách mới biết chắc
+  Shell('dpm set-active-admin --user 0 ' + PKG + '/.FamilyAdmin', o);   {noi18n}
+  if not Shell('dumpsys device_policy', o) or (Pos(PKG + '/.FamilyAdmin', o) = 0) and (Pos(PKG + '/' + PKG + '.FamilyAdmin', o) = 0) then
+    Skipped := Skipped + IfThen(Skipped <> '', ', ') + _('tắt màn hình, chặn gỡ app');
+end;
+
+procedure TTvFamilyAdb.Forget;
+var
+  o: string;
+begin
+  if not OpenTv then
+    Exit;
+  FSerial := Ip + ':' + IntToStr(Port);
+  if not Shell('am broadcast -n ' + PKG + '/.PairReceiver --ez forgetFamily true', o) or (Pos('tdk:', o) = 0) then   {noi18n}
+    Err := _('TV chưa xóa được mã của bố mẹ. Kiểm tra app tDesKit trên TV là bản mới.');
 end;
 
 procedure TTvInstall.Run;

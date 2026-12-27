@@ -133,7 +133,7 @@ type
     FBase, FPin, FToken: string;
     FFromStore: Boolean;       // FToken lấy từ khóa ghép đã lưu
     FStop, FMoved: Boolean;
-    FMovedTo: string;
+    FMovedTo, FFam, FErrName: string;
     FSent, FTotal: Int64;
     function Stopped: Boolean;
     function Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
@@ -150,6 +150,10 @@ type
     function ShowPreview(out Err: string): Boolean;
     { hỏi / ra lệnh cho phần sự kiện trên TV; Code = 404: app TV bản cũ }
     function AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
+    { như AskJson, gửi kèm tệp (ảnh của tin nhắn); Body = nil: không có tệp }
+    function AskRaw(const Method, Path: string; Body: TStream; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
+    { khóa của bố mẹ (phần Giờ xem TV), TV trả về khi nhập đúng mã 4 số; lưu cùng chỗ với khóa ghép }
+    procedure SetFam(const Key: string);
     function Photo(Id: Integer; Resp: TStream; out Err: string): Boolean;
     { bảo TV vào xem trình chiếu của máy này. Host rỗng = TV nối ngược về địa chỉ nó thấy máy này gọi tới. Mã tham gia được
       mã hóa bằng khóa công khai của TV. Chờ tới khi TV lên hình; False nếu TV báo lỗi. }
@@ -166,6 +170,7 @@ type
     procedure Cancel;
     function Percent: Integer;
     property Base: string read FBase;
+    property ErrName: string read FErrName;   // tên lỗi TV báo ở lần hỏi vừa rồi, VD overlay, nopin
     property MovedTo: string read FMovedTo;   // địa chỉ mới của TV vừa tìm lại được; '' = không đổi
   end;
 
@@ -193,6 +198,8 @@ procedure RasterBlend(var D: TRaster; const Src: TRaster; X, Y: Integer);
 { logo: nền trắng phía sau, bo góc (% cạnh ngắn), làm mờ (%) – khớp Ui.logo của app TV }
 function RasterLogo(const R: TRaster; Round_, Fade: Integer; Plate: Boolean): TRaster;
 procedure RasterFill(var D: TRaster; X, Y, W, H, Radius: Integer; Argb: LongWord);
+{ ảnh gửi kèm tin nhắn: thu còn tối đa 1920 điểm, lưu JPEG ở Dest }
+function TvPhotoJpeg(const Src, Dest: string; out Err: string): Boolean;
 { tô đa giác khử răng cưa, chẵn lẻ khi có nhiều đường; tọa độ nhân K rồi cộng OX, OY }
 procedure RasterPoly(var D: TRaster; const P: array of TTvPts; OX, OY, K: Double; Argb: LongWord);
 
@@ -806,6 +813,24 @@ begin
     wr.Free;
     img.Free;
   end;
+end;
+
+function TvPhotoJpeg(const Src, Dest: string; out Err: string): Boolean;
+var
+  r, d: TRaster;
+  k: Double;
+begin
+  Result := RasterLoad(Src, 1920, 1920, r, Err);
+  if not Result then
+    Exit;
+  k := Min(1, 1920 / Max(1, Max(r.W, r.H)));
+  if k < 1 then
+    r := RasterScale(r, Max(1, Round(r.W * k)), Max(1, Round(r.H * k)));
+  // PNG trong suốt: đặt trên nền trắng
+  d := RasterNew(r.W, r.H);
+  RasterFill(d, 0, 0, r.W, r.H, 0, $FFFFFFFF);
+  RasterBlend(d, r, 0, 0);
+  RasterSave(d, Dest, False);
 end;
 
 { ───────── ngày giờ, âm lịch (thuật toán Hồ Ngọc Đức, như Lunar.kt) ───────── }
@@ -2675,6 +2700,12 @@ begin
     Result := Result + ':' + IntToStr(TV_PORT);
 end;
 
+{ khóa của bố mẹ nằm cạnh khóa ghép }
+function FamKeyOf(const Addr: string): string;
+begin
+  Result := 'fam-' + PairKeyOf(Addr);   {noi18n}
+end;
+
 function TTvLink.SetTarget(const Addr, Pin: string; out Err: string): Boolean;
 var
   a, h: string;
@@ -2725,6 +2756,7 @@ begin
     Exit;
   end;
   FBase := 'http://' + h + ':' + IntToStr(port);
+  FFam := SavedPassword(FamKeyOf(Copy(FBase, 8, 200)));
   FFromStore := False;
   if FPin = '' then
   begin
@@ -2743,6 +2775,12 @@ end;
 function TTvLink.PairKey: string;
 begin
   Result := PairKeyOf(Copy(FBase, 8, 200));
+end;
+
+procedure TTvLink.SetFam(const Key: string);
+begin
+  FFam := Key;
+  SavePassword(FamKeyOf(Copy(FBase, 8, 200)), Key);
 end;
 
 procedure TTvLink.DropToken;
@@ -2769,6 +2807,8 @@ begin
     c.AllowRedirect := False;
     if FToken <> '' then
       c.AddHeader('X-Token', FToken);
+    if FFam <> '' then
+      c.AddHeader('X-Family', FFam);
     if Body <> nil then
     begin
       Body.Position := 0;
@@ -2889,6 +2929,8 @@ begin
       ForgetTv(h);
       FBase := 'http://' + l[i].Ip + ':' + IntToStr(TV_PORT);   {noi18n}
       FMovedTo := l[i].Ip;
+      if FFam <> '' then
+        SetFam(FFam);
       Exit(True);
     end;
 end;
@@ -2957,28 +2999,48 @@ end;
 
 function TTvLink.AskJson(const Method, Path, Body: string; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
 var
-  b, r: TStringStream;
+  b: TStringStream;
+begin
+  b := nil;
+  if Body <> '' then
+    b := TStringStream.Create(Body);
+  try
+    Result := AskRaw(Method, Path, b, O, Code, Err);
+  finally
+    b.Free;
+  end;
+end;
+
+function TTvLink.AskRaw(const Method, Path: string; Body: TStream; out O: TJSONObject; out Code: Integer; out Err: string): Boolean;
+var
+  r: TStringStream;
   d: TJSONData;
 begin
   Result := False;
   O := nil;
   Code := 0;
+  FErrName := '';
   if not EnsureLogin(Err) then
     Exit;
-  b := nil;
-  if Body <> '' then
-    b := TStringStream.Create(Body);
   r := TStringStream.Create('');
   try
-    Code := Call(Method, Path, b, r, Err);
+    Code := Call(Method, Path, Body, r, Err);
     if (Code = 0) and Relocate then
-      Code := Call(Method, Path, b, r, Err);
+      Code := Call(Method, Path, Body, r, Err);
     if Code = 401 then
       DropToken;
     if (Code < 200) or (Code > 299) then
     begin
       if Code <> 0 then
         Err := StatusErr(Code);
+      d := nil;
+      try
+        d := GetJSON(r.DataString);
+        if d is TJSONObject then
+          FErrName := TJSONObject(d).Get('error', '');
+      except
+      end;
+      d.Free;
       Exit;
     end;
     d := nil;
@@ -2996,7 +3058,6 @@ begin
     Result := True;
   finally
     r.Free;
-    b.Free;
   end;
 end;
 
@@ -3409,6 +3470,7 @@ begin
     L.Free;
   end;
   ForgetPassword(PairKeyOf(Addr));
+  ForgetPassword(FamKeyOf(TvOfLine(Addr)));
 end;
 
 { mỗi mẫu: "@ năm tháng ngày phút lệch-UTC", dòng JSON, các nét vẽ, "dropped …" }

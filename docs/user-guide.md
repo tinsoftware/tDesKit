@@ -273,6 +273,17 @@ Google's ADB tool (about 8 MB) and the TV app are downloaded only when you use t
 - **Sold out:** double-click an item of the menu now on the TV to mark it sold out or available.
 - A phone works too: open the customization page from the QR code in the TV app and find the events section.
 
+**Family: messages and screen time** – click **Family** in the toolbar (TV app **0.9.0** or later). Off by default: on a company TV that does not use it, nothing runs in the background. The phone or PC must be on the same network as the TV.
+
+- **First time:** **Access** tab › **Grant TV permissions** (the TV needs debugging on, as when installing the app). Without a PC, open tDesKit on the TV › **Family** and grant each permission there; some TVs have no page for this, so a PC is needed.
+- **Messages:** tick **Show messages on the TV while another app is open**, pick a ready-made line or type your own, add a photo if you like, then **Send to TV**. The message fills the screen over whatever is playing; when someone presses OK, you see *read* here. Choose how long it stays, and whether the TV then keeps playing, stops, or turns its screen off. With several paired TVs, tick the others to send to all at once. If the TV is off, the message waits until it is on again.
+- **Screen time:** minutes per weekday and weekend day, bedtime, and eye break reminders. The TV warns 10 and 2 minutes ahead, then shows a lock screen. The home screen, tTVKit and apps you pick are not counted.
+- **The parent code** has 4 digits and is not the PIN shown on the TV. **Without a code the TV only reminds and never locks.** On the lock screen choose **Parents** and enter the code to allow more time, or to watch for 2 hours without counting.
+- **Asking for more time, chores:** your child asks on the lock screen, and time is added only after you click **Allow** on the PC or phone. You set how many requests are allowed per day.
+- **Test lock screen** opens by itself after 2 minutes. **Forgot code** removes the old code (through debugging), then you set a new one.
+- **To uninstall the TV app,** click **Turn Family off on the TV** first: while tDesKit may turn the screen off, the TV does not allow uninstalling it.
+- **Not blocked:** a factory reset of the TV, or switching to a set-top box or console on HDMI (depends on the TV). Some brands stop background apps: look for an autostart setting on the TV and allow tDesKit.
+
 **Good to know:**
 
 - Sending **replaces everything** on that TV: settings, logo and photos. To keep the old version, click **Get from TV**, then **Save profile** first.

@@ -357,6 +357,7 @@ type
     procedure UpdateClick(Sender: TObject);
     procedure InstallClick(Sender: TObject);
     procedure LiveClick(Sender: TObject);
+    procedure FamilyClick(Sender: TObject);
     procedure WorkUpdate;
     procedure UpdateDone(Ok: Boolean; const Err: string);
     function Target: Boolean;
@@ -376,7 +377,7 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, fpjson, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive;
+  StrUtils, DateUtils, fpjson, LazUTF8, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive, tdk_tvfamily;
 
 const
   TAB_LAYOUT = 0;
@@ -2582,6 +2583,7 @@ begin
   AddBtn(_('Cập nhật app TV'), 'cloud-download', bkLight, @UpdateClick);
   AddGap;
   AddBtn(_('Sự kiện'), 'sparkles', bkLight, @LiveClick);
+  AddBtn(_('Gia đình'), 'users', bkLight, @FamilyClick);
 
   Tabs := TSideTabs.Create(Self);
   Tabs.Parent := Work;
@@ -4993,6 +4995,14 @@ begin
     P.SetStr('menu', sold);
     LoadUi;
   end;
+end;
+
+procedure TTvView.FamilyClick(Sender: TObject);
+begin
+  if Busy or not Target then
+    Exit;
+  TvFamilyDialog(EAddr.Text, EPin.Text);
+  ShowPaired;
 end;
 
 { cài app lần đầu bằng ADB: xong thì TV vừa cài thành địa chỉ đang chọn, đã ghép sẵn }
