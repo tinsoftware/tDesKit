@@ -113,8 +113,8 @@ Internet* (xem dưới). Mọi dữ liệu (hình, chuột, phím, clipboard, t�
 
 1. Nhận được tin nhắn lời mời: sao chép cả tin nhắn, bấm **Dán lời mời** – app tự điền ID và mật khẩu, bấm **Kết nối** (lời mời có
    mã xác minh → app chỉ vào đúng máy đó). Máy đã từng vào bằng ID mà nay ID đó trả lời bằng khoá khác → app ngắt và báo có thể bị giả mạo.
-   Hoặc mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app tự kiểm máy trả lời đúng là
-   máy có ID đó, không phải hỏi xác minh), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm
+   Hoặc mở tDesKit › **tRemote**, ô **Địa chỉ IP, ID 9 số hoặc alias**: nhập **ID máy** kia (khuyên dùng – app kiểm máy trả lời đúng là
+   máy có ID đó; máy **lần đầu** kết nối vẫn hiện ID + mã xác minh để so, trừ khi bạn gõ **mật khẩu cố định** của máy đó), hoặc alias, hoặc địa chỉ IP (cổng khác 47590 thì ghi `địa chỉ:cổng`). Có thể bấm
    **Tìm máy trong mạng** rồi chọn trong danh sách (hiện tên, ID, alias, địa chỉ – app cũng tự tìm lại mỗi 10 giây khi đang mở
    tRemote). ID và alias được tìm trong mạng nội bộ (gửi riêng ra từng card mạng: LAN, Wi-Fi, VPN…).
 2. Nhập **Mật khẩu**, chọn **Chất lượng hình** (Nhanh khi Wi-Fi yếu · Cân bằng · Nét chữ khi LAN có dây – đọc code dễ hơn),
@@ -237,7 +237,9 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 3. Trên TV, mở app tDesKit: màn hình hiện **địa chỉ** và **mã PIN** 6 số. Nhập vào khung **Gửi sang TV** rồi bấm **Gửi sang TV** – TV nhận
    xong sẽ hiện luôn. PIN chỉ cần nhập **lần đầu cho mỗi TV**; sau đó để trống ô PIN. App nhớ TV dùng gần nhất và điền sẵn khi mở lại;
    mũi tên cạnh ô địa chỉ mở danh sách các TV đã dùng. Bộ phát mạng đổi IP của TV thì app tự tìm lại TV đã ghép
-   (app trên TV từ 0.6.1, đang mở).
+   (app trên TV từ 0.6.1, đang mở). Cạnh tiêu đề **Gửi sang TV** luôn ghi **TV đang chọn** (tên · địa chỉ · đã ghép hay chưa), app hỏi
+   lại TV mỗi 10 giây: chấm **xanh** = đang kết nối, **cam** = TV sẵn sàng nhưng chưa ghép (cần PIN), **đỏ** = TV không trả lời (chưa mở
+   app tDesKit trên TV / khác mạng). Cửa sổ **Sự kiện** và **Gia đình** ghi tên TV trên thanh tiêu đề.
 4. **Lấy từ TV** đưa hồ sơ đang dùng trên TV về máy tính để sửa. **Lưu hồ sơ** ghi ra một file `.zip` gồm cài đặt, logo, ảnh, video – mở
    lại được ở đây hoặc trên TV; muốn nhiều TV giống nhau thì gửi cùng hồ sơ đó lần lượt cho từng TV.
 
@@ -332,7 +334,7 @@ Công cụ ADB của Google (khoảng 8 MB) và app TV chỉ được tải khi 
 
 ```
 tDesKit-cli --host [--password <mk>] [--fixed-password <mk cố định>] [--port 47590] [--name <tên>] [--alias <alias>]
-tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số – tự xác minh)
+tDesKit-cli --connect 432374671 --password <mk> --seconds 10        (ID 9 số; máy mới: thêm --trust sau khi so mã xác minh, hoặc --fp)
 tDesKit-cli --connect 192.168.1.20 --password <mk> --fp ABCD-EFGH-JKLM-NPQR --seconds 10
 tDesKit-cli --connect 432374671 --seconds 10           (dùng mật khẩu cố định đã lưu; --no-save-pass: không lưu)
 tDesKit-cli --discover

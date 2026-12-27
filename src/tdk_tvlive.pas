@@ -651,7 +651,7 @@ var
   i: Integer;
 begin
   inherited CreateNew(nil);
-  Caption := AppName + ' – ' + _('Sự kiện trên TV');
+  Caption := AppName + ' – ' + _('Sự kiện trên TV') + ' – ' + TvLabelOf(Copy(ALink.Base, 8, 200));   // TV nào đang điều khiển
   BorderStyle := bsDialog;
   Position := poScreenCenter;
   ClientWidth := Min(S(900), Screen.WorkAreaWidth - S(20));

@@ -1056,7 +1056,7 @@ begin
     ShowInfo;
     Exit;
   end;
-  if Length(p1) < 10 then
+  if Length(p1) < FIXED_PASS_MIN then
   begin
     Fail(_('Mật khẩu cố định cần ít nhất 10 ký tự.'));
     Exit;
