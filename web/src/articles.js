@@ -5479,6 +5479,932 @@ export const ARTICLES = [
         ]
       ]
     }
+  },
+  {
+    "id": "loimoi",
+    "topic": "dieu-khien",
+    "icon": "clipboard-copy",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "idmay",
+      "hotro",
+      "matkhau"
+    ],
+    "vi": {
+      "slug": "gui-loi-moi-dieu-khien-may-tinh-tu-xa-qua-zalo-email",
+      "name": "Gửi lời mời điều khiển từ xa qua Zalo, email",
+      "title": "Gửi lời mời điều khiển máy tính từ xa qua Zalo, email | tDesKit",
+      "desc": "Một nút Sao chép lời mời gom tên máy, ID 9 số, mật khẩu một lần và link tải; người nhận bấm Dán lời mời là kết nối – không đọc số qua điện thoại.",
+      "h1": "Gửi lời mời điều khiển từ xa qua Zalo, email",
+      "lead": "Đọc ID và mật khẩu qua điện thoại rất dễ nhầm, nhất là với người lớn tuổi. tDesKit gom mọi thứ cần thiết vào một tin nhắn: người nhờ hỗ trợ sao chép, người hỗ trợ dán – xong.",
+      "secs": [
+        {
+          "h": "Người cần được hỗ trợ",
+          "ol": [
+            "Mở tDesKit › tRemote, tích Nhận kết nối.",
+            "Bấm Sao chép lời mời.",
+            "Dán vào Zalo, Messenger hoặc email gửi người hỗ trợ."
+          ]
+        },
+        {
+          "h": "Tin nhắn lời mời gồm gì",
+          "ul": [
+            "Tên máy và ID máy 9 chữ số.",
+            "Mật khẩu một lần 8 ký tự – tự đổi mỗi lần mở app, bấm Đổi để đổi ngay.",
+            "Địa chỉ trong mạng nội bộ (khi hai máy cùng mạng).",
+            "Link tải tDesKit cho người chưa cài."
+          ]
+        },
+        {
+          "h": "Người hỗ trợ",
+          "ol": [
+            "Sao chép cả tin nhắn nhận được.",
+            "Mở tDesKit › tRemote, bấm Dán lời mời – app tự điền ID và mật khẩu.",
+            "Bấm Kết nối; máy kia bấm Chấp nhận."
+          ]
+        },
+        {
+          "h": "An toàn khi gửi lời mời",
+          "ul": [
+            "Chỉ gửi cho người bạn biết, qua kênh bạn tin (không đăng lên nhóm đông người).",
+            "Mật khẩu một lần hết tác dụng khi mở lại app hoặc bấm Đổi.",
+            "Máy kia vẫn phải bấm Chấp nhận; không trả lời trong 55 giây thì tự từ chối.",
+            "Hai máy ở hai nơi: máy được điều khiển cần bật Cho phép kết nối qua Internet."
+          ]
+        }
+      ],
+      "app": "tDesKit: Sao chép lời mời / Dán lời mời – ID, mật khẩu một lần, link tải trong một tin nhắn; vẫn cần Chấp nhận.",
+      "faq": [
+        [
+          "Lời mời có hết hạn không?",
+          "Mật khẩu trong lời mời đổi khi máy kia mở lại app hoặc bấm Đổi – lời mời cũ không dùng được nữa."
+        ],
+        [
+          "Người nhận chưa cài tDesKit?",
+          "Tin nhắn có link tải; Windows giải nén là chạy, không cần cài."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "send-a-remote-desktop-invitation-by-chat-or-email",
+      "name": "Send a remote desktop invitation by chat or email",
+      "title": "Send a remote desktop invitation by chat or email | tDesKit",
+      "desc": "One Copy invitation button bundles the computer name, 9-digit ID, one-time password and download link; the helper clicks Paste invitation and connects.",
+      "h1": "Send a remote desktop invitation by chat or email",
+      "lead": "Reading an ID and password over the phone invites mistakes. tDesKit puts everything into one message: the person who needs help copies it, the helper pastes it – done.",
+      "secs": [
+        {
+          "h": "The person who needs help",
+          "ol": [
+            "Open tDesKit › tRemote and tick Accept connections.",
+            "Click Copy invitation.",
+            "Paste it into WhatsApp, Messenger or an email to the helper."
+          ]
+        },
+        {
+          "h": "What the invitation contains",
+          "ul": [
+            "Computer name and 9-digit ID.",
+            "An 8-character one-time password – it changes each time the app opens; click Change to renew it now.",
+            "The LAN address (when both are on the same network).",
+            "A download link for anyone without tDesKit."
+          ]
+        },
+        {
+          "h": "The helper",
+          "ol": [
+            "Copy the whole message.",
+            "Open tDesKit › tRemote and click Paste invitation – ID and password are filled in.",
+            "Click Connect; the other side clicks Accept."
+          ]
+        },
+        {
+          "h": "Staying safe",
+          "ul": [
+            "Send invitations only to people you know, over a channel you trust.",
+            "The one-time password stops working when the app restarts or you click Change.",
+            "The other side still has to click Accept; no answer within 55 seconds means decline.",
+            "For different locations the controlled computer must enable Internet connections."
+          ]
+        }
+      ],
+      "app": "tDesKit: Copy invitation / Paste invitation – ID, one-time password and download link in one message; Accept still required.",
+      "faq": [
+        [
+          "Does an invitation expire?",
+          "Its password changes when the other computer restarts the app or clicks Change – old invitations stop working."
+        ],
+        [
+          "The helper has no tDesKit yet?",
+          "The message has a download link; on Windows you unzip and run, no installer."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "phimtat",
+    "topic": "dieu-khien",
+    "icon": "keyboard",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "tiengviet",
+      "nhieumanhinh",
+      "chatluong"
+    ],
+    "vi": {
+      "slug": "phim-tat-toan-man-hinh-khi-dieu-khien-may-tinh-tu-xa",
+      "name": "Phím tắt và toàn màn hình khi điều khiển từ xa",
+      "title": "Phím tắt, toàn màn hình khi điều khiển máy tính từ xa | tDesKit",
+      "desc": "Ctrl+Alt+Enter bật / tắt toàn màn hình, 1:1 hay Vừa cửa sổ, phím tắt nào gửi sang máy kia, vì sao Ctrl+Alt+Del cần chế độ dịch vụ, gõ tiếng Việt đúng dấu.",
+      "h1": "Phím tắt và toàn màn hình khi điều khiển từ xa",
+      "lead": "Làm việc lâu trên máy kia thì nên dùng như máy thật: toàn màn hình, phím tắt quen tay. Vài điều cần biết để bàn phím của bạn đi đúng chỗ.",
+      "secs": [
+        {
+          "h": "Hiển thị",
+          "ul": [
+            "Toàn màn hình: nút Toàn màn hình, thoát bằng Ctrl+Alt+Enter.",
+            "1:1: đúng từng điểm ảnh – chữ sắc nét, cuộn khi màn hình máy kia lớn hơn.",
+            "Vừa cửa sổ: thấy toàn bộ màn hình máy kia, chữ có thể nhỏ.",
+            "Máy kia nhiều màn hình: chọn từng màn hình hoặc Tất cả màn hình."
+          ]
+        },
+        {
+          "h": "Phím nào đi sang máy kia",
+          "ul": [
+            "Chữ, số gửi dạng chữ – gõ tiếng Việt bằng Unikey / EVKey trên máy bạn, máy kia nhận đúng dấu.",
+            "Phím tắt như Ctrl+C, Ctrl+V, F5, Alt+Tab trong cửa sổ phiên gửi dạng phím sang máy kia.",
+            "Rời cửa sổ phiên (mất tiêu điểm) thì mọi phím đang giữ được nhả – không bị kẹt Ctrl / Shift bên kia."
+          ]
+        },
+        {
+          "h": "Ctrl+Alt+Del và màn hình khoá",
+          "p": [
+            "Windows giữ riêng Ctrl+Alt+Del và màn hình khoá / UAC cho hệ thống. Muốn thao tác ở đó, máy kia cần cài Chế độ dịch vụ Windows (chủ máy tự cài bằng quyền quản trị, luôn có dải báo)."
+          ]
+        },
+        {
+          "h": "Mẹo làm việc lâu",
+          "ul": [
+            "Dùng dây mạng, chất lượng Cân bằng hoặc Nét cho chữ rõ.",
+            "Gửi clipboard bằng nút khi cần, thay vì gõ lại.",
+            "Nhiều máy: mỗi máy một cửa sổ, chuyển bằng Alt+Tab trên máy bạn khi đã ra khỏi toàn màn hình."
+          ]
+        }
+      ],
+      "app": "tDesKit: toàn màn hình Ctrl+Alt+Enter, 1:1 / Vừa cửa sổ, phím tắt gửi sang máy kia, gõ tiếng Việt bằng bộ gõ máy bạn.",
+      "faq": [
+        [
+          "Phím Windows có gửi sang không?",
+          "Phím ký tự gửi dạng chữ; phím tắt hệ thống của máy bạn có thể bị Windows máy bạn giữ lại – dùng menu Start trên màn hình máy kia bằng chuột."
+        ],
+        [
+          "Toàn màn hình nhiều màn hình?",
+          "Toàn màn hình hiện trên màn hình đang chứa cửa sổ phiên."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "keyboard-shortcuts-and-full-screen-in-remote-desktop",
+      "name": "Keyboard shortcuts and full screen in remote desktop",
+      "title": "Keyboard shortcuts and full screen in remote desktop | tDesKit",
+      "desc": "Ctrl+Alt+Enter toggles full screen, 1:1 or Fit window, which shortcuts reach the other computer, why Ctrl+Alt+Del needs service mode, typing accented text.",
+      "h1": "Keyboard shortcuts and full screen in remote desktop",
+      "lead": "For long sessions you want the other computer to feel local: full screen, familiar shortcuts. A few things to know so your keyboard goes where you expect.",
+      "secs": [
+        {
+          "h": "Display",
+          "ul": [
+            "Full screen: the Full screen button; exit with Ctrl+Alt+Enter.",
+            "1:1: pixel-exact – sharp text, scroll when the other screen is larger.",
+            "Fit window: see the whole remote screen, text may be small.",
+            "Multiple remote monitors: pick one or All screens."
+          ]
+        },
+        {
+          "h": "Which keys reach the other computer",
+          "ul": [
+            "Letters and digits are sent as text – your local input method (e.g. for accented languages) works, the other side gets the right characters.",
+            "Shortcuts like Ctrl+C, Ctrl+V, F5, Alt+Tab inside the session window are sent as keys.",
+            "When the session window loses focus, all held keys are released – no stuck Ctrl / Shift on the other side."
+          ]
+        },
+        {
+          "h": "Ctrl+Alt+Del and the lock screen",
+          "p": [
+            "Windows reserves Ctrl+Alt+Del, the lock screen and UAC for the system. To work there, the other computer needs Windows service mode (installed by its owner with admin rights, notice bar always shown)."
+          ]
+        },
+        {
+          "h": "Tips for long sessions",
+          "ul": [
+            "Use a cable and Balanced or Sharp quality for clear text.",
+            "Send the clipboard with the button instead of retyping.",
+            "Several computers: one window each; switch with Alt+Tab on your PC once out of full screen."
+          ]
+        }
+      ],
+      "app": "tDesKit: full screen with Ctrl+Alt+Enter, 1:1 / Fit window, shortcuts sent to the other computer, local input methods.",
+      "faq": [
+        [
+          "Is the Windows key sent?",
+          "Character keys are sent as text; your own system shortcuts may be kept by your Windows – use the remote Start menu with the mouse."
+        ],
+        [
+          "Full screen with several monitors?",
+          "Full screen uses the monitor that holds the session window."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "capnhat",
+    "topic": "an-toan",
+    "icon": "refresh-cw",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "mahoa",
+      "matkhau",
+      "luadao"
+    ],
+    "vi": {
+      "slug": "vi-sao-can-cap-nhat-phan-mem-dieu-khien-tu-xa",
+      "name": "Vì sao cần cập nhật phần mềm điều khiển từ xa",
+      "title": "Vì sao cần cập nhật phần mềm điều khiển từ xa thường xuyên? | tDesKit",
+      "desc": "Phần mềm điều khiển từ xa là cửa vào máy tính – bản cũ có thể còn lỗi đã sửa. Nút phiên bản tDesKit đổi màu xanh / cam / đỏ, tải và kiểm SHA-256 trước khi thay.",
+      "h1": "Vì sao cần cập nhật phần mềm điều khiển từ xa",
+      "lead": "Phần mềm điều khiển từ xa nhận kết nối từ mạng, nên mỗi bản sửa lỗi đều đáng giá. tDesKit cho thấy ngay bạn đang dùng bản mới hay cũ bằng màu của nút phiên bản.",
+      "secs": [
+        {
+          "h": "Bản mới thường sửa gì",
+          "ul": [
+            "Lỗi bảo mật và lỗi có thể làm treo phiên.",
+            "Tương thích Windows / Linux mới, card mạng, nhiều màn hình.",
+            "Tính năng mới: máy cũ thiếu tính năng thì máy mới không dùng được với nó."
+          ]
+        },
+        {
+          "h": "Đọc màu nút phiên bản",
+          "ul": [
+            "Xanh lá: đang dùng bản mới nhất.",
+            "Cam: có bản mới, đang tải, hoặc chờ Khởi động lại để cập nhật – bấm để cập nhật.",
+            "Đỏ: bản đã cũ (bản mới ra từ 30 ngày hoặc cách từ 2 bản) – nên cập nhật ngay.",
+            "Tối: chưa kiểm tra (tắt tự kiểm tra / chưa có mạng) – bấm để kiểm tra."
+          ]
+        },
+        {
+          "h": "Cập nhật an toàn",
+          "ul": [
+            "tDesKit tải bản mới từ trang phát hành chính thức trên GitHub.",
+            "Kiểm dung lượng và mã SHA-256 trước khi thay – tệp sai là bỏ.",
+            "Chỉ tải tDesKit từ trang chính thức; không cài bản ai đó gửi qua tin nhắn."
+          ]
+        },
+        {
+          "h": "Cập nhật cả hai đầu",
+          "p": [
+            "Giữ cả máy điều khiển và máy được điều khiển cùng bản mới. Máy được điều khiển dùng chế độ dịch vụ Windows: sau khi cập nhật app, bấm Dịch vụ Windows… › Cập nhật để chép bản mới vào dịch vụ."
+          ]
+        }
+      ],
+      "app": "tDesKit: nút phiên bản báo bằng màu, tự tải từ trang chính thức, kiểm SHA-256 trước khi thay.",
+      "faq": [
+        [
+          "Cập nhật có mất cấu hình không?",
+          "Không – ID máy, máy đã tin, mật khẩu đã lưu nằm trong thư mục dữ liệu, không bị thay."
+        ],
+        [
+          "Tắt tự kiểm tra cập nhật được không?",
+          "Được, trong Cài đặt; nút phiên bản khi đó màu tối, bấm để kiểm tra bằng tay."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "why-keep-remote-desktop-software-updated",
+      "name": "Why keep remote desktop software updated",
+      "title": "Why keep remote desktop software updated? | tDesKit",
+      "desc": "Remote desktop software is a door into your PC – old versions may carry fixed bugs. tDesKit’s version button turns green / orange / red; updates are SHA-256 checked.",
+      "h1": "Why keep remote desktop software updated",
+      "lead": "Remote desktop software accepts network connections, so every fix matters. tDesKit shows at a glance whether you are up to date through the colour of its version button.",
+      "secs": [
+        {
+          "h": "What updates usually fix",
+          "ul": [
+            "Security issues and bugs that can freeze sessions.",
+            "Compatibility with new Windows / Linux builds, network cards, multiple monitors.",
+            "New features – an older peer cannot use features it lacks."
+          ]
+        },
+        {
+          "h": "Reading the version button",
+          "ul": [
+            "Green: latest version.",
+            "Orange: an update is available, downloading, or waiting for Restart to update – click to update.",
+            "Red: outdated (a newer release is 30+ days old or 2+ releases ahead) – update now.",
+            "Dark: not checked (auto-check off / offline) – click to check."
+          ]
+        },
+        {
+          "h": "Updating safely",
+          "ul": [
+            "tDesKit downloads from the official GitHub releases page.",
+            "It checks size and SHA-256 before replacing – a wrong file is discarded.",
+            "Only download tDesKit from the official page; never install a copy someone sent you."
+          ]
+        },
+        {
+          "h": "Update both ends",
+          "p": [
+            "Keep both the controlling and the controlled computer current. If the controlled PC uses Windows service mode, click Windows service… › Update after updating the app."
+          ]
+        }
+      ],
+      "app": "tDesKit: colour-coded version button, downloads from the official page, SHA-256 checked before replacing.",
+      "faq": [
+        [
+          "Do I lose settings?",
+          "No – the ID, trusted computers and saved passwords live in the data folder and are kept."
+        ],
+        [
+          "Can I turn off update checks?",
+          "Yes, in Settings; the version button turns dark and you can click it to check by hand."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "doicho",
+    "topic": "dieu-khien",
+    "icon": "move",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "portable",
+      "dulieu",
+      "tuonglua"
+    ],
+    "vi": {
+      "slug": "doi-thu-muc-cai-dat-tdeskit-sang-o-khac",
+      "name": "Đổi thư mục cài đặt tDesKit sang ổ khác",
+      "title": "Chuyển thư mục cài đặt phần mềm sang ổ D: không cần cài lại | tDesKit",
+      "desc": "Ổ C đầy? tDesKit có nút Di chuyển… chép cả app và ffmpeg sang thư mục mới, mở lại ở chỗ mới, xoá chỗ cũ, sửa lối tắt Desktop / Start menu.",
+      "h1": "Đổi thư mục cài đặt tDesKit sang ổ khác",
+      "lead": "ffmpeg đi kèm tDesKit khá nặng, ổ C máy văn phòng lại hay đầy. Thay vì xoá rồi tải lại, dùng nút Di chuyển… để app tự chuyển sang ổ khác.",
+      "secs": [
+        {
+          "h": "Các bước",
+          "ol": [
+            "Mở Cài đặt › Bản quyền & cập nhật › Thư mục cài.",
+            "Bấm Di chuyển…, chọn thư mục mới (trống, hoặc app tự tạo thư mục con tDesKit).",
+            "App chép cả thư mục (cấu hình, ffmpeg) sang, mở lại ở chỗ mới, xoá chỗ cũ và sửa lối tắt Desktop / Start menu."
+          ]
+        },
+        {
+          "h": "Sau khi chuyển",
+          "ul": [
+            "Máy đang nhận kết nối: vào tRemote bấm Mở tường lửa… một lần nữa – luật tường lửa Windows gắn với đường dẫn tệp chạy.",
+            "Có cài chế độ dịch vụ: bấm Dịch vụ Windows… › Cập nhật.",
+            "ID máy, máy đã tin, mật khẩu đã lưu giữ nguyên."
+          ]
+        },
+        {
+          "h": "Khi nào không cần",
+          "p": [
+            "Bản mang theo USB (có portable.txt) thì chỉ cần chép cả thư mục sang chỗ mới. Nút Di chuyển… dành cho bản tự cập nhật được."
+          ]
+        }
+      ],
+      "app": "tDesKit: Di chuyển… chép app + ffmpeg sang thư mục mới, sửa lối tắt, nhắc mở lại tường lửa.",
+      "faq": [
+        [
+          "Có mất dữ liệu không?",
+          "Không – dữ liệu (ID, máy đã tin) nằm trong thư mục dữ liệu riêng hoặc được chép theo."
+        ],
+        [
+          "Đang có phiên kết nối thì sao?",
+          "App khởi động lại nên phiên sẽ ngắt – chuyển lúc không có người đang dùng."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "move-the-tdeskit-install-folder-to-another-drive",
+      "name": "Move the tDesKit install folder to another drive",
+      "title": "Move an app’s install folder to drive D: without reinstall | tDesKit",
+      "desc": "Drive C full? tDesKit’s Move… button copies the app and ffmpeg to a new folder, restarts there, deletes the old copy and fixes Desktop / Start menu shortcuts.",
+      "h1": "Move the tDesKit install folder to another drive",
+      "lead": "The ffmpeg bundled with tDesKit is fairly large and office drive C is often full. Instead of deleting and downloading again, let the Move… button relocate the app.",
+      "secs": [
+        {
+          "h": "Steps",
+          "ol": [
+            "Open Settings › License & updates › Install folder.",
+            "Click Move… and pick a new folder (empty, or the app creates a tDesKit subfolder).",
+            "The app copies the whole folder (settings, ffmpeg), restarts there, removes the old copy and fixes Desktop / Start menu shortcuts."
+          ]
+        },
+        {
+          "h": "Afterwards",
+          "ul": [
+            "If the PC accepts connections: in tRemote click Open firewall… again – Windows firewall rules are tied to the program path.",
+            "With service mode installed: click Windows service… › Update.",
+            "The ID, trusted computers and saved passwords stay the same."
+          ]
+        },
+        {
+          "h": "When you do not need it",
+          "p": [
+            "A portable copy (with portable.txt) can simply be copied to the new place. Move… is for the self-updating build."
+          ]
+        }
+      ],
+      "app": "tDesKit: Move… copies app + ffmpeg to a new folder, fixes shortcuts, reminds you to reopen the firewall.",
+      "faq": [
+        [
+          "Do I lose data?",
+          "No – data (ID, trusted computers) lives in its own data folder or is copied along."
+        ],
+        [
+          "What about active sessions?",
+          "The app restarts, so sessions drop – move it when nobody is connected."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "quaydoc",
+    "topic": "quay",
+    "icon": "circle-dot",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quayvung",
+      "khongwatermark",
+      "videohd"
+    ],
+    "vi": {
+      "slug": "quay-man-hinh-may-tinh-khung-doc-9-16-tiktok-shorts-reels",
+      "name": "Quay màn hình máy tính khung dọc 9:16",
+      "title": "Quay màn hình máy tính khung dọc 9:16 cho TikTok, Shorts | tDesKit",
+      "desc": "Màn hình máy tính ngang, video ngắn lại dọc. tRecord quay một vùng rồi xuất 9:16 bằng Vừa khung, Lấp đầy hoặc Kéo giãn – không phải cắt lại bằng phần mềm dựng.",
+      "h1": "Quay màn hình máy tính khung dọc 9:16",
+      "lead": "TikTok, YouTube Shorts, Reels đều cần video dọc 9:16 (1080×1920), còn màn hình máy tính là 16:9 ngang. Quay thẳng ra khung dọc giúp bỏ bước cắt dựng.",
+      "secs": [
+        {
+          "h": "Cách quay",
+          "ol": [
+            "tDesKit › tRecord, chọn vùng: bấm Chọn trên màn hình rồi kéo vùng cần quay (bật khoá tỉ lệ nếu muốn vùng đúng 9:16).",
+            "Khung xuất: chọn 9:16.",
+            "Cách lắp khi tỉ lệ vùng khác khung: Vừa khung (thêm viền), Lấp đầy (cắt mép) hoặc Kéo giãn.",
+            "F9 để bắt đầu / dừng."
+          ]
+        },
+        {
+          "h": "Chọn vùng thế nào cho đẹp",
+          "ul": [
+            "Vùng dọc hẹp quanh nội dung chính (ứng dụng điện thoại giả lập, cột chat, khung mã) – chữ to, rõ trên điện thoại.",
+            "Vùng ngang cả màn hình + Vừa khung: thấy đủ nhưng chữ nhỏ; hợp với phần trên / dưới để chèn chữ.",
+            "Lấp đầy cắt hai mép – kiểm tra nội dung quan trọng nằm giữa."
+          ]
+        },
+        {
+          "h": "Thông số gợi ý",
+          "ul": [
+            "30 khung / giây cho hướng dẫn, 60 cho thao tác nhanh.",
+            "Chất lượng Nét khi có chữ nhỏ.",
+            "MP4 để tải thẳng lên mạng xã hội."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: khung 9:16 / 1:1 / 4:5, Vừa khung · Lấp đầy · Kéo giãn, vùng chính xác từng pixel, không watermark.",
+      "faq": [
+        [
+          "Có cần phần mềm dựng để chuyển sang dọc?",
+          "Không – tRecord xuất thẳng 9:16."
+        ],
+        [
+          "Có quay được 4:5 cho bài đăng?",
+          "Có, cùng các tỉ lệ 1:1, 4:3, 21:9."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "record-your-screen-in-vertical-9-16",
+      "name": "Record your screen in vertical 9:16",
+      "title": "Record your PC screen in vertical 9:16 for TikTok, Shorts | tDesKit",
+      "desc": "PC screens are landscape, short videos are vertical. tRecord captures a region and outputs 9:16 with Fit, Fill or Stretch – no re-cropping in an editor.",
+      "h1": "Record your screen in vertical 9:16",
+      "lead": "TikTok, YouTube Shorts and Reels want vertical 9:16 (1080×1920), while a PC screen is 16:9 landscape. Recording straight to vertical skips the cropping step.",
+      "secs": [
+        {
+          "h": "How to record",
+          "ol": [
+            "tDesKit › tRecord: click Select on screen and drag the area (lock the ratio for an exact 9:16 region).",
+            "Output frame: choose 9:16.",
+            "When the region ratio differs: Fit (adds bars), Fill (crops edges) or Stretch.",
+            "F9 to start / stop."
+          ]
+        },
+        {
+          "h": "Choosing a good region",
+          "ul": [
+            "A narrow vertical area around the content (an emulator, a chat column, a code pane) – large, readable text on phones.",
+            "The full landscape screen + Fit: everything visible but small; leaves room above / below for captions.",
+            "Fill crops both sides – keep key content centred."
+          ]
+        },
+        {
+          "h": "Suggested settings",
+          "ul": [
+            "30 fps for tutorials, 60 for fast action.",
+            "Sharp quality for small text.",
+            "MP4 for direct upload to social networks."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: 9:16 / 1:1 / 4:5 frames, Fit · Fill · Stretch, pixel-exact regions, no watermark.",
+      "faq": [
+        [
+          "Do I need an editor to make it vertical?",
+          "No – tRecord outputs 9:16 directly."
+        ],
+        [
+          "Can it record 4:5 for posts?",
+          "Yes, along with 1:1, 4:3 and 21:9."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "quayhuongdan",
+    "topic": "quay",
+    "icon": "film",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quaymicro",
+      "quayvung",
+      "quaydoc"
+    ],
+    "vi": {
+      "slug": "lam-video-huong-dan-su-dung-phan-mem-bang-quay-man-hinh",
+      "name": "Làm video hướng dẫn phần mềm bằng quay màn hình",
+      "title": "Làm video hướng dẫn sử dụng phần mềm bằng quay màn hình | tDesKit",
+      "desc": "Quy trình 5 bước làm video hướng dẫn rõ ràng: kịch bản ngắn, dọn màn hình, quay đúng vùng kèm micro, nét chữ, đặt tên tệp – với tRecord trong tDesKit.",
+      "h1": "Làm video hướng dẫn phần mềm bằng quay màn hình",
+      "lead": "Video hướng dẫn tốt giúp đồng nghiệp, khách hàng tự làm mà không cần gọi hỏi. Không cần thiết bị đắt tiền – cần quy trình gọn và một công cụ quay đúng vùng.",
+      "secs": [
+        {
+          "h": "1. Viết kịch bản ngắn",
+          "ul": [
+            "Một video một việc (VD \"Xuất hoá đơn\"), 1–3 phút.",
+            "Liệt kê các bước bấm, câu nói chính cho mỗi bước."
+          ]
+        },
+        {
+          "h": "2. Dọn màn hình",
+          "ul": [
+            "Tắt thông báo, đóng tab không liên quan, ẩn dữ liệu cá nhân / khách hàng.",
+            "Tăng cỡ chữ ứng dụng nếu chữ nhỏ."
+          ]
+        },
+        {
+          "h": "3. Quay",
+          "ol": [
+            "tRecord: chọn đúng vùng cửa sổ ứng dụng (Chọn trên màn hình).",
+            "Bật con trỏ chuột và micro.",
+            "Khung xuất giữ nguyên hoặc 16:9; chất lượng Nét.",
+            "F9 bắt đầu, nói chậm, dừng một nhịp sau mỗi bước; F9 để dừng."
+          ]
+        },
+        {
+          "h": "4. Kiểm tra và đặt tên",
+          "ul": [
+            "Xem lại một lượt: chữ đọc được, tiếng rõ.",
+            "Tên tệp theo việc: \"huong-dan-xuat-hoa-don.mp4\".",
+            "Sai một đoạn: quay lại đoạn đó, video ngắn dễ quay lại hơn cắt ghép."
+          ]
+        },
+        {
+          "h": "5. Chia sẻ",
+          "p": [
+            "Gửi MP4 qua nhóm chat, lưu trên ổ chung, hoặc tải lên YouTube để nhúng vào tài liệu."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: quay đúng cửa sổ, micro, con trỏ, MP4 / MKV, không watermark, F9 bắt đầu / dừng.",
+      "faq": [
+        [
+          "Quay được âm thanh máy tính không?",
+          "Bản hiện tại ghi micro; âm thanh hệ thống nằm trong lộ trình tRecord."
+        ],
+        [
+          "Máy tắt đột ngột khi đang quay?",
+          "tRecord ghi MP4 dạng phân mảnh / MKV nên phần đã quay thường vẫn mở được."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "make-software-tutorial-videos-with-screen-recording",
+      "name": "Make software tutorial videos with screen recording",
+      "title": "Make software tutorial videos with screen recording | tDesKit",
+      "desc": "A 5-step workflow for clear tutorial videos: short script, clean screen, record the right region with microphone, readable text, good file names – with tRecord.",
+      "h1": "Make software tutorial videos with screen recording",
+      "lead": "Good tutorial videos let colleagues and customers help themselves. You need no expensive gear – just a tidy workflow and a recorder that captures the right area.",
+      "secs": [
+        {
+          "h": "1. Write a short script",
+          "ul": [
+            "One video, one task (e.g. \"Export an invoice\"), 1–3 minutes.",
+            "List the clicks and the key sentence for each step."
+          ]
+        },
+        {
+          "h": "2. Clean the screen",
+          "ul": [
+            "Turn off notifications, close unrelated tabs, hide personal / customer data.",
+            "Increase the app’s font size if text is small."
+          ]
+        },
+        {
+          "h": "3. Record",
+          "ol": [
+            "tRecord: select exactly the app window region (Select on screen).",
+            "Turn on cursor and microphone.",
+            "Keep the original frame or 16:9; Sharp quality.",
+            "F9 to start, speak slowly, pause briefly after each step; F9 to stop."
+          ]
+        },
+        {
+          "h": "4. Review and name",
+          "ul": [
+            "Watch once: text readable, voice clear.",
+            "Name files by task: \"how-to-export-invoice.mp4\".",
+            "A mistake? Re-record that short video – easier than editing."
+          ]
+        },
+        {
+          "h": "5. Share",
+          "p": [
+            "Send the MP4 in chat, keep it on a shared drive, or upload to YouTube to embed in docs."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: exact window capture, microphone, cursor, MP4 / MKV, no watermark, F9 start / stop.",
+      "faq": [
+        [
+          "Can it record system sound?",
+          "The current version records the microphone; system audio is on the tRecord roadmap."
+        ],
+        [
+          "What if the PC shuts down mid-recording?",
+          "tRecord writes fragmented MP4 / MKV, so the recorded part usually still opens."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "biendieukhien",
+    "topic": "an-toan",
+    "icon": "shield-alert",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "luadao",
+      "lichsu",
+      "quydinh"
+    ],
+    "vi": {
+      "slug": "lam-sao-biet-may-tinh-dang-bi-dieu-khien-tu-xa",
+      "name": "Làm sao biết máy tính đang bị điều khiển từ xa?",
+      "title": "Làm sao biết máy tính đang bị điều khiển từ xa? | tDesKit",
+      "desc": "Dấu hiệu máy đang bị điều khiển, kiểm tra phần mềm điều khiển từ xa lạ, ngắt ngay và đổi mật khẩu. Với tDesKit: dải báo luôn hiện, danh sách phiên, lịch sử.",
+      "h1": "Làm sao biết máy tính đang bị điều khiển từ xa?",
+      "lead": "Chuột tự di chuyển, cửa sổ tự mở – hay chỉ là nghi ngờ? Phần mềm điều khiển từ xa đúng chuẩn luôn cho bạn biết khi có người vào. Đây là cách kiểm tra và xử lý.",
+      "secs": [
+        {
+          "h": "Dấu hiệu đáng ngờ",
+          "ul": [
+            "Chuột, bàn phím tự thao tác; cửa sổ tự mở / đóng.",
+            "Biểu tượng hoặc thông báo của phần mềm điều khiển từ xa bạn không nhớ đã cài.",
+            "Ai đó gọi điện xưng \"hỗ trợ kỹ thuật / ngân hàng\" và bảo bạn cài phần mềm."
+          ]
+        },
+        {
+          "h": "Với tDesKit",
+          "ul": [
+            "Khi có người kết nối, dải báo luôn nổi trên cùng màn hình, ghi ai đang kết nối, có nút Ngắt – không có chế độ ẩn.",
+            "tRemote › Đang kết nối tới máy này: Ngắt phiên hoặc tắt Quyền điều khiển ngay.",
+            "Lịch sử kết nối: ai, lúc nào, kết quả – kể cả lần sai mật khẩu.",
+            "Mặc định không nhận kết nối; qua Internet mặc định tắt."
+          ]
+        },
+        {
+          "h": "Xử lý ngay",
+          "ol": [
+            "Ngắt kết nối (nút Ngắt, hoặc rút dây mạng / tắt Wi-Fi).",
+            "Gỡ phần mềm điều khiển từ xa lạ trong Cài đặt › Ứng dụng.",
+            "Đổi mật khẩu email, ngân hàng từ một máy khác an toàn.",
+            "Báo ngân hàng nếu đã lộ mã OTP hoặc thông tin thẻ."
+          ]
+        },
+        {
+          "h": "Phòng ngừa",
+          "ul": [
+            "Chỉ cho người quen vào máy, luôn đọc kỹ hộp Chấp nhận.",
+            "Không đặt mật khẩu cố định trên máy cá nhân nếu không cần truy cập không người trực.",
+            "Xem Lịch sử kết nối định kỳ."
+          ]
+        }
+      ],
+      "app": "tDesKit: dải báo luôn hiện khi bị điều khiển, Ngắt / thu hồi quyền ngay, lịch sử kết nối, mặc định không nhận kết nối.",
+      "faq": [
+        [
+          "Có phần mềm điều khiển từ xa chạy ẩn được không?",
+          "Phần mềm độc hại thì có thể; tDesKit không có chế độ ẩn – luôn có dải báo khi có người kết nối."
+        ],
+        [
+          "Tắt dải báo được không?",
+          "Không – dải báo là cam kết minh bạch của tDesKit."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "how-to-tell-if-your-computer-is-being-remotely-controlled",
+      "name": "How to tell if your computer is being remotely controlled",
+      "title": "How to tell if your computer is being remotely controlled | tDesKit",
+      "desc": "Signs of remote control, checking for unknown remote desktop tools, disconnecting and changing passwords. With tDesKit: an always-on notice bar, session list, history.",
+      "h1": "How to tell if your computer is being remotely controlled",
+      "lead": "The mouse moves by itself, windows open on their own – or is it just a hunch? Proper remote desktop software always tells you when someone is connected. Here is how to check and act.",
+      "secs": [
+        {
+          "h": "Warning signs",
+          "ul": [
+            "Mouse and keyboard acting by themselves; windows opening / closing.",
+            "An icon or notice from a remote tool you do not remember installing.",
+            "Someone calling as \"tech support / your bank\" asking you to install software."
+          ]
+        },
+        {
+          "h": "With tDesKit",
+          "ul": [
+            "When someone connects, a notice bar stays on top of the screen showing who, with a Disconnect button – there is no hidden mode.",
+            "tRemote › Connected to this computer: Disconnect or turn off Control permission immediately.",
+            "Connection history: who, when and the result – including wrong-password attempts.",
+            "By default no connections are accepted; Internet access is off by default."
+          ]
+        },
+        {
+          "h": "Act now",
+          "ol": [
+            "Disconnect (the Disconnect button, or unplug the cable / turn off Wi-Fi).",
+            "Uninstall unknown remote tools in Settings › Apps.",
+            "Change email and banking passwords from another safe device.",
+            "Call your bank if you shared an OTP or card details."
+          ]
+        },
+        {
+          "h": "Prevention",
+          "ul": [
+            "Only let people you know in; read the Accept dialog carefully.",
+            "Do not set a fixed password on a personal PC unless you need unattended access.",
+            "Review the connection History regularly."
+          ]
+        }
+      ],
+      "app": "tDesKit: always-on notice bar while controlled, instant Disconnect / revoke, connection history, no connections by default.",
+      "faq": [
+        [
+          "Can remote software run hidden?",
+          "Malware can; tDesKit has no hidden mode – a notice bar is always shown while someone is connected."
+        ],
+        [
+          "Can I hide the notice bar?",
+          "No – it is part of tDesKit’s transparency promise."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "ketnoiip",
+    "topic": "dieu-khien",
+    "icon": "network",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "idmay",
+      "lan",
+      "internet"
+    ],
+    "vi": {
+      "slug": "ket-noi-bang-id-ip-hay-alias-nen-dung-cach-nao",
+      "name": "Kết nối bằng ID, IP hay alias: nên dùng cách nào?",
+      "title": "Kết nối điều khiển từ xa bằng ID, IP hay alias? | tDesKit",
+      "desc": "So sánh ba cách nhập máy cần điều khiển trong tDesKit: ID 9 số (tự xác minh, qua Internet được), địa chỉ IP (LAN / VPN), alias (dễ nhớ). Khi nào dùng cách nào.",
+      "h1": "Kết nối bằng ID, IP hay alias: nên dùng cách nào?",
+      "lead": "Ô địa chỉ trong tRemote nhận ba kiểu: ID 9 số, địa chỉ IP hoặc alias. Cả ba đều mã hóa đầu cuối, nhưng khác nhau ở chỗ tìm máy và cách xác minh.",
+      "secs": [
+        {
+          "h": "ID 9 số – khuyên dùng",
+          "ul": [
+            "Tìm trong mạng nội bộ trước; không thấy thì đi qua Internet (khi máy kia bật Cho phép kết nối qua Internet).",
+            "App tự kiểm máy trả lời giữ đúng khoá của ID – không phải hỏi xác minh, không ai giả được.",
+            "Không đổi khi máy đổi IP."
+          ]
+        },
+        {
+          "h": "Địa chỉ IP",
+          "ul": [
+            "Dùng trong LAN hoặc qua VPN công ty (nhập IP VPN).",
+            "Cổng khác 47590 thì ghi địa chỉ:cổng.",
+            "Lần đầu app hiện ID và mã xác minh – so với màn hình máy kia rồi bấm Có.",
+            "IP do router cấp có thể đổi – lần sau nên dùng ID."
+          ]
+        },
+        {
+          "h": "Alias",
+          "ul": [
+            "Tên dễ nhớ do chủ máy đặt (VD may-ke-toan), chỉ tìm trong mạng nội bộ.",
+            "Máy khác có thể đặt trùng – lần đầu vẫn phải so mã xác minh.",
+            "Hợp với văn phòng có ít máy, nhiều người không nhớ số."
+          ]
+        },
+        {
+          "h": "Tóm tắt",
+          "p": [
+            "Máy ở xa hoặc cần chắc chắn đúng máy: ID. Qua VPN / máy chủ có IP cố định: IP. Gọi nhanh trong văn phòng: alias hoặc chọn từ Tìm máy trong mạng."
+          ]
+        }
+      ],
+      "app": "tDesKit: một ô nhập nhận ID, IP hoặc alias; ID tự xác minh bằng khoá, IP / alias so mã xác minh lần đầu.",
+      "faq": [
+        [
+          "ID có lộ thông tin máy không?",
+          "Không – ID tính từ khoá ngẫu nhiên, không từ MAC, sê-ri hay tên máy."
+        ],
+        [
+          "Có tự tìm máy trong mạng không?",
+          "Có – tRemote tự tìm lại mỗi 10 giây, hoặc bấm Tìm máy trong mạng."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "connect-by-id-ip-or-alias-which-to-use",
+      "name": "Connect by ID, IP or alias: which to use?",
+      "title": "Remote desktop: connect by ID, IP or alias – which to use? | tDesKit",
+      "desc": "Three ways to reach a computer in tDesKit: 9-digit ID (self-verifying, works over the Internet), IP address (LAN / VPN), alias (easy to remember). When to use which.",
+      "h1": "Connect by ID, IP or alias: which to use?",
+      "lead": "The address box in tRemote takes a 9-digit ID, an IP address or an alias. All three are end-to-end encrypted, but they differ in how the computer is found and verified.",
+      "secs": [
+        {
+          "h": "9-digit ID – recommended",
+          "ul": [
+            "Looked up on the LAN first; if not found, over the Internet (when the other computer allows Internet connections).",
+            "The app checks the answering computer holds that ID’s key – no verification prompt, cannot be faked.",
+            "Does not change when the computer’s IP changes."
+          ]
+        },
+        {
+          "h": "IP address",
+          "ul": [
+            "For the LAN or a company VPN (enter the VPN IP).",
+            "For a port other than 47590 write address:port.",
+            "The first time, the app shows the ID and verification code – compare with the other screen and click Yes.",
+            "Router-assigned IPs can change – use the ID next time."
+          ]
+        },
+        {
+          "h": "Alias",
+          "ul": [
+            "An easy name set by the owner (e.g. accounting-pc), LAN only.",
+            "Others may pick the same alias – the first connection still asks you to compare the verification code.",
+            "Handy in small offices where nobody remembers numbers."
+          ]
+        },
+        {
+          "h": "In short",
+          "p": [
+            "Remote or must-be-sure computers: ID. Over VPN / servers with fixed IPs: IP. Quick access in the office: alias, or pick from Find computers on the network."
+          ]
+        }
+      ],
+      "app": "tDesKit: one box for ID, IP or alias; IDs verify by key, IP / alias compare the verification code the first time.",
+      "faq": [
+        [
+          "Does the ID reveal anything about my PC?",
+          "No – it is derived from a random key, not the MAC, serial number or name."
+        ],
+        [
+          "Does it find computers automatically?",
+          "Yes – tRemote searches every 10 seconds, or click Find computers on the network."
+        ]
+      ]
+    }
   }
 ];
 
