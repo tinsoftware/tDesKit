@@ -34,6 +34,10 @@ export async function fakeTv(base, state = {}) {
       if (o.b?.op === 'lock') tv.fam.reason = 'manual';
       if (o.b?.op === 'unlock') tv.fam.reason = '';
       if (o.b?.op === 'answer') tv.fam.ask = null;
+      const pw = tv.fam.power;
+      if (pw && o.b?.op === 'screen') pw.awake = o.b.on;
+      if (pw && o.b?.op === 'sleep') pw.sleep = o.b.min * 60;
+      if (pw && o.b?.op === 'plan') { Object.assign(pw.plan, o.b.plan); pw.plan.list.sort((a, c) => a.at < c.at ? -1 : 1); }
       if (o.b?.op === 'push') tv.push = o.b;
       if (o.b?.op === 'invite') { const link = await tv.invite(); b = { ...tv.fam, link }; } else b = tv.fam;
       tv.fam.remote.devs = [...tv.keys.values()].filter((d) => !d.fresh).map((d) => ({ id: b64(d.dev), name: d.name, at: Date.now(), me: d === x.d }));

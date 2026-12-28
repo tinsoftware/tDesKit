@@ -73,6 +73,14 @@ progress{width:100%;margin-top:10px}
       <button class="p" id="faGo" type="button" style="width:100%" data-t="faGo"></button>
       <div id="faList"></div><div class="row"><button class="x" id="faClr" type="button" data-t="faClr"></button></div></div>
   </section>
+  <section id="pw" hidden><h2 data-t="pwT"></h2><p id="pwS" style="font-weight:600;color:var(--ink);margin:0"></p>
+    <p class="hint" id="pwNeed" data-t="needPinH" hidden></p><div id="pwB"><p class="hint err" id="pwAdm" data-t="e_admin" hidden></p>
+      <div class="row"><button class="p" id="pwOn" type="button" data-t="pwOn"></button><button class="x" id="pwOff" type="button" data-t="pwOff"></button></div><p class="hint" data-t="pwOnH"></p>
+      <span class="f" data-t="pwSl"></span><div class="row" id="pwSl" style="margin-top:0"></div><p class="hint" id="pwSlS"></p>
+      <label class="c"><input type="checkbox" id="pwPl"><span data-t="pwPl"></span></label>
+      <div id="pwPlB"><p class="hint" id="pwNext" style="margin-top:0"></p><div id="pwL"></div><div class="row"><button id="pwA1" type="button" data-t="pwA1"></button><button id="pwA0" type="button" data-t="pwA0"></button></div>
+        <label class="c"><input type="checkbox" id="pwShow"><span data-t="pwShow"></span></label><p class="hint" id="pwLast"></p></div></div>
+  </section>
   <section id="fam2"><h2 data-t="ftT"></h2>
     <div id="ftLock" hidden><p class="hint" data-t="ftLockH" style="margin-top:0"></p><form id="ftForm"><label class="f" for="ftPin" data-t="ftPin"></label><input id="ftPin" type="password" inputmode="numeric" autocomplete="off" maxlength="4"><p class="err" id="ftErr" role="alert"></p><button class="p" data-t="ftIn"></button></form></div>
     <div id="ftBody"><label class="c"><input type="checkbox" id="ftOn"><span data-t="ftOn"></span></label><p class="hint" data-t="ftOnH" style="margin-top:0"></p>
