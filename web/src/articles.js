@@ -32,12 +32,12 @@ export const ARTICLE_HUB = {
   vi: { name: 'Bài viết hướng dẫn', title: 'Hướng dẫn điều khiển từ xa, trình chiếu, màn hình TV | tDesKit',
     desc: 'Bài viết hướng dẫn dễ hiểu: điều khiển máy tính trong LAN không cần Internet, khi màn hình khoá, gửi tệp giữa hai máy, trình chiếu cho nhiều người, quay màn hình 9:16, điều khiển an toàn qua VPN.',
     h1: 'Bài viết hướng dẫn tDesKit', lead: 'Hướng dẫn từng bước cho văn phòng, phòng lab, trường học và gia đình – điều khiển máy khác, trình chiếu, gửi tệp và quay màn hình bằng tDesKit.',
-    read: 'Đọc bài', upd: 'Cập nhật', toc: 'Nội dung bài', appH: 'Làm nhanh bằng tDesKit', relH: 'Bài viết liên quan', toolsRel: 'Công cụ liên quan', allH: 'Tất cả bài viết',
+    read: 'Đọc bài', upd: 'Cập nhật', tldr: 'Trả lời nhanh', toc: 'Nội dung bài', appH: 'Làm nhanh bằng tDesKit', relH: 'Bài viết liên quan', toolsRel: 'Công cụ liên quan', allH: 'Tất cả bài viết',
     cats: 'Chuyên mục', others: 'Chuyên mục khác', topicTitle: '{t} – bài viết hướng dẫn | tDesKit' },
   en: { name: 'Guides', title: 'Remote desktop, presenting and TV screen guides | tDesKit',
     desc: 'Plain-language guides: control computers on a LAN without Internet, at the lock screen, send files between two PCs, present to many viewers, record 9:16 video, safe remote access over VPN.',
     h1: 'tDesKit guides', lead: 'Step-by-step guides for offices, labs, schools and homes – control other computers, present, send files and record your screen with tDesKit.',
-    read: 'Read', upd: 'Updated', toc: 'In this guide', appH: 'Do it faster with tDesKit', relH: 'Related guides', toolsRel: 'Related tools', allH: 'All guides',
+    read: 'Read', upd: 'Updated', tldr: 'Quick answer', toc: 'In this guide', appH: 'Do it faster with tDesKit', relH: 'Related guides', toolsRel: 'Related tools', allH: 'All guides',
     cats: 'Categories', others: 'Other categories', topicTitle: '{t} – guides | tDesKit' },
 };
 
@@ -84,7 +84,7 @@ export const ARTICLES = [
     vi: {
       slug: 'dieu-khien-may-tinh-khi-khoa-man-hinh', name: 'Điều khiển máy đang khoá màn hình',
       title: 'Điều khiển máy tính từ xa khi màn hình đang khoá | tDesKit',
-      desc: 'Vì sao phần mềm thường không thấy màn hình khoá / UAC, và cách cài chế độ dịch vụ Windows của tDesKit để điều khiển máy không người trực cả khi khoá, đăng nhập, gửi Ctrl+Alt+Del.',
+      desc: 'Vì sao phần mềm thường không thấy màn hình khoá / UAC, và cách dùng chế độ dịch vụ Windows của tDesKit để điều khiển cả khi khoá, đăng nhập, gửi Ctrl+Alt+Del.',
       h1: 'Điều khiển máy tính đang khoá màn hình hoặc ở màn hình đăng nhập',
       lead: 'Máy chủ, máy build, máy ở phòng khác thường khoá màn hình hoặc vừa khởi động lại. Chế độ dịch vụ Windows của tDesKit cho phép vào được cả lúc đó – theo đúng cơ chế của Windows.',
       secs: [
@@ -148,7 +148,7 @@ export const ARTICLES = [
     vi: {
       slug: 'trinh-chieu-man-hinh-cho-nhieu-nguoi-trong-lan', name: 'Trình chiếu màn hình cho nhiều người',
       title: 'Trình chiếu màn hình cho nhiều người trong LAN | tDesKit',
-      desc: 'Chia sẻ màn hình máy tính cho cả phòng họp, lớp học xem trên máy của họ qua mạng nội bộ: mã tham gia 6 số, không tài khoản, không Internet, một bộ mã hoá cho mọi người xem.',
+      desc: 'Chia sẻ màn hình cho cả phòng họp, lớp học xem trên máy của họ qua mạng nội bộ: mã tham gia 6 số, không tài khoản, không Internet, một bộ mã hoá cho mọi người.',
       h1: 'Trình chiếu màn hình cho nhiều người trong mạng LAN',
       lead: 'Không có máy chiếu, hay mỗi người muốn xem rõ trên máy mình? tShare của tDesKit phát màn hình của bạn tới mọi máy trong mạng nội bộ – người xem chỉ cần mã tham gia.',
       secs: [
@@ -162,7 +162,7 @@ export const ARTICLES = [
     en: {
       slug: 'present-your-screen-to-many-viewers-on-lan', name: 'Present your screen to many viewers',
       title: 'Present your screen to many viewers on a LAN | tDesKit',
-      desc: 'Share your screen with a whole meeting room or class on their own computers over the local network: 6-digit join code, no account, no Internet, one encoder for all viewers.',
+      desc: 'Share your screen with a whole meeting room or class on their own computers over the LAN: 6-digit join code, no account, no Internet, one encoder for all viewers.',
       h1: 'Present your screen to many viewers on a LAN',
       lead: 'No projector, or everyone wants a sharp view on their own computer? tDesKit tShare streams your screen to every computer on the LAN – viewers only need the join code.',
       secs: [
@@ -179,7 +179,7 @@ export const ARTICLES = [
     vi: {
       slug: 'quay-man-hinh-khung-doc-9-16-cho-shorts', name: 'Quay màn hình khung dọc 9:16',
       title: 'Quay màn hình khung dọc 9:16 cho TikTok, Shorts | tDesKit',
-      desc: 'Quay một vùng màn hình chính xác từng pixel rồi xuất khung 9:16 / 1:1 cho TikTok, YouTube Shorts, Reels – vừa khung hoặc lấp đầy, không méo, MP4 H.264. Hướng dẫn với tDesKit.',
+      desc: 'Quay một vùng màn hình chính xác từng pixel rồi xuất khung 9:16 / 1:1 cho TikTok, YouTube Shorts, Reels – vừa khung hoặc lấp đầy, không méo, MP4 H.264.',
       h1: 'Quay màn hình khung dọc 9:16 cho Shorts, Reels, TikTok',
       lead: 'Video hướng dẫn phần mềm thường quay ngang 16:9, đăng lên Shorts thì bị viền đen hoặc méo. tRecord quay đúng vùng bạn chọn và xuất thẳng khung dọc.',
       secs: [
@@ -6402,6 +6402,1020 @@ export const ARTICLES = [
         [
           "Does it find computers automatically?",
           "Yes – tRemote searches every 10 seconds, or click Find computers on the network."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tieuchi",
+    "topic": "an-toan",
+    "icon": "shield-check",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "mahoa",
+      "biendieukhien",
+      "maxacminh"
+    ],
+    "vi": {
+      "slug": "phan-mem-dieu-khien-may-tinh-tu-xa-an-toan-tieu-chi-chon",
+      "name": "Phần mềm điều khiển từ xa an toàn: 8 tiêu chí để chọn",
+      "title": "Phần mềm điều khiển máy tính từ xa nào an toàn? 8 tiêu chí | tDesKit",
+      "desc": "Cách chọn phần mềm điều khiển từ xa an toàn: mã hóa đầu cuối, phải được đồng ý, luôn báo khi bị điều khiển, khoá dò mật khẩu, xác minh máy, lịch sử.",
+      "h1": "Phần mềm điều khiển máy tính từ xa nào an toàn? 8 tiêu chí để chọn",
+      "lead": "Phần mềm điều khiển từ xa cho người khác toàn quyền trên máy bạn, nên \"tiện\" thôi là chưa đủ. Dưới đây là 8 tiêu chí kiểm nhanh trước khi cài – áp dụng cho mọi phần mềm, kèm cách tDesKit đáp ứng.",
+      "tldr": [
+        "Phần mềm an toàn phải mã hóa đầu cuối, luôn hỏi người ngồi máy (hoặc dùng mật khẩu cố định do chủ máy đặt) và luôn báo khi đang bị điều khiển.",
+        "Cần có khoá dò mật khẩu, cách xác minh đúng máy (mã xác minh) và lịch sử kết nối để kiểm tra lại.",
+        "Tránh phần mềm có chế độ chạy ẩn, phải đăng ký tài khoản mới dùng được trong mạng nội bộ, hoặc cập nhật không kiểm tra tệp."
+      ],
+      "secs": [
+        {
+          "h": "1. Mã hóa đầu cuối, luôn bật",
+          "p": [
+            "Hình, phím gõ, tệp chỉ hai máy đọc được – kể cả khi đi qua máy chủ trung gian. Không có tuỳ chọn \"tắt mã hóa cho nhanh\"."
+          ]
+        },
+        {
+          "h": "2. Người ngồi máy phải đồng ý",
+          "ul": [
+            "Mặc định không nhận kết nối.",
+            "Mỗi lần có người xin vào: hộp Chấp nhận / Từ chối, tự từ chối khi không ai trả lời.",
+            "Truy cập không người trực chỉ khi chủ máy chủ động bật bằng mật khẩu cố định."
+          ]
+        },
+        {
+          "h": "3. Luôn thấy khi đang bị điều khiển",
+          "p": [
+            "Một dải báo không tắt được, có nút Ngắt. Phần mềm có \"chế độ ẩn\" là dấu hiệu đỏ."
+          ]
+        },
+        {
+          "h": "4. Chống dò mật khẩu",
+          "p": [
+            "Sai nhiều lần thì khoá tạm, mỗi lần sai trả lời chậm lại; mật khẩu một lần đổi mỗi phiên."
+          ]
+        },
+        {
+          "h": "5. Xác minh đúng máy",
+          "p": [
+            "Lần đầu kết nối có mã xác minh để so trên hai màn hình; máy đã biết mà đổi khoá thì cảnh báo giả mạo."
+          ]
+        },
+        {
+          "h": "6. Quyền theo từng phiên",
+          "p": [
+            "Bật / tắt quyền điều khiển, clipboard giữa phiên; không có lệnh xoá tệp từ xa."
+          ]
+        },
+        {
+          "h": "7. Lịch sử kết nối",
+          "p": [
+            "Ghi ai vào, lúc nào, kết quả (kể cả sai mật khẩu) – lưu trên máy bạn, không gửi đi."
+          ]
+        },
+        {
+          "h": "8. Cập nhật có kiểm tra",
+          "p": [
+            "Tải từ trang chính thức và kiểm mã SHA-256 trước khi thay; báo rõ khi đang dùng bản cũ."
+          ]
+        }
+      ],
+      "app": "tDesKit đáp ứng cả 8 tiêu chí: mã hóa X25519 + ChaCha20-Poly1305, Chấp nhận / Từ chối, dải báo luôn hiện, khoá dò mật khẩu, mã xác minh, quyền từng phiên, lịch sử, cập nhật kiểm SHA-256.",
+      "faq": [
+        [
+          "Phần mềm miễn phí có an toàn không?",
+          "Miễn phí hay trả phí không quyết định an toàn – hãy kiểm 8 tiêu chí trên."
+        ],
+        [
+          "Dùng trong mạng nội bộ có cần tài khoản không?",
+          "Không nên bắt buộc; tDesKit kết nối thẳng hai máy trong LAN không cần tài khoản."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "how-to-choose-secure-remote-desktop-software",
+      "name": "How to choose secure remote desktop software",
+      "title": "Which remote desktop software is secure? 8 criteria | tDesKit",
+      "desc": "How to choose secure remote desktop software: end-to-end encryption, consent, a visible indicator, lockout, device verification, history, verified updates.",
+      "h1": "Which remote desktop software is secure? 8 criteria",
+      "lead": "Remote desktop software gives someone full control of your computer, so \"convenient\" is not enough. Here are 8 quick checks before installing any tool – with how tDesKit meets them.",
+      "tldr": [
+        "Secure remote desktop software encrypts end-to-end, always asks the person at the computer (or uses an owner-set fixed password) and always shows when the computer is being controlled.",
+        "It needs password lockout, a way to verify the right computer (verification code) and a connection history.",
+        "Avoid tools with a hidden mode, mandatory accounts for LAN use, or updates that are not verified."
+      ],
+      "secs": [
+        {
+          "h": "1. End-to-end encryption, always on",
+          "p": [
+            "Screen, keystrokes and files are readable only by the two computers – even through a relay. No \"disable encryption for speed\" switch."
+          ]
+        },
+        {
+          "h": "2. Consent from the person at the computer",
+          "ul": [
+            "No incoming connections by default.",
+            "Each request shows Accept / Decline and declines automatically when unanswered.",
+            "Unattended access only when the owner deliberately enables a fixed password."
+          ]
+        },
+        {
+          "h": "3. Always visible while controlled",
+          "p": [
+            "A notice bar that cannot be hidden, with Disconnect. A \"stealth mode\" is a red flag."
+          ]
+        },
+        {
+          "h": "4. Password-guessing protection",
+          "p": [
+            "Temporary lockout after repeated failures, slower answers, one-time passwords renewed per session."
+          ]
+        },
+        {
+          "h": "5. Verify the right computer",
+          "p": [
+            "A verification code to compare on both screens the first time; a warning if a known computer’s key changes."
+          ]
+        },
+        {
+          "h": "6. Per-session permissions",
+          "p": [
+            "Control and clipboard can be toggled mid-session; no remote file deletion."
+          ]
+        },
+        {
+          "h": "7. Connection history",
+          "p": [
+            "Who connected, when and the result (including wrong passwords) – stored on your computer only."
+          ]
+        },
+        {
+          "h": "8. Verified updates",
+          "p": [
+            "Downloaded from the official page and SHA-256 checked before replacing; a clear warning when outdated."
+          ]
+        }
+      ],
+      "app": "tDesKit meets all 8: X25519 + ChaCha20-Poly1305, Accept / Decline, always-on notice bar, lockout, verification codes, per-session permissions, history, SHA-256-verified updates.",
+      "faq": [
+        [
+          "Is free software less secure?",
+          "Price does not decide security – check the 8 criteria above."
+        ],
+        [
+          "Do I need an account on a LAN?",
+          "It should not be required; tDesKit connects two LAN computers directly without accounts."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tatnhan",
+    "topic": "an-toan",
+    "icon": "lock-keyhole",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "biendieukhien",
+      "lichsu",
+      "khongnguoitruc"
+    ],
+    "vi": {
+      "slug": "cach-tat-quyen-truy-cap-tu-xa-vao-may-tinh",
+      "name": "Cách tắt hoàn toàn quyền truy cập từ xa vào máy tính",
+      "title": "Cách tắt hoàn toàn quyền truy cập từ xa vào máy tính | tDesKit",
+      "desc": "Ngừng cho người khác vào máy: ngắt phiên, tắt nhận kết nối và kết nối qua Internet, xoá mật khẩu cố định, gỡ chế độ dịch vụ, đổi mật khẩu một lần, xem lịch sử.",
+      "h1": "Cách tắt hoàn toàn quyền truy cập từ xa vào máy tính",
+      "lead": "Hết đợt hỗ trợ, nhân viên nghỉ việc, hay chỉ muốn chắc chắn không ai vào được máy nữa – đây là danh sách đóng mọi lối vào, theo thứ tự.",
+      "tldr": [
+        "Ngắt phiên đang có, bỏ tích Nhận kết nối và Cho phép kết nối qua Internet.",
+        "Xoá mật khẩu cố định (Đặt mật khẩu cố định… để trống) và gỡ chế độ dịch vụ Windows nếu đã cài.",
+        "Xem Lịch sử kết nối để biết ai đã vào; gỡ các phần mềm điều khiển từ xa khác không dùng tới."
+      ],
+      "secs": [
+        {
+          "h": "Đóng lối vào của tDesKit",
+          "ol": [
+            "Đang có người kết nối: bấm Ngắt trên dải báo (hoặc Ngắt phiên trong danh sách Đang kết nối).",
+            "tRemote: bỏ tích Nhận kết nối.",
+            "Bỏ tích Cho phép kết nối qua Internet.",
+            "Bấm Đặt mật khẩu cố định…, để trống, xác nhận Xoá – truy cập không người trực tắt theo.",
+            "Đã cài chế độ dịch vụ: Dịch vụ Windows… › Gỡ dịch vụ (trả lại chính sách và tường lửa như cũ).",
+            "Bấm Đổi để đổi mật khẩu một lần – lời mời cũ hết dùng được."
+          ]
+        },
+        {
+          "h": "Kiểm tra lại",
+          "ul": [
+            "Lịch sử kết nối: ai đã vào, lúc nào.",
+            "Mở lại tRemote: dòng trạng thái báo không nhận kết nối.",
+            "Danh sách máy đã tin trên các máy điều khiển khác vẫn còn, nhưng không vào được nữa."
+          ]
+        },
+        {
+          "h": "Ngoài tDesKit",
+          "ul": [
+            "Cài đặt Windows › Ứng dụng: gỡ phần mềm điều khiển từ xa khác không dùng.",
+            "Cài đặt › Hệ thống › Remote Desktop: tắt nếu không cần.",
+            "Đổi mật khẩu tài khoản quan trọng nếu nghi ngờ đã có người lạ vào."
+          ]
+        }
+      ],
+      "app": "tDesKit: mọi lối vào đều do chủ máy bật / tắt – nhận kết nối, Internet, mật khẩu cố định, dịch vụ – và có lịch sử để kiểm tra.",
+      "faq": [
+        [
+          "Tắt tDesKit có đủ không?",
+          "Đóng app thì không nhận kết nối, trừ chế độ dịch vụ (chạy cả khi app đóng) – hãy gỡ dịch vụ."
+        ],
+        [
+          "Có cần gỡ tDesKit?",
+          "Không bắt buộc: bỏ tích Nhận kết nối là máy không nhận ai."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "how-to-turn-off-remote-access-to-your-computer",
+      "name": "How to turn off remote access to your computer completely",
+      "title": "How to turn off remote access to your computer completely | tDesKit",
+      "desc": "Stop others connecting: disconnect, turn off incoming and Internet connections, remove the fixed password, uninstall service mode, check history.",
+      "h1": "How to turn off remote access to your computer completely",
+      "lead": "The support job is over, an employee left, or you simply want to be sure nobody can connect anymore – here is the checklist to close every door, in order.",
+      "tldr": [
+        "Disconnect active sessions, untick Accept connections and Allow connections over the Internet.",
+        "Remove the fixed password (Set fixed password… left empty) and uninstall Windows service mode if installed.",
+        "Check the connection History; uninstall other remote tools you no longer use."
+      ],
+      "secs": [
+        {
+          "h": "Close tDesKit’s doors",
+          "ol": [
+            "Someone connected: click Disconnect on the notice bar (or in the Connected list).",
+            "tRemote: untick Accept connections.",
+            "Untick Allow connections over the Internet.",
+            "Click Set fixed password…, leave it empty, confirm removal – unattended access turns off.",
+            "Service mode installed: Windows service… › Uninstall service (policy and firewall are restored).",
+            "Click Change to renew the one-time password – old invitations stop working."
+          ]
+        },
+        {
+          "h": "Double-check",
+          "ul": [
+            "Connection History: who connected and when.",
+            "Reopen tRemote: the status shows no incoming connections.",
+            "Other controllers keep this computer in their trusted list but can no longer get in."
+          ]
+        },
+        {
+          "h": "Beyond tDesKit",
+          "ul": [
+            "Windows Settings › Apps: uninstall unused remote tools.",
+            "Settings › System › Remote Desktop: turn it off if not needed.",
+            "Change important account passwords if a stranger may have connected."
+          ]
+        }
+      ],
+      "app": "tDesKit: every door is opened and closed by the owner – incoming connections, Internet, fixed password, service – with a history to check.",
+      "faq": [
+        [
+          "Is closing tDesKit enough?",
+          "A closed app accepts nothing, except service mode (runs even when the app is closed) – uninstall the service."
+        ],
+        [
+          "Must I uninstall tDesKit?",
+          "No: untick Accept connections and nobody can connect."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tocdomang",
+    "topic": "dieu-khien",
+    "icon": "gauge",
+    "date": D3,
+    "tools": [
+      "tinh-bang-thong-dieu-khien-tu-xa"
+    ],
+    "related": [
+      "chatluong",
+      "dungluongmang",
+      "duongnoi"
+    ],
+    "vi": {
+      "slug": "mang-bao-nhieu-mbps-thi-dieu-khien-may-tinh-tu-xa-muot",
+      "name": "Mạng bao nhiêu Mbps thì điều khiển từ xa mượt?",
+      "title": "Mạng bao nhiêu Mbps thì điều khiển máy tính từ xa mượt? | tDesKit",
+      "desc": "Điều khiển từ xa màn hình 1080p cần khoảng 1–3 Mbps cho việc văn phòng, tối đa 3 / 8 / 20 Mbps theo mức chất lượng; độ trễ dưới 50 ms là mượt. Cách đo và chọn mức.",
+      "h1": "Mạng bao nhiêu Mbps thì điều khiển máy tính từ xa mượt?",
+      "lead": "Câu trả lời phụ thuộc độ phân giải, số khung hình và nội dung trên màn hình. Con số dưới đây theo đúng cấu hình nén của tDesKit (H.264, màn hình 1080p, 30 khung / giây).",
+      "tldr": [
+        "Việc văn phòng (Word, Excel, web) ở 1080p: trung bình khoảng 0,4–2,5 Mbps tuỳ mức chất lượng.",
+        "Lúc màn hình đổi nhiều (video), tDesKit giới hạn tối đa 3 Mbps (Nhanh), 8 Mbps (Cân bằng), 20 Mbps (Nét).",
+        "Độ trễ quan trọng hơn băng thông: dưới 50 ms gần như tức thì, trên 150 ms thấy rõ chậm.",
+        "Chiều tải lên của máy được điều khiển là chiều cần đủ nhanh."
+      ],
+      "secs": [
+        {
+          "h": "Bảng tham khảo (1080p, 30 khung / giây)",
+          "ul": [
+            "Nhanh: trung bình ~0,4 Mbps, đỉnh ≤ 3 Mbps – hợp Wi-Fi yếu, 4G.",
+            "Cân bằng: trung bình ~1 Mbps, đỉnh ≤ 8 Mbps.",
+            "Nét (chữ nhỏ, mã nguồn): trung bình ~2,4 Mbps, đỉnh ≤ 20 Mbps – nên dùng LAN dây.",
+            "Màn hình 4K hoặc 60 khung / giây: tăng theo, xem bằng công cụ tính băng thông."
+          ]
+        },
+        {
+          "h": "Độ trễ (ping) mới quyết định cảm giác",
+          "p": [
+            "Thanh trên cửa sổ phiên ghi độ trễ (ms), tốc độ (Mbps) và khung hình / giây. Trong LAN thường dưới 5 ms; qua Internet P2P thường 20–60 ms; đi qua máy chủ chuyển tiếp xa hơn một chút."
+          ]
+        },
+        {
+          "h": "Mạng chậm thì làm gì",
+          "ol": [
+            "Chọn chất lượng Nhanh.",
+            "Dùng dây mạng thay Wi-Fi ở máy được điều khiển.",
+            "Thu nhỏ cửa sổ phiên hoặc xem một màn hình thay vì Tất cả màn hình.",
+            "Tắt âm thanh máy kia nếu không cần."
+          ]
+        }
+      ],
+      "app": "tDesKit: ba mức chất lượng có trần bitrate rõ ràng, thanh phiên hiện độ trễ / Mbps / khung hình, LAN không đi qua Internet.",
+      "faq": [
+        [
+          "Mạng 10 Mbps có đủ không?",
+          "Đủ cho mức Nhanh và Cân bằng ở 1080p, miễn tải lên của máy được điều khiển đạt vài Mbps."
+        ],
+        [
+          "Vì sao Mbps thấp mà vẫn giật?",
+          "Thường do độ trễ cao hoặc Wi-Fi chập chờn, không phải băng thông."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "how-much-bandwidth-for-smooth-remote-desktop",
+      "name": "How much bandwidth for smooth remote desktop?",
+      "title": "How many Mbps do you need for smooth remote desktop? | tDesKit",
+      "desc": "Remote desktop at 1080p needs about 1–3 Mbps for office work, capped at 3 / 8 / 20 Mbps per quality level; latency under 50 ms feels instant. How to measure and choose.",
+      "h1": "How many Mbps do you need for smooth remote desktop?",
+      "lead": "It depends on resolution, frame rate and what is on screen. The numbers below follow tDesKit’s actual encoder settings (H.264, 1080p screen, 30 frames per second).",
+      "tldr": [
+        "Office work (documents, spreadsheets, web) at 1080p: about 0.4–2.5 Mbps on average depending on quality.",
+        "When the screen changes a lot (video), tDesKit caps at 3 Mbps (Fast), 8 Mbps (Balanced), 20 Mbps (Sharp).",
+        "Latency matters more than bandwidth: under 50 ms feels instant, above 150 ms feels sluggish.",
+        "The controlled computer’s upload is the direction that must be fast enough."
+      ],
+      "secs": [
+        {
+          "h": "Reference table (1080p, 30 fps)",
+          "ul": [
+            "Fast: ~0.4 Mbps average, ≤ 3 Mbps peak – good for weak Wi-Fi, 4G.",
+            "Balanced: ~1 Mbps average, ≤ 8 Mbps peak.",
+            "Sharp (small text, code): ~2.4 Mbps average, ≤ 20 Mbps peak – prefer wired LAN.",
+            "4K or 60 fps: higher – see the bandwidth calculator."
+          ]
+        },
+        {
+          "h": "Latency (ping) decides the feel",
+          "p": [
+            "The session bar shows latency (ms), speed (Mbps) and frames per second. On a LAN it is usually under 5 ms; over the Internet P2P typically 20–60 ms; via the relay a bit more."
+          ]
+        },
+        {
+          "h": "On a slow network",
+          "ol": [
+            "Choose Fast quality.",
+            "Use a cable instead of Wi-Fi on the controlled computer.",
+            "Shrink the session window or view one monitor instead of All screens.",
+            "Mute the other computer’s sound if not needed."
+          ]
+        }
+      ],
+      "app": "tDesKit: three quality levels with clear bitrate caps, latency / Mbps / fps in the session bar, LAN traffic never leaves the network.",
+      "faq": [
+        [
+          "Is 10 Mbps enough?",
+          "Yes for Fast and Balanced at 1080p, as long as the controlled computer can upload a few Mbps."
+        ],
+        [
+          "Low Mbps but still choppy?",
+          "Usually high latency or unstable Wi-Fi, not bandwidth."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hotrokhachhang",
+    "topic": "dieu-khien",
+    "icon": "users",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "loimoi",
+      "damthoai",
+      "hotrovanphong"
+    ],
+    "vi": {
+      "slug": "ho-tro-khach-hang-tu-xa-cho-don-vi-ban-phan-mem",
+      "name": "Hỗ trợ khách hàng từ xa cho đơn vị bán phần mềm, thiết bị",
+      "title": "Hỗ trợ khách hàng từ xa cho đơn vị bán phần mềm, thiết bị | tDesKit",
+      "desc": "Quy trình hỗ trợ khách từ xa: bản không cần cài, lời mời có mã xác minh, chat và đàm thoại, gửi bản vá, lịch sử – minh bạch, không cần tài khoản.",
+      "h1": "Hỗ trợ khách hàng từ xa cho đơn vị bán phần mềm, thiết bị",
+      "lead": "Đơn vị bán phần mềm kế toán, bán hàng, máy POS hay camera thường phải hỗ trợ khách ở xa mỗi ngày. Một quy trình gọn giúp xử lý nhanh mà khách vẫn yên tâm.",
+      "tldr": [
+        "Khách tải tDesKit (giải nén là chạy), bấm Sao chép lời mời rồi gửi qua Zalo; kỹ thuật viên bấm Dán lời mời – app tự kiểm đúng máy.",
+        "Trong phiên: nói chuyện bằng Đàm thoại, nhắn bằng Chat, gửi bản vá bằng cửa sổ Tệp.",
+        "Khách luôn thấy dải báo và có nút Ngắt; mỗi phiên được ghi vào lịch sử trên cả hai máy."
+      ],
+      "secs": [
+        {
+          "h": "Phía khách hàng",
+          "ol": [
+            "Tải tDesKit-win64.zip từ trang chính thức, giải nén, chạy (không cần quyền quản trị).",
+            "tRemote › tích Nhận kết nối › Sao chép lời mời › gửi cho kỹ thuật viên.",
+            "Bấm Chấp nhận khi kỹ thuật viên xin vào."
+          ]
+        },
+        {
+          "h": "Phía kỹ thuật viên",
+          "ol": [
+            "Dán lời mời – ID, mật khẩu và mã xác minh được điền, app chỉ vào đúng máy khách.",
+            "Đàm thoại để hướng dẫn bằng giọng nói (khách bấm Nghe máy mới mở micro).",
+            "Cửa sổ Tệp: gửi bản vá, lấy tệp nhật ký lỗi về.",
+            "Xong việc: bấm Ngắt, nhắc khách bỏ tích Nhận kết nối."
+          ]
+        },
+        {
+          "h": "Khách có máy chủ cần hỗ trợ thường xuyên",
+          "p": [
+            "Khách tự đặt mật khẩu cố định và (nếu cần vào cả màn hình khoá) cài chế độ dịch vụ Windows; kỹ thuật viên lưu mật khẩu đã mã hóa, lần sau chỉ cần chọn máy trong danh sách."
+          ]
+        },
+        {
+          "h": "Giữ uy tín với khách",
+          "ul": [
+            "Không bao giờ yêu cầu khách đọc mã OTP ngân hàng.",
+            "Báo trước việc sẽ làm qua Chat.",
+            "Không xoá tệp của khách từ xa – tDesKit không có lệnh này."
+          ]
+        }
+      ],
+      "app": "tDesKit: lời mời có mã xác minh, chat, đàm thoại, truyền tệp, lịch sử, bản chạy không cần cài – không tài khoản, không giới hạn số phiên.",
+      "faq": [
+        [
+          "Khách dùng máy Linux được không?",
+          "Được – tDesKit có bản Linux (phiên X11)."
+        ],
+        [
+          "Có giới hạn thời gian phiên không?",
+          "Không đặt giới hạn thời gian phiên."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-customer-support-for-software-vendors",
+      "name": "Remote customer support for software and device vendors",
+      "title": "Remote customer support for software and device vendors | tDesKit",
+      "desc": "A remote support workflow: no-install build, invitations with a verification code, chat and voice, send patches, history – transparent, no accounts.",
+      "h1": "Remote customer support for software and device vendors",
+      "lead": "Vendors of accounting, point-of-sale or camera software support remote customers every day. A tidy workflow resolves issues fast while customers stay confident.",
+      "tldr": [
+        "The customer downloads tDesKit (unzip and run), clicks Copy invitation and sends it by chat; the technician clicks Paste invitation – the app verifies the right computer.",
+        "During the session: talk with Talk, message with Chat, send patches with the Files window.",
+        "The customer always sees the notice bar with Disconnect; every session is logged in the history on both sides."
+      ],
+      "secs": [
+        {
+          "h": "Customer side",
+          "ol": [
+            "Download tDesKit-win64.zip from the official page, unzip, run (no admin rights).",
+            "tRemote › tick Accept connections › Copy invitation › send it to the technician.",
+            "Click Accept when the technician asks to connect."
+          ]
+        },
+        {
+          "h": "Technician side",
+          "ol": [
+            "Paste invitation – ID, password and verification code are filled in; the app only accepts that computer.",
+            "Talk to guide by voice (the customer’s microphone opens only after they click Answer).",
+            "Files window: send patches, fetch error logs.",
+            "Done: Disconnect, remind the customer to untick Accept connections."
+          ]
+        },
+        {
+          "h": "Customers with servers you support regularly",
+          "p": [
+            "The customer sets a fixed password and, if the lock screen must be reachable, installs Windows service mode; the technician saves the password encrypted and just picks the computer next time."
+          ]
+        },
+        {
+          "h": "Protect your reputation",
+          "ul": [
+            "Never ask customers to read out bank OTP codes.",
+            "Announce what you will do via Chat.",
+            "Never delete customer files remotely – tDesKit has no such command."
+          ]
+        }
+      ],
+      "app": "tDesKit: invitations with verification codes, chat, voice, file transfer, history, no-install build – no accounts, no session limits.",
+      "faq": [
+        [
+          "Can customers use Linux?",
+          "Yes – tDesKit has a Linux build (X11 sessions)."
+        ],
+        [
+          "Is there a session time limit?",
+          "No session time limit is imposed."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "chuyenmaymoi",
+    "topic": "chia-se",
+    "icon": "folder-sync",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "guithumuc",
+      "teplon",
+      "dongbo"
+    ],
+    "vi": {
+      "slug": "chuyen-du-lieu-sang-may-tinh-moi-qua-mang-lan",
+      "name": "Chuyển dữ liệu sang máy tính mới qua mạng LAN",
+      "title": "Chuyển dữ liệu sang máy tính mới qua mạng LAN, không cần USB | tDesKit",
+      "desc": "Chép Documents, ảnh, dự án từ máy cũ sang máy mới qua mạng nội bộ: gửi cả thư mục bằng cửa sổ Tệp, hoặc Đồng bộ thư mục để chạy lại chỉ chép phần còn thiếu.",
+      "h1": "Chuyển dữ liệu sang máy tính mới qua mạng LAN",
+      "lead": "Mua máy mới, việc mất thời gian nhất là chép dữ liệu. Thay vì ổ USB chép đi chép lại, hai máy cùng mạng có thể chuyển thẳng cho nhau – có mã hóa, giữ nguyên cấu trúc thư mục.",
+      "tldr": [
+        "Cài tDesKit trên cả hai máy; máy mới tích Nhận kết nối, máy cũ kết nối tới máy mới.",
+        "Cửa sổ Tệp: chọn cả thư mục (Documents, Ảnh…) bên Máy này, mở thư mục đích bên Máy kia, bấm Gửi sang máy kia.",
+        "Dữ liệu lớn: dùng Đồng bộ thư mục – bị ngắt giữa chừng thì chạy lại, chỉ chép tệp còn thiếu.",
+        "Ứng dụng đã cài không chép được – cần cài lại trên máy mới."
+      ],
+      "secs": [
+        {
+          "h": "Cách nhanh: cửa sổ Tệp",
+          "ol": [
+            "Máy mới: tRemote › Nhận kết nối.",
+            "Máy cũ: kết nối tới máy mới, bấm Tệp.",
+            "Cột Máy này: chọn thư mục cần chuyển; cột Máy kia: mở thư mục đích.",
+            "Bấm Gửi sang máy kia → – thư mục đi kèm mọi cấp con, có tiến độ từng lượt."
+          ]
+        },
+        {
+          "h": "Dữ liệu nhiều: Đồng bộ thư mục",
+          "ul": [
+            "Máy mới đặt mật khẩu cố định; máy cũ kết nối một lần để lưu.",
+            "Đồng bộ thư mục: chọn thư mục máy cũ, nhập thư mục trên máy mới, Xem trước rồi Đồng bộ.",
+            "Chạy lại bao nhiêu lần cũng được: chỉ gửi tệp mới / đã đổi, giữ nguyên giờ sửa."
+          ]
+        },
+        {
+          "h": "Để chép nhanh hơn",
+          "ul": [
+            "Cắm dây mạng cho cả hai máy.",
+            "Đóng phần mềm đang ghi vào thư mục cần chép.",
+            "Dữ liệu trình duyệt, mật khẩu: dùng tính năng đồng bộ tài khoản của trình duyệt."
+          ]
+        }
+      ],
+      "app": "tDesKit: gửi cả thư mục giữ cấu trúc, đồng bộ chạy lại chỉ chép phần thiếu, mã hóa đầu cuối kể cả trong LAN.",
+      "faq": [
+        [
+          "Có chép được phần mềm đã cài không?",
+          "Không – chương trình cần cài lại; chỉ chép dữ liệu."
+        ],
+        [
+          "Tệp trùng tên trên máy mới?",
+          "Gửi bằng cửa sổ Tệp thì thêm (2), (3); Đồng bộ thì thay bản cũ hơn, bản cũ vào Thùng rác."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "transfer-files-to-a-new-pc-over-lan",
+      "name": "Transfer data to a new PC over the LAN",
+      "title": "Transfer data to a new PC over your network, no USB drive | tDesKit",
+      "desc": "Copy Documents, photos and projects to a new PC over the LAN: send whole folders with the Files window, or Folder sync so reruns copy only what is missing.",
+      "h1": "Transfer data to a new PC over the LAN",
+      "lead": "With a new computer, copying data takes the longest. Instead of shuttling a USB drive, two computers on the same network can transfer directly – encrypted, keeping the folder structure.",
+      "tldr": [
+        "Install tDesKit on both; the new PC ticks Accept connections, the old PC connects to it.",
+        "Files window: select whole folders (Documents, Pictures…) under This computer, open the target under Other computer, click Send to other computer.",
+        "Lots of data: use Folder sync – if interrupted, run it again and only missing files are copied.",
+        "Installed applications cannot be copied – reinstall them on the new PC."
+      ],
+      "secs": [
+        {
+          "h": "Quick way: the Files window",
+          "ol": [
+            "New PC: tRemote › Accept connections.",
+            "Old PC: connect to the new PC, click Files.",
+            "This computer: select folders; Other computer: open the target folder.",
+            "Click Send to other computer → – subfolders included, progress per item."
+          ]
+        },
+        {
+          "h": "Lots of data: Folder sync",
+          "ul": [
+            "The new PC sets a fixed password; the old PC connects once to save it.",
+            "Folder sync: pick the old PC folder, enter the folder on the new PC, Preview, then Sync.",
+            "Rerun as often as needed: only new / changed files are sent, modification times kept."
+          ]
+        },
+        {
+          "h": "For faster copying",
+          "ul": [
+            "Use cables on both computers.",
+            "Close programs writing into the folders.",
+            "Browser data and passwords: use the browser’s account sync."
+          ]
+        }
+      ],
+      "app": "tDesKit: whole-folder transfer keeping structure, sync reruns copy only what is missing, end-to-end encrypted even on the LAN.",
+      "faq": [
+        [
+          "Can installed software be copied?",
+          "No – programs must be reinstalled; only data is copied."
+        ],
+        [
+          "Same file names on the new PC?",
+          "The Files window adds (2), (3); Sync replaces older versions and moves them to the Recycle Bin."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "thuatngu",
+    "topic": "dieu-khien",
+    "icon": "book-open",
+    "date": D3,
+    "tools": [],
+    "related": [
+      "duongnoi",
+      "mahoa",
+      "maxacminh"
+    ],
+    "vi": {
+      "slug": "thuat-ngu-dieu-khien-may-tinh-tu-xa",
+      "name": "Thuật ngữ điều khiển máy tính từ xa",
+      "title": "Thuật ngữ điều khiển từ xa: RDP, P2P, relay, NAT, mã hóa | tDesKit",
+      "desc": "Giải thích ngắn các thuật ngữ điều khiển từ xa: RDP, LAN, VPN, NAT, P2P, máy chủ chuyển tiếp, mã hóa đầu cuối, mã xác minh, Wake-on-LAN, độ trễ.",
+      "h1": "Thuật ngữ điều khiển máy tính từ xa",
+      "lead": "Một bảng giải thích ngắn các thuật ngữ hay gặp khi tìm hiểu phần mềm điều khiển từ xa – mỗi mục một hai câu, kèm cách tDesKit dùng nó.",
+      "tldr": [
+        "Điều khiển từ xa = xem màn hình và dùng chuột / bàn phím của máy khác qua mạng.",
+        "P2P là hai máy nối thẳng qua Internet; máy chủ chuyển tiếp (relay) là đường dự phòng khi không nối thẳng được.",
+        "Mã hóa đầu cuối nghĩa là chỉ hai máy đọc được dữ liệu, kể cả khi đi qua máy chủ trung gian."
+      ],
+      "secs": [
+        {
+          "h": "Kết nối",
+          "ul": [
+            "LAN (mạng nội bộ): các máy cùng router / cùng mạng công ty – nhanh, không cần Internet.",
+            "VPN: mạng riêng ảo nối các nơi lại như một LAN.",
+            "NAT: cơ chế router dùng chung một IP công khai – lý do hai máy ở hai nơi khó nối thẳng.",
+            "P2P (đục NAT): kỹ thuật cho hai máy sau NAT nối thẳng nhau.",
+            "Máy chủ chuyển tiếp (relay): chuyển dữ liệu đã mã hóa khi P2P không được.",
+            "RDP: giao thức Remote Desktop của Windows, cổng 3389 – không nên mở thẳng ra Internet."
+          ]
+        },
+        {
+          "h": "Bảo mật",
+          "ul": [
+            "Mã hóa đầu cuối: chỉ hai máy giải mã được (tDesKit: X25519 + ChaCha20-Poly1305).",
+            "Mã xác minh (fingerprint): chuỗi rút từ khoá của máy để biết đúng máy.",
+            "Mật khẩu một lần: đổi mỗi phiên, cần người ngồi máy chấp nhận.",
+            "Truy cập không người trực: vào bằng mật khẩu cố định do chủ máy đặt.",
+            "Khoá dò mật khẩu: tạm chặn sau nhiều lần sai."
+          ]
+        },
+        {
+          "h": "Hình ảnh và hiệu năng",
+          "ul": [
+            "Độ trễ (ping, RTT): thời gian đi về của tín hiệu, tính bằng ms.",
+            "Băng thông (Mbps): lượng dữ liệu mỗi giây.",
+            "H.264: chuẩn nén hình phổ biến, tDesKit dùng cho luồng màn hình.",
+            "Khung hình / giây (fps): số hình mỗi giây.",
+            "Opus: chuẩn nén âm thanh cho tiếng máy kia và đàm thoại."
+          ]
+        },
+        {
+          "h": "Tiện ích khác",
+          "ul": [
+            "Wake-on-LAN: gói tin bật máy đang tắt trong LAN.",
+            "Chế độ dịch vụ: chạy nền để vào được màn hình khoá / đăng nhập.",
+            "Clipboard: vùng sao chép / dán dùng chung giữa hai máy."
+          ]
+        }
+      ],
+      "app": "tDesKit dùng đủ các thành phần này: LAN trước, P2P rồi relay, mã hóa đầu cuối luôn bật, mã xác minh, Wake-on-LAN, chế độ dịch vụ.",
+      "faq": [
+        [
+          "P2P có an toàn hơn relay không?",
+          "Cả hai đều mã hóa đầu cuối như nhau; P2P thường nhanh hơn."
+        ],
+        [
+          "Điều khiển từ xa có cần IP tĩnh?",
+          "Không – tDesKit tìm máy bằng ID 9 số."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "remote-desktop-glossary",
+      "name": "Remote desktop glossary",
+      "title": "Remote desktop glossary: RDP, P2P, relay, NAT, encryption | tDesKit",
+      "desc": "Short explanations of remote desktop terms: RDP, LAN, VPN, NAT, P2P, relay, end-to-end encryption, verification code, unattended access, Wake-on-LAN, latency.",
+      "h1": "Remote desktop glossary",
+      "lead": "Short explanations of terms you meet when researching remote desktop software – one or two sentences each, with how tDesKit uses them.",
+      "tldr": [
+        "Remote desktop = seeing another computer’s screen and using its mouse / keyboard over a network.",
+        "P2P is a direct Internet connection between two computers; a relay is the fallback when a direct path is not possible.",
+        "End-to-end encryption means only the two computers can read the data, even through intermediate servers."
+      ],
+      "secs": [
+        {
+          "h": "Connecting",
+          "ul": [
+            "LAN: computers on the same router / office network – fast, no Internet needed.",
+            "VPN: a private network joining sites as if one LAN.",
+            "NAT: routers sharing one public IP – why two remote computers rarely connect directly.",
+            "P2P (NAT traversal): lets two computers behind NAT connect directly.",
+            "Relay: forwards encrypted data when P2P fails.",
+            "RDP: Windows’ Remote Desktop protocol, port 3389 – should not be exposed to the Internet."
+          ]
+        },
+        {
+          "h": "Security",
+          "ul": [
+            "End-to-end encryption: only the two computers can decrypt (tDesKit: X25519 + ChaCha20-Poly1305).",
+            "Verification code (fingerprint): derived from a computer’s key to confirm identity.",
+            "One-time password: changes per session, needs the person at the computer to accept.",
+            "Unattended access: connecting with an owner-set fixed password.",
+            "Lockout: temporary block after repeated wrong passwords."
+          ]
+        },
+        {
+          "h": "Picture and performance",
+          "ul": [
+            "Latency (ping, RTT): round-trip time in ms.",
+            "Bandwidth (Mbps): data per second.",
+            "H.264: common video codec, used by tDesKit for the screen stream.",
+            "Frames per second (fps): pictures per second.",
+            "Opus: audio codec for remote sound and talk."
+          ]
+        },
+        {
+          "h": "Other features",
+          "ul": [
+            "Wake-on-LAN: a packet that powers on a computer on the LAN.",
+            "Service mode: background service to reach the lock / login screen.",
+            "Clipboard: shared copy / paste between computers."
+          ]
+        }
+      ],
+      "app": "tDesKit uses all of these: LAN first, then P2P, then relay, always-on end-to-end encryption, verification codes, Wake-on-LAN, service mode.",
+      "faq": [
+        [
+          "Is P2P safer than relay?",
+          "Both are equally end-to-end encrypted; P2P is usually faster."
+        ],
+        [
+          "Do I need a static IP?",
+          "No – tDesKit finds computers by their 9-digit ID."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "fpsquay",
+    "topic": "quay",
+    "icon": "timer",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "videohd",
+      "dungluong",
+      "quayhuongdan"
+    ],
+    "vi": {
+      "slug": "quay-man-hinh-bao-nhieu-fps-la-du-30-hay-60",
+      "name": "Quay màn hình bao nhiêu FPS là đủ: 30 hay 60?",
+      "title": "Quay màn hình bao nhiêu FPS là đủ: 30 hay 60? | tDesKit",
+      "desc": "30 khung / giây đủ cho video hướng dẫn, thuyết trình; 60 cho game, cuộn trang nhanh, hoạt ảnh; 15 cho slide tĩnh. FPS cao tăng dung lượng và tải CPU – cách chọn đúng.",
+      "h1": "Quay màn hình bao nhiêu FPS là đủ: 30 hay 60?",
+      "lead": "FPS (khung hình / giây) quyết định chuyển động trong video mượt tới đâu. Cao hơn không phải lúc nào cũng tốt hơn: file nặng hơn, máy làm việc nhiều hơn.",
+      "tldr": [
+        "30 FPS: lựa chọn mặc định cho video hướng dẫn phần mềm, thuyết trình, báo lỗi.",
+        "60 FPS: game, cuộn trang nhanh, hoạt ảnh, thao tác chuột cần thấy rõ từng nhịp.",
+        "15 FPS: slide hoặc nội dung gần như đứng yên – file nhỏ nhất.",
+        "Tăng FPS làm tăng dung lượng file và tải CPU khi quay."
+      ],
+      "secs": [
+        {
+          "h": "Chọn theo nội dung",
+          "ul": [
+            "Hướng dẫn phần mềm, gõ chữ, điền form: 30.",
+            "Trình chiếu slide, bảng tính: 15–30.",
+            "Game, video, cuộn web nhanh, thiết kế có hoạt ảnh: 60.",
+            "Video ngắn mạng xã hội: 30 thường đủ, 60 nếu nhiều chuyển động."
+          ]
+        },
+        {
+          "h": "FPS ảnh hưởng gì",
+          "ul": [
+            "Dung lượng: 60 FPS nặng hơn đáng kể so với 30 với cùng chất lượng.",
+            "CPU: máy yếu quay 60 FPS có thể rớt khung – hình giật, tiếng lệch.",
+            "Màn hình 4K: hạ FPS hoặc quay một vùng nhỏ hơn."
+          ]
+        },
+        {
+          "h": "Đặt trong tRecord",
+          "ol": [
+            "tRecord › Chất lượng: chọn khung hình / giây từ 15 tới 60.",
+            "Chọn mức Nhẹ / Cân bằng / Nét.",
+            "Quay thử 10 giây, xem lại trước khi quay dài."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: chọn 15–60 khung / giây, ba mức chất lượng, quay đúng vùng để giảm tải.",
+      "faq": [
+        [
+          "Quay 60 FPS có làm video nét hơn không?",
+          "Không – FPS chỉ làm chuyển động mượt hơn; độ nét do độ phân giải và mức chất lượng."
+        ],
+        [
+          "Màn hình 144 Hz có nên quay 144 FPS?",
+          "Hầu hết nền tảng video chỉ phát tới 60 FPS; tRecord tối đa 60."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "screen-recording-fps-30-or-60",
+      "name": "Screen recording FPS: 30 or 60?",
+      "title": "What FPS should you record your screen at: 30 or 60? | tDesKit",
+      "desc": "30 fps suits tutorials and presentations; 60 suits games, fast scrolling and animation; 15 suits still slides. Higher fps means bigger files and more CPU.",
+      "h1": "What FPS should you record your screen at: 30 or 60?",
+      "lead": "FPS (frames per second) decides how smooth motion looks. Higher is not always better: files grow and the computer works harder.",
+      "tldr": [
+        "30 fps: the default for software tutorials, presentations, bug reports.",
+        "60 fps: games, fast scrolling, animation, mouse work you need to see clearly.",
+        "15 fps: slides or nearly static content – smallest files.",
+        "Higher fps increases file size and CPU load while recording."
+      ],
+      "secs": [
+        {
+          "h": "Choose by content",
+          "ul": [
+            "Software tutorials, typing, forms: 30.",
+            "Slides, spreadsheets: 15–30.",
+            "Games, video, fast web scrolling, animated design: 60.",
+            "Short social videos: 30 is usually enough, 60 for lots of motion."
+          ]
+        },
+        {
+          "h": "What fps affects",
+          "ul": [
+            "File size: 60 fps is noticeably larger than 30 at the same quality.",
+            "CPU: a weak computer may drop frames at 60 fps – stutter, audio drift.",
+            "4K screens: lower the fps or record a smaller region."
+          ]
+        },
+        {
+          "h": "Set it in tRecord",
+          "ol": [
+            "tRecord › Quality: pick 15 to 60 frames per second.",
+            "Choose Light / Balanced / Sharp.",
+            "Record 10 seconds as a test before a long take."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: 15–60 fps, three quality levels, region recording to reduce load.",
+      "faq": [
+        [
+          "Does 60 fps make video sharper?",
+          "No – fps makes motion smoother; sharpness comes from resolution and quality."
+        ],
+        [
+          "144 Hz monitor – record 144 fps?",
+          "Most video platforms play up to 60 fps; tRecord goes up to 60."
+        ]
+      ]
+    }
+  },
+  {
+    "id": "mp4mkv",
+    "topic": "quay",
+    "icon": "file-down",
+    "date": D3,
+    "tools": [
+      "quay-man-hinh-online"
+    ],
+    "related": [
+      "quay",
+      "videohd",
+      "quaydoc"
+    ],
+    "vi": {
+      "slug": "quay-man-hinh-nen-luu-mp4-hay-mkv",
+      "name": "Quay màn hình nên lưu MP4 hay MKV?",
+      "title": "Quay màn hình nên lưu MP4 hay MKV? Khác nhau thế nào | tDesKit",
+      "desc": "MP4 mở được ở mọi nơi và đăng thẳng lên mạng xã hội; MKV bền hơn khi máy tắt đột ngột và chứa được nhiều luồng. tRecord ghi MP4 dạng phân mảnh nên vẫn an toàn khi lỗi.",
+      "h1": "Quay màn hình nên lưu MP4 hay MKV?",
+      "lead": "MP4 và MKV đều là \"vỏ\" chứa video – hình bên trong (H.264) giống nhau. Khác nhau ở chỗ mở được ở đâu và chịu lỗi thế nào.",
+      "tldr": [
+        "Chọn MP4 nếu cần gửi ngay, đăng mạng xã hội hay mở trên điện thoại – tương thích rộng nhất.",
+        "Chọn MKV nếu quay dài, sợ máy tắt đột ngột, hoặc sẽ dựng lại bằng phần mềm dựng phim.",
+        "tRecord ghi MP4 dạng phân mảnh: nếu máy tắt giữa chừng, phần đã quay thường vẫn mở được."
+      ],
+      "secs": [
+        {
+          "h": "So sánh nhanh",
+          "ul": [
+            "Tương thích: MP4 mở trên mọi máy, điện thoại, trình duyệt; MKV cần trình phát hỗ trợ (đa số máy tính có).",
+            "Đăng mạng xã hội: MP4 được nhận ở hầu hết nơi; MKV thì tuỳ nền tảng.",
+            "Chịu lỗi: MKV và MP4 phân mảnh đều giữ được phần đã quay khi bị ngắt; MP4 thường (không phân mảnh) dễ hỏng cả tệp.",
+            "Chất lượng: như nhau với cùng bộ nén."
+          ]
+        },
+        {
+          "h": "Gợi ý theo việc",
+          "ul": [
+            "Video hướng dẫn gửi khách / đăng YouTube, TikTok: MP4.",
+            "Ghi buổi họp, bài giảng dài: MKV hoặc MP4 phân mảnh.",
+            "Cần chuyển MKV sang MP4: đổi vỏ bằng ffmpeg không mất chất lượng."
+          ]
+        },
+        {
+          "h": "Trong tRecord",
+          "ol": [
+            "tRecord › Chất lượng: chọn MP4 hoặc MKV.",
+            "Dừng bằng nút Dừng hoặc F9 để tệp được đóng đúng cách."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: MP4 phân mảnh hoặc MKV, H.264, không watermark, dừng bằng F9 để đóng tệp đúng cách.",
+      "faq": [
+        [
+          "MKV có nặng hơn MP4 không?",
+          "Gần như bằng nhau – chỉ khác phần vỏ."
+        ],
+        [
+          "Điện thoại có mở được MKV không?",
+          "Nhiều điện thoại cần ứng dụng phát riêng; gửi điện thoại thì nên dùng MP4."
+        ]
+      ]
+    },
+    "en": {
+      "slug": "screen-recording-mp4-or-mkv",
+      "name": "Screen recording: MP4 or MKV?",
+      "title": "Should you save screen recordings as MP4 or MKV? | tDesKit",
+      "desc": "MP4 opens everywhere and uploads straight to social networks; MKV survives sudden shutdowns. tRecord writes fragmented MP4, so it stays safe on crashes too.",
+      "h1": "Should you save screen recordings as MP4 or MKV?",
+      "lead": "MP4 and MKV are both \"containers\" – the video inside (H.264) is the same. They differ in where they open and how they handle failures.",
+      "tldr": [
+        "Choose MP4 to send right away, post on social networks or open on phones – the widest compatibility.",
+        "Choose MKV for long takes, when a sudden shutdown is a risk, or for later editing.",
+        "tRecord writes fragmented MP4: if the computer stops mid-recording, the recorded part usually still opens."
+      ],
+      "secs": [
+        {
+          "h": "Quick comparison",
+          "ul": [
+            "Compatibility: MP4 plays on every computer, phone and browser; MKV needs a supporting player (most computers have one).",
+            "Social networks: MP4 is accepted almost everywhere; MKV depends on the platform.",
+            "Failure handling: MKV and fragmented MP4 keep what was recorded; regular MP4 can lose the whole file.",
+            "Quality: identical with the same encoder."
+          ]
+        },
+        {
+          "h": "Suggestions by task",
+          "ul": [
+            "Tutorials for customers / YouTube, TikTok: MP4.",
+            "Long meetings, lectures: MKV or fragmented MP4.",
+            "Need MKV as MP4: remux with ffmpeg without quality loss."
+          ]
+        },
+        {
+          "h": "In tRecord",
+          "ol": [
+            "tRecord › Quality: choose MP4 or MKV.",
+            "Stop with the Stop button or F9 so the file is closed properly."
+          ]
+        }
+      ],
+      "app": "tDesKit tRecord: fragmented MP4 or MKV, H.264, no watermark, stop with F9 to close the file cleanly.",
+      "faq": [
+        [
+          "Is MKV bigger than MP4?",
+          "Almost the same – only the container differs."
+        ],
+        [
+          "Do phones play MKV?",
+          "Many need a separate player app; use MP4 for phones."
         ]
       ]
     }

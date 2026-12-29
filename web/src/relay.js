@@ -18,7 +18,7 @@ export const RELAY_MAX_SESSIONS = 8;
 export const RELAY_RATE = { max: 30, windowMs: 10 * 60 * 1000 };
 export const RELAY_KEEP_MS = 180 * 86400 * 1000;
 
-import { tvFetch } from './tvhub.js';
+import { tvFetch, over } from './tvhub.js';
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -93,8 +93,15 @@ export async function relayFetch(req, env) {
   if (!m || !okId(id)) return json({ ok: false, code: 'bad' }, 400);
   if (!env.RELAY) return json({ ok: false, code: 'norelay' }, 503);
   if (m[1] !== 'status' && req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return json({ ok: false, code: 'upgrade' }, 426);
+  // giới hạn theo IP ở tầng Worker (mọi ID): giới hạn trong từng Durable Object không chặn được người dò lần lượt nhiều ID khác nhau
+  if (m[1] !== 'accept' && over(relayIps, m[1] + ':' + (req.headers.get('CF-Connecting-IP') || '?'), RELAY_IP_LIMIT[m[1]]))
+    return json({ ok: false, code: 'rate' }, 429);
   return env.RELAY.get(env.RELAY.idFromName(id)).fetch(req);
 }
+
+const relayIps = new Map();
+// mỗi IP / 10 phút / máy chủ Worker: status (dò ID) · connect · host (máy nối lại khi mạng chập chờn)
+const RELAY_IP_LIMIT = { status: { max: 120, windowMs: 600000 }, connect: { max: 60, windowMs: 600000 }, host: { max: 120, windowMs: 600000 } };
 
 export class RelayHub {
   constructor(state, env) {
@@ -149,6 +156,9 @@ export class RelayHub {
       if (this.limited(ip)) return json({ ok: false, code: 'rate' }, 429);
       const h = this.host();
       if (!h) return json({ ok: false, code: 'offline' }, 404);
+      // một IP giữ tối đa 2 phiên chưa được máy kia nhận – mở dồn để chiếm hết chỗ thì cắt phiên cũ nhất của chính IP đó
+      const mine = this.sockets('c').filter((w) => this.att(w).ip === ip && !this.sockets('d:' + this.att(w).s).length);
+      if (mine.length >= 2) try { mine[0].close(4408, 'timeout'); } catch (e) { /* */ }
       if (this.sockets('c').length >= RELAY_MAX_SESSIONS) return json({ ok: false, code: 'busy' }, 429);
       const s = hex(rand(8)), k = hex(rand(16));
       const { client, server } = this.accept(['c', 'c:' + s], { role: 'c', s, k, ip, at: Date.now() });

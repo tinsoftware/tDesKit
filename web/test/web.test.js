@@ -49,9 +49,13 @@ test('trang công cụ: tiêu đề riêng, HowTo, nạp đúng file JS, chữ g
 
 test('lõi tính băng thông: tăng theo độ phân giải, FPS, mức nét; không vượt trần hợp lý', () => {
   const a = streamMbps(1, 3, 1, 0), b = streamMbps(3, 3, 1, 0), c = streamMbps(1, 4, 1, 0), d = streamMbps(1, 3, 2, 0), v = streamMbps(1, 3, 1, 2);
-  assert.ok(b.peak > a.peak && c.peak > a.peak && d.peak > a.peak && v.avg > a.avg);
+  // trung bình tăng theo độ phân giải / FPS / nội dung; đỉnh = trần -maxrate của app (3 / 8 / 20M), không tăng theo độ phân giải
+  assert.ok(b.avg > a.avg && c.avg > a.avg && d.peak > a.peak && v.avg > a.avg);
   assert.ok(a.peak <= 8.01 && a.avg < a.peak, JSON.stringify(a));   // 1080p30 Cân bằng: trần 8 Mbps như tdk_host
-  assert.ok(streamMbps(3, 4, 2, 2).peak < 100);
+  for (const r of [0, 1, 2, 3]) for (const fp of [0, 1, 2, 3, 4]) for (const q of [0, 1, 2]) {
+    const x = streamMbps(r, fp, q, 2);
+    assert.ok(x.peak <= [3, 8, 20][q] + 1e-9 && x.avg <= x.peak);
+  }
 });
 
 test('sitemap, robots, chính sách, đường dẫn lạ', async () => {

@@ -1,3 +1,7 @@
+# mọi tệp tĩnh: không đoán kiểu nội dung, chỉ HTTPS
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
 # phông, ảnh nhận diện hiếm khi đổi – cho trình duyệt giữ lâu (đổi phông thì đổi tên tệp)
 /fonts/*.woff2
   Cache-Control: public, max-age=31536000, immutable

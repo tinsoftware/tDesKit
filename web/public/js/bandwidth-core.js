@@ -11,8 +11,10 @@ export function streamMbps(resIdx, fpsIdx, quality, kind) {
   const px = (w * h) / (1920 * 1080);
   const fr = (FPS[fpsIdx] || 30) / 30;
   const scale = Math.pow(px, 0.75) * Math.pow(fr, 0.7);
-  const peak = CAP[quality] * scale;
-  const avg = peak * LOAD[kind];
+  // app đặt -maxrate cố định 3 / 8 / 20M bất kể độ phân giải / fps → đỉnh không vượt trần; trung bình vẫn theo nội dung
+  const raw = CAP[quality] * scale;
+  const peak = Math.min(CAP[quality], raw);
+  const avg = Math.min(peak, raw * LOAD[kind]);
   return { avg: Math.max(0.05, avg), peak: Math.max(0.2, peak) };
 }
 

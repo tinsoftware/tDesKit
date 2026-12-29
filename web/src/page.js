@@ -173,7 +173,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .eco-ics{display:flex;gap:6px}.eco-ic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 main{max-width:1040px;margin:0 auto;padding:0 18px 30px}h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:10px 0 8px}h1 .app b{color:var(--t)}h1 .app{color:var(--brand)}
 .lead{color:var(--muted);margin:0 0 18px;max-width:780px}.crumb{font-size:14px;color:var(--muted);margin-top:4px}.crumb a{text-decoration:none}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}.box h2{display:flex;gap:8px;align-items:center;font-size:20px;margin:0 0 12px}
+.tldr{border-left:4px solid var(--brand,#2563eb)}.tldr ul{margin:0;padding-left:20px}.tldr li{margin:4px 0}.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}.box h2{display:flex;gap:8px;align-items:center;font-size:20px;margin:0 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}.card:hover{border-color:var(--c)}.card h3{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:14px}
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
 .btn.pri{background:var(--c);border-color:var(--c);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn:disabled{opacity:.5;cursor:default}
@@ -228,7 +228,7 @@ function articleBody(t, art, hx, home) {
   const rel = art.related.map(articleById).filter(Boolean);
   const tp = topicById(art.topic);
   return `<nav class="crumb"><a href="${home}">tDesKit</a> › <a href="${artPath(t.lang)}">${esc(hx.name)}</a> › <a href="${topicPath(t.lang, tp)}">${esc(tp[t.lang][0])}</a></nav>
-<article><h1>${esc(a.h1)}</h1><p class="meta">${ic('clock')}<span>${esc(hx.upd)}: <time datetime="${art.date}">${art.date}</time> · tinsoftware</span></p><p class="lead">${esc(a.lead)}</p><!--z:top-->
+<article><h1>${esc(a.h1)}</h1><p class="meta">${ic('clock')}<span>${esc(hx.upd)}: <time datetime="${art.date}">${art.date}</time> · tinsoftware</span></p><p class="lead">${esc(a.lead)}</p>${a.tldr && a.tldr.length ? `<section class="box tldr" id="tra-loi-nhanh"><h2>${ic('zap')}${esc(hx.tldr)}</h2><ul>${a.tldr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}<!--z:top-->
 <nav class="box toc"><h2>${esc(hx.toc)}</h2><ol>${a.secs.map((s, i) => `<li><a href="#s${i + 1}">${esc(s.h)}</a></li>`).join('')}</ol></nav>
 ${a.secs.map(sec).join('')}
 <section class="box appbox"><h2>${ic('wand-sparkles')}${esc(hx.appH)}</h2><p>${esc(a.app)}</p><div class="row">${tools.map((x) => `<a class="btn" href="${pathOf(t.lang, x.slug)}">${ic(x.icon)}<span>${esc(x[t.lang].name)}</span></a>`).join('')}<a class="btn pri" href="${DOWNLOAD_URL}" rel="noopener">${ic('download')}<span>${esc(t.deskBtn)}</span></a></div></section></article><!--z:mid-->
@@ -283,7 +283,8 @@ export function renderPage(lang, slug = '', basic = {}, opt = {}) {
       { '@type': 'ListItem', position: 1, name: 'tDesKit', item: abs(t.lang, '') }, { '@type': 'ListItem', position: 2, name: tt.name, item: canon }] });
   } else if (art) {
     ld.push({ '@context': 'https://schema.org', '@type': 'Article', headline: tt.h1, description: desc, inLanguage: t.lang, url: canon,
-      mainEntityOfPage: canon, articleSection: topicById(art.topic)[t.lang][0], datePublished: art.date, dateModified: art.date, image: SITE + '/og.png',
+      mainEntityOfPage: canon, articleSection: topicById(art.topic)[t.lang][0], datePublished: art.date, dateModified: art.upd || art.date, image: SITE + '/og.png',
+      ...(tt.tldr && tt.tldr.length ? { abstract: tt.tldr.join(' ') } : {}),
       author: { '@type': 'Organization', name: 'tinsoftware', url: 'https://tinsoftware.net' },
       publisher: { '@type': 'Organization', name: 'tinsoftware', url: 'https://tinsoftware.net', logo: { '@type': 'ImageObject', url: SITE + '/icon-192.png' } } });
     ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [

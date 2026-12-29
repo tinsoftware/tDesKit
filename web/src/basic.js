@@ -82,7 +82,7 @@ export function sitemapWith(x, b, site) {
   const off = Array.isArray(b.smOff) ? b.smOff : [];
   if (b.noindex) x = x.replace(/<url>[\s\S]*?<\/url>/g, '');
   else if (off.length) x = x.replace(/<url>[\s\S]*?<\/url>/g, (u) => { const loc = /<loc>([^<]+)<\/loc>/.exec(u)?.[1] ?? ''; try { return dropPath(new URL(loc).pathname, off) ? '' : u; } catch { return u; } });
-  if (!b.noindex && Array.isArray(b.smAdd) && b.smAdd.length) x = x.replace('</urlset>', `${b.smAdd.map((p) => `<url><loc>${esc(site + p)}</loc><changefreq>weekly</changefreq></url>`).join('')}</urlset>`);
+  if (!b.noindex && Array.isArray(b.smAdd) && b.smAdd.length) x = x.replace('</urlset>', `${b.smAdd.map((p) => `<url><loc>${esc(site + (String(p).startsWith('/') ? '' : '/') + p)}</loc><changefreq>weekly</changefreq></url>`).join('')}</urlset>`);
   return x;
 }
 
