@@ -8,6 +8,7 @@ program tdk;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tdk_sys,
   tdk_brand, tdk_cli, tkit_browser, tdk_nativehost, tdk_ui, tdk_i18n, tkit_link, tdk_update, tdk_settings, tdk_kitlink, tdk_license, tdk_main;
 
@@ -53,9 +54,23 @@ begin
   end;
 end;
 
-function HasOpenArgs: Boolean;
+{$IFDEF WINDOWS}
+function AllowSetForegroundWindow(dwProcessId: DWORD): BOOL; stdcall; external 'user32.dll';   {noi18n}
+{$ENDIF}
+
+{ tDesKit đang chạy: chuyển tham số mở cho phiên đang chạy. Mở lại không tham số (lối tắt, extension tkit.open không trang,
+  Ứng dụng liên kết › Mở) cũng chuyển ("--show" – chỉ đưa cửa sổ lên trước) thay vì hiện hộp "tDesKit đang chạy" }
+function ForwardToRunning: Boolean;
+var
+  a: TStringArray;
 begin
-  Result := Length(OpenArgs) > 0;
+  a := OpenArgs;
+  if Length(a) = 0 then
+    a := ['--show'];   {noi18n}
+  {$IFDEF WINDOWS}
+  AllowSetForegroundWindow(DWORD(-1));   // ASFW_ANY: cho phiên đang chạy đưa cửa sổ lên trước
+  {$ENDIF}
+  Result := PostOpenRequest(a, 4000);
 end;
 
 begin
@@ -76,12 +91,10 @@ begin
   KitLinkInit;   // tKit Link: tải HTTPS, SHA-256, dịch (KitTranslate) – trang Cài đặt › Ứng dụng liên kết
   if not RelaunchLock then
   begin
-    // tKit Link / extension trình duyệt mở "tDesKit --mode … / --connect …" khi app đang chạy → chuyển cho phiên đang chạy
-    if HasOpenArgs then
-    begin
-      PostOpenRequest(OpenArgs);
+    // tKit Link / extension trình duyệt mở "tDesKit --mode … / --connect …" (hoặc mở lại không tham số) khi app đang chạy →
+    // chuyển cho phiên đang chạy; phiên đó không nhận trong 4 giây (treo / đang thoát) → báo như cũ
+    if ForwardToRunning then
       Halt(0);
-    end;
     Application.Initialize;
     MessageDlg(AppName, _('tDesKit đang chạy.'), mtInformation, [mbOK], 0);
     Halt(0);
