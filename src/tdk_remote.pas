@@ -208,6 +208,8 @@ type
     LblCount: TLabel;
     FLeft: Integer;
     FTimer: TTimer;
+    FServer: THostServer;   // hỏi phiên còn chờ không – người xin vào huỷ / mất kết nối thì đóng hộp ngay
+    FSessId: Integer;
     procedure TickDown(Sender: TObject);
     procedure OkClick(Sender: TObject);
     procedure NoClick(Sender: TObject);
@@ -292,7 +294,24 @@ begin
 end;
 
 procedure TAcceptForm.TickDown(Sender: TObject);
+var
+  a: TSessionInfos;
+  i: Integer;
+  alive: Boolean;
 begin
+  if (Sender <> nil) and (FServer <> nil) then
+  begin
+    alive := False;
+    a := FServer.Sessions;
+    for i := 0 to High(a) do
+      if (a[i].Id = FSessId) and (a[i].State = ssWaiting) then
+        alive := True;
+    if not alive then
+    begin
+      ModalResult := mrCancel;
+      Exit;
+    end;
+  end;
   Dec(FLeft);
   LblCount.Caption := Format(_('Tự từ chối sau %d giây'), [Max(0, FLeft)]);
   if FLeft <= 0 then
@@ -1290,8 +1309,14 @@ var
   L: TStringList;
   i: Integer;
   p: TStringArray;
-  seen: string;
+  seen, selKey: string;
+  topIdx: Integer;
 begin
+  // tự tìm lại mỗi 10 giây: giữ máy đang chọn và chỗ đang cuộn (trước đây xoá hết → mất chọn giữa lúc bấm)
+  selKey := '';
+  if (LstHosts.ItemIndex >= 0) and (LstHosts.ItemIndex < FHostKeys.Count) then
+    selKey := FHostKeys[LstHosts.ItemIndex];
+  topIdx := LstHosts.TopIndex;
   LstHosts.Items.BeginUpdate;
   try
     LstHosts.Items.Clear;
@@ -1329,6 +1354,10 @@ begin
   finally
     LstHosts.Items.EndUpdate;
   end;
+  if selKey <> '' then
+    LstHosts.ItemIndex := FHostKeys.IndexOf(selKey);
+  if topIdx < LstHosts.Items.Count then
+    LstHosts.TopIndex := topIdx;
 end;
 
 procedure TRemoteView.HostPick(Sender: TObject);
@@ -1424,6 +1453,8 @@ begin
     begin
       FAsking := True;
       f := TAcceptForm.CreateAsk(Self, a[i].Name, a[i].Addr, a[i].ViewOnly, XControl.Checked, XClip.Checked);
+      f.FServer := FServer;
+      f.FSessId := AId;
       try
         r := f.ShowModal;
         FServer.Decide(AId, r = mrYes, f.XCtl.Checked, f.XClp.Checked);

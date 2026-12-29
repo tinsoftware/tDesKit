@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3181] of string = (
+  EMB_EN: array[0..3193] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '"%s" không phải địa chỉ IP, tên máy hay ID tDesKit (9 số).',
@@ -90,6 +90,8 @@ const
     '%s – folder:',
     '%s – đang kiểm tra…',
     '%s – checking…',
+    '%s – đây là TV khác với TV đã ghép (địa chỉ đã đổi chủ) – nhập mã PIN để ghép TV này',
+    '%s – this is a different TV from the paired one (the address changed hands) – enter the PIN to pair this TV',
     '%s: bắt tay thất bại (%s)',
     '%s: handshake failed (%s)',
     '%s: đang bị khoá vì nhập sai mật khẩu nhiều lần',
@@ -232,6 +234,8 @@ const
     'Click to turn on',
     'Bấm để cập nhật.',
     'Click to update.',
+    'Bấm để kiểm tra lại ngay',
+    'Click to check again now',
     'Bật "Nhận kết nối" để máy này online qua Internet.',
     'Turn on "Accept connections" to put this computer online over the Internet.',
     'Bật / tắt quyền điều khiển của phiên đang chọn',
@@ -671,6 +675,8 @@ const
     'Update',
     'Cập nhật app TV',
     'Update TV app',
+    'Cập nhật sẽ khởi động lại app và ngắt các việc trên. Vẫn cập nhật?',
+    'Updating restarts the app and stops the work above. Update anyway?',
     'Cập nhật tDesKit',
     'tDesKit updates',
     'Cập nhật: chép lại mật khẩu cố định, tên, alias hiện tại sang dịch vụ. Gỡ: dừng và xoá dịch vụ.',
@@ -1167,6 +1173,8 @@ const
     'No room for: %s. Turn off other widgets.',
     'Khối đa giác',
     'Polygons',
+    'Khởi động lại sẽ ngắt các việc trên. Vẫn khởi động lại?',
+    'Restarting will stop the work above. Restart anyway?',
     'Khởi động lại để cập nhật',
     'Restart to update',
     'Kim',
@@ -1947,6 +1955,8 @@ const
     'The TV is out of space – remove some photos or videos.',
     'TV hết chỗ trống. Gỡ bớt app hoặc xóa dữ liệu rồi thử lại.',
     'The TV is out of storage. Remove some apps or data, then try again.',
+    'TV khác',
+    'different TV',
     'TV không bật lại được app này. Thử trong Cài đặt › Ứng dụng trên TV.',
     'The TV could not turn this app back on. Try Settings › Apps on the TV.',
     'TV không cho tắt app này (hãng TV đã khóa).',
@@ -2031,6 +2041,8 @@ const
     'Missing X11 / XTest library (Ubuntu / Debian: sudo apt install libxtst6).',
     'Thiếu địa chỉ máy sau --connect.',
     'Missing computer address after --connect.',
+    'Thoát sẽ ngắt các việc trên. Vẫn thoát?',
+    'Quitting will stop the work above. Quit anyway?',
     'Thành phố %d',
     'City %d',
     'Thêm',

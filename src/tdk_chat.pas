@@ -58,7 +58,7 @@ type
 implementation
 
 uses
-  tdk_i18n;
+  tdk_i18n, tdk_float;
 
 constructor TChatForm.CreateChat(AOwner: TComponent; const APeer: string; ASend: TChatSendFn);
 begin
@@ -261,10 +261,9 @@ end;
 
 procedure TChatForm.ShowQuiet;
 begin
+  // hiện mà KHÔNG lấy tiêu điểm: đang gõ trong cửa sổ phiên thì phím không nhảy sang ô chat (và không nhả phím giữa chừng)
   if not Visible then
-    Show
-  else
-    BringToFront;
+    FloatShow(Self);
 end;
 
 end.

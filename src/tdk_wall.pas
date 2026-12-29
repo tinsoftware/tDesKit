@@ -59,7 +59,7 @@ procedure ShowWall;
 implementation
 
 uses
-  tdk_i18n, tdk_sys, tdk_proto, tdk_rdform;
+  LazUTF8, tdk_i18n, tdk_sys, tdk_proto, tdk_rdform;
 
 const
   MAX_TILES = 16;
@@ -139,6 +139,13 @@ begin
     Exit;
   if FClient.State = csClosed then
   begin
+    // sai mật khẩu → máy điều khiển đã xoá mật khẩu đã lưu: KHÔNG thử lại (mỗi 15 giây một lần sai → máy kia khoá địa chỉ này
+    // tới cả giờ, chặn luôn người dùng tự kết nối). Đợi bấm Làm mới sau khi lưu lại mật khẩu
+    if (FFp <> '') and (SavedPassword(FFp) = '') then
+    begin
+      Invalidate;
+      Exit;
+    end;
     // mất kết nối / máy tắt: thử lại sau 15 giây
     if FRetryAt = 0 then
       FRetryAt := GetTickCount64 + 15000
@@ -201,8 +208,8 @@ begin
   else
     Canvas.Font.Color := $00C8C8C8;
   line := st;
-  while (Length(line) > 3) and (Canvas.TextWidth(line) > ClientWidth - Canvas.TextWidth(FName) - S(28)) do
-    line := Copy(line, 1, Length(line) - 4) + '…';   {noi18n}
+  while (UTF8Length(line) > 3) and (Canvas.TextWidth(line) > ClientWidth - Canvas.TextWidth(FName) - S(28)) do
+    line := UTF8Copy(line, 1, UTF8Length(line) - 2) + '…';   // cắt theo ký tự (không chẻ đôi chữ có dấu)   {noi18n}
   Canvas.TextOut(ClientWidth - S(8) - Canvas.TextWidth(line), ClientHeight - bh + (bh - Canvas.TextHeight('Ag')) div 2, line);
 end;
 

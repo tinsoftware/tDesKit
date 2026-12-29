@@ -708,7 +708,8 @@ end;
 procedure TRecordView.Tick(Sender: TObject);
 var
   sec: Integer;
-  t: string;
+  t, err: string;
+  ok, early: Boolean;
 begin
   if FRec = nil then
     Exit;
@@ -731,21 +732,24 @@ begin
   BtnStart.Kind := bkPrimary;
   BtnStart.FitWidth;
   FitButtonBar(Bar, S(10));
-  if FRec.Ok then
+  // chép kết quả rồi bỏ FRec TRƯỚC khi hiện hộp thoại: bộ đếm giờ vẫn chạy trong lúc hộp thoại mở, còn FRec thì mỗi 250 ms lại hiện thêm một hộp
+  ok := FRec.Ok;
+  early := FRec.Early;
+  err := FRec.Err;
+  FreeAndNil(FRec);
+  if ok then
   begin
     LFile.Caption := FLastFile + '  ·  ' + HumanBytes(FileSizeOf(FLastFile));
     SetStatus(_('Đã lưu: ') + FLastFile);
     RecentAdd(mdRecord, FLastFile);
-    if FRec.Early then
-      Fail(_('Đang quay thì bị dừng giữa chừng (hết chỗ trống, đổi màn hình…). Phần đã quay vẫn được giữ, nên mở xem lại.') + LineEnding + RightStr(FRec.Err, 400));
   end
   else
-  begin
     SetStatus(_('Không quay được.'));
-    Fail(_('Không quay được màn hình:') + LineEnding + FRec.Err);
-  end;
-  FreeAndNil(FRec);
   FillFiles;
+  if ok and early then
+    Fail(_('Đang quay thì bị dừng giữa chừng (hết chỗ trống, đổi màn hình…). Phần đã quay vẫn được giữ, nên mở xem lại.') + LineEnding + RightStr(err, 400))
+  else if not ok then
+    Fail(_('Không quay được màn hình:') + LineEnding + err);
 end;
 
 procedure TRecordView.FillFiles;

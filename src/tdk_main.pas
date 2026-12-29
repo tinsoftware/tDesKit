@@ -131,7 +131,9 @@ type
     procedure UpdClick(Sender: TObject);
     procedure UpdTick(Sender: TObject);
     procedure OfferUpdate;
-    procedure ApplyDownloaded;
+    procedure ApplyDownloaded(Auto: Boolean = False);
+    function LiveWork(SkipOwnPrompt: Boolean): string;
+    function AllCanLeave(const Question: string): Boolean;
     procedure BodyResize(Sender: TObject);
     procedure CardClick(Sender: TObject);
     procedure FormDropFiles(Sender: TObject; const FileNames: array of string);
@@ -1364,9 +1366,43 @@ begin
     RelaunchApp(Self);
 end;
 
+{ việc đang chạy ở MỌI chế độ (không chỉ chế độ đang mở): đang điều khiển / bị điều khiển, trình chiếu, quay, gửi sang TV…
+  SkipOwnPrompt: bỏ tRecord / tTVKit (CanLeave của chúng tự hỏi) }
+function TMainForm.LiveWork(SkipOwnPrompt: Boolean): string;
+var
+  m: TMode;
+  t: string;
+  live: Boolean;
+begin
+  Result := '';
+  for m := Low(TMode) to High(TMode) do
+    if (Views[m] <> nil) and not (SkipOwnPrompt and (m in [mdRecord, mdTv])) then
+    begin
+      t := Views[m].Activity(live);
+      if live and (t <> '') then
+        Result := Result + IfThen(Result <> '', LineEnding, '') + '• ' + t;   {noi18n}
+    end;
+end;
+
+{ thoát / khởi động lại: hỏi từng chế độ có việc dở (tRecord: dừng và lưu; tTVKit: dừng việc đang gửi), rồi hỏi một lần nếu còn phiên }
+function TMainForm.AllCanLeave(const Question: string): Boolean;
+var
+  m: TMode;
+  lw: string;
+begin
+  Result := False;
+  for m := Low(TMode) to High(TMode) do
+    if (Views[m] <> nil) and not Views[m].CanLeave then
+      Exit;
+  lw := LiveWork(True);
+  if (lw <> '') and (MessageDlg(AppName, lw + LineEnding + LineEnding + Question, mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+    Exit;
+  Result := True;
+end;
+
 procedure TMainForm.RelaunchApp(Sender: TObject);
 begin
-  if (ActiveView <> nil) and not ActiveView.CanLeave then
+  if not AllCanLeave(_('Khởi động lại sẽ ngắt các việc trên. Vẫn khởi động lại?')) then
     Exit;
   StopPlay;
   RelaunchSelf;
@@ -1392,6 +1428,9 @@ begin
 end;
 
 { lỗi chưa bắt: ghi DataDir/crash.log (lớp lỗi, nội dung, vị trí – có số dòng) rồi báo người dùng; không thoát app }
+var
+  GShowingCrash: Boolean = False;
+
 procedure TMainForm.AppException(Sender: TObject; E: Exception);
 var
   sl: TStringList;
@@ -1420,8 +1459,16 @@ begin
   finally
     sl.Free;
   end;
-  MessageDlg(AppName, _('Có lỗi xảy ra: ') + E.Message + LineEnding + LineEnding +
-    _('Chi tiết đã ghi vào: ') + fn + LineEnding + _('Gửi file này cho tinsoftware để sửa nhanh.'), mtError, [mbOK], 0);
+  // lỗi lặp lại từ bộ đếm giờ (15 / 200 ms) trong lúc hộp báo đang mở: chỉ ghi log, không chồng thêm hộp báo
+  if GShowingCrash then
+    Exit;
+  GShowingCrash := True;
+  try
+    MessageDlg(AppName, _('Có lỗi xảy ra: ') + E.Message + LineEnding + LineEnding +
+      _('Chi tiết đã ghi vào: ') + fn + LineEnding + _('Gửi file này cho tinsoftware để sửa nhanh.'), mtError, [mbOK], 0);
+  finally
+    GShowingCrash := False;
+  end;
 end;
 
 procedure TMainForm.PromoHide(Sender: TObject);
@@ -1606,7 +1653,7 @@ begin
       UpdZip := '';
     RefreshVerBtn;
     if ok then
-      ApplyDownloaded;
+      ApplyDownloaded(True);
   end;
 end;
 
@@ -1641,18 +1688,23 @@ begin
   th.Info := UpdInfo;
   UpdThread := th;
   th.Start;
-  UpdTimer.Enabled := True;
-  Screen.Cursor := crAppStart;
+  UpdTimer.Enabled := True;   // tải nền: nút phiên bản báo tiến độ – không đổi con trỏ cả app
   Caption := AppName + ' – ' + Format(_('Đang tải bản %s…'), [UpdInfo.Version]);
   RefreshVerBtn;
 end;
 
 { đã tải xong: hỏi lưu việc đang làm, thay file app, mở lại }
-procedure TMainForm.ApplyDownloaded;
+procedure TMainForm.ApplyDownloaded(Auto: Boolean);
 var
   err: string;
 begin
-  if (ActiveView <> nil) and not ActiveView.CanLeave then
+  // tải xong tự động: đang có phiên / trình chiếu / quay ở bất kỳ chế độ nào thì KHÔNG tự khởi động lại – chờ người dùng bấm
+  if Auto and (LiveWork(False) <> '') then
+  begin
+    RefreshVerBtn;   // nút phiên bản cam: "Khởi động lại để cập nhật" – người dùng bấm khi xong việc
+    Exit;
+  end;
+  if not AllCanLeave(_('Cập nhật sẽ khởi động lại app và ngắt các việc trên. Vẫn cập nhật?')) then
   begin
     MessageDlg(AppName, _('Đã tải bản mới – bấm nút "Khởi động lại để cập nhật" trên thanh đầu khi sẵn sàng.'), mtInformation, [mbOK], 0);
     Exit;
@@ -1669,7 +1721,7 @@ end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-  CanClose := (ActiveView = nil) or ActiveView.CanLeave;
+  CanClose := AllCanLeave(_('Thoát sẽ ngắt các việc trên. Vẫn thoát?'));
   if CanClose then
   begin
     StopPlay;

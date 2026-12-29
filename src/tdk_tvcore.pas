@@ -135,6 +135,9 @@ type
     FStop, FMoved: Boolean;
     FMovedTo, FFam, FErrName: string;
     FSent, FTotal: Int64;
+    FCur: TObject;             // yêu cầu HTTP đang chạy – Cancel dừng nó (dưới GLinkLock)
+    FRespCap: Int64;           // nhận tối đa (thiết bị lạ trong mạng trả về vô tận không làm đầy RAM / đĩa)
+    procedure OnRecv(Sender: TObject; const ContentLength, CurrentPos: Int64);
     function Stopped: Boolean;
     function Call(const Method, Path: string; Body, Resp: TStream; out Err: string): Integer;
     function PairKey: string;
@@ -226,6 +229,10 @@ function TvUpdateResult(const OldVer, NewVer: string; Asking: Boolean): string;
 function LoadTvAddr: string;
 { tên đã nhớ của TV ở địa chỉ này ('' nếu chưa biết) – để hiện "TV phòng khách" thay vì chỉ địa chỉ IP }
 function TvNameOf(const Addr: string): string;
+{ ô địa chỉ TV như TTvLink.SetTarget hiểu: bỏ http://, #PIN, /đường dẫn; tách cổng (mặc định 8765) }
+procedure TvHostPort(const Addr: string; out Host: string; out Port: Integer);
+{ mã nhận diện (/api/who "id") của TV đã ghép ở địa chỉ này – '' nếu chưa ghép; để biết TV trả lời có đúng là TV đã ghép }
+function TvPairedId(const Addr: string): string;
 { "TV phòng khách · 192.168.1.20" (chưa biết tên → chỉ địa chỉ) – tiêu đề cửa sổ làm việc với một TV }
 function TvLabelOf(const Addr: string): string;
 procedure SaveTvAddr(const Addr: string; const Name: string = '');
@@ -242,8 +249,14 @@ function TvSelfTest(const Golden: string = ''; const Decor: string = ''; const O
 implementation
 
 uses
-  StrUtils, DateUtils, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
+  StrUtils, DateUtils, SyncObjs, jsonparser, zstream, zipper, fphttpclient, FPImage, FPReadJPEG, FPReadPNG, FPReadBMP, FPWriteJPEG, FPWritePNG,
   tdk_i18n, tdk_brand, tdk_sys, tdk_media, tdk_update, tdk_crypto, tdk_x25519, tdk_proto, tdk_tvwidget, tdk_tvoccasion, tdk_tvfind;
+
+var
+  GLinkLock: SyncObjs.TCriticalSection;   // bảo vệ TTvLink.FCur (Cancel gọi từ giao diện, yêu cầu chạy ở luồng nền)
+
+function TvCleanName(const T: string): string; forward;
+function TvTokenOk(const T: string): Boolean; forward;
 
 const
   MAX_W = 3840;
@@ -2679,6 +2692,20 @@ end;
 procedure TTvLink.Cancel;
 begin
   FStop := True;
+  // dừng cả yêu cầu đang chạy (TFPHTTPClient xem cờ này giữa các lần đọc / ghi) – không đợi hết hạn 120 giây
+  GLinkLock.Enter;
+  try
+    if FCur <> nil then
+      TFPHTTPClient(FCur).Terminate;
+  finally
+    GLinkLock.Leave;
+  end;
+end;
+
+procedure TTvLink.OnRecv(Sender: TObject; const ContentLength, CurrentPos: Int64);
+begin
+  if (CurrentPos > FRespCap) or (ContentLength > FRespCap) or FStop then
+    TFPHTTPClient(Sender).Terminate;
 end;
 
 function TTvLink.Percent: Integer;
@@ -2788,7 +2815,20 @@ begin
 end;
 
 procedure TTvLink.DropToken;
+var
+  f: TTvFound;
+  h: string;
 begin
+  // TV ở địa chỉ này là TV KHÁC (DHCP cấp lại IP) → 401 là đúng, nhưng không xoá khoá ghép của TV thật
+  h := Copy(FBase, 8, 200);
+  h := Copy(h, 1, Pos(':', h + ':') - 1);
+  f := Default(TTvFound);
+  if (FToken <> '') and TvWho(h, f) and (f.Id <> '') and (f.Id <> TvIdOf(FToken)) then
+  begin
+    FToken := '';
+    FFromStore := False;
+    Exit;
+  end;
   FToken := '';
   if FFromStore or (SavedPassword(PairKey) <> '') then
     ForgetPassword(PairKey);
@@ -2809,6 +2849,14 @@ begin
     c.ConnectTimeout := 6000;
     c.IOTimeout := 120000;
     c.AllowRedirect := False;
+    // hồ sơ tải về (tệp) tới MAX_PROFILE; trả lời JSON / ảnh không quá 64 MB
+    if Resp is TFileStream then FRespCap := MAX_PROFILE else FRespCap := 64 * 1024 * 1024;
+    c.OnDataReceived := @OnRecv;
+    GLinkLock.Enter;
+    FCur := c;
+    GLinkLock.Leave;
+    if FStop then
+      c.Terminate;
     if FToken <> '' then
       c.AddHeader('X-Token', FToken);
     if FFam <> '' then
@@ -2833,6 +2881,9 @@ begin
       end;
     end;
   finally
+    GLinkLock.Enter;
+    FCur := nil;
+    GLinkLock.Leave;
     c.Free;
     snd.Free;
   end;
@@ -2881,6 +2932,9 @@ begin
     except
       FToken := '';
     end;
+    // khoá ghép đúng dạng 48 hex thường (như PairReceiver) – chuỗi lạ không lưu, không đặt vào header X-Token
+    if not TvTokenOk(FToken) then
+      FToken := '';
     Result := FToken <> '';
     if Result then
       SavePassword(PairKey, FToken);
@@ -2902,6 +2956,7 @@ end;
 function TTvLink.Relocate: Boolean;
 var
   l: TTvFounds;
+  f: TTvFound;
   i: Integer;
   h, t: string;
   z: TStringList;
@@ -2912,6 +2967,10 @@ begin
     not LanIp(Copy(h, 1, Pos(':', h) - 1)) then
     Exit;
   FMoved := True;
+  // hỏi lại đúng địa chỉ cũ trước (thường chỉ là một lần nối hụt) – dò cả mạng mất vài giây tới vài chục giây
+  f := Default(TTvFound);
+  if TvWho(Copy(h, 1, Pos(':', h) - 1), f) and (f.Id = TvIdOf(FToken)) then
+    Exit(True);
   l := TvScan(True, @Stopped);
   for i := 0 to High(l) do
     if l[i].Id = TvIdOf(FToken) then
@@ -2928,6 +2987,10 @@ begin
       end;
       t := IfThen(l[i].Name <> '', l[i].Name, t);
       h := Copy(FBase, 8, 200);
+      // vẫn đúng địa chỉ cũ (Wi-Fi TV chập chờn / app TV vừa khởi động lại): thử lại là được, KHÔNG đụng tới bộ nhớ –
+      // ForgetTv(cũ) xoá đúng khoá ghép vừa lưu (cùng địa chỉ) → lần sau TV đòi PIN, mất khỏi danh sách TV đã dùng
+      if SameText(TvOfLine(h), l[i].Ip) then
+        Exit(True);
       SaveTvPair(l[i].Ip, FToken);
       SaveTvAddr(l[i].Ip, t);
       ForgetTv(h);
@@ -2948,7 +3011,14 @@ begin
     Exit;
   code := Call(Method, Path, Body, Resp, Err);
   if (code = 0) and Relocate then
+  begin
+    if Resp <> nil then
+    begin
+      Resp.Size := 0;   // bỏ phần đã nhận dở của lần hụt – không ghép vào sau (tệp hồ sơ hỏng)
+      Resp.Position := 0;
+    end;
     code := Call(Method, Path, Body, Resp, Err);
+  end;
   if (code >= 200) and (code < 300) then
     Exit(True);
   if code = 401 then
@@ -3030,7 +3100,11 @@ begin
   try
     Code := Call(Method, Path, Body, r, Err);
     if (Code = 0) and Relocate then
+    begin
+      r.Size := 0;
+      r.Position := 0;
       Code := Call(Method, Path, Body, r, Err);
+    end;
     if Code = 401 then
       DropToken;
     if (Code < 200) or (Code > 299) then
@@ -3176,7 +3250,7 @@ begin
   Result := '';
   if AskJson('GET', '/api/app', '', o, code, e) then
   try
-    Result := Trim(o.Get('name', ''));
+    Result := TvCleanName(o.Get('name', ''));
   finally
     o.Free;
   end;
@@ -3402,11 +3476,33 @@ begin
   end;
 end;
 
+{ tên TV do thiết bị gửi về: một dòng, không ký tự điều khiển (xuống dòng chèn mục giả vào danh sách TV), tối đa 80 ký tự }
+function TvCleanName(const T: string): string;
+var
+  i: Integer;
+begin
+  Result := Trim(Copy(T, 1, 80));
+  for i := 1 to Length(Result) do
+    if Result[i] < ' ' then
+      Result[i] := ' ';
+end;
+
+function TvTokenOk(const T: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := Length(T) = 48;
+  if Result then
+    for i := 1 to 48 do
+      if not (T[i] in ['0'..'9', 'a'..'f']) then
+        Exit(False);
+end;
+
 procedure WriteTvList(L: TStrings);
 begin
+  // ghi vào tệp tạm rồi đổi tên (SaveFileSecure) – người đọc 5 lần / giây không bao giờ thấy tệp rỗng giữa chừng
   try
-    ForceDirectories(ExtractFileDir(TvAddrFile));
-    L.SaveToFile(TvAddrFile);
+    SaveFileSecure(TvAddrFile, L.Text);
   except
   end;
 end;
@@ -3424,6 +3520,42 @@ begin
   finally
     L.Free;
   end;
+end;
+
+procedure TvHostPort(const Addr: string; out Host: string; out Port: Integer);
+var
+  a: string;
+  p: Integer;
+begin
+  a := Trim(Addr);
+  if StartsText('http://', a) then
+    Delete(a, 1, 7);
+  p := Pos('#', a);
+  if p > 0 then
+    a := Copy(a, 1, p - 1);
+  p := Pos('/', a);
+  if p > 0 then
+    a := Copy(a, 1, p - 1);
+  Port := TV_PORT;
+  Host := a;
+  p := Pos(':', a);
+  if p > 0 then
+  begin
+    Host := Copy(a, 1, p - 1);
+    if not TryStrToInt(Copy(a, p + 1, 10), Port) then
+      Port := 0;
+  end;
+end;
+
+function TvPairedId(const Addr: string): string;
+var
+  t: string;
+begin
+  t := SavedPassword(PairKeyOf(Addr));
+  if t = '' then
+    Result := ''
+  else
+    Result := TvIdOf(t);
 end;
 
 function TvNameOf(const Addr: string): string;
@@ -3464,23 +3596,28 @@ var
   i: Integer;
   n: string;
 begin
-  L := TStringList.Create;
+  KnownFilesLock;   // nhiều luồng (tìm lại TV, giao diện) cùng sửa tv.txt
   try
-    LoadTvList(L);
-    n := StringReplace(Name, #9, ' ', [rfReplaceAll]);
-    for i := L.Count - 1 downto 0 do
-      if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
-      begin
-        if n = '' then
-          n := Copy(L[i], Pos(#9, L[i] + #9) + 1, 100);
-        L.Delete(i);
-      end;
-    L.Insert(0, TvOfLine(Addr) + #9 + n);
-    while L.Count > 12 do
-      L.Delete(12);
-    WriteTvList(L);
+    L := TStringList.Create;
+    try
+      LoadTvList(L);
+      n := TvCleanName(StringReplace(Name, #9, ' ', [rfReplaceAll]));
+      for i := L.Count - 1 downto 0 do
+        if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
+        begin
+          if n = '' then
+            n := Copy(L[i], Pos(#9, L[i] + #9) + 1, 100);
+          L.Delete(i);
+        end;
+      L.Insert(0, TvOfLine(Addr) + #9 + n);
+      while L.Count > 12 do
+        L.Delete(12);
+      WriteTvList(L);
+    finally
+      L.Free;
+    end;
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
 end;
 
@@ -3494,18 +3631,23 @@ var
   L: TStringList;
   i: Integer;
 begin
-  L := TStringList.Create;
+  KnownFilesLock;   // nhiều luồng (tìm lại TV, giao diện) cùng sửa tv.txt
   try
-    LoadTvList(L);
-    for i := L.Count - 1 downto 0 do
-      if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
-        L.Delete(i);
-    WriteTvList(L);
+    L := TStringList.Create;
+    try
+      LoadTvList(L);
+      for i := L.Count - 1 downto 0 do
+        if SameText(TvOfLine(L[i]), TvOfLine(Addr)) then
+          L.Delete(i);
+      WriteTvList(L);
+    finally
+      L.Free;
+    end;
+    ForgetPassword(PairKeyOf(Addr));
+    ForgetPassword(FamKeyOf(TvOfLine(Addr)));
   finally
-    L.Free;
+    KnownFilesUnlock;
   end;
-  ForgetPassword(PairKeyOf(Addr));
-  ForgetPassword(FamKeyOf(TvOfLine(Addr)));
 end;
 
 { mỗi mẫu: "@ năm tháng ngày phút lệch-UTC", dòng JSON, các nét vẽ, "dropped …" }
@@ -3689,5 +3831,11 @@ begin
     L.Free;
   end;
 end;
+
+initialization
+  GLinkLock := SyncObjs.TCriticalSection.Create;
+
+finalization
+  GLinkLock.Free;
 
 end.

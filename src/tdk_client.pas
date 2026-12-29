@@ -1504,7 +1504,7 @@ begin
     // Trừ khi đã biết mật khẩu cố định: mật khẩu một lần luôn 8 ký tự, mật khẩu cố định ≥ 10 ký tự (máy được điều khiển bắt buộc)
     // → gõ ID + mật khẩu ≥ 10 ký tự = người dùng biết mật khẩu cố định của máy đó, vào thẳng như trước (quyết định chủ dự án 12/2026).
     // Cờ "fixed" máy kia trả về sau xác thực không dùng được ở đây: máy giả cũng khai được.
-    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '') or ((ExpectId <> '') and (Length(Password) >= FIXED_PASS_MIN))) then
+    if not (IsKnownHost(FHostFp) or TrustNew or (ExpectFp <> '') or ((ExpectId <> '') and (Length(Trim(Password)) >= FIXED_PASS_MIN))) then
     begin
       SetState(csVerify);
       while (FTrust = 0) and not FUserStop do

@@ -34,6 +34,7 @@ type
     Jobs: TXferJobs;
     constructor Create;
     destructor Destroy; override;
+    function Stopping: Boolean;
   end;
 
   TSyncJob = class
@@ -97,13 +98,13 @@ var
   GCache: TLocalFiles;
   GCacheN: Integer;
 
-procedure Walk(const D, Rel: string; Depth: Integer; var L: TLocalFiles; var N: Integer);
+procedure Walk(const D, Rel: string; Depth: Integer; var L: TLocalFiles; var N: Integer; Stop: TSyncScan);
 var
   sr: TSearchRec;
   r: string;
 begin
-  if (Depth > 32) or (N > SYNC_MAX_FILES) then
-    Exit;
+  if (Depth > 32) or (N > SYNC_MAX_FILES) or ((Stop <> nil) and Stop.Stopping) then
+    Exit;   // đóng cửa sổ / thoát app giữa lúc quét thư mục lớn (ổ mạng) – không bắt giao diện chờ quét xong
   if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
   try
     repeat
@@ -111,7 +112,7 @@ begin
         Continue;
       if Rel = '' then r := sr.Name else r := Rel + '/' + sr.Name;
       if (sr.Attr and faDirectory) <> 0 then
-        Walk(IncludeTrailingPathDelimiter(D) + sr.Name, r, Depth + 1, L, N)
+        Walk(IncludeTrailingPathDelimiter(D) + sr.Name, r, Depth + 1, L, N, Stop)
       else if N <= SYNC_MAX_FILES then
       begin
         if N > High(L) then
@@ -243,6 +244,11 @@ begin
   inherited Create(True);
 end;
 
+function TSyncScan.Stopping: Boolean;
+begin
+  Result := Terminated;
+end;
+
 destructor TSyncScan.Destroy;
 begin
   Conflicts.Free;
@@ -307,7 +313,12 @@ begin
       begin
         GCache := nil;
         GCacheN := 0;
-        Walk(LocalDir, '', 0, GCache, GCacheN);
+        Walk(LocalDir, '', 0, GCache, GCacheN, Self);
+        if Terminated then
+        begin
+          GCacheDir := '';   // quét dở – không giữ làm bản nhớ
+          Exit;
+        end;
         GCacheDir := LocalDir;
         GCacheAt := GetTickCount64;
       end;
