@@ -167,6 +167,7 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   `assets/tdk_assets.res` – **dùng biểu tượng mới phải thêm tên vào `ICONS` trong `scripts/gen_assets.py`** (W / D / B) rồi
   `bash scripts/build-assets.sh`.
 - **App TV trên kho công khai:** workflow `tv-app` (chạy tay sau khi phát hành tTVKit, hoặc tự kiểm mỗi ngày) chép APK mới nhất từ `tTVKit` sang `tDesKit-releases` thẻ `tv` (prerelease, không lẫn bản PC) – `scripts/tv-release.sh`; app TV và PC tải ở đó. Release ở `tTVKit` vẫn phải tạo (TV dưới 0.6.1 còn đọc).
+- **Ghi chú phát hành ("Có gì mới" trong app, Release, trang tinsoftware.net/app/tdeskit) chỉ ghi tính năng / sửa lỗi** (tGKIT mục 11): `scripts/release-notes.sh` chỉ lấy commit chạm `src/`, `lang/`, tệp dự án rồi qua `scripts/tkit-notes-filter.sh` (chép y nguyên từ tFolderAudit) – bỏ CI, bản dịch, tài nguyên, CLAUDE.md, tên unit / tệp, thông tin cá nhân. **Tiêu đề commit chạm mã app viết như một dòng Có gì mới** (lời người dùng); việc hạ tầng commit riêng.
 - **Phát hành:** Actions › Run workflow › tích *Phát hành bản mới* (số tự tăng `VERSION` + `.n`) hoặc đẩy thẻ `v<VERSION>.N` → Release ở kho
   này + `tinsoftware/tDesKit-releases` (secret `RELEASES_TOKEN`), kèm `tDesKit-update.json`, README và hướng dẫn. Sửa tính năng thì sửa
   cả hai file hướng dẫn (`docs/huong-dan-su-dung.md`, `docs/user-guide.md`, cùng số mục) rồi `bash scripts/build-guide.sh`.

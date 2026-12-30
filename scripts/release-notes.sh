@@ -2,7 +2,8 @@
 # Ghi chú phát hành "Có gì mới" từ tiêu đề commit kể từ thẻ v* trước → stdout (markdown).
 # CI (bước GitHub Release) ghi vào Release của kho mã nguồn + tDesKit-releases và tDesKit-update.json;
 # app hiện trong khung "Có bản mới" (tdk_dialogs.UpdateDialog). Cần checkout fetch-depth: 0.
-# Commit chỉ sửa bản web (web/) không vào ghi chú bản máy tính.
+# Chỉ ghi TÍNH NĂNG / SỬA LỖI người dùng thấy (tGKIT mục 11 – Ghi chú phát hành): commit chỉ sửa web, CI, tài liệu, kiểm thử không vào.
+# Tiêu đề commit chạm src/ nên viết bằng lời người dùng – không tên unit / tệp, không "CI", "i18n", "CLAUDE.md".
 # Mốc so sánh: bản cuối đã có trên tDesKit-releases (tham số 2, CI truyền) – lần phát hành hỏng giữa chừng thì
 # thay đổi của nó vẫn gộp vào lần sau; không có / không tìm thấy thẻ đó → thẻ v* gần nhất.
 # Dùng: scripts/release-notes.sh <thẻ mới, VD v1.0.13> [thẻ của bản phát hành trước]
@@ -15,8 +16,10 @@ if [ -z "$prev" ] || ! git rev-parse -q --verify "refs/tags/$prev" >/dev/null ||
 fi
 range="${prev:+$prev..}HEAD"
 max=40
-mapfile -t lines < <(git log "$range" --no-merges --format='%s' -- . ':!web' ':!.claude' ':!CLAUDE.md' ':!docs/gd2-web.md' |
-  grep -viE '^(merge|gộp |revert "|wip\b|bump|\[skip ci\])' | awk '!seen[$0]++' || true)
+# chỉ commit chạm mã app (src/, lang/, tệp dự án) – commit chỉ sửa CI, tài liệu, web, kiểm thử, tài nguyên không vào;
+# rồi qua bộ lọc chung tKit (scripts/tkit-notes-filter.sh): bỏ dòng hạ tầng / tên tệp mã nguồn / thông tin cá nhân
+mapfile -t lines < <(git log "$range" --no-merges --format='%s' -- src lang '*.lpr' '*.lpi' |
+  grep -viE '^(merge|gộp |revert "|wip\b|bump|\[skip ci\])' | bash "$(dirname "$0")/tkit-notes-filter.sh" || true)
 echo "## Có gì mới trong tDesKit $tag"
 echo
 if [ "${#lines[@]}" -eq 0 ]; then
