@@ -1,6 +1,9 @@
 // tDesKit – trang của bố mẹ: nhắn lên TV, giờ xem TV từ xa. Phần giao diện Gia đình giống trang trên điện thoại của app TV
 // (web.html kho tTVKit – sửa thì sửa cả hai); khác ở đường truyền: kênh mã hóa đầu cuối qua máy chủ chuyển tiếp (crypt.js, src/tvhub.js).
 import { b64, cat, hex, parseLink, importKey, hello, accept, pack, unpack, unb64 } from './crypt.js';
+// trang chính /tv không bao giờ chạy trong khung (chỉ setup.html chạy trong khung CỦA trang này): trang khác cùng tên miền nhúng /tv
+// vào khung rồi gọi window.tvNet là điều khiển được TV đã ghép → bị nhúng thì dừng, không mở kênh, không tạo tvNet
+if (window.top !== window.self) { document.body.textContent = ''; throw new Error('tDesKit /tv: framed'); }
 
 const T={vi:{pwT:"Bật, tắt TV",pwIsOn:"TV đang bật",pwIsOff:"TV đang tắt màn hình",needPinH:"Nhập mã của bố mẹ ở phần Giờ xem TV trước.",pwOn:"Bật TV",pwOff:"Tắt TV",pwAll:"Tắt tất cả TV",pwAllQ:"Tắt tất cả TV ngay bây giờ?",pwAllD:"Đã tắt ",pwOnH:"Tắt giống nút nguồn trên remote. Bật chỉ được khi TV ngủ mà vẫn giữ mạng; rút điện thì không bật được.",pwOnW:"Đã gửi lệnh bật. TV sáng sau vài giây nếu còn giữ mạng.",e_op:"App tDesKit trên TV là bản cũ, cần cập nhật.",e_admin:"TV chưa cho tDesKit tắt màn hình. Trên TV mở tDesKit, vào Gia đình rồi cấp quyền Tắt màn hình TV.",
 pwSl:"Tắt sau",pwSlN:"TV nhắc trước 1 phút, bấm OK trên remote để xem tiếp.",pwSlL:"TV tắt sau ",pwX:"Bỏ hẹn",pwPl:"Bật, tắt theo lịch",pwA1:"Thêm giờ bật",pwA0:"Thêm giờ tắt",pwShow:"Bật lên thì mở màn hình tTVKit",pwR1:"Bật lúc",pwR0:"Tắt lúc",pwD:["T2","T3","T4","T5","T6","T7","CN"],pwN1:"Lần tới: bật ",pwN0:"Lần tới: tắt ",pwL1:"Lần bật gần nhất: đúng giờ, ",pwL2:"Lần bật gần nhất: trễ ",pwL3:"Lần bật gần nhất: TV không tự sáng, ",
