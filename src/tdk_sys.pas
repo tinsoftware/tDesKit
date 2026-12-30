@@ -73,9 +73,11 @@ procedure OpenInShell(const PathOrUrl: string);
 function AcquireInstanceLock: Boolean;
 { nhả khóa 1 phiên (trước khi mở lại app) }
 procedure ReleaseInstanceLock;
-{ app đang chạy (khoá một phiên đã có): phiên mới gửi tham số mở (--mode / --page / --connect) cho phiên đang chạy qua tệp
-  DataDir/open-request.txt rồi thoát; phiên đang chạy đọc bằng TakeOpenRequest (bộ đếm giờ). Yêu cầu cũ hơn 60 giây bị bỏ. }
-procedure PostOpenRequest(const Args: array of string);
+{ app đang chạy (khoá một phiên đã có): phiên mới gửi tham số mở (--mode / --page / --connect; không tham số → "--show" = chỉ đưa
+  cửa sổ lên trước) cho phiên đang chạy qua tệp DataDir/open-request.txt rồi chờ phiên đó nhận (xoá tệp) tối đa WaitMs; phiên đang
+  chạy đọc bằng TakeOpenRequest (bộ đếm giờ mỗi giây). True = đã được nhận; hết giờ → rút yêu cầu lại (không áp bất ngờ về sau).
+  Yêu cầu cũ hơn 60 giây bị bỏ. }
+function PostOpenRequest(const Args: array of string; WaitMs: Integer): Boolean;
 function TakeOpenRequest(out Args: TStringArray): Boolean;
 { chạy lại chính app (đổi ngôn ngữ / cỡ chữ / sau khi cập nhật) – phiên mới chờ phiên này thoát }
 procedure RelaunchSelf;
@@ -685,11 +687,13 @@ begin
   Result := DataDir + 'open-request.txt';   {noi18n}
 end;
 
-procedure PostOpenRequest(const Args: array of string);
+function PostOpenRequest(const Args: array of string; WaitMs: Integer): Boolean;
 var
   sl: TStringList;
   a, tmp: string;
+  t0: QWord;
 begin
+  Result := False;
   sl := TStringList.Create;
   try
     for a in Args do
@@ -698,12 +702,24 @@ begin
     try
       sl.SaveToFile(tmp);
       SysUtils.DeleteFile(OpenRequestFile);
-      SysUtils.RenameFile(tmp, OpenRequestFile);
+      if not SysUtils.RenameFile(tmp, OpenRequestFile) then
+        Exit;
     except
+      Exit;
     end;
   finally
     sl.Free;
   end;
+  t0 := GetTickCount64;
+  while GetTickCount64 - t0 < QWord(WaitMs) do
+  begin
+    if not FileExists(OpenRequestFile) then
+      Exit(True);
+    Sleep(100);
+  end;
+  // phiên kia không nhận (treo / đang thoát): rút lại; xoá không được vì tệp vừa biến mất = vừa được nhận đúng lúc hết giờ
+  if not SysUtils.DeleteFile(OpenRequestFile) then
+    Result := not FileExists(OpenRequestFile);
 end;
 
 function TakeOpenRequest(out Args: TStringArray): Boolean;

@@ -164,6 +164,8 @@ jobs:
           HOME=$T/gh TDK_DATA=$T/g timeout 10 ./bin/tDesKit --mode tremote --connect 10.1.2.3
           for i in $(seq 1 20); do [ ! -f $T/g/open-request.txt ] && break; sleep 0.5; done
           [ ! -f $T/g/open-request.txt ] || { echo 'phiên đang chạy không nhận tham số mở'; cat $T/gui.log; exit 1; }
+          # mở lại KHÔNG tham số (lối tắt, extension tkit.open không trang): chỉ đưa cửa sổ lên trước, không hiện hộp "đang chạy"
+          HOME=$T/gh TDK_DATA=$T/g timeout 10 ./bin/tDesKit || { echo 'mở lại không tham số: phiên mới không thoát (hộp "tDesKit đang chạy"?)'; cat $T/gui.log; exit 1; }
           kill $G || true
       - name: Kiểm thử bản web (tdeskit.tinsoftware.net)
         run: cd web && node --test test/*.test.js
