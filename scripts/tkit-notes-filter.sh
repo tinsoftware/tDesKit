@@ -10,7 +10,7 @@ max="${1:-0}"
 LC_ALL=C.UTF-8 awk -v max="$max" '
 BEGIN {
   infra = "(^|[^[:alnum:]_])(ci|e2e|workflows?|wrangler|lazbuild|fpc|commits?|merge|rebase|revert|wip|bump|refactor|lint|selftest|i18n|readme|tgkit|ts-skill|skills?|artifacts?|runner|dependabot|gitignore)([^[:alnum:]_]|$)" \
-          "|github actions|\\.claude|claude\\.md|agents\\.md|claude-session|[a-z0-9]+_(token|secret|key)|secrets\\.|kiểm thử|thử nghiệm ci|bản dịch \\(|vị trí chuỗi|số dòng\\)|dựng lại tài nguyên|build-assets|gộp (main|nhánh)|sửa lỗi biên dịch|biên dịch chéo" \
+          "|github actions|\\.claude|claude\\.md|agents\\.md|claude-session|[a-z0-9]+_(token|secret|key)|secrets\\.|kiểm thử|thử nghiệm ci|bản dịch \\(|^bản dịch|cập nhật bản dịch|vị trí chuỗi|số dòng\\)|dựng lại tài nguyên|build-assets|gộp (main|nhánh)|sửa lỗi biên dịch|biên dịch chéo" \
           "|bản gốc|chép y nguyên|chép từ|^chép |unit chung|lõi chung|đồng bộ mã|mã chung|khuôn mã|quy ước|tài liệu nội bộ|ghi chú phát hành|release notes" \
           "|(^|[^[:alnum:]_])(tkit|tdk|tfa|tnk|tck|tmk|tva|tcc)_[a-z0-9_]+" \
           "|[a-z0-9]+[_-][a-z0-9_-]*\\.(txt|json|ini|dat|csv|log|lock)|[a-z0-9_]+\\.(txt|json|ini|dat|lock)([^[:alnum:]_]|$)" \
