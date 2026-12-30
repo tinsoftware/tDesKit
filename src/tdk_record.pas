@@ -24,6 +24,8 @@ type
   public
     constructor CreateBadge(AOwner: TComponent; Stop: TNotifyEvent);
     procedure SetText(const T: string);
+    { gắn sang chế độ mới + chữ nút theo ngôn ngữ hiện tại (dựng lại giao diện khi đổi ngôn ngữ / cỡ chữ) }
+    procedure Rebind(Stop: TNotifyEvent);
   end;
 
   TRecordView = class(TModeView)
@@ -78,7 +80,32 @@ type
 implementation
 
 uses
-  StrUtils, fpjson, jsonparser, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_region, tdk_recent, tdk_float;
+  StrUtils, fpjson, jsonparser, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_region, tdk_recent, tdk_float, tdk_services;
+
+const
+  PARK_RECORD = 'trecord';  {noi18n}
+
+type
+  { bản quay đang ghi giữ qua lần dựng lại giao diện (đổi ngôn ngữ / cỡ chữ): ffmpeg chạy tiếp, dải ● REC vẫn nổi.
+    Không được nhận lại → dừng và lưu bản quay như khi đóng app }
+  TRecordPark = class
+    Rec: TScreenRecorder;
+    Badge: TRecBadge;
+    LastFile: string;
+    destructor Destroy; override;
+  end;
+
+destructor TRecordPark.Destroy;
+begin
+  if Rec <> nil then
+  begin
+    Rec.StopRec;
+    Rec.WaitFor;
+    FreeAndNil(Rec);
+  end;
+  FreeAndNil(Badge);
+  inherited Destroy;
+end;
 
 const
   FPS_LIST: array[0..5] of Integer = (15, 24, 25, 30, 50, 60);
@@ -139,6 +166,15 @@ begin
   end;
 end;
 
+procedure TRecBadge.Rebind(Stop: TNotifyEvent);
+begin
+  Btn.OnClick := Stop;
+  Btn.Caption := _('Dừng');
+  Btn.FitWidth;
+  Btn.SetBounds(Width - Btn.Width - S(6), (Height - Btn.Height) div 2, Btn.Width, Btn.Height);
+  Lbl.SetBounds(S(12), 0, Btn.Left - S(16), Height);
+end;
+
 procedure TRecBadge.SetText(const T: string);
 begin
   if Lbl.Caption <> T then
@@ -181,6 +217,7 @@ end;
 constructor TRecordView.Create(AOwner: TComponent; AMode: TMode);
 var
   y, i, w4: Integer;
+  pk: TRecordPark;
 begin
   inherited Create(AOwner, AMode);
   BtnStart := AddBtn(_('Bắt đầu quay (F9)'), 'circle-dot', bkPrimary, @StartClick);
@@ -318,18 +355,61 @@ begin
   FTimer.OnTimer := @Tick;
   FTimer.Enabled := True;
   SetStatus(_('Chọn nguồn, khung xuất rồi bấm Bắt đầu quay. Bản sơ bộ: chưa có tạm dừng, âm thanh hệ thống, webcam.'));
+  pk := TRecordPark(SvcTake(PARK_RECORD));   // dựng lại giao diện: nhận lại bản quay đang ghi
+  if pk <> nil then
+  try
+    FLastFile := pk.LastFile;
+    FRec := pk.Rec;
+    pk.Rec := nil;
+    if pk.Badge <> nil then
+    begin
+      FBadge := pk.Badge;
+      pk.Badge := nil;
+      FBadge.Rebind(@StopRec);
+    end;
+    if FRec <> nil then
+    begin
+      BtnStart.Caption := _('Dừng (F9)');
+      BtnStart.Icon := 'square';
+      BtnStart.Kind := bkWarn;
+      BtnStart.FitWidth;
+      FitButtonBar(Bar, S(10));
+      LFile.Caption := FLastFile;
+      SetStatus(_('Đang quay…'));
+      Tick(nil);
+    end;
+  finally
+    pk.Free;
+  end;
 end;
 
 destructor TRecordView.Destroy;
+var
+  pk: TRecordPark;
 begin
   if FTimer <> nil then
     FTimer.Enabled := False;
+  if SvcRebuilding and ((FRec <> nil) or (FBadge <> nil)) then
+  begin
+    pk := TRecordPark.Create;
+    pk.Rec := FRec;
+    FRec := nil;
+    pk.LastFile := FLastFile;
+    if FBadge <> nil then
+    begin
+      FBadge.Rebind(nil);
+      pk.Badge := FBadge;
+      FBadge := nil;
+    end;
+    SvcPark(PARK_RECORD, pk);
+  end;
   if FRec <> nil then
   begin
     FRec.StopRec;
     FRec.WaitFor;
     FreeAndNil(FRec);
   end;
+  FreeAndNil(FBadge);   // Application sở hữu – chế độ tự giải phóng
   inherited Destroy;
 end;
 
@@ -689,7 +769,7 @@ begin
   BtnStart.FitWidth;
   LFile.Caption := o.OutFile;
   if FBadge = nil then
-    FBadge := TRecBadge.CreateBadge(Self, @StopRec);
+    FBadge := TRecBadge.CreateBadge(Application, @StopRec);   // không thuộc chế độ: dựng lại giao diện thì chuyển nguyên sang chế độ mới
   PlaceBadge(o.Region);
   FBadge.SetText('● REC 00:00');   {noi18n}
   FloatShow(FBadge);

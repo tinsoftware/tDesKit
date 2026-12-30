@@ -27,6 +27,8 @@ type
   public
     constructor CreateBadge(AOwner: TComponent);
     procedure SetText(const T: string);
+    { chữ nút theo ngôn ngữ hiện tại – dải báo giữ nguyên (luôn nổi) khi dựng lại giao diện }
+    procedure Relabel;
     property OnStop: TNotifyEvent read FOnStop write FOnStop;
   end;
 
@@ -135,7 +137,47 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol, tdk_wall, tdk_batchform, tdk_syncform;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_proto, tdk_capture, tdk_input, tdk_rdform, tdk_float, tdk_winsvc, tdk_histform, tdk_wol, tdk_wall, tdk_batchform, tdk_syncform,
+  tdk_services;
+
+const
+  PARK_REMOTE = 'tremote';  {noi18n}
+
+type
+  { phần của tRemote chỉ có trong bộ nhớ – giữ qua lần dựng lại giao diện (đổi ngôn ngữ / cỡ chữ). Máy chủ (AppHost: phiên,
+    dịch vụ, relay, âm thanh, đàm thoại, tệp) là toàn cục nên không nằm ở đây. Không được nhận lại → đóng cửa sổ, chờ luồng tìm máy }
+  TRemotePark = class
+    Pass, LastClip, PasteFp, PasteTarget, Log, MyId: string;
+    ChatN, PrevAct, Svc, FwOk: Integer;
+    SvcTick, FindTick: QWord;
+    FindManual: Boolean;
+    Found: TFoundHosts;
+    Badge: TSessionBadge;          // dải báo đang bị điều khiển – vẫn nổi, không chớp
+    Chats, Talks: TList;           // cửa sổ chat / đàm thoại (micro đang bật) của các phiên
+    Finder: TThread;
+    destructor Destroy; override;
+  end;
+
+destructor TRemotePark.Destroy;
+var
+  i: Integer;
+begin
+  if Finder <> nil then
+  begin
+    Finder.WaitFor;
+    FreeAndNil(Finder);
+  end;
+  if Chats <> nil then
+    for i := 0 to Chats.Count - 1 do
+      TObject(Chats[i]).Free;
+  if Talks <> nil then
+    for i := 0 to Talks.Count - 1 do
+      TObject(Talks[i]).Free;
+  FreeAndNil(Chats);
+  FreeAndNil(Talks);
+  FreeAndNil(Badge);
+  inherited Destroy;
+end;
 
 {$IFDEF WINDOWS}
 function FirewallRuleOk: Boolean; forward;
@@ -183,6 +225,14 @@ begin
   Btn.Caption := _('Ngắt');
   Btn.FitWidth;
   Btn.OnClick := @StopClick;
+  Btn.SetBounds(Width - Btn.Width - S(6), (Height - Btn.Height) div 2, Btn.Width, Btn.Height);
+  Lbl.SetBounds(S(14), 0, Btn.Left - S(20), Height);
+end;
+
+procedure TSessionBadge.Relabel;
+begin
+  Btn.Caption := _('Ngắt');
+  Btn.FitWidth;
   Btn.SetBounds(Width - Btn.Width - S(6), (Height - Btn.Height) div 2, Btn.Width, Btn.Height);
   Lbl.SetBounds(S(14), 0, Btn.Left - S(20), Height);
 end;
@@ -355,16 +405,23 @@ end;
 
 constructor TRemoteView.Create(AOwner: TComponent; AMode: TMode);
 var
-  y, x: Integer;
+  y, x, i: Integer;
   l: TLabel;
+  pk: TRemotePark;
 begin
   inherited Create(AOwner, AMode);
   FHostAddrs := TStringList.Create;
   FHostKeys := TStringList.Create;
   FServer := AppHost;
   FOpts := LoadHostOpts;
-  FPass := NewSessionPassword;
-  CheckMoved;
+  pk := TRemotePark(SvcTake(PARK_REMOTE));   // dựng lại giao diện (đổi ngôn ngữ / cỡ chữ): nhận lại phần đã cất
+  if pk <> nil then
+    FPass := pk.Pass   // giữ mật khẩu một lần – lời mời đã gửi vẫn dùng được
+  else
+  begin
+    FPass := NewSessionPassword;
+    CheckMoved;
+  end;
   InputSupported(FInputWhy);
   AddBtn(_('Kết nối'), 'plug', bkPrimary, @ConnectClick);
   AddBtn(_('Tìm máy trong mạng'), 'scan-search', bkLight, @FindClick);
@@ -616,15 +673,105 @@ begin
   FTick.Enabled := True;
   FFwOk := -1;
   FSvc := -2;
-  StartFind(False);   // tự tìm máy trong mạng ngay khi mở
+  if pk = nil then
+  begin
+    StartFind(False);   // tự tìm máy trong mạng ngay khi mở
+    Exit;
+  end;
+  try
+    MemoLog.Lines.Text := pk.Log;
+    MemoLog.SelStart := Length(MemoLog.Text);
+    FLastClip := pk.LastClip;
+    FPasteFp := pk.PasteFp;
+    FPasteTarget := pk.PasteTarget;
+    FChatN := pk.ChatN;
+    FPrevAct := pk.PrevAct;
+    FSvc := pk.Svc;
+    FSvcTick := pk.SvcTick;
+    FFwOk := pk.FwOk;
+    FFindTick := pk.FindTick;
+    FFindManual := pk.FindManual;
+    FFound := pk.Found;
+    FFinder := pk.Finder;
+    pk.Finder := nil;
+    if pk.Badge <> nil then
+    begin
+      FBadge := pk.Badge;
+      pk.Badge := nil;
+      FBadge.OnStop := @BadgeStop;
+      FBadge.Relabel;
+    end;
+    FChats := pk.Chats;
+    pk.Chats := nil;
+    if FChats <> nil then
+      for i := 0 to FChats.Count - 1 do
+        TChatForm(FChats[i]).SendFn := @ChatSend;
+    FTalks := pk.Talks;
+    pk.Talks := nil;
+    if Length(FFound) > 0 then
+      FillHosts;
+    ShowInfo;
+    if FFinder = nil then
+      StartFind(False);
+  finally
+    pk.Free;
+  end;
 end;
 
 destructor TRemoteView.Destroy;
+var
+  pk: TRemotePark;
+  i: Integer;
 begin
-  FreeAndNil(FChats);   // các cửa sổ chat do Self sở hữu, LCL tự giải phóng
-  FreeAndNil(FTalks);
   if FTick <> nil then
     FTick.Enabled := False;
+  if SvcRebuilding then
+  begin
+    // dựng lại giao diện: cất phần chỉ có trong bộ nhớ, tách cửa sổ phụ khỏi chế độ này (không đóng, không chớp)
+    pk := TRemotePark.Create;
+    pk.Pass := FPass;
+    pk.LastClip := FLastClip;
+    pk.PasteFp := FPasteFp;
+    pk.PasteTarget := FPasteTarget;
+    if MemoLog <> nil then
+      pk.Log := MemoLog.Lines.Text;
+    pk.MyId := FMyId;
+    pk.ChatN := FChatN;
+    pk.PrevAct := FPrevAct;
+    pk.Svc := FSvc;
+    pk.SvcTick := FSvcTick;
+    pk.FwOk := FFwOk;
+    pk.FindTick := FFindTick;
+    pk.FindManual := FFindManual;
+    pk.Found := FFound;
+    pk.Finder := FFinder;
+    FFinder := nil;
+    if FBadge <> nil then
+    begin
+      FBadge.OnStop := nil;
+      pk.Badge := FBadge;
+      FBadge := nil;
+    end;
+    if FChats <> nil then
+      for i := 0 to FChats.Count - 1 do
+        TChatForm(FChats[i]).SendFn := nil;
+    pk.Chats := FChats;
+    FChats := nil;
+    pk.Talks := FTalks;
+    FTalks := nil;
+    SvcPark(PARK_REMOTE, pk);
+  end;
+  // dải báo, cửa sổ chat / đàm thoại do Application sở hữu (để dựng lại giao diện chuyển được nguyên – đổi chủ sở hữu của
+  // cửa sổ đang hiện thì GTK2 thôi vẽ lại nó) → chế độ tự giải phóng
+  if FChats <> nil then
+    for i := 0 to FChats.Count - 1 do
+      TObject(FChats[i]).Free;
+  if FTalks <> nil then
+    for i := 0 to FTalks.Count - 1 do
+      TObject(FTalks[i]).Free;
+  FreeAndNil(FChats);
+  FreeAndNil(FTalks);
+  FreeAndNil(FBadge);
   if FFinder <> nil then
   begin
     FFinder.WaitFor;
@@ -1563,7 +1710,7 @@ begin
   begin
     if FBadge = nil then
     begin
-      FBadge := TSessionBadge.CreateBadge(Self);
+      FBadge := TSessionBadge.CreateBadge(Application);   // không thuộc chế độ: dựng lại giao diện thì chuyển nguyên sang chế độ mới
       FBadge.OnStop := @BadgeStop;
     end;
     FBadge.SetText(Format(_('tDesKit · %s đang kết nối tới máy này'), [names]));
@@ -1610,7 +1757,7 @@ begin
   Result := nil;
   if not DoCreate then
     Exit;
-  Result := TChatForm.CreateChat(Self, Peer, @ChatSend);
+  Result := TChatForm.CreateChat(Application, Peer, @ChatSend);   // như dải báo – chế độ tự giải phóng
   Result.Tag := SessId;
   FChats.Add(Result);
 end;
@@ -1678,7 +1825,7 @@ begin
         f := TTalkForm(FTalks[j]);
     if f = nil then
     begin
-      f := TTalkForm.CreateTalk(Self, t[i].SessId, t[i].Peer, @FServer.AnswerTalk);
+      f := TTalkForm.CreateTalk(Application, t[i].SessId, t[i].Peer, @FServer.AnswerTalk);
       FTalks.Add(f);
       f.Show;
     end;

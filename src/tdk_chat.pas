@@ -31,6 +31,8 @@ type
     procedure Detach;
     { hiện lên khi có tin mới nhưng không giành tiêu điểm khỏi cửa sổ đang dùng }
     procedure ShowQuiet;
+    { đổi hàm gửi – tRemote dựng lại khi đổi ngôn ngữ / cỡ chữ: cửa sổ chat giữ nguyên, gắn sang chế độ mới }
+    property SendFn: TChatSendFn read FSend write FSend;
   end;
 
 type

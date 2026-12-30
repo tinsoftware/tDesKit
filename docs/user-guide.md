@@ -29,7 +29,10 @@ Inside a mode the **header** has buttons to jump to the other mode – or **Ctrl
 **Ctrl+4** (tTVKit – TV screens).
 
 **Header:** click the **logo / app name** (top left) to open **About**. On the right: **version button** · **Language** (VI / EN) ·
-**Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,).
+**Text size** (90 – 175 %) · **Guide** (F1) · **About** · **Settings** (Ctrl+,). Changing the language / text size (in the header
+or Settings › General) **applies instantly, no restart needed**: remote sessions, presentations, recordings in progress and anything you
+typed stay as they are (remote-control windows and open chat windows keep the old wording until reopened). If a dialog is open, the
+change applies as soon as it closes.
 
 The **version button** always shows the version in use; its colour shows the update status:
 - **green** ✓ – you have the latest version (click for About);
