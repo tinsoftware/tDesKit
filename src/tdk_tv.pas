@@ -388,7 +388,27 @@ type
 implementation
 
 uses
-  StrUtils, DateUtils, fpjson, LazUTF8, SyncObjs, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive, tdk_tvfamily;
+  StrUtils, DateUtils, fpjson, LazUTF8, SyncObjs, tdk_brand, tdk_i18n, tdk_sys, tdk_tools, tdk_media, tdk_recent, tdk_tvoccasion, tdk_update, tdk_tvinstall, tdk_tvapps, tdk_tvfind, tdk_tvlive, tdk_tvfamily,
+  tdk_services;
+
+const
+  PARK_TV = 'ttvkit';  {noi18n}
+
+type
+  { hồ sơ tTVKit đang soạn (kể cả thay đổi chưa lưu ra .zip), tệp đang mở, TV vừa nối, thẻ đang xem – giữ qua lần dựng lại
+    giao diện (đổi ngôn ngữ / cỡ chữ) }
+  TTvPark = class
+    Prof: TTvProfile;
+    FileName, TvInfo, OldApp: string;
+    Tab, Scroll: Integer;
+    destructor Destroy; override;
+  end;
+
+destructor TTvPark.Destroy;
+begin
+  FreeAndNil(Prof);
+  inherited Destroy;
+end;
 
 { ───────── TV đang kết nối ───────── }
 
@@ -2701,9 +2721,18 @@ end;
 { ───────── TTvView: dựng ───────── }
 
 constructor TTvView.Create(AOwner: TComponent; AMode: TMode);
+var
+  pk: TTvPark;
 begin
   inherited Create(AOwner, AMode);
-  P := TTvProfile.Create(IncludeTrailingPathDelimiter(DataDir) + 'tv');
+  pk := TTvPark(SvcTake(PARK_TV));   // dựng lại giao diện: nhận lại hồ sơ đang soạn
+  if (pk <> nil) and (pk.Prof <> nil) then
+  begin
+    P := pk.Prof;
+    pk.Prof := nil;
+  end
+  else
+    P := TTvProfile.Create(IncludeTrailingPathDelimiter(DataDir) + 'tv');
   Link := TTvLink.Create;
   FAdd := TStringList.Create;
   AddBtn(_('Tạo mới'), 'file-plus', bkLight, @NewClick);
@@ -2745,9 +2774,23 @@ begin
   FThumbTimer := TTimer.Create(Self);
   FThumbTimer.Interval := 30;
   FThumbTimer.OnTimer := @ThumbTick;
+  if pk <> nil then
+  try
+    FFile := pk.FileName;
+    FTvInfo := pk.TvInfo;
+    FOldApp := pk.OldApp;
+    if (pk.Tab >= 0) and (pk.Tab <> Tabs.Index) then
+      Tabs.Index := pk.Tab;
+    Relayout(nil);
+    PL.VertScrollBar.Position := pk.Scroll;
+  finally
+    pk.Free;
+  end;
 end;
 
 destructor TTvView.Destroy;
+var
+  pk: TTvPark;
 begin
   if FProgTimer <> nil then
     FProgTimer.Enabled := False;
@@ -2767,6 +2810,22 @@ begin
   FreeAndNil(Preview);         // luồng đọc ảnh nền xong trước khi bỏ hồ sơ
   FAdd.Free;
   Link.Free;
+  if SvcRebuilding and (P <> nil) then
+  begin
+    // dựng lại giao diện: hồ sơ đang soạn (và thay đổi chưa lưu) sang chế độ mới
+    pk := TTvPark.Create;
+    pk.Prof := P;
+    P := nil;
+    pk.FileName := FFile;
+    pk.TvInfo := FTvInfo;
+    pk.OldApp := FOldApp;
+    pk.Tab := -1;
+    if Tabs <> nil then
+      pk.Tab := Tabs.Index;
+    if PL <> nil then
+      pk.Scroll := PL.VertScrollBar.Position;
+    SvcPark(PARK_TV, pk);
+  end;
   P.Free;
   inherited Destroy;
 end;

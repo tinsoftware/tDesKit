@@ -29,7 +29,8 @@ const
   SP_LINK = 2;
   SP_PRO = 3;
 
-{ OnCheckUpdate: kiểm tra bản mới (cửa sổ chính báo kết quả) · OnRelaunch: mở lại app để áp dụng ngôn ngữ / cỡ chữ }
+{ OnCheckUpdate: kiểm tra bản mới (cửa sổ chính báo kết quả) · OnRelaunch: áp dụng ngay ngôn ngữ / cỡ chữ vừa đổi (cửa sổ chính
+  dựng lại giao diện khi hộp Cài đặt đóng rồi mở lại Cài đặt – không mở lại app) }
 procedure ShowSettings(AOwner: TComponent; Page: Integer; OnCheckUpdate, OnRelaunch: TNotifyEvent);
 procedure ShowAbout(AOwner: TComponent; OnUpdate, OnGuide: TNotifyEvent);
 
@@ -363,7 +364,7 @@ begin
       CZoom.ItemIndex := i;
   end;
   CZoom.OnChange := @ZoomChange;
-  Note(_('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.'), ClrMuted);
+  Note(_('Đổi nhanh bằng nút trên thanh đầu. Áp dụng ngay, không cần mở lại app.'), ClrMuted);
   XPromo := Check(_('Hiện ô giới thiệu app tinsoftware ở thanh trạng thái'));
   XPromo.Checked := not CfgPromoHidden;
   XPromo.OnChange := @PromoChange;
@@ -625,9 +626,11 @@ begin
     RefreshLinks;
 end;
 
+{ áp dụng ngay (không hỏi, không mở lại app): đóng hộp Cài đặt – cửa sổ chính dựng lại giao diện theo ngôn ngữ / cỡ chữ mới
+  rồi mở lại Cài đặt }
 procedure TSettingsForm.AskRelaunch;
 begin
-  if Assigned(FOnRelaunch) and (MessageDlg(AppName, _('Mở lại tDesKit ngay để áp dụng?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
+  if Assigned(FOnRelaunch) then
   begin
     ModalResult := mrOk;
     FOnRelaunch(Self);

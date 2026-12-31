@@ -70,7 +70,35 @@ type
 implementation
 
 uses
-  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_proto, tdk_capture, tdk_rdform, tdk_float, tdk_crypto, tdk_winsvc;
+  StrUtils, tdk_brand, tdk_i18n, tdk_sys, tdk_proto, tdk_capture, tdk_rdform, tdk_float, tdk_crypto, tdk_winsvc, tdk_services;
+
+const
+  PARK_SHARE = 'tshare';  {noi18n}
+
+type
+  { phần của tShare chỉ có trong bộ nhớ – giữ qua lần dựng lại giao diện (đổi ngôn ngữ / cỡ chữ). Trình chiếu + người xem nằm
+    ở AppHost (toàn cục) nên chạy tiếp; ở đây giữ mã tham gia (người xem đang / sắp vào bằng mã này), cờ "máy chủ do tShare
+    bật", dải báo mép dưới (vẫn nổi) và lần tìm máy đang chạy }
+  TSharePark = class
+    Code: string;
+    StartedServer, CastStarted: Boolean;
+    Badge: TSessionBadge;
+    Finder: TThread;
+    Found: TFoundHosts;
+    FindTick: QWord;
+    destructor Destroy; override;
+  end;
+
+destructor TSharePark.Destroy;
+begin
+  if Finder <> nil then
+  begin
+    Finder.WaitFor;
+    FreeAndNil(Finder);
+  end;
+  FreeAndNil(Badge);
+  inherited Destroy;
+end;
 
 type
   TShowFinder = class(TThread)
@@ -134,9 +162,14 @@ constructor TShareView.Create(AOwner: TComponent; AMode: TMode);
 var
   y: Integer;
   l: TLabel;
+  pk: TSharePark;
 begin
   inherited Create(AOwner, AMode);
-  FCode := NewJoinCode;
+  pk := TSharePark(SvcTake(PARK_SHARE));   // dựng lại giao diện: nhận lại mã tham gia, dải báo…
+  if pk <> nil then
+    FCode := pk.Code
+  else
+    FCode := NewJoinCode;
   Link := TTvLink.Create;
   AddBtn(_('Bắt đầu trình chiếu'), 'monitor-up', bkPrimary, @StartClick);
   AddBtn(_('Tìm trình chiếu trong mạng'), 'scan-search', bkLight, @FindClick);
@@ -273,13 +306,57 @@ begin
   FTick.Interval := 400;
   FTick.OnTimer := @Poll;
   FTick.Enabled := True;
-  FindClick(nil);
+  if pk = nil then
+  begin
+    FindClick(nil);
+    Exit;
+  end;
+  try
+    FStartedServer := pk.StartedServer;
+    FCastStarted := pk.CastStarted;
+    FFinder := pk.Finder;
+    pk.Finder := nil;
+    FFound := pk.Found;
+    FFindTick := pk.FindTick;
+    if pk.Badge <> nil then
+    begin
+      FBadge := pk.Badge;
+      pk.Badge := nil;
+      FBadge.OnStop := @BadgeStop;
+      FBadge.Relabel;
+    end;
+    if FFinder = nil then
+      FindClick(nil);
+    Poll(nil);
+  finally
+    pk.Free;
+  end;
 end;
 
 destructor TShareView.Destroy;
+var
+  pk: TSharePark;
 begin
   if FTick <> nil then
     FTick.Enabled := False;
+  if SvcRebuilding then
+  begin
+    pk := TSharePark.Create;
+    pk.Code := FCode;
+    pk.StartedServer := FStartedServer;
+    pk.CastStarted := FCastStarted;
+    pk.Finder := FFinder;
+    FFinder := nil;
+    pk.Found := FFound;
+    pk.FindTick := FFindTick;
+    if FBadge <> nil then
+    begin
+      FBadge.OnStop := nil;
+      pk.Badge := FBadge;
+      FBadge := nil;
+    end;
+    SvcPark(PARK_SHARE, pk);
+  end;
   if FFinder <> nil then
   begin
     FFinder.WaitFor;
@@ -287,6 +364,7 @@ begin
   end;
   if Link <> nil then
     Link.Cancel;
+  FreeAndNil(FBadge);   // Application sở hữu – chế độ tự giải phóng
   inherited Destroy;   // chờ việc nền xong rồi mới bỏ Link
   FreeAndNil(Link);
 end;
@@ -622,7 +700,7 @@ begin
     [CScreen.Text, n]);
   if FBadge = nil then
   begin
-    FBadge := TSessionBadge.CreateBadge(Self);
+    FBadge := TSessionBadge.CreateBadge(Application);   // không thuộc chế độ: dựng lại giao diện thì chuyển nguyên sang chế độ mới
     FBadge.OnStop := @BadgeStop;
     FBadge.Top := Screen.WorkAreaRect.Bottom - FBadge.Height;   // mép dưới – không chồng dải báo điều khiển ở mép trên
   end;

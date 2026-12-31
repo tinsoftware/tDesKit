@@ -120,11 +120,36 @@ phối hợp app tKit: `docs/prd.md`.
 | `tdk_region` | chọn vùng trên màn hình: ảnh chụp desktop ảo (ffmpeg) làm tối ngoài vùng, kéo / di chuyển / 8 điểm neo, mũi tên 1 px, khoá tỉ lệ | có |
 | `tdk_float` | hiện cửa sổ nổi không lấy tiêu điểm (Windows `SWP_NOACTIVATE`, GTK2 `accept_focus = FALSE`) | có |
 | `tdk_main` | cửa sổ chính (khuôn tCamKit; thoát / khởi động lại / cập nhật hỏi **mọi** chế độ – `AllCanLeave` + `LiveWork`, tải xong bản mới mà đang có phiên / trình chiếu / quay thì không tự khởi động lại): thanh đầu + `TModeSwitch` (Ctrl+1, Ctrl+2), thẻ chế độ, Mở gần đây. Tham số mở `ApplyOpenArgs`: `--mode` / `--page <chế độ>`, `--connect <địa chỉ>` (chỉ điền sẵn vào tRemote). App đang chạy → phiên mới ghi `DataDir/open-request.txt` (`PostOpenRequest` trong `tdk.lpr`) rồi thoát, phiên đang chạy đọc mỗi giây (`TakeOpenRequest` trong `ActTick`, bỏ yêu cầu cũ > 60 giây) và đưa cửa sổ lên trước. **Chuẩn tKit 12/2026:** bấm logo = Giới thiệu (`TTdkHeader.OnLogoClick`); **nút phiên bản** `BtnVer` luôn hiện đầu dãy nút phải – xanh `bkOk` mới nhất / cam `bkWarn` có bản mới · đang tải · chờ khởi động lại / đỏ `bkErr` đã cũ (≥ 30 ngày hoặc cách ≥ 2 bản) / tối chưa kiểm tra (`UpdState`, `RememberLatest` trong `tdk_update` – update.ini `latest`, `pub`); chật thì chỉ còn số phiên bản | có |
+| `tdk_services` | **giữ phần chỉ có trong bộ nhớ khi dựng lại cửa sổ** (đổi ngôn ngữ / cỡ chữ ngay): `SvcRebuilding`, `SvcPark(khoá, đối tượng)` / `SvcTake` / `SvcDropAll` – chép từ `tnk_services` (tNetKit) | không |
+| `tdk_uistate` | `TUiSnap`: chụp / khôi phục thứ người dùng chọn / gõ theo **đường dẫn component** (`<lớp>#<thứ tự trong anh em cùng lớp>` từ form xuống): `TPageControl`, `TTdkCombo` (cùng số mục), `TTdkSpin`, `TEdit`, `TCheckBox` (chỉ đặt khi khác) – không đụng chữ đã dịch | có |
 | `tdk_move` | Thư mục cài · **Di chuyển…** (Cài đặt › Bản quyền & cập nhật, chỉ bản tự cập nhật được): `KitCopyTree` sang thư mục mới → mở bản mới `--relaunch --moved-from <cũ>` → bản mới xoá chỗ cũ, `KitFixShortcuts`, nhắc mở lại tường lửa (luật gắn đường dẫn exe). Tự làm vì `tdk` chưa có trong `KIT_APPS` (`KitMoveSelfPrepare` cần khoá đó) | có |
 | `tdk_ui`, `tdk_field`, `tdk_combo`, `tdk_menu`, `tdk_settings`, `tdk_guide`, `tdk_guideform`, `tdk_proform`, `tdk_upddlg` | bộ giao diện tGKIT, Cài đặt, Hướng dẫn (F1) | có |
 
 - Luồng nền (máy chủ, phiên, bơm hình, giải mã, quay) **không gọi ngược** vào giao diện: giao diện hỏi trạng thái theo bộ đếm giờ
   (15 ms khung hình, 250 – 300 ms trạng thái). Không giữ khóa trong lúc chờ mạng / tiến trình con.
+- **Đổi ngôn ngữ / cỡ chữ áp dụng ngay, không mở lại app** (`LangPick` / `ZoomPick` / Cài đặt › Chung → `QueueRelive` → `ReliveAsync`:
+  `I18nInit` + `TranslateLclStrings` + `UiZoom` → `RebuildUI`). Dựng lại **trong cùng cửa sổ chính** (giữ vị trí / kích thước / phóng to,
+  `Application.MainForm`): chụp `TUiSnap` + chế độ đang mở → `DestroyUi` (huỷ mọi component trừ `ActTimer` / `UpdTimer`, với
+  `SvcRebuilding = True`; xong gán nil trường giao diện còn trỏ vào component đã huỷ – **chỉ quét khối `FUiFirst` … `FUiLast`**) → `BuildUI`
+  (lần sau không đặt lại vị trí / kích thước / `OnShow`: `FBuilt`) → tạo lại đúng các chế độ đã mở (`NeedView`, cùng thứ tự) → khôi phục →
+  `ReliveRepaint` (`SyncFieldFrames` trong `tdk_field`). Đổi trong Cài đặt → hộp Cài đặt đóng, dựng lại, mở lại Cài đặt (`SettingsRelive`).
+  **Không đụng:** máy chủ `AppHost` (toàn cục – phiên đang điều khiển máy này, dịch vụ Windows, relay / P2P, âm thanh, đàm thoại, truyền tệp,
+  đồng bộ, trình chiếu + người xem), cửa sổ phiên điều khiển máy khác `TRemoteForm` (+ cửa sổ Tệp), Bảng nhiều máy, Gửi tệp tới nhiều máy,
+  Đồng bộ thư mục – Application sở hữu. **Chế độ cất phần chỉ có trong bộ nhớ** (destructor `if SvcRebuilding` → `T…Park` → `SvcPark`,
+  constructor `SvcTake`): tRemote (`TRemotePark`: mật khẩu một lần – lời mời đã gửi vẫn dùng được, nhật ký, dải báo đang bị điều khiển,
+  cửa sổ chat / đàm thoại, lần tìm máy, clipboard cuối, trạng thái tường lửa / dịch vụ – không chạy lại `CheckMoved`), tRecord (`TRecordPark`:
+  `TScreenRecorder` đang ghi + ô ● REC), tShare (`TSharePark`: mã tham gia, cờ máy chủ do tShare bật, dải báo mép dưới, lần tìm máy),
+  tTVKit (`TTvPark`: `TTvProfile` đang soạn kể cả chưa lưu, tệp đang mở, thẻ đang xem, vị trí cuộn). **Cửa sổ nổi / phụ của chế độ** (dải báo
+  `TSessionBadge`, `TRecBadge`, `TChatForm`, `TTalkForm`) tạo với chủ **`Application`** và chế độ tự `Free` trong destructor – đổi chủ sở hữu
+  (`RemoveComponent` / `InsertComponent`) của cửa sổ đang hiện thì GTK2 **thôi vẽ lại** nó (đã gặp với ô ● REC); dựng lại chỉ gắn lại hàm gọi
+  (`OnStop`, `Rebind`, `SendFn`) và chữ nút (`Relabel`). **Hoãn** (không hỏi, không ngắt gì – `RebuildBlocker`): đang mở hộp thoại modal
+  (Chấp nhận / Từ chối, Cài đặt, Sự kiện / Gia đình tTVKit…), cửa sổ chính đang khoá chờ UAC (`RunElevatedUi`), chế độ đang chạy việc nền
+  (`TModeView.JobRunning` – lệnh gọi lại khi xong gắn với chế độ cũ) → thanh trạng thái báo, `ActTick` áp dụng ngay khi hết vướng. Lỗi giữa
+  chừng → báo rồi `AskRelaunch` (`AllCanLeave` hỏi tiếp nếu còn phiên). `I18nInit` dựng bảng mới rồi mới thay, giữ bảng cũ một lượt (`GOldTbl`).
+  **Quy tắc trường giao diện:** mọi trường của `TMainForm` trỏ tới component do `BuildUI` / `NeedView` tạo khai báo **gom một khối giữa
+  `FUiFirst` / `FUiLast`**, trong khối chỉ kiểu lớp TComponent (hoặc mảng tĩnh của chúng) – không string / số / record / luồng. **Thêm chế độ /
+  cửa sổ phụ giữ trạng thái chỉ ở bộ nhớ** → thêm `T…Park` như trên; chỉ là giao diện thì không cần. Cửa sổ phiên `TRemoteForm`, chat, đàm
+  thoại đang mở giữ chữ ngôn ngữ cũ tới khi mở lại (không dựng lại để không đụng luồng hình / âm thanh).
 - Lõi không phụ thuộc LCL để `tDesKit-cli` build bằng `fpc` thường.
 - **Windows:** unit `Windows` che `GetEnvironmentVariable`, `TCriticalSection` – viết `SysUtils.…` / `SyncObjs.…` khi unit có cả hai;
   không thêm `WinSock2` (đổi kiểu `TSocket`). Kiểm bằng `bash scripts/cross-win64.sh` trước khi đẩy.
@@ -208,6 +233,14 @@ repo, thư mục gốc `web/`, đẩy lên main là tự lên). Trang sản ph�
   `TDK_DATA=/tmp/c tDesKit-cli --connect 127.0.0.1 --password X --fp <mã> --save rx.h264 --click 0.25,0.5 --type 'Việt'` (mỗi máy một `TDK_DATA`).
   Kiểm chữ gõ bằng ô nhập GTK (`zenity --entry`) – `xev` bỏ sót lần đổi bảng phím đầu tiên nó thấy, không phải lỗi của tDesKit.
 - Ảnh giao diện: `TDK_DATA=<thư mục tạm> TDK_LANG=vi TDK_OPEN=tremote|trecord xvfb-run ./bin/tDesKit`.
+- **Thử đổi ngôn ngữ / cỡ chữ ngay** (`ReliveTestTick` trong `ActTick`, chỉ khi đặt biến): `TDK_RELANG=en,vi,en` · `TDK_REZOOM=135,100`
+  (lượt thứ i dùng mục thứ i của mỗi danh sách; chỉ nhận cỡ trong `UI_ZOOMS`) · `TDK_RELIVE_EVERY=<ms>` (mặc định 2000, lượt đầu sau ~5 giây) ·
+  `TDK_RELIVE_LOG=<tệp>` (mỗi lượt: thời gian dựng, RSS, `pending` (đang hoãn), số phần còn cất, `uifields=ok`, việc đang chạy) ·
+  `TDK_RELIVE_QUIT=<ms>` (đóng app sau lượt cuối). Đổi khi đang có phiên: GUI `remote.json` `listen: true` + mật khẩu cố định
+  (`tDesKit-cli --host --fixed-password … --seconds 1` cùng `TDK_DATA`), rồi `tDesKit-cli --connect 127.0.0.1:<cổng> --password <cố định> --fp <mã>
+  --seconds 40 --save rx.h264 [--chat …]` – đếm khung bằng `ffprobe -count_frames`. Xvfb không có `xrandr` thì đặt `TDK_MONITORS=1400x1000+0+0`.
+  Đang quay: `TDK_OPEN=trecord` + `xdotool key F9`. **Đừng `kill` app khi đang quay** – ffmpeg mồ côi giữ khoá một phiên, lần mở sau báo
+  "tDesKit đang chạy".
 - Extension trình duyệt: `python3 scripts/test_nativehost.py ./bin/tDesKit-cli <thư mục tạm>` (khung tin hello / tdk.connect / giá trị lạ →
   `bad_params` không mở app / chế độ / tdk.discover); `HOME=<tạm> ./bin/tDesKit-cli --browser-install` / `--browser-status` / `--browser-uninstall`
   (luôn dùng HOME tạm – không ghi vào trình duyệt thật). CI Linux chạy cả hai + chuyển tham số mở cho phiên đang chạy (bước *Extension trình duyệt*).

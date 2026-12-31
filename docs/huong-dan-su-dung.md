@@ -28,7 +28,9 @@ Khi đang ở một chế độ, **thanh đầu** có nút chuyển thẳng sang
 **Ctrl+3** (tShare – trình chiếu), **Ctrl+4** (tTVKit – soạn màn hình TV).
 
 **Thanh đầu:** bấm **logo / tên app** (góc trái) để mở **Giới thiệu**. Bên phải: **nút phiên bản** · **Ngôn ngữ** (VI / EN) ·
-**Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,).
+**Cỡ chữ** (90 – 175 %) · **Hướng dẫn** (F1) · **Giới thiệu** · **Cài đặt** (Ctrl+,). Đổi ngôn ngữ / cỡ chữ (ở thanh đầu hoặc
+Cài đặt › Chung) **áp dụng ngay, không cần mở lại app**: phiên điều khiển, trình chiếu, bản đang quay, chữ đã gõ vẫn giữ nguyên
+(cửa sổ phiên điều khiển máy khác, cửa sổ chat đang mở giữ chữ cũ tới khi mở lại). Đang mở hộp thoại thì áp dụng ngay khi hộp thoại đóng.
 
 **Nút phiên bản** luôn hiện số bản đang dùng, màu cho biết tình trạng cập nhật:
 - **xanh lá** ✓ – đang dùng bản mới nhất (bấm để xem Giới thiệu);

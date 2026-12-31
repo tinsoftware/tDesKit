@@ -84,6 +84,9 @@ type
     function CanLeave: Boolean; virtual;
     { việc đang chạy trong chế độ này – hiện trên thẻ ở màn hình chính ('' = không có gì); Live = đang hoạt động (chấm xanh) }
     function Activity(out Live: Boolean): string; virtual;
+    { đang chạy việc nền của chế độ (tải công cụ, gửi sang TV…) – đổi ngôn ngữ / cỡ chữ chờ việc này xong mới dựng lại
+      giao diện (lệnh gọi lại khi xong gắn với chế độ cũ) }
+    function JobRunning: Boolean; virtual;
     property Mode: TMode read FMode;
     property OnHome: TNotifyEvent read FOnHome write FOnHome;
   end;
@@ -528,6 +531,11 @@ function TModeView.Activity(out Live: Boolean): string;
 begin
   Live := False;
   Result := '';
+end;
+
+function TModeView.JobRunning: Boolean;
+begin
+  Result := Busy;
 end;
 
 function TModeView.CanLeave: Boolean;
